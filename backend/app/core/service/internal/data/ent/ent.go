@@ -42,6 +42,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/task"
 	"go-wind-iam/app/core/service/internal/data/ent/tenant"
 	"go-wind-iam/app/core/service/internal/data/ent/user"
+	"go-wind-iam/app/core/service/internal/data/ent/userbackupcode"
 	"go-wind-iam/app/core/service/internal/data/ent/usercredential"
 	"go-wind-iam/app/core/service/internal/data/ent/usermfafactor"
 	"go-wind-iam/app/core/service/internal/data/ent/userorgunit"
@@ -149,6 +150,7 @@ func checkColumn(t, c string) error {
 			task.Table:                     task.ValidColumn,
 			tenant.Table:                   tenant.ValidColumn,
 			user.Table:                     user.ValidColumn,
+			userbackupcode.Table:           userbackupcode.ValidColumn,
 			usercredential.Table:           usercredential.ValidColumn,
 			usermfafactor.Table:            usermfafactor.ValidColumn,
 			userorgunit.Table:              userorgunit.ValidColumn,

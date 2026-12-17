@@ -67,7 +67,7 @@ func (s *MfaService) VerifyMFAChallenge(ctx context.Context, req *authentication
 	return s.mfaServiceClient.VerifyMFAChallenge(withClientIP(ctx), req)
 }
 
-// GenerateBackupCodes 备份码（当前 core 返回 UNIMPLEMENTED，前端随 P10+ 开放）。
+// GenerateBackupCodes 生成一批备份码（明文仅返回一次）。
 func (s *MfaService) GenerateBackupCodes(ctx context.Context, req *authenticationV1.GenerateBackupCodesRequest) (*authenticationV1.GenerateBackupCodesResponse, error) {
 	return s.mfaServiceClient.GenerateBackupCodes(ctx, req)
 }

@@ -51,7 +51,9 @@ async function onLogin(params: Recordable<any>) {
 
 /** 提交动态码兑换真令牌。 */
 async function onVerifyMfa() {
-  if (mfaCode.value.length !== 6) {
+  // 6 位动态码，或 8 位（可带一个连字符）的备份码
+  const len = mfaCode.value.replace('-', '').length;
+  if (len !== 6 && len !== 8) {
     mfaError.value = $t('authentication.mfaCodeTip');
     return;
   }
@@ -59,8 +61,7 @@ async function onVerifyMfa() {
   try {
     await authStore.mfaLogin(mfaOperationId.value, mfaCode.value);
   } catch (error: any) {
-    mfaError.value =
-      error?.message || $t('authentication.mfaVerifyFailed');
+    mfaError.value = error?.message || $t('authentication.mfaVerifyFailed');
   }
 }
 
@@ -94,6 +95,7 @@ const formSchema = computed((): VbenFormSchema[] => {
       dependencies: {
         trigger(values, _form) {
           if (values.selectAccount) {
+            // 选择账号后由 handleAccountSelect 回填，无需在此处理
           }
         },
         triggerFields: ['selectAccount'],
@@ -125,13 +127,13 @@ const formSchema = computed((): VbenFormSchema[] => {
       <p class="text-muted-foreground mb-4 text-sm">
         {{ $t('authentication.mfaDesc') }}
       </p>
+      <!-- 放宽到 9 位并允许字母：除 6 位动态码外还要能填 "XXXX-XXXX" 备份码 -->
       <Input
         v-model:value="mfaCode"
-        :maxlength="6"
+        :maxlength="9"
         autofocus
-        class="w-full tracking-[6px]"
-        inputmode="numeric"
-        placeholder="000000"
+        class="w-full tracking-[2px]"
+        placeholder="000000 或备份码"
         @press-enter="onVerifyMfa"
       />
       <p v-if="mfaError" class="text-destructive mt-2 text-sm">

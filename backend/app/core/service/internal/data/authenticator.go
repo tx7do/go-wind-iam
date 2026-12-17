@@ -41,13 +41,13 @@ func applyJwtKeyOverrides(logHelper *log.Helper, cfg *authenticationV1.Authentic
 	if v := os.Getenv("IAM_AUTH_JWT_ADMIN_KEY"); v != "" && cfg.Admin != nil {
 		cfg.Admin.Key = v
 	}
-	if v := os.Getenv("IAM_AUTH_JWT_COLLECTOR_KEY"); v != "" && cfg.Collector != nil {
-		cfg.Collector.Key = v
+	if v := os.Getenv("IAM_AUTH_JWT_CLIENT_KEY"); v != "" && cfg.Client != nil {
+		cfg.Client.Key = v
 	}
 
-	if cfg.Admin.GetKey() == devSampleJwtKey || cfg.Collector.GetKey() == devSampleJwtKey {
+	if cfg.Admin.GetKey() == devSampleJwtKey || cfg.Client.GetKey() == devSampleJwtKey {
 		msg := "configs/authenticator.yaml 中的开发示例 JWT 签名密钥仍在生效，生产环境必须更换：" +
-			"通过环境变量 IAM_AUTH_JWT_ADMIN_KEY / IAM_AUTH_JWT_COLLECTOR_KEY 注入，" +
+			"通过环境变量 IAM_AUTH_JWT_ADMIN_KEY / IAM_AUTH_JWT_CLIENT_KEY 注入，" +
 			"或修改 yaml；部署入口可设置 IAM_AUTH_STRICT_KEYS=1 强制拒绝示例密钥启动"
 		if os.Getenv("IAM_AUTH_STRICT_KEYS") == "1" {
 			panic(msg)
@@ -72,8 +72,8 @@ func NewAuthenticatorConfig(ctx *bootstrap.Context) *authenticationV1.Authentica
 type Authenticator struct {
 	log *log.Helper
 
-	AdminAuthenticator     authnEngine.Authenticator
-	CollectorAuthenticator authnEngine.Authenticator
+	AdminAuthenticator  authnEngine.Authenticator
+	ClientAuthenticator authnEngine.Authenticator
 
 	userTokenCache *UserTokenCache
 	cfg            *authenticationV1.AuthenticatorOption
@@ -101,9 +101,9 @@ func NewAuthenticator(
 		authnJwt.WithKey([]byte(cfg.Admin.GetKey())),
 		authnJwt.WithSigningMethod(cfg.Admin.GetMethod()),
 	)
-	a.CollectorAuthenticator, _ = authnJwt.NewAuthenticator(
-		authnJwt.WithKey([]byte(cfg.Collector.GetKey())),
-		authnJwt.WithSigningMethod(cfg.Collector.GetMethod()),
+	a.ClientAuthenticator, _ = authnJwt.NewAuthenticator(
+		authnJwt.WithKey([]byte(cfg.Client.GetKey())),
+		authnJwt.WithSigningMethod(cfg.Client.GetMethod()),
 	)
 
 	return &a
@@ -114,8 +114,8 @@ func (a *Authenticator) GetAccessTokenExpires(clientType authenticationV1.Client
 	switch clientType {
 	case authenticationV1.ClientType_admin:
 		return a.cfg.Admin.GetAccessTokenExpires().AsDuration()
-	case authenticationV1.ClientType_collector:
-		return a.cfg.Collector.GetAccessTokenExpires().AsDuration()
+	case authenticationV1.ClientType_client:
+		return a.cfg.Client.GetAccessTokenExpires().AsDuration()
 	default:
 		return DefaultAccessTokenExpires
 	}
@@ -126,8 +126,8 @@ func (a *Authenticator) GetRefreshTokenExpires(clientType authenticationV1.Clien
 	switch clientType {
 	case authenticationV1.ClientType_admin:
 		return a.cfg.Admin.GetRefreshTokenExpires().AsDuration()
-	case authenticationV1.ClientType_collector:
-		return a.cfg.Collector.GetRefreshTokenExpires().AsDuration()
+	case authenticationV1.ClientType_client:
+		return a.cfg.Client.GetRefreshTokenExpires().AsDuration()
 	default:
 		return DefaultRefreshTokenExpires
 	}
@@ -304,7 +304,7 @@ func (a *Authenticator) RevokeTokenByJti(ctx context.Context, clientType *authen
 	if err := a.userTokenCache.RevokeTokenByJti(ctx, authenticationV1.ClientType_admin, userId, jti); err != nil {
 		return err
 	}
-	return a.userTokenCache.RevokeTokenByJti(ctx, authenticationV1.ClientType_collector, userId, jti)
+	return a.userTokenCache.RevokeTokenByJti(ctx, authenticationV1.ClientType_client, userId, jti)
 }
 
 // VerifyRefreshToken 验证刷新令牌，并原子地吊销旧令牌对。
@@ -438,8 +438,8 @@ func (a *Authenticator) getAuthenticator(clientType authenticationV1.ClientType)
 	switch clientType {
 	case authenticationV1.ClientType_admin:
 		authenticator = a.AdminAuthenticator
-	case authenticationV1.ClientType_collector:
-		authenticator = a.CollectorAuthenticator
+	case authenticationV1.ClientType_client:
+		authenticator = a.ClientAuthenticator
 	default:
 		a.log.Error("invalid client type: [%v]", clientType)
 		return nil, authenticationV1.ErrorBadRequest("invalid client type")

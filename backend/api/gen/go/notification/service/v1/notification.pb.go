@@ -167,28 +167,22 @@ const (
 	// 手机号绑定验证码短信：由 SMS 渠道显式投递（调用方带 channel=SMS，不经路由表），
 	// 正文来自渠道行配置的审核模板，占位值走 params.code。
 	EventType_PHONE_BIND_CODE EventType = 7
-	// 风险告警（core 订阅 Kafka 风险事件流，高风险触发）
+	// 风险告警（风控接缝判定高风险时触发，走 Webhook 通知）
 	EventType_RISK_ALERT EventType = 9
-	// 定时报告生成（报告执行器推送摘要）
-	EventType_REPORT_GENERATED EventType = 10
-	// 营销触达（活动群发逐用户走台账）
-	EventType_CAMPAIGN EventType = 11
 )
 
 // Enum value maps for EventType.
 var (
 	EventType_name = map[int32]string{
-		0:  "EVENT_TYPE_UNSPECIFIED",
-		1:  "PASSWORD_RESET_CODE",
-		2:  "CONTACT_BIND_CODE",
-		3:  "CHANNEL_TEST_EMAIL",
-		4:  "INTERNAL_MESSAGE",
-		5:  "MONITOR_ALERT",
-		6:  "CHANNEL_TEST_SMS",
-		7:  "PHONE_BIND_CODE",
-		9:  "RISK_ALERT",
-		10: "REPORT_GENERATED",
-		11: "CAMPAIGN",
+		0: "EVENT_TYPE_UNSPECIFIED",
+		1: "PASSWORD_RESET_CODE",
+		2: "CONTACT_BIND_CODE",
+		3: "CHANNEL_TEST_EMAIL",
+		4: "INTERNAL_MESSAGE",
+		5: "MONITOR_ALERT",
+		6: "CHANNEL_TEST_SMS",
+		7: "PHONE_BIND_CODE",
+		9: "RISK_ALERT",
 	}
 	EventType_value = map[string]int32{
 		"EVENT_TYPE_UNSPECIFIED": 0,
@@ -200,8 +194,6 @@ var (
 		"CHANNEL_TEST_SMS":       6,
 		"PHONE_BIND_CODE":        7,
 		"RISK_ALERT":             9,
-		"REPORT_GENERATED":       10,
-		"CAMPAIGN":               11,
 	}
 )
 
@@ -872,7 +864,7 @@ const file_notification_service_v1_notification_proto_rawDesc = "" +
 	"\x05EMAIL\x10\x01\x12\a\n" +
 	"\x03SMS\x10\x02\x12\v\n" +
 	"\aWEBHOOK\x10\x03\x12\f\n" +
-	"\bINTERNAL\x10\x04*\xf7\x01\n" +
+	"\bINTERNAL\x10\x04*\xd3\x01\n" +
 	"\tEventType\x12\x1a\n" +
 	"\x16EVENT_TYPE_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13PASSWORD_RESET_CODE\x10\x01\x12\x15\n" +
@@ -883,10 +875,7 @@ const file_notification_service_v1_notification_proto_rawDesc = "" +
 	"\x10CHANNEL_TEST_SMS\x10\x06\x12\x13\n" +
 	"\x0fPHONE_BIND_CODE\x10\a\x12\x0e\n" +
 	"\n" +
-	"RISK_ALERT\x10\t\x12\x14\n" +
-	"\x10REPORT_GENERATED\x10\n" +
-	"\x12\f\n" +
-	"\bCAMPAIGN\x10\v*a\n" +
+	"RISK_ALERT\x10\t*a\n" +
 	"\x0eDeliveryStatus\x12\x1f\n" +
 	"\x1bDELIVERY_STATUS_UNSPECIFIED\x10\x00\x12\v\n" +
 	"\aSENDING\x10\x01\x12\b\n" +

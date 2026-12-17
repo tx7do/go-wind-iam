@@ -40,6 +40,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/task"
 	"go-wind-iam/app/core/service/internal/data/ent/tenant"
 	"go-wind-iam/app/core/service/internal/data/ent/user"
+	"go-wind-iam/app/core/service/internal/data/ent/userbackupcode"
 	"go-wind-iam/app/core/service/internal/data/ent/usercredential"
 	"go-wind-iam/app/core/service/internal/data/ent/usermfafactor"
 	"go-wind-iam/app/core/service/internal/data/ent/userorgunit"
@@ -54,7 +55,7 @@ import (
 
 // schemaGraph holds a representation of ent/schema at runtime.
 var schemaGraph = func() *sqlgraph.Schema {
-	graph := &sqlgraph.Schema{Nodes: make([]*sqlgraph.Node, 41)}
+	graph := &sqlgraph.Schema{Nodes: make([]*sqlgraph.Node, 42)}
 	graph.Nodes[0] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   api.Table,
@@ -1090,6 +1091,27 @@ var schemaGraph = func() *sqlgraph.Schema {
 	}
 	graph.Nodes[36] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
+			Table:   userbackupcode.Table,
+			Columns: userbackupcode.Columns,
+			ID: &sqlgraph.FieldSpec{
+				Type:   field.TypeInt64,
+				Column: userbackupcode.FieldID,
+			},
+		},
+		Type: "UserBackupCode",
+		Fields: map[string]*sqlgraph.FieldSpec{
+			userbackupcode.FieldCreatedAt: {Type: field.TypeTime, Column: userbackupcode.FieldCreatedAt},
+			userbackupcode.FieldUpdatedAt: {Type: field.TypeTime, Column: userbackupcode.FieldUpdatedAt},
+			userbackupcode.FieldDeletedAt: {Type: field.TypeTime, Column: userbackupcode.FieldDeletedAt},
+			userbackupcode.FieldTenantID:  {Type: field.TypeInt64, Column: userbackupcode.FieldTenantID},
+			userbackupcode.FieldUserID:    {Type: field.TypeInt64, Column: userbackupcode.FieldUserID},
+			userbackupcode.FieldCodeHash:  {Type: field.TypeString, Column: userbackupcode.FieldCodeHash},
+			userbackupcode.FieldBatchID:   {Type: field.TypeString, Column: userbackupcode.FieldBatchID},
+			userbackupcode.FieldUsedAt:    {Type: field.TypeTime, Column: userbackupcode.FieldUsedAt},
+		},
+	}
+	graph.Nodes[37] = &sqlgraph.Node{
+		NodeSpec: sqlgraph.NodeSpec{
 			Table:   usercredential.Table,
 			Columns: usercredential.Columns,
 			ID: &sqlgraph.FieldSpec{
@@ -1121,7 +1143,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			usercredential.FieldResetTokenUsedAt:       {Type: field.TypeTime, Column: usercredential.FieldResetTokenUsedAt},
 		},
 	}
-	graph.Nodes[37] = &sqlgraph.Node{
+	graph.Nodes[38] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   usermfafactor.Table,
 			Columns: usermfafactor.Columns,
@@ -1144,7 +1166,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			usermfafactor.FieldLastUsedAt:  {Type: field.TypeTime, Column: usermfafactor.FieldLastUsedAt},
 		},
 	}
-	graph.Nodes[38] = &sqlgraph.Node{
+	graph.Nodes[39] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   userorgunit.Table,
 			Columns: userorgunit.Columns,
@@ -1174,7 +1196,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			userorgunit.FieldStatus:     {Type: field.TypeEnum, Column: userorgunit.FieldStatus},
 		},
 	}
-	graph.Nodes[39] = &sqlgraph.Node{
+	graph.Nodes[40] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   userposition.Table,
 			Columns: userposition.Columns,
@@ -1203,7 +1225,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			userposition.FieldStatus:     {Type: field.TypeEnum, Column: userposition.FieldStatus},
 		},
 	}
-	graph.Nodes[40] = &sqlgraph.Node{
+	graph.Nodes[41] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   userrole.Table,
 			Columns: userrole.Columns,
@@ -5766,6 +5788,86 @@ func (f *UserFilter) WhereStatus(p entql.StringP) {
 }
 
 // addPredicate implements the predicateAdder interface.
+func (_q *UserBackupCodeQuery) addPredicate(pred func(s *sql.Selector)) {
+	_q.predicates = append(_q.predicates, pred)
+}
+
+// Filter returns a Filter implementation to apply filters on the UserBackupCodeQuery builder.
+func (_q *UserBackupCodeQuery) Filter() *UserBackupCodeFilter {
+	return &UserBackupCodeFilter{config: _q.config, predicateAdder: _q}
+}
+
+// addPredicate implements the predicateAdder interface.
+func (m *UserBackupCodeMutation) addPredicate(pred func(s *sql.Selector)) {
+	m.predicates = append(m.predicates, pred)
+}
+
+// Filter returns an entql.Where implementation to apply filters on the UserBackupCodeMutation builder.
+func (m *UserBackupCodeMutation) Filter() *UserBackupCodeFilter {
+	return &UserBackupCodeFilter{config: m.config, predicateAdder: m}
+}
+
+// UserBackupCodeFilter provides a generic filtering capability at runtime for UserBackupCodeQuery.
+type UserBackupCodeFilter struct {
+	predicateAdder
+	config
+}
+
+// Where applies the entql predicate on the query filter.
+func (f *UserBackupCodeFilter) Where(p entql.P) {
+	f.addPredicate(func(s *sql.Selector) {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[36].Type, p, s); err != nil {
+			s.AddError(err)
+		}
+	})
+}
+
+// WhereID applies the entql int64 predicate on the id field.
+func (f *UserBackupCodeFilter) WhereID(p entql.Int64P) {
+	f.Where(p.Field(userbackupcode.FieldID))
+}
+
+// WhereCreatedAt applies the entql time.Time predicate on the created_at field.
+func (f *UserBackupCodeFilter) WhereCreatedAt(p entql.TimeP) {
+	f.Where(p.Field(userbackupcode.FieldCreatedAt))
+}
+
+// WhereUpdatedAt applies the entql time.Time predicate on the updated_at field.
+func (f *UserBackupCodeFilter) WhereUpdatedAt(p entql.TimeP) {
+	f.Where(p.Field(userbackupcode.FieldUpdatedAt))
+}
+
+// WhereDeletedAt applies the entql time.Time predicate on the deleted_at field.
+func (f *UserBackupCodeFilter) WhereDeletedAt(p entql.TimeP) {
+	f.Where(p.Field(userbackupcode.FieldDeletedAt))
+}
+
+// WhereTenantID applies the entql int64 predicate on the tenant_id field.
+func (f *UserBackupCodeFilter) WhereTenantID(p entql.Int64P) {
+	f.Where(p.Field(userbackupcode.FieldTenantID))
+}
+
+// WhereUserID applies the entql int64 predicate on the user_id field.
+func (f *UserBackupCodeFilter) WhereUserID(p entql.Int64P) {
+	f.Where(p.Field(userbackupcode.FieldUserID))
+}
+
+// WhereCodeHash applies the entql string predicate on the code_hash field.
+func (f *UserBackupCodeFilter) WhereCodeHash(p entql.StringP) {
+	f.Where(p.Field(userbackupcode.FieldCodeHash))
+}
+
+// WhereBatchID applies the entql string predicate on the batch_id field.
+func (f *UserBackupCodeFilter) WhereBatchID(p entql.StringP) {
+	f.Where(p.Field(userbackupcode.FieldBatchID))
+}
+
+// WhereUsedAt applies the entql time.Time predicate on the used_at field.
+func (f *UserBackupCodeFilter) WhereUsedAt(p entql.TimeP) {
+	f.Where(p.Field(userbackupcode.FieldUsedAt))
+}
+
+// addPredicate implements the predicateAdder interface.
 func (_q *UserCredentialQuery) addPredicate(pred func(s *sql.Selector)) {
 	_q.predicates = append(_q.predicates, pred)
 }
@@ -5794,7 +5896,7 @@ type UserCredentialFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *UserCredentialFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[36].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[37].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -5934,7 +6036,7 @@ type UserMfaFactorFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *UserMfaFactorFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[37].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[38].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -6024,7 +6126,7 @@ type UserOrgUnitFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *UserOrgUnitFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[38].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[39].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -6149,7 +6251,7 @@ type UserPositionFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *UserPositionFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[39].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[40].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -6269,7 +6371,7 @@ type UserRoleFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *UserRoleFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[40].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[41].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})

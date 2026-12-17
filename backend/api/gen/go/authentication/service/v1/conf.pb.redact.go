@@ -30,7 +30,7 @@ func (x *AuthenticatorOption) Redact() string {
 
 	// Safe field: Admin
 
-	// Safe field: Collector
+	// Safe field: Client
 	return x.String()
 }
 

@@ -132,6 +132,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	applicationRepo := data.NewApplicationRepo(ctx, entClient)
 	mfaChallengeCache := data.NewMfaChallengeCache(ctx, redisClient)
 	mfaFactorRepo := data.NewUserMfaFactorRepo(ctx, entClient)
+	backupCodeRepo := data.NewUserBackupCodeRepo(ctx, entClient)
 	internalMessageRepo := data.NewInternalMessageRepo(ctx, entClient)
 	internalMessageCategoryRepo := data.NewInternalMessageCategoryRepo(ctx, entClient)
 	internalMessageRecipientRepo := data.NewInternalMessageRecipientRepo(ctx, entClient)
@@ -195,7 +196,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 
 	// authenticationService 依赖 oidcService(会话管理面读会话域),故置于其后
 	authenticationService := service.NewAuthenticationService(ctx, authenticator, userCredentialRepo, userRepo, roleRepo, mfaChallengeCache, mfaFactorRepo, tenantRepo, permissionRepo, oidcService)
-	mfaService := service.NewMfaService(ctx, mfaFactorRepo, mfaChallengeCache, authenticator, nil, userRepo, oidcService)
+	mfaService := service.NewMfaService(ctx, mfaFactorRepo, mfaChallengeCache, authenticator, nil, userRepo, oidcService, backupCodeRepo)
 
 	// ── register:service ── 新模块服务在此行后注册(make register 工具锚点,勿删)
 

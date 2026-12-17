@@ -61,6 +61,8 @@ type MfaService struct {
 	userRepo          data.UserRepo
 	// oidcService 用于登录成功后的设备会话落库(「我的登录设备」可见)
 	oidcService *OidcService
+	// backupCodeRepo 备份码:作为 TOTP 丢失后的兜底登录方式
+	backupCodeRepo *data.UserBackupCodeRepo
 }
 
 // loginRateLimiter 登录限流器接口（未接入限流时 wiring 传 nil，nil 守卫已存在）。
@@ -77,6 +79,7 @@ func NewMfaService(
 	rateLimiter loginRateLimiter,
 	userRepo data.UserRepo,
 	oidcService *OidcService,
+	backupCodeRepo *data.UserBackupCodeRepo,
 ) *MfaService {
 	return &MfaService{
 		log:               ctx.NewLoggerHelper("mfa/service/admin-service"),
@@ -86,6 +89,7 @@ func NewMfaService(
 		rateLimiter:       rateLimiter,
 		userRepo:          userRepo,
 		oidcService:       oidcService,
+		backupCodeRepo:    backupCodeRepo,
 	}
 }
 
@@ -281,7 +285,20 @@ func (s *MfaService) VerifyMFAChallenge(ctx context.Context, req *authentication
 		Digits:    otp.DigitsSix,
 		Algorithm: otp.AlgorithmSHA1,
 	})
+	// TOTP 未通过时回退备份码：用户丢了认证器也能登进来。
+	// 备份码走同一失败计数/限流，避免成为绕过点。
+	usedBackupCode := false
 	if verr != nil || !ok {
+		if req.GetTotpCode() != "" {
+			consumed, cerr := s.backupCodeRepo.Consume(ctx, tid, uid, req.GetTotpCode())
+			if cerr != nil {
+				s.log.Errorf("consume backup code failed uid=%d: %s", uid, cerr.Error())
+			}
+			usedBackupCode = consumed
+		}
+	}
+
+	if !ok && !usedBackupCode {
 		// 错码：记失败计数，达上限作废挑战；同时计入登录限流（IP+用户名双维度）
 		exceeded := s.mfaChallengeCache.RecordLoginFailure(ctx, req.GetOperationId())
 		if s.rateLimiter != nil {
@@ -340,6 +357,9 @@ func (s *MfaService) VerifyMFAChallenge(ctx context.Context, req *authentication
 	if s.oidcService != nil {
 		// IP 优先取网关透传的元数据：本接口经 admin 的 gRPC 代理进来，无 HTTP 头
 		meta := SessionMeta{AuthMethod: "password+totp"}
+		if usedBackupCode {
+			meta.AuthMethod = "password+backup_code"
+		}
 		if tr, ok := ktransport.FromServerContext(ctx); ok {
 			meta.UserAgent = tr.RequestHeader().Get("User-Agent")
 		}
@@ -367,6 +387,54 @@ func (s *MfaService) VerifyMFAChallenge(ctx context.Context, req *authentication
 		SessionToken: trans.Ptr(accessToken),
 		SessionId:    trans.Ptr(sessID),
 	}, nil
+}
+
+// GenerateBackupCodes 生成一批备份码并作废旧批。
+//
+// 明文只在此返回一次，前端须提示用户立刻保存；库内只留 HMAC 摘要。
+// 要求已绑定 TOTP 才有意义（没绑 TOTP 的用户本来就不需要兜底）。
+func (s *MfaService) GenerateBackupCodes(ctx context.Context, req *authenticationV1.GenerateBackupCodesRequest) (*authenticationV1.GenerateBackupCodesResponse, error) {
+	operator, err := auth.FromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	uid := operator.GetUserId()
+	tid := operator.GetTenantId()
+
+	hasTotp, err := s.mfaFactorRepo.HasEnabledTotp(ctx, tid, uid)
+	if err != nil {
+		return nil, authenticationV1.ErrorInternalServerError("query mfa status failed")
+	}
+	if !hasTotp {
+		return nil, authenticationV1.ErrorBadRequest("bind TOTP before generating backup codes")
+	}
+
+	codes, err := s.backupCodeRepo.Regenerate(ctx, tid, uid, int(req.GetCount()))
+	if err != nil {
+		return nil, authenticationV1.ErrorInternalServerError("generate backup codes failed")
+	}
+
+	return &authenticationV1.GenerateBackupCodesResponse{
+		Codes:       codes,
+		GeneratedAt: timestamppb.Now(),
+	}, nil
+}
+
+// ListBackupCodes 返回剩余可用数量与最近生成时间（不返回明文）。
+func (s *MfaService) ListBackupCodes(ctx context.Context, _ *authenticationV1.ListBackupCodesRequest) (*authenticationV1.ListBackupCodesResponse, error) {
+	operator, err := auth.FromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	remaining, generatedAt, err := s.backupCodeRepo.Remaining(ctx, operator.GetTenantId(), operator.GetUserId())
+	if err != nil {
+		return nil, authenticationV1.ErrorInternalServerError("query backup codes failed")
+	}
+	resp := &authenticationV1.ListBackupCodesResponse{Remaining: int32(remaining)}
+	if generatedAt != nil {
+		resp.GeneratedAt = timestamppb.New(*generatedAt)
+	}
+	return resp, nil
 }
 
 // DisableMFA 禁用/移除 MFA 凭证。

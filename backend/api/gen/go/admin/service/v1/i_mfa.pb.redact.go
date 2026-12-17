@@ -109,6 +109,28 @@ func (s *redactedMfaServiceServer) RevokeMFADevice(ctx context.Context, in *auth
 	return res, err
 }
 
+// GenerateBackupCodes is the redacted wrapper for the actual MfaServiceServer.GenerateBackupCodes method
+// Unary RPC
+func (s *redactedMfaServiceServer) GenerateBackupCodes(ctx context.Context, in *authenticationpb.GenerateBackupCodesRequest) (*authenticationpb.GenerateBackupCodesResponse, error) {
+	res, err := s.srv.GenerateBackupCodes(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// ListBackupCodes is the redacted wrapper for the actual MfaServiceServer.ListBackupCodes method
+// Unary RPC
+func (s *redactedMfaServiceServer) ListBackupCodes(ctx context.Context, in *authenticationpb.ListBackupCodesRequest) (*authenticationpb.ListBackupCodesResponse, error) {
+	res, err := s.srv.ListBackupCodes(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
 // VerifyMFAChallenge is the redacted wrapper for the actual MfaServiceServer.VerifyMFAChallenge method
 // Unary RPC
 func (s *redactedMfaServiceServer) VerifyMFAChallenge(ctx context.Context, in *authenticationpb.VerifyMFAChallengeRequest) (*authenticationpb.VerifyMFAChallengeResponse, error) {

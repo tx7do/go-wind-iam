@@ -1320,7 +1320,7 @@ export type authenticationservicev1_GrantType =
 // 客户端类型
 export type authenticationservicev1_ClientType =
   | 'admin'
-  | 'collector';
+  | 'client';
 // 用户登录 - 回应
 export type authenticationservicev1_LoginResponse = {
   access_token: string | undefined;
@@ -3469,6 +3469,14 @@ export interface MfaService {
   ): Promise<wellKnownEmpty>;
   // 验证登录 MFA 挑战。通过则返回 LoginResponse（含真 access_token）。
   // 免鉴权：登录流程在密码校验通过、待二次验证阶段调用。
+  // 生成一批备份码（明文仅返回一次）
+  GenerateBackupCodes(
+    request: authenticationservicev1_GenerateBackupCodesRequest,
+  ): Promise<authenticationservicev1_GenerateBackupCodesResponse>;
+  // 查询剩余备份码数量
+  ListBackupCodes(
+    request: authenticationservicev1_ListBackupCodesRequest,
+  ): Promise<authenticationservicev1_ListBackupCodesResponse>;
   VerifyMFAChallenge(
     request: authenticationservicev1_VerifyMFAChallengeRequest,
   ): Promise<authenticationservicev1_VerifyMFAChallengeResponse>;
@@ -3548,6 +3556,22 @@ export function createMfaServiceClient(
         service: 'MfaService',
         method: 'RevokeMFADevice',
       }) as Promise<wellKnownEmpty>;
+    },
+    GenerateBackupCodes(request) {
+      const path = `/admin/v1/mfa/backup-codes`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'MfaService',
+        method: 'GenerateBackupCodes',
+      }) as Promise<authenticationservicev1_GenerateBackupCodesResponse>;
+    },
+    ListBackupCodes(_request) {
+      const path = `/admin/v1/mfa/backup-codes`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'MfaService',
+        method: 'ListBackupCodes',
+      }) as Promise<authenticationservicev1_ListBackupCodesResponse>;
     },
     VerifyMFAChallenge(request) {
       const path = `/admin/v1/mfa/verify`;
@@ -3683,6 +3707,27 @@ export type authenticationservicev1_DisableMFARequest = {
 // 撤销设备/凭证
 export type authenticationservicev1_RevokeMFADeviceRequest = {
   credentialId: string | undefined;
+};
+
+// 备份码管理
+export type authenticationservicev1_GenerateBackupCodesRequest = {
+  // 要生成的数量
+  count?: number;
+};
+
+export type authenticationservicev1_GenerateBackupCodesResponse = {
+  // 明文备份码：仅返回一次，客户端需提示用户保存
+  codes: string[] | undefined;
+  generatedAt?: wellKnownTimestamp;
+};
+
+export type authenticationservicev1_ListBackupCodesRequest = {
+};
+
+export type authenticationservicev1_ListBackupCodesResponse = {
+  generatedAt?: wellKnownTimestamp;
+  // 仅返回元信息（剩余可用数量），不返回明文
+  remaining: number | undefined;
 };
 
 export type authenticationservicev1_VerifyMFAChallengeRequest = {
@@ -3839,8 +3884,6 @@ export type notificationservicev1_NotificationDelivery = {
 // 业务事件类型。路由（事件 → 渠道 / 是否异步）由 sys_notification_rules 表决定，
 // 表的初始四行由代码里那份同形常量播种（见 docs/notification_domain_design.md §3.5、§4 P2-C）。
 export type notificationservicev1_EventType =
-  // 营销触达（活动群发逐用户走台账）
-  | 'CAMPAIGN'
   | 'CHANNEL_TEST_EMAIL'
   // 渠道配置测试短信（渠道页"测试发送"）：与 CHANNEL_TEST_EMAIL 同因同果，只差渠道。
   | 'CHANNEL_TEST_SMS'
@@ -3857,9 +3900,7 @@ export type notificationservicev1_EventType =
   // 手机号绑定验证码短信：由 SMS 渠道显式投递（调用方带 channel=SMS，不经路由表），
   // 正文来自渠道行配置的审核模板，占位值走 params.code。
   | 'PHONE_BIND_CODE'
-  // 定时报告生成（报告执行器推送摘要）
-  | 'REPORT_GENERATED'
-  // 风险告警（core 订阅 Kafka 风险事件流，高风险触发）
+  // 风险告警（风控接缝判定高风险时触发，走 Webhook 通知）
   | 'RISK_ALERT';
 // 投递渠道
 export type notificationservicev1_Channel =

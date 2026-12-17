@@ -42,6 +42,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/task"
 	"go-wind-iam/app/core/service/internal/data/ent/tenant"
 	"go-wind-iam/app/core/service/internal/data/ent/user"
+	"go-wind-iam/app/core/service/internal/data/ent/userbackupcode"
 	"go-wind-iam/app/core/service/internal/data/ent/usercredential"
 	"go-wind-iam/app/core/service/internal/data/ent/usermfafactor"
 	"go-wind-iam/app/core/service/internal/data/ent/userorgunit"
@@ -1058,6 +1059,66 @@ func init() {
 	userDescID := userMixinFields0[0].Descriptor()
 	// user.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	user.IDValidator = userDescID.Validators[0].(func(int64) error)
+	userbackupcodeMixin := schema.UserBackupCode{}.Mixin()
+	userbackupcode.Policy = privacy.NewPolicies(userbackupcodeMixin[2], schema.UserBackupCode{})
+	userbackupcode.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := userbackupcode.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	userbackupcodeMixinFields1 := userbackupcodeMixin[1].Fields()
+	_ = userbackupcodeMixinFields1
+	userbackupcodeMixinFields2 := userbackupcodeMixin[2].Fields()
+	_ = userbackupcodeMixinFields2
+	userbackupcodeFields := schema.UserBackupCode{}.Fields()
+	_ = userbackupcodeFields
+	// userbackupcodeDescTenantID is the schema descriptor for tenant_id field.
+	userbackupcodeDescTenantID := userbackupcodeMixinFields2[0].Descriptor()
+	// userbackupcode.DefaultTenantID holds the default value on creation for the tenant_id field.
+	userbackupcode.DefaultTenantID = userbackupcodeDescTenantID.Default.(int64)
+	// userbackupcodeDescCodeHash is the schema descriptor for code_hash field.
+	userbackupcodeDescCodeHash := userbackupcodeFields[1].Descriptor()
+	// userbackupcode.CodeHashValidator is a validator for the "code_hash" field. It is called by the builders before save.
+	userbackupcode.CodeHashValidator = func() func(string) error {
+		validators := userbackupcodeDescCodeHash.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(code_hash string) error {
+			for _, fn := range fns {
+				if err := fn(code_hash); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// userbackupcodeDescBatchID is the schema descriptor for batch_id field.
+	userbackupcodeDescBatchID := userbackupcodeFields[2].Descriptor()
+	// userbackupcode.BatchIDValidator is a validator for the "batch_id" field. It is called by the builders before save.
+	userbackupcode.BatchIDValidator = func() func(string) error {
+		validators := userbackupcodeDescBatchID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(batch_id string) error {
+			for _, fn := range fns {
+				if err := fn(batch_id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// userbackupcodeDescID is the schema descriptor for id field.
+	userbackupcodeDescID := userbackupcodeMixinFields1[0].Descriptor()
+	// userbackupcode.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	userbackupcode.IDValidator = userbackupcodeDescID.Validators[0].(func(int64) error)
 	usercredentialMixin := schema.UserCredential{}.Mixin()
 	usercredential.Policy = privacy.NewPolicies(usercredentialMixin[2], schema.UserCredential{})
 	usercredential.Hooks[0] = func(next ent.Mutator) ent.Mutator {

@@ -87,11 +87,11 @@ func (m *AuthenticatorOption) validate(all bool) error {
 	}
 
 	if all {
-		switch v := interface{}(m.GetCollector()).(type) {
+		switch v := interface{}(m.GetClient()).(type) {
 		case interface{ ValidateAll() error }:
 			if err := v.ValidateAll(); err != nil {
 				errors = append(errors, AuthenticatorOptionValidationError{
-					field:  "Collector",
+					field:  "Client",
 					reason: "embedded message failed validation",
 					cause:  err,
 				})
@@ -99,16 +99,16 @@ func (m *AuthenticatorOption) validate(all bool) error {
 		case interface{ Validate() error }:
 			if err := v.Validate(); err != nil {
 				errors = append(errors, AuthenticatorOptionValidationError{
-					field:  "Collector",
+					field:  "Client",
 					reason: "embedded message failed validation",
 					cause:  err,
 				})
 			}
 		}
-	} else if v, ok := interface{}(m.GetCollector()).(interface{ Validate() error }); ok {
+	} else if v, ok := interface{}(m.GetClient()).(interface{ Validate() error }); ok {
 		if err := v.Validate(); err != nil {
 			return AuthenticatorOptionValidationError{
-				field:  "Collector",
+				field:  "Client",
 				reason: "embedded message failed validation",
 				cause:  err,
 			}

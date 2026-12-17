@@ -150,9 +150,15 @@ IP 由 admin 网关写入 gRPC 元数据 `x-client-real-ip` 透传给 core——
 
 **验收**：全流程无管理员介入；令牌重放拒绝；改密后旧 refresh 全失效。
 
-### P13 — 备份码 + WebAuthn/Passkey（A，MFA 完备性）
+### P13 — 备份码 + WebAuthn/Passkey（A，MFA 完备性）· 备份码 ✅ 已完成
 
 proto 已声明 `BACKUP_CODE`/`WEBAUTHN`，只有 TOTP 落地。
+
+**备份码实现要点（已完成）**
+- 表 `sys_user_backup_codes`：一码一行，`code_hash` 存 HMAC-SHA256 十六进制，`batch_id` 支持整批作废，`used_at` 标记已用
+- 生成 `POST /admin/v1/mfa/backup-codes`：一次 10 个、明文仅返回一次；新批落库后才删旧批（中途失败只残留旧码，不会「一个都没有」）
+- 校验：登录挑战的 `totp_code` 字段兼收备份码，TOTP 不中再回退备份码，走同一失败计数与限流；消费靠「条件更新 + 影响行数」防并发双花
+- 前端：安全设置页显示剩余数/生成时间，重新生成前二次确认，弹窗仅显示一次并支持一键复制；登录页动态码框放宽到 9 位并提示可填备份码
 
 - 备份码：生成 10 组、仅一次明文、哈希存储、用一废一、用尽提醒
 - WebAuthn：注册（attestation 校验）/ 断言登录 / 凭据管理 / 单凭据删除

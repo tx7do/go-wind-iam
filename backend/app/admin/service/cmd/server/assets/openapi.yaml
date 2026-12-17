@@ -2130,6 +2130,40 @@ paths:
                 "200":
                     description: OK
                     content: {}
+    /admin/v1/mfa/backup-codes:
+        get:
+            tags:
+                - MfaService
+            description: 查询剩余备份码数量
+            operationId: MfaService_ListBackupCodes
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListBackupCodesResponse'
+        post:
+            tags:
+                - MfaService
+            description: |-
+                验证登录 MFA 挑战。通过则返回 LoginResponse（含真 access_token）。
+                 免鉴权：登录流程在密码校验通过、待二次验证阶段调用。
+                 生成一批备份码（明文仅返回一次）
+            operationId: MfaService_GenerateBackupCodes
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/GenerateBackupCodesRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GenerateBackupCodesResponse'
     /admin/v1/mfa/disable:
         post:
             tags:
@@ -2228,9 +2262,6 @@ paths:
         post:
             tags:
                 - MfaService
-            description: |-
-                验证登录 MFA 挑战。通过则返回 LoginResponse（含真 access_token）。
-                 免鉴权：登录流程在密码校验通过、待二次验证阶段调用。
             operationId: MfaService_VerifyMFAChallenge
             requestBody:
                 content:
@@ -5874,6 +5905,25 @@ components:
                 lastUsedAt:
                     type: string
                     format: date-time
+        GenerateBackupCodesRequest:
+            type: object
+            properties:
+                count:
+                    type: integer
+                    description: 生成备份码数量
+                    format: int32
+            description: 备份码管理
+        GenerateBackupCodesResponse:
+            type: object
+            properties:
+                codes:
+                    type: array
+                    items:
+                        type: string
+                    description: 明文备份码：仅返回一次，客户端需提示用户保存
+                generatedAt:
+                    type: string
+                    format: date-time
         GeoLocation:
             type: object
             properties:
@@ -6205,6 +6255,16 @@ components:
                 total:
                     type: string
             description: 获取接入应用列表 - 答复
+        ListBackupCodesResponse:
+            type: object
+            properties:
+                remaining:
+                    type: integer
+                    description: 仅返回元信息（剩余可用数量），不返回明文
+                    format: int32
+                generatedAt:
+                    type: string
+                    format: date-time
         ListDataAccessAuditLogResponse:
             type: object
             properties:
@@ -6724,7 +6784,7 @@ components:
                 client_type:
                     enum:
                         - admin
-                        - collector
+                        - client
                     type: string
                     description: 客户端类型
                     format: enum
@@ -6767,6 +6827,9 @@ components:
                 mfa_operation_id:
                     type: string
                     description: MFA 挑战操作标识。非空表示登录需二次验证，此时 access_token 为空。
+                sessionId:
+                    type: string
+                    description: 登录设备会话标识（用于设备列表标记当前设备）。
             description: 用户登录 - 回应
         MarkNotificationAsReadRequest:
             type: object
@@ -7092,8 +7155,6 @@ components:
                         - CHANNEL_TEST_SMS
                         - PHONE_BIND_CODE
                         - RISK_ALERT
-                        - REPORT_GENERATED
-                        - CAMPAIGN
                     type: string
                     description: 业务事件类型
                     format: enum
@@ -7204,8 +7265,6 @@ components:
                         - CHANNEL_TEST_SMS
                         - PHONE_BIND_CODE
                         - RISK_ALERT
-                        - REPORT_GENERATED
-                        - CAMPAIGN
                     type: string
                     description: 业务事件类型（一张表内唯一）
                     format: enum
@@ -8116,6 +8175,9 @@ components:
                 current:
                     type: boolean
                     description: 是否为发起本次请求的会话(前端标"当前设备")
+                location:
+                    type: string
+                    description: 由 IP 解析出的地理位置，仅作展示；无法解析时为空
             description: 会话条目
         SsoAuthorizeResponse:
             type: object
@@ -8944,6 +9006,9 @@ components:
                 sessionToken:
                     type: string
                     description: 可选：一次性登录令牌或 session id（实现可选）
+                sessionId:
+                    type: string
+                    description: 本次登录对应的设备会话标识（设备列表标记当前设备用；空值不影响登录）
         WebAuthnAssertion:
             type: object
             properties:

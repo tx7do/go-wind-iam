@@ -114,6 +114,9 @@ type Tenant func(*sql.Selector)
 // User is the predicate function for user builders.
 type User func(*sql.Selector)
 
+// UserBackupCode is the predicate function for userbackupcode builders.
+type UserBackupCode func(*sql.Selector)
+
 // UserCredential is the predicate function for usercredential builders.
 type UserCredential func(*sql.Selector)
 

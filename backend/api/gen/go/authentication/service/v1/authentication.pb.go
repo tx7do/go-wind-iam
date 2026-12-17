@@ -135,19 +135,19 @@ func (TokenType) EnumDescriptor() ([]byte, []int) {
 type ClientType int32
 
 const (
-	ClientType_admin     ClientType = 0 // 管理端
-	ClientType_collector ClientType = 1 // 采集端
+	ClientType_admin  ClientType = 0 // 管理端
+	ClientType_client ClientType = 1 // 客户端应用（非管理端接入方）
 )
 
 // Enum value maps for ClientType.
 var (
 	ClientType_name = map[int32]string{
 		0: "admin",
-		1: "collector",
+		1: "client",
 	}
 	ClientType_value = map[string]int32{
-		"admin":     0,
-		"collector": 1,
+		"admin":  0,
+		"client": 1,
 	}
 )
 
@@ -1948,11 +1948,12 @@ const file_authentication_service_v1_authentication_proto_rawDesc = "" +
 	"\tTokenType\x12\n" +
 	"\n" +
 	"\x06bearer\x10\x00\x12\a\n" +
-	"\x03mac\x10\x01*&\n" +
+	"\x03mac\x10\x01*#\n" +
 	"\n" +
 	"ClientType\x12\t\n" +
-	"\x05admin\x10\x00\x12\r\n" +
-	"\tcollector\x10\x01*H\n" +
+	"\x05admin\x10\x00\x12\n" +
+	"\n" +
+	"\x06client\x10\x01*H\n" +
 	"\rTokenCategory\x12\x1e\n" +
 	"\x1aTOKEN_CATEGORY_UNSPECIFIED\x10\x00\x12\n" +
 	"\n" +

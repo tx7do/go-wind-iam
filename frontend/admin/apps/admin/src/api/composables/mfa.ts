@@ -62,6 +62,21 @@ export function revokeMfaDevice(params: {
   return apiClient.mfaService.RevokeMFADevice(params);
 }
 
+// ── 备份码（TOTP 丢失时的兜底登录方式）──
+
+/** 生成一批备份码；明文只在本次响应里，前端必须提示用户立即保存 */
+export function generateBackupCodes(count?: number) {
+  return apiClient.mfaService.GenerateBackupCodes({ count });
+}
+
+/** 查询剩余可用备份码数量 */
+export function listBackupCodes() {
+  return apiClient.mfaService.ListBackupCodes({}) as Promise<{
+    generatedAt?: string;
+    remaining: number;
+  }>;
+}
+
 // ── 登录挑战侧（VerifyMFAChallenge 免鉴权白名单端点）──
 
 export function verifyMfaChallenge(params: {

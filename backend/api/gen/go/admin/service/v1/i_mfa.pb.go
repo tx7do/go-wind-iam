@@ -28,7 +28,7 @@ var File_admin_service_v1_i_mfa_proto protoreflect.FileDescriptor
 
 const file_admin_service_v1_i_mfa_proto_rawDesc = "" +
 	"\n" +
-	"\x1cadmin/service/v1/i_mfa.proto\x12\x10admin.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a#authentication/service/v1/mfa.proto\x1a.authentication/service/v1/authentication.proto2\xc0\b\n" +
+	"\x1cadmin/service/v1/i_mfa.proto\x12\x10admin.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a#authentication/service/v1/mfa.proto\x1a.authentication/service/v1/authentication.proto2\x8d\v\n" +
 	"\n" +
 	"MfaService\x12\x8d\x01\n" +
 	"\fGetMFAStatus\x12..authentication.service.v1.GetMFAStatusRequest\x1a/.authentication.service.v1.GetMFAStatusResponse\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/admin/v1/mfa/status\x12\xa3\x01\n" +
@@ -37,7 +37,9 @@ const file_admin_service_v1_i_mfa_proto_rawDesc = "" +
 	"\x13ConfirmEnrollMethod\x125.authentication.service.v1.ConfirmEnrollMethodRequest\x1a6.authentication.service.v1.ConfirmEnrollMethodResponse\"'\x82\xd3\xe4\x93\x02!:\x01*\"\x1c/admin/v1/mfa/enroll/confirm\x12t\n" +
 	"\n" +
 	"DisableMFA\x12,.authentication.service.v1.DisableMFARequest\x1a\x16.google.protobuf.Empty\" \x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/admin/v1/mfa/disable\x12\x83\x01\n" +
-	"\x0fRevokeMFADevice\x121.authentication.service.v1.RevokeMFADeviceRequest\x1a\x16.google.protobuf.Empty\"%\x82\xd3\xe4\x93\x02\x1f*\x1d/admin/v1/mfa/{credential_id}\x12\xa7\x01\n" +
+	"\x0fRevokeMFADevice\x121.authentication.service.v1.RevokeMFADeviceRequest\x1a\x16.google.protobuf.Empty\"%\x82\xd3\xe4\x93\x02\x1f*\x1d/admin/v1/mfa/{credential_id}\x12\xab\x01\n" +
+	"\x13GenerateBackupCodes\x125.authentication.service.v1.GenerateBackupCodesRequest\x1a6.authentication.service.v1.GenerateBackupCodesResponse\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/admin/v1/mfa/backup-codes\x12\x9c\x01\n" +
+	"\x0fListBackupCodes\x121.authentication.service.v1.ListBackupCodesRequest\x1a2.authentication.service.v1.ListBackupCodesResponse\"\"\x82\xd3\xe4\x93\x02\x1c\x12\x1a/admin/v1/mfa/backup-codes\x12\xa7\x01\n" +
 	"\x12VerifyMFAChallenge\x124.authentication.service.v1.VerifyMFAChallengeRequest\x1a5.authentication.service.v1.VerifyMFAChallengeResponse\"$\xbaG\x02Z\x00\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/admin/v1/mfa/verifyB\xb4\x01\n" +
 	"\x14com.admin.service.v1B\tIMfaProtoP\x01Z/go-wind-iam/api/gen/go/admin/service/v1;adminpb\xa2\x02\x03ASX\xaa\x02\x10Admin.Service.V1\xca\x02\x10Admin\\Service\\V1\xe2\x02\x1cAdmin\\Service\\V1\\GPBMetadata\xea\x02\x12Admin::Service::V1b\x06proto3"
 
@@ -48,13 +50,17 @@ var file_admin_service_v1_i_mfa_proto_goTypes = []any{
 	(*v1.ConfirmEnrollMethodRequest)(nil),  // 3: authentication.service.v1.ConfirmEnrollMethodRequest
 	(*v1.DisableMFARequest)(nil),           // 4: authentication.service.v1.DisableMFARequest
 	(*v1.RevokeMFADeviceRequest)(nil),      // 5: authentication.service.v1.RevokeMFADeviceRequest
-	(*v1.VerifyMFAChallengeRequest)(nil),   // 6: authentication.service.v1.VerifyMFAChallengeRequest
-	(*v1.GetMFAStatusResponse)(nil),        // 7: authentication.service.v1.GetMFAStatusResponse
-	(*v1.ListEnrolledMethodsResponse)(nil), // 8: authentication.service.v1.ListEnrolledMethodsResponse
-	(*v1.StartEnrollMethodResponse)(nil),   // 9: authentication.service.v1.StartEnrollMethodResponse
-	(*v1.ConfirmEnrollMethodResponse)(nil), // 10: authentication.service.v1.ConfirmEnrollMethodResponse
-	(*emptypb.Empty)(nil),                  // 11: google.protobuf.Empty
-	(*v1.VerifyMFAChallengeResponse)(nil),  // 12: authentication.service.v1.VerifyMFAChallengeResponse
+	(*v1.GenerateBackupCodesRequest)(nil),  // 6: authentication.service.v1.GenerateBackupCodesRequest
+	(*v1.ListBackupCodesRequest)(nil),      // 7: authentication.service.v1.ListBackupCodesRequest
+	(*v1.VerifyMFAChallengeRequest)(nil),   // 8: authentication.service.v1.VerifyMFAChallengeRequest
+	(*v1.GetMFAStatusResponse)(nil),        // 9: authentication.service.v1.GetMFAStatusResponse
+	(*v1.ListEnrolledMethodsResponse)(nil), // 10: authentication.service.v1.ListEnrolledMethodsResponse
+	(*v1.StartEnrollMethodResponse)(nil),   // 11: authentication.service.v1.StartEnrollMethodResponse
+	(*v1.ConfirmEnrollMethodResponse)(nil), // 12: authentication.service.v1.ConfirmEnrollMethodResponse
+	(*emptypb.Empty)(nil),                  // 13: google.protobuf.Empty
+	(*v1.GenerateBackupCodesResponse)(nil), // 14: authentication.service.v1.GenerateBackupCodesResponse
+	(*v1.ListBackupCodesResponse)(nil),     // 15: authentication.service.v1.ListBackupCodesResponse
+	(*v1.VerifyMFAChallengeResponse)(nil),  // 16: authentication.service.v1.VerifyMFAChallengeResponse
 }
 var file_admin_service_v1_i_mfa_proto_depIdxs = []int32{
 	0,  // 0: admin.service.v1.MfaService.GetMFAStatus:input_type -> authentication.service.v1.GetMFAStatusRequest
@@ -63,16 +69,20 @@ var file_admin_service_v1_i_mfa_proto_depIdxs = []int32{
 	3,  // 3: admin.service.v1.MfaService.ConfirmEnrollMethod:input_type -> authentication.service.v1.ConfirmEnrollMethodRequest
 	4,  // 4: admin.service.v1.MfaService.DisableMFA:input_type -> authentication.service.v1.DisableMFARequest
 	5,  // 5: admin.service.v1.MfaService.RevokeMFADevice:input_type -> authentication.service.v1.RevokeMFADeviceRequest
-	6,  // 6: admin.service.v1.MfaService.VerifyMFAChallenge:input_type -> authentication.service.v1.VerifyMFAChallengeRequest
-	7,  // 7: admin.service.v1.MfaService.GetMFAStatus:output_type -> authentication.service.v1.GetMFAStatusResponse
-	8,  // 8: admin.service.v1.MfaService.ListEnrolledMethods:output_type -> authentication.service.v1.ListEnrolledMethodsResponse
-	9,  // 9: admin.service.v1.MfaService.StartEnrollMethod:output_type -> authentication.service.v1.StartEnrollMethodResponse
-	10, // 10: admin.service.v1.MfaService.ConfirmEnrollMethod:output_type -> authentication.service.v1.ConfirmEnrollMethodResponse
-	11, // 11: admin.service.v1.MfaService.DisableMFA:output_type -> google.protobuf.Empty
-	11, // 12: admin.service.v1.MfaService.RevokeMFADevice:output_type -> google.protobuf.Empty
-	12, // 13: admin.service.v1.MfaService.VerifyMFAChallenge:output_type -> authentication.service.v1.VerifyMFAChallengeResponse
-	7,  // [7:14] is the sub-list for method output_type
-	0,  // [0:7] is the sub-list for method input_type
+	6,  // 6: admin.service.v1.MfaService.GenerateBackupCodes:input_type -> authentication.service.v1.GenerateBackupCodesRequest
+	7,  // 7: admin.service.v1.MfaService.ListBackupCodes:input_type -> authentication.service.v1.ListBackupCodesRequest
+	8,  // 8: admin.service.v1.MfaService.VerifyMFAChallenge:input_type -> authentication.service.v1.VerifyMFAChallengeRequest
+	9,  // 9: admin.service.v1.MfaService.GetMFAStatus:output_type -> authentication.service.v1.GetMFAStatusResponse
+	10, // 10: admin.service.v1.MfaService.ListEnrolledMethods:output_type -> authentication.service.v1.ListEnrolledMethodsResponse
+	11, // 11: admin.service.v1.MfaService.StartEnrollMethod:output_type -> authentication.service.v1.StartEnrollMethodResponse
+	12, // 12: admin.service.v1.MfaService.ConfirmEnrollMethod:output_type -> authentication.service.v1.ConfirmEnrollMethodResponse
+	13, // 13: admin.service.v1.MfaService.DisableMFA:output_type -> google.protobuf.Empty
+	13, // 14: admin.service.v1.MfaService.RevokeMFADevice:output_type -> google.protobuf.Empty
+	14, // 15: admin.service.v1.MfaService.GenerateBackupCodes:output_type -> authentication.service.v1.GenerateBackupCodesResponse
+	15, // 16: admin.service.v1.MfaService.ListBackupCodes:output_type -> authentication.service.v1.ListBackupCodesResponse
+	16, // 17: admin.service.v1.MfaService.VerifyMFAChallenge:output_type -> authentication.service.v1.VerifyMFAChallengeResponse
+	9,  // [9:18] is the sub-list for method output_type
+	0,  // [0:9] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name

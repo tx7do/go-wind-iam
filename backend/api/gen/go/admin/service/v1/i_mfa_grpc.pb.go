@@ -27,6 +27,8 @@ const (
 	MfaService_ConfirmEnrollMethod_FullMethodName = "/admin.service.v1.MfaService/ConfirmEnrollMethod"
 	MfaService_DisableMFA_FullMethodName          = "/admin.service.v1.MfaService/DisableMFA"
 	MfaService_RevokeMFADevice_FullMethodName     = "/admin.service.v1.MfaService/RevokeMFADevice"
+	MfaService_GenerateBackupCodes_FullMethodName = "/admin.service.v1.MfaService/GenerateBackupCodes"
+	MfaService_ListBackupCodes_FullMethodName     = "/admin.service.v1.MfaService/ListBackupCodes"
 	MfaService_VerifyMFAChallenge_FullMethodName  = "/admin.service.v1.MfaService/VerifyMFAChallenge"
 )
 
@@ -57,6 +59,10 @@ type MfaServiceClient interface {
 	RevokeMFADevice(ctx context.Context, in *v1.RevokeMFADeviceRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 验证登录 MFA 挑战。通过则返回 LoginResponse（含真 access_token）。
 	// 免鉴权：登录流程在密码校验通过、待二次验证阶段调用。
+	// 生成一批备份码（明文仅返回一次）
+	GenerateBackupCodes(ctx context.Context, in *v1.GenerateBackupCodesRequest, opts ...grpc.CallOption) (*v1.GenerateBackupCodesResponse, error)
+	// 查询剩余备份码数量
+	ListBackupCodes(ctx context.Context, in *v1.ListBackupCodesRequest, opts ...grpc.CallOption) (*v1.ListBackupCodesResponse, error)
 	VerifyMFAChallenge(ctx context.Context, in *v1.VerifyMFAChallengeRequest, opts ...grpc.CallOption) (*v1.VerifyMFAChallengeResponse, error)
 }
 
@@ -128,6 +134,26 @@ func (c *mfaServiceClient) RevokeMFADevice(ctx context.Context, in *v1.RevokeMFA
 	return out, nil
 }
 
+func (c *mfaServiceClient) GenerateBackupCodes(ctx context.Context, in *v1.GenerateBackupCodesRequest, opts ...grpc.CallOption) (*v1.GenerateBackupCodesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.GenerateBackupCodesResponse)
+	err := c.cc.Invoke(ctx, MfaService_GenerateBackupCodes_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *mfaServiceClient) ListBackupCodes(ctx context.Context, in *v1.ListBackupCodesRequest, opts ...grpc.CallOption) (*v1.ListBackupCodesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.ListBackupCodesResponse)
+	err := c.cc.Invoke(ctx, MfaService_ListBackupCodes_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *mfaServiceClient) VerifyMFAChallenge(ctx context.Context, in *v1.VerifyMFAChallengeRequest, opts ...grpc.CallOption) (*v1.VerifyMFAChallengeResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(v1.VerifyMFAChallengeResponse)
@@ -165,6 +191,10 @@ type MfaServiceServer interface {
 	RevokeMFADevice(context.Context, *v1.RevokeMFADeviceRequest) (*emptypb.Empty, error)
 	// 验证登录 MFA 挑战。通过则返回 LoginResponse（含真 access_token）。
 	// 免鉴权：登录流程在密码校验通过、待二次验证阶段调用。
+	// 生成一批备份码（明文仅返回一次）
+	GenerateBackupCodes(context.Context, *v1.GenerateBackupCodesRequest) (*v1.GenerateBackupCodesResponse, error)
+	// 查询剩余备份码数量
+	ListBackupCodes(context.Context, *v1.ListBackupCodesRequest) (*v1.ListBackupCodesResponse, error)
 	VerifyMFAChallenge(context.Context, *v1.VerifyMFAChallengeRequest) (*v1.VerifyMFAChallengeResponse, error)
 	mustEmbedUnimplementedMfaServiceServer()
 }
@@ -193,6 +223,12 @@ func (UnimplementedMfaServiceServer) DisableMFA(context.Context, *v1.DisableMFAR
 }
 func (UnimplementedMfaServiceServer) RevokeMFADevice(context.Context, *v1.RevokeMFADeviceRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method RevokeMFADevice not implemented")
+}
+func (UnimplementedMfaServiceServer) GenerateBackupCodes(context.Context, *v1.GenerateBackupCodesRequest) (*v1.GenerateBackupCodesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GenerateBackupCodes not implemented")
+}
+func (UnimplementedMfaServiceServer) ListBackupCodes(context.Context, *v1.ListBackupCodesRequest) (*v1.ListBackupCodesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListBackupCodes not implemented")
 }
 func (UnimplementedMfaServiceServer) VerifyMFAChallenge(context.Context, *v1.VerifyMFAChallengeRequest) (*v1.VerifyMFAChallengeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method VerifyMFAChallenge not implemented")
@@ -326,6 +362,42 @@ func _MfaService_RevokeMFADevice_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MfaService_GenerateBackupCodes_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v1.GenerateBackupCodesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MfaServiceServer).GenerateBackupCodes(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MfaService_GenerateBackupCodes_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MfaServiceServer).GenerateBackupCodes(ctx, req.(*v1.GenerateBackupCodesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MfaService_ListBackupCodes_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v1.ListBackupCodesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MfaServiceServer).ListBackupCodes(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MfaService_ListBackupCodes_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MfaServiceServer).ListBackupCodes(ctx, req.(*v1.ListBackupCodesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _MfaService_VerifyMFAChallenge_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(v1.VerifyMFAChallengeRequest)
 	if err := dec(in); err != nil {
@@ -374,6 +446,14 @@ var MfaService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RevokeMFADevice",
 			Handler:    _MfaService_RevokeMFADevice_Handler,
+		},
+		{
+			MethodName: "GenerateBackupCodes",
+			Handler:    _MfaService_GenerateBackupCodes_Handler,
+		},
+		{
+			MethodName: "ListBackupCodes",
+			Handler:    _MfaService_ListBackupCodes_Handler,
 		},
 		{
 			MethodName: "VerifyMFAChallenge",

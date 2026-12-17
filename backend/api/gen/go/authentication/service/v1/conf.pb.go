@@ -25,8 +25,8 @@ const (
 // 认证配置
 type AuthenticatorOption struct {
 	state         protoimpl.MessageState    `protogen:"open.v1"`
-	Admin         *AuthenticatorOption_Auth `protobuf:"bytes,1,opt,name=admin,proto3" json:"admin,omitempty"`         // admin client config
-	Collector     *AuthenticatorOption_Auth `protobuf:"bytes,2,opt,name=collector,proto3" json:"collector,omitempty"` // collector client config
+	Admin         *AuthenticatorOption_Auth `protobuf:"bytes,1,opt,name=admin,proto3" json:"admin,omitempty"`   // admin client config
+	Client        *AuthenticatorOption_Auth `protobuf:"bytes,2,opt,name=client,proto3" json:"client,omitempty"` // client app config
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -68,9 +68,9 @@ func (x *AuthenticatorOption) GetAdmin() *AuthenticatorOption_Auth {
 	return nil
 }
 
-func (x *AuthenticatorOption) GetCollector() *AuthenticatorOption_Auth {
+func (x *AuthenticatorOption) GetClient() *AuthenticatorOption_Auth {
 	if x != nil {
-		return x.Collector
+		return x.Client
 	}
 	return nil
 }
@@ -199,10 +199,10 @@ var File_authentication_service_v1_conf_proto protoreflect.FileDescriptor
 
 const file_authentication_service_v1_conf_proto_rawDesc = "" +
 	"\n" +
-	"$authentication/service/v1/conf.proto\x12\x19authentication.service.v1\x1a\x1egoogle/protobuf/duration.proto\"\xe9\x03\n" +
+	"$authentication/service/v1/conf.proto\x12\x19authentication.service.v1\x1a\x1egoogle/protobuf/duration.proto\"\xe3\x03\n" +
 	"\x13AuthenticatorOption\x12I\n" +
-	"\x05admin\x18\x01 \x01(\v23.authentication.service.v1.AuthenticatorOption.AuthR\x05admin\x12Q\n" +
-	"\tcollector\x18\x02 \x01(\v23.authentication.service.v1.AuthenticatorOption.AuthR\tcollector\x1a\xb3\x02\n" +
+	"\x05admin\x18\x01 \x01(\v23.authentication.service.v1.AuthenticatorOption.AuthR\x05admin\x12K\n" +
+	"\x06client\x18\x02 \x01(\v23.authentication.service.v1.AuthenticatorOption.AuthR\x06client\x1a\xb3\x02\n" +
 	"\x04Auth\x12\x16\n" +
 	"\x06method\x18\x01 \x01(\tR\x06method\x12\x10\n" +
 	"\x03key\x18\x02 \x01(\tR\x03key\x12P\n" +
@@ -238,7 +238,7 @@ var file_authentication_service_v1_conf_proto_goTypes = []any{
 }
 var file_authentication_service_v1_conf_proto_depIdxs = []int32{
 	2, // 0: authentication.service.v1.AuthenticatorOption.admin:type_name -> authentication.service.v1.AuthenticatorOption.Auth
-	2, // 1: authentication.service.v1.AuthenticatorOption.collector:type_name -> authentication.service.v1.AuthenticatorOption.Auth
+	2, // 1: authentication.service.v1.AuthenticatorOption.client:type_name -> authentication.service.v1.AuthenticatorOption.Auth
 	0, // 2: authentication.service.v1.AuthenticatorOptionWrapper.authenticator:type_name -> authentication.service.v1.AuthenticatorOption
 	3, // 3: authentication.service.v1.AuthenticatorOption.Auth.access_token_expires:type_name -> google.protobuf.Duration
 	3, // 4: authentication.service.v1.AuthenticatorOption.Auth.refresh_token_expires:type_name -> google.protobuf.Duration

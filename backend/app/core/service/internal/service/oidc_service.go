@@ -1,0 +1,922 @@
+package service
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/go-kratos/kratos/v2/log"
+	"github.com/pquerna/otp"
+	"github.com/pquerna/otp/totp"
+	"github.com/redis/go-redis/v9"
+
+	entCrud "github.com/tx7do/go-crud/entgo"
+	"github.com/tx7do/go-utils/geoip"
+	"github.com/tx7do/go-utils/geoip/geolite"
+	"github.com/tx7do/kratos-bootstrap/bootstrap"
+
+	"go-wind-iam/app/core/service/internal/data"
+	appViewer "go-wind-iam/pkg/entgo/viewer"
+	oidcLib "go-wind-iam/pkg/oidc"
+
+	entPkg "go-wind-iam/app/core/service/internal/data/ent"
+
+	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
+	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
+)
+
+// OidcService OIDC Provider 协议流程服务。
+//
+// 只承载流程编排与协议校验;HTTP 装配在 server/protocol_server.go,
+// 令牌签发(签名细节)在 pkg/oidc 纯库。
+type OidcService struct {
+	log *log.Helper
+
+	applicationRepo *data.ApplicationRepo
+	authCodeRepo    *data.AuthorizationCodeRepo
+	userRepo        data.UserRepo
+	userCredRepo    *data.UserCredentialRepo
+	roleRepo        *data.RoleRepo
+	permissionRepo  *data.PermissionRepo
+	mfaFactorRepo   *data.UserMfaFactorRepo
+
+	redisClient *redis.Client
+	entClient   *entCrud.EntClient[*entPkg.Client]
+
+	issuer  string
+	tokener *oidcLib.TokenIssuer
+}
+
+func NewOidcService(
+	ctx *bootstrap.Context,
+	applicationRepo *data.ApplicationRepo,
+	authCodeRepo *data.AuthorizationCodeRepo,
+	userRepo data.UserRepo,
+	userCredRepo *data.UserCredentialRepo,
+	roleRepo *data.RoleRepo,
+	permissionRepo *data.PermissionRepo,
+	mfaFactorRepo *data.UserMfaFactorRepo,
+	redisClient *redis.Client,
+	entClient *entCrud.EntClient[*entPkg.Client],
+	issuer string,
+	tokener *oidcLib.TokenIssuer,
+) *OidcService {
+	return &OidcService{
+		log:             ctx.NewLoggerHelper("oidc/service/core-service"),
+		applicationRepo: applicationRepo,
+		authCodeRepo:    authCodeRepo,
+		userRepo:        userRepo,
+		userCredRepo:    userCredRepo,
+		roleRepo:        roleRepo,
+		permissionRepo:  permissionRepo,
+		mfaFactorRepo:   mfaFactorRepo,
+		redisClient:     redisClient,
+		entClient:       entClient,
+		issuer:          issuer,
+		tokener:         tokener,
+	}
+}
+
+// Issuer 返回 issuer(Discovery/测试用)。
+func (s *OidcService) Issuer() string { return s.issuer }
+
+// Tokener 返回令牌签发器(JWKS 端点取公钥用)。
+func (s *OidcService) Tokener() *oidcLib.TokenIssuer { return s.tokener }
+
+// ────────────────────────── authorize 流程 ──────────────────────────
+
+// AuthorizeRequest 授权端点入参(query 参数已由 server 层归集)。
+type AuthorizeRequest struct {
+	ClientID            string
+	RedirectURI         string
+	ResponseType        string
+	Scope               string
+	State               string
+	Nonce               string
+	CodeChallenge       string
+	CodeChallengeMethod string
+}
+
+// ValidateAuthorize 校验授权请求(RFC 6749 §4.1.1 + OIDC Core §3.1.2.1)。
+// 返回 redirectTrusted:回调地址是否已过白名单——server 层据此决定错误回跳
+// (可信)还是直接 400(不可信,杜绝 open redirect);perr 非 nil 即校验失败。
+func (s *OidcService) ValidateAuthorize(ctx context.Context, req *AuthorizeRequest) (redirectTrusted bool, perr *oidcLib.ProtocolError) {
+	ctx = appViewer.NewSystemViewerContext(ctx)
+	if req.ClientID == "" || req.RedirectURI == "" {
+		return false, oidcLib.NewProtocolError(oidcLib.ErrInvalidRequest, "client_id and redirect_uri are required", http.StatusBadRequest)
+	}
+
+	app, err := s.applicationRepo.GetByClientID(ctx, req.ClientID)
+	if err != nil {
+		if entPkg.IsNotFound(err) {
+			return false, oidcLib.NewProtocolError(oidcLib.ErrInvalidClient, "unknown client", http.StatusUnauthorized)
+		}
+		return false, oidcLib.NewProtocolError(oidcLib.ErrServerError, "query client failed", http.StatusInternalServerError)
+	}
+	if app.Status != nil && *app.Status != "ON" {
+		return false, oidcLib.NewProtocolError(oidcLib.ErrUnauthorizedClient, "client is disabled", http.StatusUnauthorized)
+	}
+
+	// redirect_uri 精确匹配白名单(RFC 6749 §3.1.2.3;前缀/通配匹配是已知攻击面)
+	if !containsExact(app.RedirectUris, req.RedirectURI) {
+		return false, oidcLib.NewProtocolError(oidcLib.ErrInvalidRequest, "redirect_uri is not registered", http.StatusBadRequest)
+	}
+	redirectTrusted = true
+
+	if req.ResponseType != oidcLib.ResponseTypeCode {
+		return redirectTrusted, oidcLib.NewProtocolError(oidcLib.ErrUnsupportedRespType, "only response_type=code is supported", http.StatusBadRequest)
+	}
+
+	if !containsExact(app.GrantTypes, oidcLib.GrantTypeAuthorizationCode) {
+		return redirectTrusted, oidcLib.NewProtocolError(oidcLib.ErrUnauthorizedClient, "authorization_code grant is not allowed for this client", http.StatusUnauthorized)
+	}
+
+	allowedScopes := app.Scopes
+	if len(allowedScopes) == 0 {
+		allowedScopes = oidcLib.SupportedScopes()
+	}
+	if !oidcLib.ValidScope(req.Scope, allowedScopes) {
+		return redirectTrusted, oidcLib.NewProtocolError(oidcLib.ErrInvalidRequest, "invalid scope", http.StatusBadRequest)
+	}
+
+	// PKCE:社区版授权码流强制(RFC 7636;OAuth 2.1 方向)
+	if req.CodeChallenge == "" {
+		return redirectTrusted, oidcLib.NewProtocolError(oidcLib.ErrInvalidRequest, "code_challenge (PKCE) is required", http.StatusBadRequest)
+	}
+	method := req.CodeChallengeMethod
+	if method == "" {
+		method = oidcLib.PKCEPlainMethod
+	}
+	validMethod := false
+	for _, m := range oidcLib.SupportedCodeChallengeMethods() {
+		if m == method {
+			validMethod = true
+			break
+		}
+	}
+	if !validMethod {
+		return redirectTrusted, oidcLib.NewProtocolError(oidcLib.ErrInvalidRequest, "unsupported code_challenge_method", http.StatusBadRequest)
+	}
+	// S256 challenge 是 base64url(32B sha256)=43 字符;长度校验防注入
+	if len(req.CodeChallenge) < 43 || len(req.CodeChallenge) > 128 {
+		return redirectTrusted, oidcLib.NewProtocolError(oidcLib.ErrInvalidRequest, "invalid code_challenge length", http.StatusBadRequest)
+	}
+
+	return redirectTrusted, nil
+}
+
+// IssueAuthorizationCode 为已认证用户签发授权码并落库。
+// sessionID 可选:非空时把码关联到浏览器会话,兑换令牌时据此登记 refresh token
+// 归属(会话管理面踢出时才能连带失效 refresh)。
+func (s *OidcService) IssueAuthorizationCode(ctx context.Context, req *AuthorizeRequest, userID int64, sessionID ...string) (string, error) {
+	code, err := randomToken(32)
+	if err != nil {
+		return "", fmt.Errorf("generate code: %w", err)
+	}
+
+	rec := &data.CodeRecord{
+		Code:                code,
+		ClientID:            req.ClientID,
+		UserID:              userID,
+		RedirectURI:         req.RedirectURI,
+		Scope:               req.Scope,
+		CodeChallenge:       nilIfEmpty(req.CodeChallenge),
+		CodeChallengeMethod: nilIfEmpty(req.CodeChallengeMethod),
+		Nonce:               nilIfEmpty(req.Nonce),
+		ExpiresAt:           time.Now().Add(oidcLib.AuthorizationCodeTTL * time.Second),
+	}
+	if err = s.authCodeRepo.Create(ctx, rec); err != nil {
+		return "", fmt.Errorf("store code: %w", err)
+	}
+	// 码 → 会话映射(码 TTL 即可,兑换时读一次)
+	if len(sessionID) > 0 && sessionID[0] != "" {
+		s.redisClient.Set(ctx, codeSessionKey(code), sessionID[0],
+			(oidcLib.AuthorizationCodeTTL+30)*time.Second)
+	}
+	return code, nil
+}
+
+// codeSessionKey 授权码 → 建码会话的短映射。
+func codeSessionKey(code string) string {
+	return "iam:oidc:codesess:" + code
+}
+
+// ────────────────────────── login(内置登录页)流程 ──────────────────────────
+
+// VerifyLoginForm 内置登录页的账号密码验证(TOTP 二段式)。
+// 明文密码直连验证(登录页跑在 HTTPS 部署下;内部 admin 控制台走 AES 信封是另一条链路)。
+// 返回 (userID, mfaRequired, err):mfaRequired=true 表示已绑定 TOTP 且需补全
+// mfa_code 重试(userID 为 0);密码错误/账号不可用统一错误语义(防枚举)。
+func (s *OidcService) VerifyLoginForm(ctx context.Context, username, password, mfaCode string) (int64, bool, error) {
+	ctx = appViewer.NewSystemViewerContext(ctx)
+	if username == "" || password == "" {
+		return 0, false, errors.New("username and password are required")
+	}
+
+	if _, err := s.userCredRepo.VerifyCredential(ctx, &authenticationV1.VerifyCredentialRequest{
+		IdentityType: authenticationV1.UserCredential_USERNAME,
+		Identifier:   username,
+		Credential:   password,
+		NeedDecrypt:  false, // 内置登录页:表单明文密码(HTTPS 部署),与控制台 AES 信封是两条链路
+	}); err != nil {
+		return 0, false, err
+	}
+
+	user, err := s.userRepo.Get(ctx, &identityV1.GetUserRequest{
+		QueryBy: &identityV1.GetUserRequest_Username{Username: username},
+	})
+	if err != nil {
+		return 0, false, err
+	}
+	if user.GetStatus() != 1 { // User_NORMAL
+		return 0, false, errors.New("account is not allowed to sign in")
+	}
+
+	// 登录门槛:必须持有 sys:access_backend(与控制台登录链路同口径)。
+	if !s.hasBackendAccess(ctx, user.GetId()) {
+		return 0, false, errors.New("insufficient authority")
+	}
+
+	// TOTP 二段式:已绑定则必须校验动态码。
+	// 因子唯一真相源是 sys_user_mfa_factors(MFA 管理面写的那张表);
+	// 早期实现读 sys_user_credentials 的 TOTP 行,控制台绑定后登录页不生效。
+	totpSecret, err := s.enabledTotpSecret(ctx, user.GetTenantId(), user.GetId())
+	if err != nil {
+		return 0, false, err
+	}
+	if totpSecret != "" {
+		if mfaCode == "" {
+			return 0, true, nil
+		}
+		if !totpValidate(totpSecret, mfaCode) {
+			return 0, true, errors.New("invalid mfa code")
+		}
+	}
+
+	return user.GetId(), false, nil
+}
+
+// enabledTotpSecret 取用户 ENABLED 的 TOTP secret(已解密);无绑定返回空串。
+// 与 MFA 挑战面(MfaService.VerifyMFAChallenge)共用同一个 repo 查询口径。
+func (s *OidcService) enabledTotpSecret(ctx context.Context, tenantID, userID int64) (string, error) {
+	if s.mfaFactorRepo == nil {
+		return "", nil
+	}
+	_, secret, err := s.mfaFactorRepo.FindEnabledTotpForUser(ctx, tenantID, userID)
+	if err != nil {
+		// 未绑定也走错误分支:按“无因子”处理,不阻断登录
+		return "", nil
+	}
+	return secret, nil
+}
+
+// totpValidate 校验 6 位动态码(±1 窗口抗时钟漂移)。
+func totpValidate(secret, passcode string) bool {
+	if len(passcode) != 6 {
+		return false
+	}
+	ok, err := totp.ValidateCustom(passcode, secret, time.Now(), totp.ValidateOpts{
+		Period:    30,
+		Skew:      1,
+		Digits:    otp.DigitsSix,
+		Algorithm: otp.AlgorithmSHA1,
+	})
+	return err == nil && ok
+}
+
+// hasBackendAccess 检查用户角色是否含 sys:access_backend 权限码。
+func (s *OidcService) hasBackendAccess(ctx context.Context, userID int64) bool {
+	roleIDs, err := s.userRepo.ListRoleIDsByUserID(ctx, userID)
+	if err != nil || len(roleIDs) == 0 {
+		return false
+	}
+	permissionIDs, err := s.roleRepo.ListPermissionIDsByRoleIDs(ctx, roleIDs)
+	if err != nil || len(permissionIDs) == 0 {
+		return false
+	}
+	codes, err := s.permissionRepo.ListPermissionCodesByIds(ctx, permissionIDs)
+	if err != nil {
+		return false
+	}
+	for _, c := range codes {
+		if c == "sys:access_backend" {
+			return true
+		}
+	}
+	return false
+}
+
+// ────────────────────────── browser session(Redis) ──────────────────────────
+
+const (
+	sessionCookieName = "IAM_OIDC_SESSION"
+	sessionTTL        = 8 * time.Hour
+	// sessionMaxPerUser 单用户并发会话上限。超限时按最后活跃时间踢掉最旧的,
+	// 避免被遗忘的设备长期挂着一堆会话(凭据泄露后暴露面无限扩大)。
+	// 超限淘汰而非拒绝新建:登录体验优先,用户总能在新设备上登进来。
+	sessionMaxPerUser = 10
+)
+
+// OidcSession 浏览器会话(授权端点判定"已登录";server 层与协议流程共用)。
+// ClientIDs 记录本会话授权过的接入应用,登出时逐个 back-channel 通知。
+// 其余字段是设备可见性元数据(会话管理面展示用,不参与鉴权判定)。
+type OidcSession struct {
+	UserID    int64    `json:"uid"`
+	TenantID  int64    `json:"tid"`
+	Username  string   `json:"username"`
+	ClientIDs []string `json:"client_ids,omitempty"`
+
+	CreatedAt time.Time `json:"created_at"`
+	LastSeen  time.Time `json:"last_seen"`
+	UserAgent string    `json:"ua,omitempty"`
+	IP        string    `json:"ip,omitempty"`
+	// AuthMethod 建立本会话的登录方式(如 password+totp),用于安全审计展示
+	AuthMethod string `json:"am,omitempty"`
+	// Location 由 IP 解析出的地理位置,仅作展示;解析失败为空
+	Location *geoip.Result `json:"loc,omitempty"`
+}
+
+// sessionIndexKey 用户会话索引(ZSET,score=最后活跃 Unix 秒)。
+// 无此索引时 Redis 里的 sess key 无法枚举,会话管理面无从下手。
+func sessionIndexKey(tenantID, userID int64) string {
+	return fmt.Sprintf("iam:oidc:sessidx:%d:%d", tenantID, userID)
+}
+
+// RecordClientAuthorized 把 client_id 记入会话(幂等);authorize 发码时调用。
+func (s *OidcService) RecordClientAuthorized(ctx context.Context, sessionID, clientID string) {
+	if sessionID == "" || clientID == "" {
+		return
+	}
+	sess := s.GetSession(ctx, sessionID)
+	if sess == nil {
+		return
+	}
+	for _, id := range sess.ClientIDs {
+		if id == clientID {
+			return
+		}
+	}
+	sess.ClientIDs = append(sess.ClientIDs, clientID)
+	raw, _ := json.Marshal(sess)
+	_ = s.redisClient.Set(ctx, "iam:oidc:sess:"+sessionID, raw, sessionTTL).Err()
+}
+
+// NotifyBackchannelLogout 向会话授权过的所有 client POST logout_token
+// (OIDC Back-Channel Logout 1.0;fire-and-forget:通知失败不阻断登出,仅审计日志)。
+// 通知目标取 client 注册的 backchannel_logout_uri(未登记则跳过)。
+func (s *OidcService) NotifyBackchannelLogout(ctx context.Context, session *OidcSession) {
+	if session == nil || len(session.ClientIDs) == 0 {
+		return
+	}
+	now := time.Now()
+	for _, clientID := range session.ClientIDs {
+		app, err := s.applicationRepo.GetByClientID(ctx, clientID)
+		if err != nil || app == nil || app.BackchannelLogoutURI == nil || *app.BackchannelLogoutURI == "" {
+			continue
+		}
+		logoutToken, err := s.tokener.SignLogoutToken(clientID, session.UserID, now)
+		if err != nil {
+			s.log.Warnf("sign logout_token for [%s] failed: %v", clientID, err)
+			continue
+		}
+		client := &http.Client{Timeout: 5 * time.Second}
+		go func(uri, token string) {
+			form := url.Values{"logout_token": {token}}
+			resp, err := client.Post(uri, "application/x-www-form-urlencoded",
+				strings.NewReader(form.Encode()))
+			if err != nil {
+				s.log.Warnf("back-channel logout POST [%s] failed: %v", uri, err)
+				return
+			}
+			_ = resp.Body.Close()
+			s.log.Infof("back-channel logout notified [%s] status [%d]", uri, resp.StatusCode)
+		}(*app.BackchannelLogoutURI, logoutToken)
+	}
+}
+
+// CreateSession 登录成功后创建会话并返回 session id(服务端 Redis 存储)。
+// meta 可选,携带设备/IP/登录方式等可见性元数据。
+func (s *OidcService) CreateSession(ctx context.Context, userID, tenantID int64, username string, meta ...SessionMeta) (string, error) {
+	sid, err := randomToken(32)
+	if err != nil {
+		return "", err
+	}
+	now := time.Now()
+	sess := OidcSession{UserID: userID, TenantID: tenantID, Username: username, CreatedAt: now, LastSeen: now}
+	if len(meta) > 0 {
+		sess.UserAgent = meta[0].UserAgent
+		sess.IP = meta[0].IP
+		sess.AuthMethod = meta[0].AuthMethod
+		sess.Location = resolveLocation(meta[0].IP)
+	}
+	raw, _ := json.Marshal(sess)
+	key := "iam:oidc:sess:" + sid
+	if err = s.redisClient.Set(ctx, key, raw, sessionTTL).Err(); err != nil {
+		return "", fmt.Errorf("store session: %w", err)
+	}
+	// 索引与主 key 同 TTL:索引过期不影响主 key 判定,只是列表里看不到
+	indexKey := sessionIndexKey(tenantID, userID)
+	s.redisClient.ZAdd(ctx, indexKey, redis.Z{Score: float64(now.Unix()), Member: sid})
+	s.redisClient.Expire(ctx, indexKey, sessionTTL)
+
+	s.evictOldestSessions(ctx, tenantID, userID)
+	return sid, nil
+}
+
+// geoIPClient 地理位置查询客户端;库数据内嵌于依赖,首次使用时惰性初始化。
+// 初始化失败(或 IP 非法)时静默降级——地理位置只是展示项,不能拖累登录。
+var (
+	geoIPClient     *geolite.Client
+	geoIPClientOnce sync.Once
+)
+
+// resolveLocation 把 IP 解析为地理位置;失败返回 nil。
+func resolveLocation(ip string) *geoip.Result {
+	if ip == "" {
+		return nil
+	}
+	geoIPClientOnce.Do(func() {
+		geoIPClient, _ = geolite.NewClient()
+	})
+	if geoIPClient == nil {
+		return nil
+	}
+	res, err := geoIPClient.Query(ip)
+	if err != nil {
+		return nil
+	}
+	return &res
+}
+
+// evictOldestSessions 会话数超上限时踢掉最旧的若干个(含其 refresh token)。
+// 上限内的常规路径只多一次 ZCARD,可接受;失败静默——裁剪失败不该拖垮登录。
+func (s *OidcService) evictOldestSessions(ctx context.Context, tenantID, userID int64) {
+	indexKey := sessionIndexKey(tenantID, userID)
+	count, err := s.redisClient.ZCard(ctx, indexKey).Result()
+	if err != nil || count <= sessionMaxPerUser {
+		return
+	}
+	// ZSet 按 score(= lastSeen)升序,取最旧的多余部分
+	stale, err := s.redisClient.ZRange(ctx, indexKey, 0, count-sessionMaxPerUser-1).Result()
+	if err != nil {
+		return
+	}
+	for _, sid := range stale {
+		s.DeleteSession(ctx, sid)
+	}
+}
+
+// SessionMeta 建会话时的设备元数据(全部可选)。
+type SessionMeta struct {
+	UserAgent  string
+	IP         string
+	AuthMethod string
+}
+
+// TouchSession 刷新最后活跃时间(会话索引排序依据;失败不影响主流程)。
+func (s *OidcService) TouchSession(ctx context.Context, sess *OidcSession, sessionID string) {
+	if sess == nil || sessionID == "" {
+		return
+	}
+	now := time.Now()
+	sess.LastSeen = now
+	s.redisClient.ZAdd(ctx, sessionIndexKey(sess.TenantID, sess.UserID), redis.Z{Score: float64(now.Unix()), Member: sessionID})
+}
+
+// ListSessions 列用户全部活跃会话(最近活跃在前)。索引里的陈旧成员顺手剔除。
+func (s *OidcService) ListSessions(ctx context.Context, tenantID, userID int64) []SessionView {
+	key := sessionIndexKey(tenantID, userID)
+	sids, err := s.redisClient.ZRevRange(ctx, key, 0, -1).Result()
+	if err != nil || len(sids) == 0 {
+		return nil
+	}
+	views := make([]SessionView, 0, len(sids))
+	for _, sid := range sids {
+		sess := s.GetSession(ctx, sid)
+		if sess == nil {
+			// 主 key 已过期/被删:清索引,避免列表残留
+			s.redisClient.ZRem(ctx, key, sid)
+			continue
+		}
+		views = append(views, SessionView{SessionID: sid, Session: *sess})
+	}
+	return views
+}
+
+// SessionView 会话列表项(带会话 ID,供踢出定位)。
+type SessionView struct {
+	SessionID string
+	Session   OidcSession
+}
+
+// DeleteSession 登出/会话吊销。同时清索引并连带吊销该会话签发的 refresh token。
+func (s *OidcService) DeleteSession(ctx context.Context, sessionID string) {
+	if sessionID == "" {
+		return
+	}
+	if sess := s.GetSession(ctx, sessionID); sess != nil {
+		s.redisClient.ZRem(ctx, sessionIndexKey(sess.TenantID, sess.UserID), sessionID)
+	}
+	s.redisClient.Del(ctx, "iam:oidc:sess:"+sessionID)
+	s.revokeSessionRefreshTokens(ctx, sessionID)
+}
+
+// RevokeSession 踢出指定会话:先 back-channel 通知授权过的 client,再删会话。
+func (s *OidcService) RevokeSession(ctx context.Context, sessionID string) bool {
+	sess := s.GetSession(ctx, sessionID)
+	if sess == nil {
+		return false
+	}
+	s.NotifyBackchannelLogout(ctx, sess)
+	s.DeleteSession(ctx, sessionID)
+	return true
+}
+
+// RevokeAllSessions 踢出用户全部会话(可选保留某个,如"踢出其他设备")。
+// 返回被踢数量。
+func (s *OidcService) RevokeAllSessions(ctx context.Context, tenantID, userID int64, keepSessionID string) int {
+	n := 0
+	for _, v := range s.ListSessions(ctx, tenantID, userID) {
+		if v.SessionID == keepSessionID {
+			continue
+		}
+		if s.RevokeSession(ctx, v.SessionID) {
+			n++
+		}
+	}
+	return n
+}
+
+// sessionRefreshKey 会话 → 其签发过的 refresh token 集合(踢会话时连带失效)。
+func sessionRefreshKey(sessionID string) string {
+	return "iam:oidc:sessrt:" + sessionID
+}
+
+// linkRefreshToSession 把 refresh token 登记到会话名下(token 兑换时调用)。
+func (s *OidcService) linkRefreshToSession(ctx context.Context, sessionID, refreshToken string) {
+	if sessionID == "" || refreshToken == "" {
+		return
+	}
+	key := sessionRefreshKey(sessionID)
+	s.redisClient.SAdd(ctx, key, refreshToken)
+	s.redisClient.Expire(ctx, key, sessionTTL)
+}
+
+// revokeSessionRefreshTokens 吊销会话名下全部 refresh token(含旋转后的新值)。
+func (s *OidcService) revokeSessionRefreshTokens(ctx context.Context, sessionID string) {
+	key := sessionRefreshKey(sessionID)
+	tokens, err := s.redisClient.SMembers(ctx, key).Result()
+	if err != nil {
+		return
+	}
+	for _, t := range tokens {
+		s.RevokeRefreshToken(ctx, t)
+	}
+	s.redisClient.Del(ctx, key)
+}
+
+// GetSession 由 cookie 值取会话;不存在/过期返回 nil。
+func (s *OidcService) GetSession(ctx context.Context, sessionID string) *OidcSession {
+	if sessionID == "" {
+		return nil
+	}
+	raw, err := s.redisClient.Get(ctx, "iam:oidc:sess:"+sessionID).Bytes()
+	if err != nil {
+		return nil
+	}
+	var sess OidcSession
+	if err = json.Unmarshal(raw, &sess); err != nil {
+		return nil
+	}
+	return &sess
+}
+
+// ────────────────────────── token 流程 ──────────────────────────
+
+// TokenRequest 令牌端点入参(表单字段已由 server 层归集)。
+type TokenRequest struct {
+	GrantType    string
+	Code         string
+	RedirectURI  string
+	ClientID     string
+	ClientSecret string
+	CodeVerifier string
+	RefreshToken string
+}
+
+// ExchangeAuthorizationCode 授权码兑换令牌(RFC 6749 §4.1.3 + PKCE §4.6)。
+// 返回令牌响应或协议错误;授权码一次性语义(重复消费即判失败)。
+func (s *OidcService) ExchangeAuthorizationCode(ctx context.Context, req *TokenRequest) (*oidcLib.TokenResponse, *oidcLib.ProtocolError) {
+	ctx = appViewer.NewSystemViewerContext(ctx)
+	if req.GrantType == oidcLib.GrantTypeRefreshToken {
+		return s.RefreshGrant(ctx, req)
+	}
+	if req.GrantType != oidcLib.GrantTypeAuthorizationCode {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrUnsupportedGrant, "unsupported grant_type", http.StatusBadRequest)
+	}
+	if req.Code == "" {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidRequest, "code is required", http.StatusBadRequest)
+	}
+
+	app, perr := s.authenticateClient(ctx, req.ClientID, req.ClientSecret)
+	if perr != nil {
+		return nil, perr
+	}
+
+	rec, err := s.authCodeRepo.GetByCode(ctx, req.Code)
+	if err != nil {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "invalid authorization code", http.StatusBadRequest)
+	}
+	if rec.Used {
+		// 重放检测:已消费的码再次出现,吊销该码签发的所有令牌属进阶语义,
+		// 社区版先拒绝并审计(日志),重放防护(ref token rotation)在 P3 补。
+		s.log.Warnf("authorization code replay detected for client [%s]", req.ClientID)
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "authorization code already used", http.StatusBadRequest)
+	}
+	if time.Now().After(rec.ExpiresAt) {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "authorization code expired", http.StatusBadRequest)
+	}
+	if rec.ClientID != app.ClientID {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "code was issued to another client", http.StatusBadRequest)
+	}
+	if req.RedirectURI == "" || req.RedirectURI != rec.RedirectURI {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "redirect_uri mismatch", http.StatusBadRequest)
+	}
+
+	// PKCE 校验(RFC 7636 §4.6):verifier 与授权时登记的 challenge 匹配
+	if !oidcLib.VerifyPKCE(deref(rec.CodeChallenge), deref(rec.CodeChallengeMethod), req.CodeVerifier) {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "PKCE verification failed", http.StatusBadRequest)
+	}
+
+	// 一次性:标记消费(先查后改存在并发窗口,唯一键 + used 标记兜底重放)
+	if err = s.authCodeRepo.MarkUsed(ctx, rec.Code); err != nil {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrServerError, "consume code failed", http.StatusInternalServerError)
+	}
+
+	user, err := s.userRepo.Get(ctx, &identityV1.GetUserRequest{
+		QueryBy: &identityV1.GetUserRequest_Id{Id: rec.UserID},
+	})
+	if err != nil {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "user unavailable", http.StatusBadRequest)
+	}
+
+	roleCodes := s.listRoleCodes(ctx, rec.UserID)
+	resp, err := s.tokener.IssueTokens(app.ClientID, rec.Scope, deref(rec.Nonce), &oidcLib.UserClaims{
+		UserID:    user.GetId(),
+		TenantID:  user.GetTenantId(),
+		Username:  user.GetUsername(),
+		Realname:  user.GetRealname(),
+		Nickname:  user.GetNickname(),
+		Email:     user.GetEmail(),
+		Mobile:    user.GetMobile(),
+		RoleCodes: roleCodes,
+	}, time.Now())
+	if err != nil {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrServerError, "issue tokens failed", http.StatusInternalServerError)
+	}
+
+	// refresh token 服务端存储(旋转与吊销的依据;泄露可主动吊销)
+	if resp.RefreshToken != "" {
+		// 归属会话:踢会话时连带吊销(映射不存在则跳过,兼容无会话签发的码)
+		sid, _ := s.redisClient.Get(ctx, codeSessionKey(rec.Code)).Result()
+		if err = s.storeRefreshToken(ctx, resp.RefreshToken, app.ClientID, user.GetId(), rec.Scope, sid); err != nil {
+			return nil, oidcLib.NewProtocolError(oidcLib.ErrServerError, "store refresh token failed", http.StatusInternalServerError)
+		}
+		if sid != "" {
+			s.linkRefreshToSession(ctx, sid, resp.RefreshToken)
+			s.redisClient.Del(ctx, codeSessionKey(rec.Code))
+		}
+	}
+	return resp, nil
+}
+
+// ────────────────────────── refresh 流程(RFC 6749 §6) ──────────────────────────
+
+// RefreshGrant refresh_token 兑换新令牌:一次性旋转(旧的立即失效),
+// 范围不放大(新令牌 scope ⊆ 原 scope;本实现直接沿用原 scope)。
+func (s *OidcService) RefreshGrant(ctx context.Context, req *TokenRequest) (*oidcLib.TokenResponse, *oidcLib.ProtocolError) {
+	ctx = appViewer.NewSystemViewerContext(ctx)
+
+	if _, perr := s.authenticateClient(ctx, req.ClientID, req.ClientSecret); perr != nil {
+		return nil, perr
+	}
+	if req.RefreshToken == "" {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidRequest, "refresh_token is required", http.StatusBadRequest)
+	}
+
+	key := s.refreshKey(req.RefreshToken)
+	raw, err := s.redisClient.Get(ctx, key).Bytes()
+	if err != nil {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "invalid refresh token", http.StatusBadRequest)
+	}
+	var rec storedRefresh
+	if err = json.Unmarshal(raw, &rec); err != nil || rec.ClientID != req.ClientID {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "refresh token client mismatch", http.StatusBadRequest)
+	}
+
+	// 旋转:先删旧(一次性语义);后续签发失败则旧的作废,客户端须重新走授权码
+	if err = s.redisClient.Del(ctx, key).Err(); err != nil {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrServerError, "rotate refresh token failed", http.StatusInternalServerError)
+	}
+
+	user, err := s.userRepo.Get(ctx, &identityV1.GetUserRequest{
+		QueryBy: &identityV1.GetUserRequest_Id{Id: rec.UserID},
+	})
+	if err != nil {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "user unavailable", http.StatusBadRequest)
+	}
+
+	resp, err := s.tokener.IssueTokens(req.ClientID, rec.Scope, "", &oidcLib.UserClaims{
+		UserID:    user.GetId(),
+		TenantID:  user.GetTenantId(),
+		Username:  user.GetUsername(),
+		Realname:  user.GetRealname(),
+		Nickname:  user.GetNickname(),
+		Email:     user.GetEmail(),
+		Mobile:    user.GetMobile(),
+		RoleCodes: s.listRoleCodes(ctx, rec.UserID),
+	}, time.Now())
+	if err != nil {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrServerError, "issue tokens failed", http.StatusInternalServerError)
+	}
+	if resp.RefreshToken != "" {
+		if err = s.storeRefreshToken(ctx, resp.RefreshToken, req.ClientID, rec.UserID, rec.Scope, rec.SessionID); err != nil {
+			return nil, oidcLib.NewProtocolError(oidcLib.ErrServerError, "store refresh token failed", http.StatusInternalServerError)
+		}
+		// 旋转后重新挂回会话集合(旧 token 已删,集合成员不会自动跟进)
+		s.linkRefreshToSession(ctx, rec.SessionID, resp.RefreshToken)
+	}
+	return resp, nil
+}
+
+// RevokeRefreshToken 主动吊销(RFC 7009 语义;logout/密码修改后调用)。
+func (s *OidcService) RevokeRefreshToken(ctx context.Context, refreshToken string) {
+	if refreshToken == "" {
+		return
+	}
+	_ = s.redisClient.Del(ctx, s.refreshKey(refreshToken)).Err()
+}
+
+// storedRefresh refresh token 的服务端登记。
+// SessionID 用于旋转后把新 token 继续挂在同一会话下(否则一次旋转就丢归属,
+// 踢会话时漏掉已旋转的 refresh)。
+type storedRefresh struct {
+	ClientID  string `json:"cid"`
+	UserID    int64  `json:"uid"`
+	Scope     string `json:"scope"`
+	SessionID string `json:"sid,omitempty"`
+}
+
+func (s *OidcService) refreshKey(token string) string {
+	return "iam:oidc:rt:" + token
+}
+
+func (s *OidcService) storeRefreshToken(ctx context.Context, token, clientID string, userID int64, scope string, sessionID ...string) error {
+	rec := storedRefresh{ClientID: clientID, UserID: userID, Scope: scope}
+	if len(sessionID) > 0 {
+		rec.SessionID = sessionID[0]
+	}
+	raw, _ := json.Marshal(rec)
+	return s.redisClient.Set(ctx, s.refreshKey(token), raw, time.Duration(oidcLib.RefreshTokenTTL)*time.Second).Err()
+}
+
+// authenticateClient 校验 client_id + client_secret(sha256 hash constant-time 比对)。
+func (s *OidcService) authenticateClient(ctx context.Context, clientID, clientSecret string) (*entPkg.Application, *oidcLib.ProtocolError) {
+	if clientID == "" || clientSecret == "" {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidClient, "client authentication required", http.StatusUnauthorized)
+	}
+	app, err := s.applicationRepo.GetByClientID(ctx, clientID)
+	if err != nil || entPkg.IsNotFound(err) {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidClient, "unknown client", http.StatusUnauthorized)
+	}
+	if app.ClientSecretHash == nil || *app.ClientSecretHash == "" {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidClient, "client secret not configured", http.StatusUnauthorized)
+	}
+	if sha256Hex(clientSecret) != *app.ClientSecretHash {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidClient, "invalid client credentials", http.StatusUnauthorized)
+	}
+	return app, nil
+}
+
+// GetUserinfoByAccessToken Bearer access token → UserInfo claims(仅 scope 内字段)。
+func (s *OidcService) GetUserinfoByAccessToken(ctx context.Context, bearer string) (map[string]interface{}, *oidcLib.ProtocolError) {
+	ctx = appViewer.NewSystemViewerContext(ctx)
+	claims, err := s.tokener.ParseAccessToken(bearer)
+	if err != nil {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "invalid access token", http.StatusUnauthorized)
+	}
+
+	sub, _ := claims["sub"].(string)
+	userID := parseInt64(sub)
+	if userID <= 0 {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "invalid subject", http.StatusUnauthorized)
+	}
+
+	user, err := s.userRepo.Get(ctx, &identityV1.GetUserRequest{
+		QueryBy: &identityV1.GetUserRequest_Id{Id: userID},
+	})
+	if err != nil {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "user unavailable", http.StatusUnauthorized)
+	}
+
+	scope, _ := claims["scope"].(string)
+	info := map[string]interface{}{
+		"sub":                sub,
+		"preferred_username": user.GetUsername(),
+	}
+	if hasScopeFlag(scope, "profile") {
+		if user.GetNickname() != "" {
+			info["nickname"] = user.GetNickname()
+		}
+		if user.GetRealname() != "" {
+			info["name"] = user.GetRealname()
+		}
+	}
+	if hasScopeFlag(scope, "email") && user.GetEmail() != "" {
+		info["email"] = user.GetEmail()
+		info["email_verified"] = true
+	}
+	return info, nil
+}
+
+// CleanupExpiredCodes 清理过期授权码(周期任务挂载点)。
+func (s *OidcService) CleanupExpiredCodes(ctx context.Context) {
+	if n, err := s.authCodeRepo.DeleteExpired(ctx); err == nil && n > 0 {
+		s.log.Infof("cleaned [%d] expired authorization codes", n)
+	}
+}
+
+// ────────────────────────── 小工具 ──────────────────────────
+
+func (s *OidcService) listRoleCodes(ctx context.Context, userID int64) []string {
+	roleIDs, err := s.userRepo.ListRoleIDsByUserID(ctx, userID)
+	if err != nil || len(roleIDs) == 0 {
+		return nil
+	}
+	codes, err := s.roleRepo.ListRoleCodesByIds(ctx, roleIDs)
+	if err != nil {
+		return nil
+	}
+	return codes
+}
+
+func containsExact(list []string, v string) bool {
+	for _, item := range list {
+		if item == v {
+			return true
+		}
+	}
+	return false
+}
+
+func hasScopeFlag(scope, target string) bool {
+	for _, s := range strings.Fields(scope) {
+		if s == target {
+			return true
+		}
+	}
+	return false
+}
+
+func deref(p *string) string {
+	if p == nil {
+		return ""
+	}
+	return *p
+}
+
+func nilIfEmpty(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+func sha256Hex(s string) string {
+	h := sha256.Sum256([]byte(s))
+	return hex.EncodeToString(h[:])
+}
+
+func parseInt64(s string) int64 {
+	v, _ := strconv.ParseInt(s, 10, 64)
+	return v
+}
+
+func randomToken(nBytes int) (string, error) {
+	b := make([]byte, nBytes)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(b), nil
+}

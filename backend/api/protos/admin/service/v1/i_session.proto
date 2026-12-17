@@ -1,0 +1,92 @@
+syntax = "proto3";
+
+package admin.service.v1;
+
+import "gnostic/openapi/v3/annotations.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+// 会话管理服务(设备可见性:用户自助 + 管理员代管)。
+//
+// 会话事实源是 core 的 Redis(OIDC 浏览器会话),admin 经 gRPC 代理。
+// 踢出会话会同时失效该会话签发的全部 refresh token 并 back-channel 通知
+// 已授权应用——不是只删一条 Redis key。
+service SessionService {
+  // 我的登录设备(最近活跃在前)
+  rpc ListMySessions (google.protobuf.Empty) returns (ListSessionsResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/sessions"
+    };
+  }
+
+  // 踢出指定会话(自己的)
+  rpc RevokeMySession (RevokeSessionRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/admin/v1/sessions/{id}"
+    };
+  }
+
+  // 踢出我的其他全部会话(保留当前这台)
+  rpc RevokeOtherSessions (google.protobuf.Empty) returns (RevokeSessionsResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/sessions/revoke-others"
+      body: "*"
+    };
+  }
+
+  // 某用户的会话(管理员代管)
+  rpc ListUserSessions (ListUserSessionsRequest) returns (ListSessionsResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/users/{id}/sessions"
+    };
+  }
+
+  // 踢出某用户的全部会话(管理员代管,含强制下线)
+  rpc RevokeUserSessions (RevokeUserSessionsRequest) returns (RevokeSessionsResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/users/{id}/sessions/revoke"
+      body: "*"
+    };
+  }
+}
+
+// 会话条目
+message Session {
+  string session_id = 1 [json_name = "sessionId"];
+  string username = 2 [json_name = "username"];
+  string user_agent = 3 [json_name = "userAgent"];
+  string ip = 4 [json_name = "ip"];
+  string auth_method = 5 [json_name = "authMethod"];
+  // 该会话授权过的接入应用 client_id 列表
+  repeated string client_ids = 6 [json_name = "clientIds"];
+  google.protobuf.Timestamp created_at = 7 [json_name = "createdAt"];
+  google.protobuf.Timestamp last_seen = 8 [json_name = "lastSeen"];
+  // 是否为发起本次请求的会话(前端标"当前设备")
+  bool current = 9 [json_name = "current"];
+  // 由 IP 解析出的地理位置，仅作展示；无法解析时为空
+  string location = 10 [json_name = "location"];
+}
+
+message ListSessionsResponse {
+  repeated Session items = 1 [json_name = "items"];
+}
+
+message RevokeSessionRequest {
+  string id = 1 [json_name = "id"];
+}
+
+message RevokeSessionsResponse {
+  int32 revoked = 1 [json_name = "revoked"];
+}
+
+message ListUserSessionsRequest {
+  int64 id = 1 [json_name = "id"];
+}
+
+message RevokeUserSessionsRequest {
+  int64 id = 1 [json_name = "id"];
+  // 保留该会话(可选;为空则全踢)
+  string keep_session_id = 2 [json_name = "keepSessionId"];
+}

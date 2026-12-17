@@ -1,0 +1,2 @@
+authz:
+  type: "opa" # noop, casbin, opa, zanzibar

@@ -1,0 +1,173 @@
+{
+  "dashboard": {
+    "moduleName": "Custom Dashboards",
+    "view": "Dashboard View"
+  },
+  "profile": {
+    "moduleName": "Personal Center",
+    "profile": "Personal Information",
+    "settings": "Personal Settings",
+    "security": "Security Settings",
+    "customize": "Interface Customization",
+    "notification": "Notifications",
+    "internalMessage": "Internal Messages"
+  },
+  "permission": {
+    "moduleName": "Permission Management",
+    "role": "Role Management",
+    "permission": "Permission Management"
+  },
+  "opm": {
+    "moduleName": "Organization & Personnel",
+    "orgUnit": "Organization Management",
+    "position": "Position Management",
+    "user": "User Management",
+    "userDetail": "User Details"
+  },
+  "tenant": {
+    "moduleName": "Tenant Management",
+    "member": "Tenant List"
+  },
+  "system": {
+    "moduleName": "System Management",
+    "settings": "System Settings",
+    "dict": "Data Dictionary",
+    "task": "Task Scheduler",
+    "file": "File Management",
+    "loginPolicy": "Login Policy",
+    "menu": "Menu Management",
+    "api": "API Management",
+    "language": "Language Management"
+  },
+  "log": {
+    "moduleName": "Audit Logs",
+    "loginAuditLog": "Login Logs",
+    "apiAuditLog": "API Logs",
+    "dataAccessAuditLog": "Data Logs",
+    "operationAuditLog": "Operation Logs",
+    "permissionAuditLog": "Permission Logs"
+  },
+  "internalMessage": {
+    "moduleName": "Internal Messages",
+    "internalMessage": "Message Management",
+    "internalMessageCategory": "Message Categories"
+  },
+  "dataAnalysis": {
+    "moduleName": "Data Analysis",
+    "basic": "Basic Analytics",
+    "insight": "Deep Insights",
+    "game": "Game Analytics",
+    "session": "Session Analysis",
+    "eventTrend": "Event Trend",
+    "funnel": "Funnel Analysis",
+    "retention": "Retention Analysis",
+    "dimensionCompare": "Dimension Compare",
+    "realtimeScreen": "Realtime Screen",
+    "attribution": "Attribution",
+    "distribution": "Distribution",
+    "behaviorSequence": "Behavior Sequence",
+    "segmentation": "Segmentation",
+    "click": "Click Heatmap",
+    "lifecycle": "Lifecycle",
+    "churn": "Churn & Reactivation",
+    "interval": "Time Interval",
+    "matrix": "Matrix Analysis",
+    "revenue": "Revenue",
+    "sessionAnalysis": "Session Analysis",
+    "anomaly": "Anomaly Detection",
+    "newVsOld": "New vs Old",
+    "pathSankey": "Conversion Paths",
+    "levelAnalysis": "Level Analysis",
+    "whaleTier": "Whale / Pay Tier",
+    "ltv": "LTV",
+    "serverRetention": "Server Retention",
+    "onlineStats": "Online Stats",
+    "economy": "Economy"
+  },
+  "growth": {
+    "moduleName": "Growth Operations"
+  },
+  "insight": {
+    "moduleName": "User Insights"
+  },
+  "dataConfig": {
+    "moduleName": "Data Configuration"
+  },
+  "riskNotification": {
+    "moduleName": "Risk & Notifications"
+  },
+  "developer": {
+    "moduleName": "Developer",
+    "api": "API Management",
+    "dict": "Data Dictionary",
+    "task": "Task Scheduler",
+    "language": "Language Management",
+    "eventSchema": "Event Schema"
+  },
+  "application": {
+    "moduleName": "Application Management",
+    "applications": "Application List"
+  },
+  "object": {
+    "moduleName": "Object Management",
+    "objects": "Object List"
+  },
+  "risk": {
+    "moduleName": "Risk Management",
+    "event": "Risk Event",
+    "rule": "Risk Rule",
+    "webhook": "Webhook"
+  },
+  "tag": {
+    "moduleName": "Tag Management",
+    "tags": "Tag Definition",
+    "userTags": "User Tag",
+    "ids": "ID Mapping"
+  },
+  "alert": {
+    "moduleName": "Alerts",
+    "rule": "Metric Alerts"
+  },
+  "segment": {
+    "moduleName": "Segments"
+  },
+  "userProfile": {
+    "moduleName": "User 360"
+  },
+  "report": {
+    "moduleName": "Scheduled Reports"
+  },
+  "featureFlag": {
+    "moduleName": "Feature Flags / A/B"
+  },
+  "sqlConsole": {
+    "moduleName": "SQL Console"
+  },
+  "notification": {
+    "moduleName": "Notifications",
+    "channels": "Notification Channels",
+    "rules": "Notification Routing Rules",
+    "deliveries": "Notification Deliveries",
+    "templates": "Templates"
+  },
+  "campaign": {
+    "moduleName": "Campaigns"
+  },
+  "visualEvent": {
+    "moduleName": "Visual Tracking"
+  },
+  "replay": {
+    "moduleName": "Session Replay"
+  },
+  "importJob": {
+    "moduleName": "Data Import"
+  },
+  "ai": {
+    "moduleName": "AI Assistant",
+    "chat": "AI Chat",
+    "knowledge": "Knowledge Bases",
+    "query": "AI Data Q&A",
+    "provider": "Model Providers",
+    "usage": "AI Usage"
+  }
+}

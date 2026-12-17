@@ -1,0 +1,130 @@
+package service
+
+import (
+	"context"
+	"github.com/go-kratos/kratos/v2/log"
+
+	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
+	"github.com/tx7do/go-utils/trans"
+	"github.com/tx7do/kratos-bootstrap/bootstrap"
+	"google.golang.org/protobuf/types/known/emptypb"
+
+	adminV1 "go-wind-iam/api/gen/go/admin/service/v1"
+	dictV1 "go-wind-iam/api/gen/go/dict/service/v1"
+
+	"go-wind-iam/pkg/middleware/auth"
+)
+
+type LanguageService struct {
+	adminV1.LanguageServiceHTTPServer
+
+	log *log.Helper
+
+	languageServiceClient dictV1.LanguageServiceClient
+}
+
+func NewLanguageService(
+	ctx *bootstrap.Context,
+	languageServiceClient dictV1.LanguageServiceClient,
+) *LanguageService {
+	l := log.NewHelper(log.With(ctx.GetLogger(), "module", "language/service/admin-service"))
+	return &LanguageService{
+		log:                   l,
+		languageServiceClient: languageServiceClient,
+	}
+}
+
+func (s *LanguageService) List(ctx context.Context, req *paginationV1.PagingRequest) (*dictV1.ListLanguageResponse, error) {
+	return s.languageServiceClient.List(ctx, req)
+}
+
+func (s *LanguageService) Get(ctx context.Context, req *dictV1.GetLanguageRequest) (*dictV1.Language, error) {
+	return s.languageServiceClient.Get(ctx, req)
+}
+
+func (s *LanguageService) Create(ctx context.Context, req *dictV1.CreateLanguageRequest) (*emptypb.Empty, error) {
+	if req.Data == nil {
+		return nil, adminV1.ErrorBadRequest("invalid parameter")
+	}
+
+	// 获取操作人信息
+	operator, err := auth.FromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Data.CreatedBy = trans.Ptr(operator.UserId)
+
+	// 语言是全局数据（登录页/全平台 i18n 源），仅平台管理员可改。
+	if err = requirePlatformAdmin(ctx, s.log, "language management"); err != nil {
+		return nil, err
+	}
+
+	if _, err = s.languageServiceClient.Create(ctx, req); err != nil {
+		return nil, err
+	}
+
+	return &emptypb.Empty{}, nil
+}
+
+func (s *LanguageService) Update(ctx context.Context, req *dictV1.UpdateLanguageRequest) (*emptypb.Empty, error) {
+	if req.Data == nil {
+		return nil, adminV1.ErrorBadRequest("invalid parameter")
+	}
+
+	// 获取操作人信息
+	operator, err := auth.FromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Data.Id = trans.Ptr(req.GetId())
+
+	req.Data.UpdatedBy = trans.Ptr(operator.GetUserId())
+	if req.UpdateMask != nil {
+		req.UpdateMask.Paths = append(req.UpdateMask.Paths, "updated_by")
+	}
+
+	// 与 Create 同口径：全局语言仅平台管理员可改。
+	if err = requirePlatformAdmin(ctx, s.log, "language management"); err != nil {
+		return nil, err
+	}
+
+	if _, err = s.languageServiceClient.Update(ctx, req); err != nil {
+		return nil, err
+	}
+
+	return &emptypb.Empty{}, nil
+}
+
+func (s *LanguageService) Delete(ctx context.Context, req *dictV1.DeleteLanguageRequest) (*emptypb.Empty, error) {
+	if err := requirePlatformAdmin(ctx, s.log, "language management"); err != nil {
+		return nil, err
+	}
+
+	return s.languageServiceClient.Delete(ctx, req)
+}
+
+// BatchCreate 批量创建语言
+func (s *LanguageService) BatchCreate(ctx context.Context, req *dictV1.BatchCreateLanguagesRequest) (*emptypb.Empty, error) {
+	if req == nil || len(req.GetItems()) == 0 {
+		return nil, adminV1.ErrorBadRequest("invalid parameter")
+	}
+
+	operator, err := auth.FromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if err = requirePlatformAdmin(ctx, s.log, "language management"); err != nil {
+		return nil, err
+	}
+
+	for _, item := range req.GetItems() {
+		if item != nil {
+			item.CreatedBy = trans.Ptr(operator.GetUserId())
+		}
+	}
+
+	return s.languageServiceClient.BatchCreate(ctx, req)
+}

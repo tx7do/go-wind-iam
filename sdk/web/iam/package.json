@@ -1,0 +1,17 @@
+{
+  "name": "@go-wind-iam/iam-sdk",
+  "version": "1.0.0",
+  "description": "GoWind IAM unified auth center web SDK (OIDC authorization code + PKCE, silent renewal, userinfo)",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": ["gowind", "iam", "oidc", "sso", "pkce"],
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
+}

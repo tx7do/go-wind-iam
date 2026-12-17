@@ -1,0 +1,174 @@
+<div align="center">
+
+# GoWind IAM
+
+**go-wind ファミリーの独立した統合 ID プロバイダー：標準 OIDC / OAuth 2.0 · ゼロ改修での接続 · 完全オープンソース**
+
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Go Version](https://img.shields.io/badge/Go-1.26+-00ADD8?logo=go)](https://go.dev/)
+[![OIDC](https://img.shields.io/badge/OIDC-Certified%20Flow-4B8BBE)](./docs/project_structure.md)
+[![Tests](https://img.shields.io/badge/Tests-Passing-brightgreen)](./backend)
+[![Last Commit](https://img.shields.io/github/last-commit/tx7do/go-wind-iam?style=flat-square)](https://github.com/tx7do/go-wind-iam/commits/main)
+[![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen?style=flat-square)](https://makeapullrequest.com)
+
+[English](./README.en-US.md) | [中文](./README.md) | **日本語**
+
+</div>
+
+---
+
+`go-wind-iam` は [go-wind](https://github.com/tx7do/go-wind) エコシステムの統合 ID
+プロバイダー（SSO）です。プロトコル準拠を最優先し、認可コード + PKCE フローを OIDC
+仕様に厳密に沿って実装しています。ファミリー内のシステムに提供するだけでなく、
+Grafana / GitLab / Jenkins などのサードパーティが改修なしでシングルサインオンに
+参加できるようにします。
+
+**完全オープンソース**（2026-12-17 以降）：クローズドソース版は存在せず、全機能を
+本リポジトリに入れます。旧 Open-Core の接縫（`pkg/{license,protocol,directory,risk,branding}`）
+は**モジュール式の拡張ポイント**として残り、必要に応じて実装を差し替えます。
+
+## プロジェクトの特長
+
+- **プロトコルそのものが製品**：認可コード + PKCE、Discovery / JWKS / UserInfo、
+  リフレッシュローテーション、バックチャネルログアウト——エンドポイントは仕様パスに
+  手書き実装され、サードパーティは Discovery だけで接続でき、連携コードは不要
+- **IdP に求められるセキュリティ意味論**：TOTP 二段階ログイン、セッションの集中管理、
+  オープンリダイレクト防御、リフレッシュトークンの使い切りローテーション。不確定な
+  状態はすべて拒否（fail-closed）
+- **認可を内蔵**：テナント / 組織 / ユーザー / ロール / 権限 / クライアントアプリの
+  ドメインモデル一式、OPA エンジンが (path, method) ポリシースナップショットで認可し、
+  ロール変更時にホットリロード、API 面とも同期
+- **2 サービスは分離も統合も可能**：`core`（プロトコルエンドポイント + アイデンティティ
+  ドメインコア、認証ドメインで単独稼働）と `admin`（コンソール BFF、低頻度の社内
+  ネットワーク配置が可能）。単体検証は docker compose で一括起動
+- **SDK ファースト**：`sdk/go/iam`（OIDC クライアント + Kratos ミドルウェア、サーバー側接続）と
+  `sdk/web/iam`（PKCE SPA 接続）。いずれも契約ゴールデンテストでフィールドの逸脱を検知
+- **go-wind-admin と疎結合**：admin はローカル認証を保持し、本システムへ切り替え可能（分離も統合も可）
+
+## はじめに
+
+- **とりあえず動かす**：[クイックスタート](#クイックスタート)へ。docker compose で依存
+  一式が立ち上がり、Discovery ドキュメントが即座に応答します。
+- **自社アプリを接続する**：[SDK 連携](#sdk-連携)へ。Go サーバーと SPA の両方に
+  クライアントを用意しています。
+- **設計の判断を知る**：[docs/iam_products_analysis.md](./docs/iam_products_analysis.md) と
+  [docs/project_structure.md](./docs/project_structure.md)——ドメインモデル、認可意味論、
+  接縫設計はすべてそこにあります。
+
+## リポジトリ
+
+| プラットフォーム | URL |
+|----------|-----|
+| GitHub | <https://github.com/tx7do/go-wind-iam> |
+| Gitee | 同期中 |
+| AtomGit | 同期中 |
+
+## クイックスタート
+
+### 動作環境
+
+| ツール | バージョン |
+|------|---------|
+| Go | 1.26+ |
+| PostgreSQL | 12+ |
+| Redis | 7+ |
+| Docker + Compose | 単体検証モードのみ |
+
+### バックエンドの起動
+
+```bash
+cd backend
+make build                                      # buf 生成 + ビルド
+docker compose -f docker-compose.libs.yaml up -d # PostgreSQL / Redis などを起動
+
+cd app/core/service  && go run ./cmd/server -c ./configs   # プロトコル端点 :7790
+cd app/admin/service && go run ./cmd/server -c ./configs   # コンソール API :5600
+```
+
+テーブルは Ent の自動マイグレーションで作成され、既定データ（管理者 `admin` /
+`Abcd@1234` を含む）は空のデータベースの初回起動時に投入されます。
+
+確認：
+
+```bash
+curl http://localhost:7790/.well-known/openid-configuration
+```
+
+### コンソールフロントエンドの起動
+
+```bash
+cd frontend/admin
+pnpm install && pnpm dev:antd    # :5888、:5600 へプロキシ
+```
+
+### SDK 連携
+
+サーバー側（Go）：
+
+```go
+conf := iam.Config{
+	Issuer:       "https://auth.example.com",
+	ClientID:     "my-app",
+	ClientSecret: "your-secret",
+	RedirectURI:  "https://my-app.example.com/callback",
+	Scopes:       []string{"openid", "profile", "email"},
+}
+c, err := iam.New(ctx, conf)          // 自動 Discovery + JWKS 事前取得
+url, state := c.AuthURL(state)        // ログインへリダイレクト
+tokens, err := c.Exchange(ctx, code, verifier)
+claims, err := c.VerifyIDToken(ctx, tokens.IDToken) // ローカル JWKS 検証、再問い合わせなし
+```
+
+SPA は `@go-wind-iam/iam-sdk`（認可コード + PKCE、サイレント更新）を使用。詳細は
+[sdk/README.md](./sdk/README.md)。
+
+## アーキテクチャ概観
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│  接続側：ファミリー内システム（SDK 経由）・サードパーティ       │
+│         （Grafana / GitLab / Jenkins）                        │
+└──────┬───────────────────────────────┬───────────────────────┘
+       │ OIDC プロトコル端点            │ 管理面 REST（コンソール）
+┌──────▼───────────────────────────────┴───────────────────────┐
+│  core（プロトコル端点 + アイデンティティドメインコア、専用ドメイン）│
+│  /oauth2/v2/authorize · /token · /userinfo · /logout          │
+│  /.well-known/openid-configuration · /jwks.json · ログインページ │
+│  oidc_service · authn_service · identity_service              │
+│  pkg/oidc（純ライブラリ）· OPA ポリシー · 監査 · Asynq          │
+└──────▲───────────────────────────────────────────────────────┘
+       │ gRPC（サービスディスカバリ）
+┌──────┴───────────────────────────────────────────────────────┐
+│  admin（コンソール BFF：テナント/ユーザー/組織/ロール/権限/アプリ）│
+└──────────────────────────────────────────────────────────────┘
+```
+
+## GoWind ファミリーでの位置づけ
+
+| プロジェクト | 関係 |
+|------|------|
+| [go-wind](https://github.com/tx7do/go-wind) | マイクロサービスカーネル：本システムはその「積み木箱」設計思想を受け継ぐ |
+| [go-wind-admin](https://github.com/tx7do/go-wind-admin) | 管理画面スキャフォールド：既定はローカル認証、本システムへ切替可能（`auth.mode: external-iam`） |
+
+## ドキュメント
+
+索引：[docs/README.md](./docs/README.md)
+
+| ドキュメント | 内容 |
+|------|------|
+| [iam_products_analysis.md](./docs/iam_products_analysis.md) | 競合分析：主要 IAM 製品のドメインモデル・認可意味論・プロトコル要点と 10 の設計示唆 |
+| [project_structure.md](./docs/project_structure.md) | プロジェクト構造：位置づけ、接縫境界、リポジトリ構成、データモデル、ロードマップ |
+| [backend/AGENTS.md](./backend/AGENTS.md) | バックエンド規約：レイヤリング、契約パイプライン、CRUD 手順、コミット前チェック |
+| [sdk/README.md](./sdk/README.md) | SDK 規約：各言語の選定、共通契約、接続の概観 |
+
+## ロードマップ
+
+P0–P8 は提供済み（2 サービス骨格、RBAC + OPA、OIDC プロバイダー、リフレッシュ
+ローテーション + TOTP、両 SDK、バックチャネルログアウト、コンソールおよび通知・
+監査ドメイン）。計画中：WebAuthn/Passkey、SAML 2.0 / CAS、LDAP と Feishu/DingTalk
+同期、適応型リスク評価、ホワイトラベル——いずれも既存の拡張ポイント上に実装します。
+詳細は [docs/README.md](./docs/README.md)。
+
+## ライセンス
+
+[MIT](./LICENSE)

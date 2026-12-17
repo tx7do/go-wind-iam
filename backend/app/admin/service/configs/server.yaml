@@ -1,0 +1,36 @@
+server:
+  rest:
+    addr: "0.0.0.0:5600"
+    timeout: 10s
+    enable_swagger: true
+    cors:
+      headers:
+        - "X-Requested-With"
+        - "X-Request-ID"
+        - "Content-Type"
+        - "Authorization"
+      methods:
+        - "GET"
+        - "POST"
+        - "PUT"
+        - "DELETE"
+        - "HEAD"
+        - "OPTIONS"
+      allow_credentials: true
+      origins:
+        # 前端本地开发端口（credentials 模式下不允许通配 *，必须枚举具体 origin）
+        - "http://localhost:5888"
+        - "http://localhost:15666"
+        - "http://localhost:15777"
+        - "http://localhost:15888"
+    middleware:
+      auth:
+        method: "HS256"
+        key: "some_api_key"
+
+  sse:
+    addr: ":5601"
+    codec: "json"
+    path: "/events"
+    auto_stream: true
+    auto_reply: false

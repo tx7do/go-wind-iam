@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package admin.service.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+
+import "pagination/v1/pagination.proto";
+
+import "application/service/v1/application.proto";
+
+// 接入应用管理服务(OIDC client 注册表的管理面)
+service ApplicationService {
+  // 获取接入应用列表
+  rpc List (pagination.PagingRequest) returns (application.service.v1.ListApplicationResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/applications"
+    };
+  }
+
+  // 获取接入应用详情
+  rpc Get (application.service.v1.GetApplicationRequest) returns (application.service.v1.Application) {
+    option (google.api.http) = {
+      get: "/admin/v1/applications/{id}"
+      additional_bindings {
+        get: "/admin/v1/applications/client-id/{client_id}"
+      }
+    };
+  }
+
+  // 创建接入应用(响应一次性返回 client_secret 明文)
+  rpc Create (application.service.v1.CreateApplicationRequest) returns (application.service.v1.CreateApplicationResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/applications"
+      body: "*"
+    };
+  }
+
+  // 更新接入应用
+  rpc Update (application.service.v1.UpdateApplicationRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      put: "/admin/v1/applications/{id}"
+      body: "*"
+    };
+  }
+
+  // 删除接入应用
+  rpc Delete (application.service.v1.DeleteApplicationRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/admin/v1/applications/{id}"
+    };
+  }
+
+  // 重置客户端密钥(旧密钥立即失效;明文仅本次响应返回一次)
+  rpc ResetClientSecret (application.service.v1.ResetClientSecretRequest) returns (application.service.v1.ResetClientSecretResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/applications/{id}/secret:reset"
+      body: "*"
+    };
+  }
+}

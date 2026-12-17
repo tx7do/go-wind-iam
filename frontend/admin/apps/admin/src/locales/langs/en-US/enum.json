@@ -1,0 +1,387 @@
+{
+  "status": {
+    "ON": "Active",
+    "OFF": "Disabled"
+  },
+  "enable": {
+    "true": "Enabled",
+    "false": "Disabled"
+  },
+  "gender": {
+    "SECRET": "Secret",
+    "MALE": "Male",
+    "FEMALE": "Female"
+  },
+  "successStatus": {
+    "success": "Success",
+    "failed": "Failed"
+  },
+  "user": {
+    "status": {
+      "DISABLED": "Disabled",
+      "NORMAL": "Normal",
+      "PENDING": "Pending Activation",
+      "LOCKED": "Locked",
+      "EXPIRED": "Expired",
+      "CLOSED": "Closed"
+    }
+  },
+  "menu": {
+    "type": {
+      "CATALOG": "Catalog",
+      "MENU": "Menu",
+      "BUTTON": "Button",
+      "EMBEDDED": "Embedded",
+      "LINK": "External Link"
+    }
+  },
+  "task": {
+    "type": {
+      "Periodic": "Periodic",
+      "Delay": "Delayed",
+      "WaitResult": "Wait for Result"
+    }
+  },
+  "loginPolicy": {
+    "type": {
+      "BLACKLIST": "Blacklist",
+      "WHITELIST": "Whitelist"
+    },
+    "method": {
+      "IP": "IP Restriction",
+      "MAC": "MAC Restriction",
+      "REGION": "Region Restriction",
+      "TIME": "Time Restriction",
+      "DEVICE": "Device Restriction"
+    }
+  },
+  "orgUnit": {
+    "type": {
+      "DEPARTMENT": "Department",
+      "TEAM": "Team",
+      "COMPANY": "Company",
+      "DIVISION": "Division",
+      "PROJECT": "Project",
+      "COMMITTEE": "Committee",
+      "REGION": "Regional Center",
+      "SUBSIDIARY": "Subsidiary",
+      "BRANCH": "Branch",
+      "OTHER": "Other"
+    },
+    "status": {
+      "ON": "Enabled",
+      "OFF": "Disabled"
+    }
+  },
+  "tenant": {
+    "status": {
+      "ON": "Enabled",
+      "OFF": "Disabled",
+      "EXPIRED": "Expired",
+      "FREEZE": "Frozen"
+    },
+    "type": {
+      "TRIAL": "Trial",
+      "PAID": "Paid",
+      "INTERNAL": "Internal",
+      "PARTNER": "Partner",
+      "CUSTOM": "Custom"
+    },
+    "auditStatus": {
+      "PENDING": "Pending Review",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
+    }
+  },
+  "role": {
+    "type": {
+      "SYSTEM": "Built-in Role",
+      "CUSTOM": "Custom Role"
+    },
+    "dataScope": {
+      "ALL": "All",
+      "SELECTED_UNITS": "Custom",
+      "UNIT_AND_CHILD": "Department and Subordinates",
+      "UNIT_ONLY": "Department Only",
+      "SELF": "Self Only"
+    }
+  },
+  "membershipPosition": {
+    "status": {
+      "PROBATION": "Probation",
+      "ACTIVE": "Active",
+      "LEAVE": "Left",
+      "RESIGNED": "Resigned",
+      "TERMINATED": "Terminated",
+      "EXPIRED": "Expired"
+    }
+  },
+  "position": {
+    "type": {
+      "REGULAR": "Regular",
+      "LEADER": "Leader",
+      "MANAGER": "Manager",
+      "INTERN": "Intern",
+      "CONTRACT": "Contract",
+      "OTHER": "Other"
+    }
+  },
+  "permission": {
+    "type": {
+      "CATALOG": "Catalog Permission",
+      "MENU": "Menu Permission",
+      "PAGE": "Page Permission",
+      "BUTTON": "Button Permission",
+      "API": "API Permission",
+      "DATA": "Data Permission"
+    }
+  },
+  "loginAuditLog": {
+    "status": {
+      "SUCCESS": "Success",
+      "FAILED": "Failed",
+      "PARTIAL": "Partial Success"
+    },
+    "actionType": {
+      "LOGIN": "User Login",
+      "LOGOUT": "User Logout",
+      "SESSION_EXPIRED": "Session Expired"
+    },
+    "riskLevel": {
+      "LOW": "Low",
+      "MEDIUM": "Medium",
+      "HIGH": "High"
+    }
+  },
+  "operationAuditLog": {
+    "action": {
+      "CREATE": "Create",
+      "UPDATE": "Update",
+      "DELETE": "Delete",
+      "READ": "Read",
+      "ASSIGN": "Assign",
+      "UNASSIGN": "Unassign",
+      "EXPORT": "Export",
+      "IMPORT": "Import",
+      "OTHER": "Other"
+    }
+  },
+  "dataAccessAuditLog": {
+    "accessType": {
+      "SELECT": "Read",
+      "INSERT": "Insert",
+      "UPDATE": "Update",
+      "DELETE": "Delete",
+      "VIEW": "View",
+      "BULK_READ": "Bulk Read",
+      "EXPORT": "Export",
+      "IMPORT": "Import",
+      "DDL_CREATE": "Create Table",
+      "DDL_ALTER": "Alter Table",
+      "DDL_DROP": "Drop Table",
+      "METADATA_READ": "Metadata",
+      "SCAN": "Scan",
+      "ADMIN_OPERATION": "Admin Operation",
+      "OTHER": "Other"
+    },
+    "dataCategory": {
+      "USER_DATA": "User Data",
+      "ORG_DATA": "Org Data",
+      "ACCESS_CONTROL": "Access Control",
+      "TENANT_DATA": "Tenant Data",
+      "MESSAGE_DATA": "Messages",
+      "AUDIT_LOG": "Audit Logs",
+      "SYSTEM_CONFIG": "System Config",
+      "UNKNOWN": "Other"
+    }
+  },
+  "permissionAuditLog": {
+    "action": {
+      "GRANT": "Grant Permission",
+      "REVOKE": "Revoke Permission",
+      "UPDATE": "Update Permission",
+      "RESET": "Reset Permission",
+      "CREATE": "Create Permission",
+      "DELETE": "Delete Permission",
+      "ASSIGN": "Assign Permission",
+      "UNASSIGN": "Unassign Permission",
+      "BULK_GRANT": "Bulk Grant",
+      "BULK_REVOKE": "Bulk Revoke",
+      "EXPIRE": "Permission Expired",
+      "SUSPEND": "Suspend Permission",
+      "RESUME": "Resume Permission",
+      "ROLLBACK": "Rollback Change",
+      "OTHER": "Other"
+    }
+  },
+  "internalMessage": {
+    "status": {
+      "DRAFT": "Draft",
+      "PUBLISHED": "Published",
+      "SCHEDULED": "Scheduled",
+      "REVOKED": "Revoked",
+      "ARCHIVED": "Archived",
+      "DELETED": "Deleted"
+    },
+    "type": {
+      "NOTIFICATION": "Notification",
+      "PRIVATE": "Private Message",
+      "GROUP": "Group"
+    }
+  },
+  "internalMessageRecipient": {
+    "status": {
+      "SENT": "Sent",
+      "RECEIVED": "Received",
+      "READ": "Read",
+      "REVOKED": "Revoked",
+      "DELETED": "Deleted"
+    }
+  },
+  "ossProvider": {
+    "LOCAL": "Local Storage",
+    "MINIO": "MinIO",
+    "ALIYUN": "Alibaba Cloud OSS",
+    "QINIU": "Qiniu Cloud Storage",
+    "TENCENT": "Tencent COS",
+    "BAIDU": "Baidu BOS",
+    "HUAWEI": "Huawei OBS",
+    "AWS": "Amazon S3",
+    "AZURE": "Azure Blob Storage",
+    "GOOGLE": "Google Cloud Storage"
+  },
+  "application": {
+    "status": {
+      "STATUS_UNSPECIFIED": "Unspecified",
+      "STATUS_ACTIVE": "Active",
+      "STATUS_INACTIVE": "Inactive",
+      "STATUS_DISABLED": "Disabled"
+    }
+  },
+  "riskLevel": {
+    "RISK_LEVEL_NORMAL": "Normal",
+    "RISK_LEVEL_SUSPICIOUS": "Suspicious",
+    "RISK_LEVEL_HIGH": "High Risk",
+    "RISK_LEVEL_CRITICAL": "Critical Risk"
+  },
+  "riskType": {
+    "RISK_TYPE_LOGIN_ANOMALY": "Login Anomaly",
+    "RISK_TYPE_BRUTE_FORCE": "Brute Force",
+    "RISK_TYPE_CREDENTIAL_STUFFING": "Credential Stuffing",
+    "RISK_TYPE_FREQUENT_OPERATION": "Frequent Operation",
+    "RISK_TYPE_ABNORMAL_FLOW": "Abnormal Flow",
+    "RISK_TYPE_DATA_EXFILTRATION": "Data Exfiltration",
+    "RISK_TYPE_DEVICE_CHANGE": "Device Change",
+    "RISK_TYPE_LOCATION_ANOMALY": "Location Anomaly",
+    "RISK_TYPE_PROXY_DETECTED": "Proxy/VPN Detected",
+    "RISK_TYPE_FRAUD_PAYMENT": "Fraud Payment",
+    "RISK_TYPE_ABUSE_PROMOTION": "Abuse Promotion"
+  },
+  "riskEvent": {
+    "status": {
+      "PENDING": "Pending",
+      "INVESTIGATING": "Investigating",
+      "CONFIRMED": "Confirmed",
+      "FALSE_POSITIVE": "False Positive",
+      "IGNORED": "Ignored",
+      "AUTO_BLOCKED": "Auto Blocked"
+    }
+  },
+  "riskRule": {
+    "actionType": {
+      "title": "Action Type",
+      "ACTION_TYPE_UNSPECIFIED": "Unspecified",
+      "ACTION_TYPE_WARNING": "Warning",
+      "ACTION_TYPE_BLOCK": "Block",
+      "ACTION_TYPE_NOTIFY": "Notify",
+      "ACTION_TYPE_AUDIT": "Audit",
+      "ACTION_TYPE_LIMIT": "Limit",
+      "ACTION_TYPE_BLACKLIST": "Blacklist",
+      "ACTION_TYPE_WHITELIST": "Whitelist",
+      "ACTION_TYPE_ENHANCED_AUTH": "Enhanced Authentication",
+      "ACTION_TYPE_ACCOUNT_FREEZE": "Account Freeze",
+      "ACTION_TYPE_DATA_EXPORT": "Data Export",
+      "ACTION_TYPE_SESSION_TERMINATE": "Session Terminate"
+    }
+  },
+  "tagDefinition": {
+    "category": {
+      "CATEGORY_UNSPECIFIED": "Unspecified",
+      "TAG_CATEGORY_USER": "User",
+      "TAG_CATEGORY_BEHAVIOR": "Behavior",
+      "TAG_CATEGORY_RISK": "Risk",
+      "TAG_CATEGORY_BUSINESS": "Business"
+    },
+    "type": {
+      "TYPE_UNSPECIFIED": "Unspecified",
+      "TAG_TYPE_BOOLEAN": "Boolean",
+      "TAG_TYPE_ENUM": "Enum",
+      "TAG_TYPE_NUMERIC": "Numeric",
+      "TAG_TYPE_STRING": "String",
+      "TAG_TYPE_LIST": "List"
+    }
+  },
+  "idMapping": {
+    "idType": {
+      "ID_TYPE_UNSPECIFIED": "Unspecified",
+      "ID_TYPE_USER_ID": "User ID",
+      "ID_TYPE_DEVICE_ID": "Device ID",
+      "ID_TYPE_COOKIE": "Cookie",
+      "ID_TYPE_PHONE": "Phone",
+      "ID_TYPE_EMAIL": "Email",
+      "ID_TYPE_OPENID": "OpenID"
+    }
+  },
+  "risk": {
+    "action": {
+      "UNSPECIFIED": "Unspecified",
+      "BLOCK_USER": "Block User",
+      "BLOCK_DEVICE": "Block Device",
+      "REQUIRE_MFA": "Require MFA",
+      "LIMIT_RATE": "Rate Limit",
+      "NOTIFY_ADMIN": "Notify Admin"
+    }
+  },
+  "notificationDelivery": {
+    "eventType": {
+      "PASSWORD_RESET_CODE": "Password Reset Code",
+      "CONTACT_BIND_CODE": "Contact Bind Code",
+      "CHANNEL_TEST_EMAIL": "Channel Test Email",
+      "INTERNAL_MESSAGE": "Internal Message"
+    },
+    "channel": {
+      "EMAIL": "Email",
+      "SMS": "SMS",
+      "WEBHOOK": "Webhook",
+      "INTERNAL": "Internal"
+    },
+    "status": {
+      "SENDING": "Sending",
+      "SENT": "Sent",
+      "FAILED": "Failed",
+      "SKIPPED": "Skipped"
+    }
+  },
+  "notificationRule": {
+    "eventType": {
+      "PASSWORD_RESET_CODE": "Password Reset Code",
+      "CONTACT_BIND_CODE": "Contact Bind Code",
+      "CHANNEL_TEST_EMAIL": "Channel Test Email",
+      "INTERNAL_MESSAGE": "Internal Message"
+    },
+    "channel": {
+      "EMAIL": "Email",
+      "SMS": "SMS",
+      "WEBHOOK": "Webhook",
+      "INTERNAL": "Internal"
+    },
+    "asyncMode": {
+      "ASYNC": "Async",
+      "SYNC": "Sync"
+    },
+    "enabled": {
+      "ON": "Enabled",
+      "OFF": "Disabled"
+    }
+  }
+}

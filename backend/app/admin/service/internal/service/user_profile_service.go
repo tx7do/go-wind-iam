@@ -107,7 +107,7 @@ func (s *UserProfileService) ChangePassword(ctx context.Context, req *identityV1
 	// 防止凭据泄露后旧令牌继续可用；前端在成功回调中引导重新登录。
 	for _, clientType := range []authenticationV1.ClientType{
 		authenticationV1.ClientType_admin,
-		authenticationV1.ClientType_collector,
+		authenticationV1.ClientType_client,
 	} {
 		if _, rErr := s.authenticationServiceClient.Logout(ctx, &authenticationV1.LogoutRequest{
 			UserId:     operator.GetUserId(),

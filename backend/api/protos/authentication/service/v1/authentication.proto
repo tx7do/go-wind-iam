@@ -158,7 +158,7 @@ enum TokenType {
 // 客户端类型
 enum ClientType {
   admin = 0; // 管理端
-  collector = 1; // 采集端
+  client = 1; // 客户端应用（非管理端接入方）
 }
 
 // 令牌类别

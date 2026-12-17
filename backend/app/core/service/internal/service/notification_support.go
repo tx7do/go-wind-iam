@@ -34,9 +34,4 @@ var defaultNotificationRules = []struct {
 		Channel:   notificationV1.Channel_WEBHOOK,
 		IsAsync:   true,
 	},
-	{
-		EventType: notificationV1.EventType_REPORT_GENERATED,
-		Channel:   notificationV1.Channel_INTERNAL,
-		IsAsync:   false,
-	},
 }

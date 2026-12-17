@@ -99,8 +99,8 @@ openapi:
 	buf generate --template buf.admin.openapi.gen.yaml
 
 # generate protobuf api Typescript code
-# collector 契约无 TS 消费方（admin 前端只读 admin/service/v1 的生成物），
-# 不再引用从未存在的 buf.collector.typescript.gen.yaml 模板；需要时再补。
+# client 契约无 TS 消费方（admin 前端只读 admin/service/v1 的生成物），
+# 单端 TS 生成仅覆盖 admin/service/v1，需要扩大契约面时再补模板。
 ts:
 	@cd api && \
 	buf generate --template buf.admin.typescript.gen.yaml

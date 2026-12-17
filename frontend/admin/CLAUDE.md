@@ -23,20 +23,20 @@ pnpm monorepo(应用 `@vben/web-antd`,入口 `apps/admin`)。
 ```
 apps/admin/src/
   generated/api/  后端生成(禁改)
-  transport/{rest,sse}/  请求客户端;实时分析走 SSE
-  views/app/data-analysis/  ★ 25 个分析模型(核心业务)
-  views/app/  其余业务: alert/ segment/ campaign/ feature-flag/ report/
-              dashboard/ user-profile/ visual-event/ replay/ sql-console/
-              notification/ risk/ tag/
+  transport/{rest,sse}/  请求客户端;实时消息走 SSE
+  views/app/  业务区: internal_message/ log/(五类审计) opm/(组织/岗位/用户)
+              permission/(权限/角色) system/(api/dict/language/login_policy/
+              menu/task) tenant/ user-profile/(个人资料与 MFA)
+  views/dashboard/  工作台;  views/_core/ 认证框架页
 packages/  @vben/* 共享包
 internal/  lint/tsconfig/vite/tailwind 配置
 ```
 
 ## 动手前默认动作
 
-- 改业务页:优先看 `views/app/data-analysis/` 是否已有同类模型可复用,以及共享 `components/`。
+- 改业务页:先看 `views/app/` 下同域页面与共享 `components/`,沿用现有页面结构。
 - 调后端接口:用 `generated/api` 里已生成的类型化方法,不要手写 URL/类型。
-- 实时数据:走 `transport/sse/`,不轮询。
+- 实时消息:走 `transport/sse/`,不轮询。
 - 加依赖:先查 catalog,内部包用 `workspace:*`。
 - 提交前:`pnpm check:type` + `pnpm lint` 通过。
 

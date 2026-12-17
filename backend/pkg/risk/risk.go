@@ -5,7 +5,7 @@
 // 注入真实实现(自适应风控、设备指纹识别)。
 //
 // 约定:登录链路在凭证校验通过后调用 Evaluate,按判定决定是否要求 MFA
-// 或拒绝;本包不感知具体风控规则与特征采集,避免企业特性反向牵引开源代码。
+// 或拒绝;本包不感知具体风控规则与判定算法,避免企业特性反向牵引开源代码。
 package risk
 
 import (
@@ -30,7 +30,7 @@ type Attempt struct {
 	TenantID int64
 	UserID   int64
 	Username string
-	// IP/UserAgent/DeviceFingerprint 客户端环境;指纹由企业版采集端提供,
+	// IP/UserAgent/DeviceFingerprint 客户端环境;指纹由企业版实现提供,
 	// 社区版恒为空串。
 	IP                string
 	UserAgent         string

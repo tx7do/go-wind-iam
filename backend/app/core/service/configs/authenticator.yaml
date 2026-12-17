@@ -6,7 +6,7 @@ authenticator:
     refresh_token_expires: 43200s       # 12 小时
     aes_key: "f51d66a73d8a0927" # AES 加密密钥，必须是 16、24 或 32 字节长
 
-  collector:
+  client:
     method: "HS256" # 对称加密算法，支持 HS256, HS384, HS512
     key: "some_api_key" # 请根据实际情况更换为更复杂的密钥
     access_token_expires: 900s        # 移动/客户端短期 token 15分钟

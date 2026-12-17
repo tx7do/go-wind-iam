@@ -48,7 +48,7 @@ backend/
    （`data.yaml` `migrate: true`），系统默认数据由 Go 侧播种
 2. 配置环境变量和配置文件（参考 `app/core/service/configs/` 与 `app/admin/service/configs/`）；
    生产环境 JWT 签名密钥通过环境变量 `IAM_AUTH_JWT_ADMIN_KEY` /
-   `IAM_AUTH_JWT_COLLECTOR_KEY` 注入，勿随配置文件进仓库/镜像
+   `IAM_AUTH_JWT_CLIENT_KEY` 注入，勿随配置文件进仓库/镜像
 3. 编译并启动各服务（可用 Makefile 或脚本自动化）
 4. 通过 Admin Service 管理租户、用户、角色、接入应用等
 

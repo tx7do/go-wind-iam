@@ -52,7 +52,7 @@ func TestUserTokenCache_BasicOperations(t *testing.T) {
 	repo := NewUserTokenCache(bctx, rdb)
 	assert.NotNil(t, repo)
 
-	clientType := authenticationV1.ClientType_collector
+	clientType := authenticationV1.ClientType_client
 	var userId int64 = 123
 
 	// 用于接收验证结果，避免重复短声明导致重定义
@@ -154,7 +154,7 @@ func TestUserTokenCache_VerifyAndRevokeTokenPair(t *testing.T) {
 	bctx := bootstrap.NewContextWithParam(ctx, &conf.AppInfo{}, cfg, log.DefaultLogger)
 	repo := NewUserTokenCache(bctx, rdb)
 
-	clientType := authenticationV1.ClientType_collector
+	clientType := authenticationV1.ClientType_client
 	var userId int64 = 456
 	jti := "jti-atomic"
 	atVal := "access_atomic"

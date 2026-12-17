@@ -16,7 +16,7 @@ message AuthenticatorOption {
     optional string aes_key = 5; // AES encryption key for plain text password encryption
   }
   Auth admin = 1; // admin client config
-  Auth collector = 2; // collector client config
+  Auth client = 2; // client app config
 }
 
 message AuthenticatorOptionWrapper {

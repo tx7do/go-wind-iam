@@ -21,7 +21,7 @@ func benchHTTPCtx(b *testing.B, req *http.Request) context.Context {
 	return transport.NewServerContext(context.Background(), &stubHTTPTransporter{req: req})
 }
 
-// BenchmarkClientIPFromContext 采集网关按事件取客户端 IP 的热路径。
+// BenchmarkClientIPFromContext 网关按请求取客户端 IP 的热路径。
 func BenchmarkClientIPFromContext(b *testing.B) {
 	req := buildReq("203.0.113.7:54321", map[string]string{
 		"X-Forwarded-For": "198.51.100.9",

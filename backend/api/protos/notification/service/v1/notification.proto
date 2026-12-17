@@ -78,12 +78,8 @@ enum EventType {
   // 手机号绑定验证码短信：由 SMS 渠道显式投递（调用方带 channel=SMS，不经路由表），
   // 正文来自渠道行配置的审核模板，占位值走 params.code。
   PHONE_BIND_CODE = 7;
-  // 风险告警（core 订阅 Kafka 风险事件流，高风险触发）
+  // 风险告警（风控接缝判定高风险时触发，走 Webhook 通知）
   RISK_ALERT = 9;
-  // 定时报告生成（报告执行器推送摘要）
-  REPORT_GENERATED = 10;
-  // 营销触达（活动群发逐用户走台账）
-  CAMPAIGN = 11;
 }
 
 // 投递状态

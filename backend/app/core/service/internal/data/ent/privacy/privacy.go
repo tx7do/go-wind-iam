@@ -975,6 +975,30 @@ func (f ScimExternalIDMutationRuleFunc) EvalMutation(ctx context.Context, m ent.
 	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.ScimExternalIDMutation", m)
 }
 
+// The ScimProvisionTargetQueryRuleFunc type is an adapter to allow the use of ordinary
+// functions as a query rule.
+type ScimProvisionTargetQueryRuleFunc func(context.Context, *ent.ScimProvisionTargetQuery) error
+
+// EvalQuery return f(ctx, q).
+func (f ScimProvisionTargetQueryRuleFunc) EvalQuery(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.ScimProvisionTargetQuery); ok {
+		return f(ctx, q)
+	}
+	return Denyf("ent/privacy: unexpected query type %T, expect *ent.ScimProvisionTargetQuery", q)
+}
+
+// The ScimProvisionTargetMutationRuleFunc type is an adapter to allow the use of ordinary
+// functions as a mutation rule.
+type ScimProvisionTargetMutationRuleFunc func(context.Context, *ent.ScimProvisionTargetMutation) error
+
+// EvalMutation calls f(ctx, m).
+func (f ScimProvisionTargetMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutation) error {
+	if m, ok := m.(*ent.ScimProvisionTargetMutation); ok {
+		return f(ctx, m)
+	}
+	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.ScimProvisionTargetMutation", m)
+}
+
 // The ScimTokenQueryRuleFunc type is an adapter to allow the use of ordinary
 // functions as a query rule.
 type ScimTokenQueryRuleFunc func(context.Context, *ent.ScimTokenQuery) error
@@ -1370,6 +1394,8 @@ func queryFilter(q ent.Query) (Filter, error) {
 		return q.Filter(), nil
 	case *ent.ScimExternalIDQuery:
 		return q.Filter(), nil
+	case *ent.ScimProvisionTargetQuery:
+		return q.Filter(), nil
 	case *ent.ScimTokenQuery:
 		return q.Filter(), nil
 	case *ent.TaskQuery:
@@ -1472,6 +1498,8 @@ func mutationFilter(m ent.Mutation) (Filter, error) {
 	case *ent.RolePermissionMutation:
 		return m.Filter(), nil
 	case *ent.ScimExternalIDMutation:
+		return m.Filter(), nil
+	case *ent.ScimProvisionTargetMutation:
 		return m.Filter(), nil
 	case *ent.ScimTokenMutation:
 		return m.Filter(), nil

@@ -440,6 +440,18 @@ func (f ScimExternalIDFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Val
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ScimExternalIDMutation", m)
 }
 
+// The ScimProvisionTargetFunc type is an adapter to allow the use of ordinary
+// function as ScimProvisionTarget mutator.
+type ScimProvisionTargetFunc func(context.Context, *ent.ScimProvisionTargetMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ScimProvisionTargetFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ScimProvisionTargetMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ScimProvisionTargetMutation", m)
+}
+
 // The ScimTokenFunc type is an adapter to allow the use of ordinary
 // function as ScimToken mutator.
 type ScimTokenFunc func(context.Context, *ent.ScimTokenMutation) (ent.Value, error)

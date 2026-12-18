@@ -42,6 +42,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/rolepermission"
 	"go-wind-iam/app/core/service/internal/data/ent/schema"
 	"go-wind-iam/app/core/service/internal/data/ent/scimexternalid"
+	"go-wind-iam/app/core/service/internal/data/ent/scimprovisiontarget"
 	"go-wind-iam/app/core/service/internal/data/ent/scimtoken"
 	"go-wind-iam/app/core/service/internal/data/ent/task"
 	"go-wind-iam/app/core/service/internal/data/ent/tenant"
@@ -1158,6 +1159,82 @@ func init() {
 	scimexternalidDescID := scimexternalidMixinFields1[0].Descriptor()
 	// scimexternalid.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	scimexternalid.IDValidator = scimexternalidDescID.Validators[0].(func(int64) error)
+	scimprovisiontargetMixin := schema.ScimProvisionTarget{}.Mixin()
+	scimprovisiontarget.Policy = privacy.NewPolicies(scimprovisiontargetMixin[2], schema.ScimProvisionTarget{})
+	scimprovisiontarget.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := scimprovisiontarget.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	scimprovisiontargetMixinFields1 := scimprovisiontargetMixin[1].Fields()
+	_ = scimprovisiontargetMixinFields1
+	scimprovisiontargetMixinFields2 := scimprovisiontargetMixin[2].Fields()
+	_ = scimprovisiontargetMixinFields2
+	scimprovisiontargetFields := schema.ScimProvisionTarget{}.Fields()
+	_ = scimprovisiontargetFields
+	// scimprovisiontargetDescTenantID is the schema descriptor for tenant_id field.
+	scimprovisiontargetDescTenantID := scimprovisiontargetMixinFields2[0].Descriptor()
+	// scimprovisiontarget.DefaultTenantID holds the default value on creation for the tenant_id field.
+	scimprovisiontarget.DefaultTenantID = scimprovisiontargetDescTenantID.Default.(int64)
+	// scimprovisiontargetDescName is the schema descriptor for name field.
+	scimprovisiontargetDescName := scimprovisiontargetFields[0].Descriptor()
+	// scimprovisiontarget.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	scimprovisiontarget.NameValidator = func() func(string) error {
+		validators := scimprovisiontargetDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// scimprovisiontargetDescBaseURL is the schema descriptor for base_url field.
+	scimprovisiontargetDescBaseURL := scimprovisiontargetFields[1].Descriptor()
+	// scimprovisiontarget.BaseURLValidator is a validator for the "base_url" field. It is called by the builders before save.
+	scimprovisiontarget.BaseURLValidator = func() func(string) error {
+		validators := scimprovisiontargetDescBaseURL.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(base_url string) error {
+			for _, fn := range fns {
+				if err := fn(base_url); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// scimprovisiontargetDescToken is the schema descriptor for token field.
+	scimprovisiontargetDescToken := scimprovisiontargetFields[2].Descriptor()
+	// scimprovisiontarget.TokenValidator is a validator for the "token" field. It is called by the builders before save.
+	scimprovisiontarget.TokenValidator = scimprovisiontargetDescToken.Validators[0].(func(string) error)
+	// scimprovisiontargetDescEnabled is the schema descriptor for enabled field.
+	scimprovisiontargetDescEnabled := scimprovisiontargetFields[3].Descriptor()
+	// scimprovisiontarget.DefaultEnabled holds the default value on creation for the enabled field.
+	scimprovisiontarget.DefaultEnabled = scimprovisiontargetDescEnabled.Default.(bool)
+	// scimprovisiontargetDescLastError is the schema descriptor for last_error field.
+	scimprovisiontargetDescLastError := scimprovisiontargetFields[5].Descriptor()
+	// scimprovisiontarget.LastErrorValidator is a validator for the "last_error" field. It is called by the builders before save.
+	scimprovisiontarget.LastErrorValidator = scimprovisiontargetDescLastError.Validators[0].(func(string) error)
+	// scimprovisiontargetDescOrgUnitID is the schema descriptor for org_unit_id field.
+	scimprovisiontargetDescOrgUnitID := scimprovisiontargetFields[6].Descriptor()
+	// scimprovisiontarget.DefaultOrgUnitID holds the default value on creation for the org_unit_id field.
+	scimprovisiontarget.DefaultOrgUnitID = scimprovisiontargetDescOrgUnitID.Default.(int64)
+	// scimprovisiontargetDescID is the schema descriptor for id field.
+	scimprovisiontargetDescID := scimprovisiontargetMixinFields1[0].Descriptor()
+	// scimprovisiontarget.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	scimprovisiontarget.IDValidator = scimprovisiontargetDescID.Validators[0].(func(int64) error)
 	scimtokenMixin := schema.ScimToken{}.Mixin()
 	scimtoken.Policy = privacy.NewPolicies(scimtokenMixin[2], schema.ScimToken{})
 	scimtoken.Hooks[0] = func(next ent.Mutator) ent.Mutator {

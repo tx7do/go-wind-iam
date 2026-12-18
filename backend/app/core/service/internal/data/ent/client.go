@@ -47,6 +47,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/rolemetadata"
 	"go-wind-iam/app/core/service/internal/data/ent/rolepermission"
 	"go-wind-iam/app/core/service/internal/data/ent/scimexternalid"
+	"go-wind-iam/app/core/service/internal/data/ent/scimprovisiontarget"
 	"go-wind-iam/app/core/service/internal/data/ent/scimtoken"
 	"go-wind-iam/app/core/service/internal/data/ent/task"
 	"go-wind-iam/app/core/service/internal/data/ent/tenant"
@@ -143,6 +144,8 @@ type Client struct {
 	RolePermission *RolePermissionClient
 	// ScimExternalID is the client for interacting with the ScimExternalID builders.
 	ScimExternalID *ScimExternalIDClient
+	// ScimProvisionTarget is the client for interacting with the ScimProvisionTarget builders.
+	ScimProvisionTarget *ScimProvisionTargetClient
 	// ScimToken is the client for interacting with the ScimToken builders.
 	ScimToken *ScimTokenClient
 	// Task is the client for interacting with the Task builders.
@@ -214,6 +217,7 @@ func (c *Client) init() {
 	c.RoleMetadata = NewRoleMetadataClient(c.config)
 	c.RolePermission = NewRolePermissionClient(c.config)
 	c.ScimExternalID = NewScimExternalIDClient(c.config)
+	c.ScimProvisionTarget = NewScimProvisionTargetClient(c.config)
 	c.ScimToken = NewScimTokenClient(c.config)
 	c.Task = NewTaskClient(c.config)
 	c.Tenant = NewTenantClient(c.config)
@@ -354,6 +358,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		RoleMetadata:             NewRoleMetadataClient(cfg),
 		RolePermission:           NewRolePermissionClient(cfg),
 		ScimExternalID:           NewScimExternalIDClient(cfg),
+		ScimProvisionTarget:      NewScimProvisionTargetClient(cfg),
 		ScimToken:                NewScimTokenClient(cfg),
 		Task:                     NewTaskClient(cfg),
 		Tenant:                   NewTenantClient(cfg),
@@ -421,6 +426,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		RoleMetadata:             NewRoleMetadataClient(cfg),
 		RolePermission:           NewRolePermissionClient(cfg),
 		ScimExternalID:           NewScimExternalIDClient(cfg),
+		ScimProvisionTarget:      NewScimProvisionTargetClient(cfg),
 		ScimToken:                NewScimTokenClient(cfg),
 		Task:                     NewTaskClient(cfg),
 		Tenant:                   NewTenantClient(cfg),
@@ -470,10 +476,10 @@ func (c *Client) Use(hooks ...Hook) {
 		c.NotificationTemplate, c.OAuthConsent, c.OperationAuditLog, c.OrgUnit,
 		c.Permission, c.PermissionApi, c.PermissionAuditLog, c.PermissionGroup,
 		c.PermissionMenu, c.PermissionPolicy, c.PolicyEvaluationLog, c.Position,
-		c.Role, c.RoleMetadata, c.RolePermission, c.ScimExternalID, c.ScimToken,
-		c.Task, c.Tenant, c.User, c.UserBackupCode, c.UserCredential, c.UserIdentity,
-		c.UserMfaFactor, c.UserOrgUnit, c.UserPosition, c.UserRole,
-		c.UserWebauthnCredential,
+		c.Role, c.RoleMetadata, c.RolePermission, c.ScimExternalID,
+		c.ScimProvisionTarget, c.ScimToken, c.Task, c.Tenant, c.User, c.UserBackupCode,
+		c.UserCredential, c.UserIdentity, c.UserMfaFactor, c.UserOrgUnit,
+		c.UserPosition, c.UserRole, c.UserWebauthnCredential,
 	} {
 		n.Use(hooks...)
 	}
@@ -491,10 +497,10 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.NotificationTemplate, c.OAuthConsent, c.OperationAuditLog, c.OrgUnit,
 		c.Permission, c.PermissionApi, c.PermissionAuditLog, c.PermissionGroup,
 		c.PermissionMenu, c.PermissionPolicy, c.PolicyEvaluationLog, c.Position,
-		c.Role, c.RoleMetadata, c.RolePermission, c.ScimExternalID, c.ScimToken,
-		c.Task, c.Tenant, c.User, c.UserBackupCode, c.UserCredential, c.UserIdentity,
-		c.UserMfaFactor, c.UserOrgUnit, c.UserPosition, c.UserRole,
-		c.UserWebauthnCredential,
+		c.Role, c.RoleMetadata, c.RolePermission, c.ScimExternalID,
+		c.ScimProvisionTarget, c.ScimToken, c.Task, c.Tenant, c.User, c.UserBackupCode,
+		c.UserCredential, c.UserIdentity, c.UserMfaFactor, c.UserOrgUnit,
+		c.UserPosition, c.UserRole, c.UserWebauthnCredential,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -575,6 +581,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.RolePermission.mutate(ctx, m)
 	case *ScimExternalIDMutation:
 		return c.ScimExternalID.mutate(ctx, m)
+	case *ScimProvisionTargetMutation:
+		return c.ScimProvisionTarget.mutate(ctx, m)
 	case *ScimTokenMutation:
 		return c.ScimToken.mutate(ctx, m)
 	case *TaskMutation:
@@ -5573,6 +5581,140 @@ func (c *ScimExternalIDClient) mutate(ctx context.Context, m *ScimExternalIDMuta
 	}
 }
 
+// ScimProvisionTargetClient is a client for the ScimProvisionTarget schema.
+type ScimProvisionTargetClient struct {
+	config
+}
+
+// NewScimProvisionTargetClient returns a client for the ScimProvisionTarget from the given config.
+func NewScimProvisionTargetClient(c config) *ScimProvisionTargetClient {
+	return &ScimProvisionTargetClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `scimprovisiontarget.Hooks(f(g(h())))`.
+func (c *ScimProvisionTargetClient) Use(hooks ...Hook) {
+	c.hooks.ScimProvisionTarget = append(c.hooks.ScimProvisionTarget, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `scimprovisiontarget.Intercept(f(g(h())))`.
+func (c *ScimProvisionTargetClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ScimProvisionTarget = append(c.inters.ScimProvisionTarget, interceptors...)
+}
+
+// Create returns a builder for creating a ScimProvisionTarget entity.
+func (c *ScimProvisionTargetClient) Create() *ScimProvisionTargetCreate {
+	mutation := newScimProvisionTargetMutation(c.config, OpCreate)
+	return &ScimProvisionTargetCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ScimProvisionTarget entities.
+func (c *ScimProvisionTargetClient) CreateBulk(builders ...*ScimProvisionTargetCreate) *ScimProvisionTargetCreateBulk {
+	return &ScimProvisionTargetCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ScimProvisionTargetClient) MapCreateBulk(slice any, setFunc func(*ScimProvisionTargetCreate, int)) *ScimProvisionTargetCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ScimProvisionTargetCreateBulk{err: fmt.Errorf("calling to ScimProvisionTargetClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ScimProvisionTargetCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ScimProvisionTargetCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ScimProvisionTarget.
+func (c *ScimProvisionTargetClient) Update() *ScimProvisionTargetUpdate {
+	mutation := newScimProvisionTargetMutation(c.config, OpUpdate)
+	return &ScimProvisionTargetUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ScimProvisionTargetClient) UpdateOne(_m *ScimProvisionTarget) *ScimProvisionTargetUpdateOne {
+	mutation := newScimProvisionTargetMutation(c.config, OpUpdateOne, withScimProvisionTarget(_m))
+	return &ScimProvisionTargetUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ScimProvisionTargetClient) UpdateOneID(id int64) *ScimProvisionTargetUpdateOne {
+	mutation := newScimProvisionTargetMutation(c.config, OpUpdateOne, withScimProvisionTargetID(id))
+	return &ScimProvisionTargetUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ScimProvisionTarget.
+func (c *ScimProvisionTargetClient) Delete() *ScimProvisionTargetDelete {
+	mutation := newScimProvisionTargetMutation(c.config, OpDelete)
+	return &ScimProvisionTargetDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ScimProvisionTargetClient) DeleteOne(_m *ScimProvisionTarget) *ScimProvisionTargetDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ScimProvisionTargetClient) DeleteOneID(id int64) *ScimProvisionTargetDeleteOne {
+	builder := c.Delete().Where(scimprovisiontarget.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ScimProvisionTargetDeleteOne{builder}
+}
+
+// Query returns a query builder for ScimProvisionTarget.
+func (c *ScimProvisionTargetClient) Query() *ScimProvisionTargetQuery {
+	return &ScimProvisionTargetQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeScimProvisionTarget},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ScimProvisionTarget entity by its id.
+func (c *ScimProvisionTargetClient) Get(ctx context.Context, id int64) (*ScimProvisionTarget, error) {
+	return c.Query().Where(scimprovisiontarget.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ScimProvisionTargetClient) GetX(ctx context.Context, id int64) *ScimProvisionTarget {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *ScimProvisionTargetClient) Hooks() []Hook {
+	hooks := c.hooks.ScimProvisionTarget
+	return append(hooks[:len(hooks):len(hooks)], scimprovisiontarget.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *ScimProvisionTargetClient) Interceptors() []Interceptor {
+	return c.inters.ScimProvisionTarget
+}
+
+func (c *ScimProvisionTargetClient) mutate(ctx context.Context, m *ScimProvisionTargetMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ScimProvisionTargetCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ScimProvisionTargetUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ScimProvisionTargetUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ScimProvisionTargetDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ScimProvisionTarget mutation op: %q", m.Op())
+	}
+}
+
 // ScimTokenClient is a client for the ScimToken schema.
 type ScimTokenClient struct {
 	config
@@ -7190,9 +7332,10 @@ type (
 		NotificationPreference, NotificationRule, NotificationTemplate, OAuthConsent,
 		OperationAuditLog, OrgUnit, Permission, PermissionApi, PermissionAuditLog,
 		PermissionGroup, PermissionMenu, PermissionPolicy, PolicyEvaluationLog,
-		Position, Role, RoleMetadata, RolePermission, ScimExternalID, ScimToken, Task,
-		Tenant, User, UserBackupCode, UserCredential, UserIdentity, UserMfaFactor,
-		UserOrgUnit, UserPosition, UserRole, UserWebauthnCredential []ent.Hook
+		Position, Role, RoleMetadata, RolePermission, ScimExternalID,
+		ScimProvisionTarget, ScimToken, Task, Tenant, User, UserBackupCode,
+		UserCredential, UserIdentity, UserMfaFactor, UserOrgUnit, UserPosition,
+		UserRole, UserWebauthnCredential []ent.Hook
 	}
 	inters struct {
 		Api, ApiAuditLog, Application, AuthorizationCode, DataAccessAuditLog, DictEntry,
@@ -7202,8 +7345,9 @@ type (
 		NotificationPreference, NotificationRule, NotificationTemplate, OAuthConsent,
 		OperationAuditLog, OrgUnit, Permission, PermissionApi, PermissionAuditLog,
 		PermissionGroup, PermissionMenu, PermissionPolicy, PolicyEvaluationLog,
-		Position, Role, RoleMetadata, RolePermission, ScimExternalID, ScimToken, Task,
-		Tenant, User, UserBackupCode, UserCredential, UserIdentity, UserMfaFactor,
-		UserOrgUnit, UserPosition, UserRole, UserWebauthnCredential []ent.Interceptor
+		Position, Role, RoleMetadata, RolePermission, ScimExternalID,
+		ScimProvisionTarget, ScimToken, Task, Tenant, User, UserBackupCode,
+		UserCredential, UserIdentity, UserMfaFactor, UserOrgUnit, UserPosition,
+		UserRole, UserWebauthnCredential []ent.Interceptor
 	}
 )

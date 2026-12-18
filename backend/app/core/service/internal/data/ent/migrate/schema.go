@@ -2152,6 +2152,40 @@ var (
 			},
 		},
 	}
+	// SysScimProvisionTargetsColumns holds the columns for the "sys_scim_provision_targets" table.
+	SysScimProvisionTargetsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
+		{Name: "created_at", Type: field.TypeTime, Nullable: true, Comment: "创建时间"},
+		{Name: "updated_at", Type: field.TypeTime, Nullable: true, Comment: "更新时间"},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
+		{Name: "tenant_id", Type: field.TypeInt64, Nullable: true, Comment: "租户ID", Default: 0},
+		{Name: "name", Type: field.TypeString, Size: 128, Comment: "目标名称（如 crm-prod）"},
+		{Name: "base_url", Type: field.TypeString, Size: 512, Comment: "下游 SCIM 2.0 根地址（如 https://crm.example.com/scim/v2）"},
+		{Name: "token", Type: field.TypeString, Nullable: true, Size: 1024, Comment: "下游 SCIM Bearer Token（密文存储）"},
+		{Name: "enabled", Type: field.TypeBool, Comment: "是否启用", Default: true},
+		{Name: "last_synced_at", Type: field.TypeTime, Nullable: true, Comment: "最近一次成功推送时间"},
+		{Name: "last_error", Type: field.TypeString, Nullable: true, Size: 512, Comment: "最近一次推送错误信息"},
+		{Name: "org_unit_id", Type: field.TypeInt64, Comment: "推送范围：仅该组织单元下的用户（0=全租户）", Default: 0},
+	}
+	// SysScimProvisionTargetsTable holds the schema information for the "sys_scim_provision_targets" table.
+	SysScimProvisionTargetsTable = &schema.Table{
+		Name:       "sys_scim_provision_targets",
+		Comment:    "SCIM 出向推送目标表",
+		Columns:    SysScimProvisionTargetsColumns,
+		PrimaryKey: []*schema.Column{SysScimProvisionTargetsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "scimprovisiontarget_tenant_id_name",
+				Unique:  true,
+				Columns: []*schema.Column{SysScimProvisionTargetsColumns[4], SysScimProvisionTargetsColumns[5]},
+			},
+			{
+				Name:    "scimprovisiontarget_tenant_id_enabled",
+				Unique:  false,
+				Columns: []*schema.Column{SysScimProvisionTargetsColumns[4], SysScimProvisionTargetsColumns[8]},
+			},
+		},
+	}
 	// SysScimTokensColumns holds the columns for the "sys_scim_tokens" table.
 	SysScimTokensColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
@@ -2922,6 +2956,7 @@ var (
 		SysRoleMetadataTable,
 		SysRolePermissionsTable,
 		SysScimExternalIdsTable,
+		SysScimProvisionTargetsTable,
 		SysScimTokensTable,
 		SysTasksTable,
 		SysTenantsTable,
@@ -3120,6 +3155,11 @@ func init() {
 	}
 	SysScimExternalIdsTable.Annotation = &entsql.Annotation{
 		Table:     "sys_scim_external_ids",
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	SysScimProvisionTargetsTable.Annotation = &entsql.Annotation{
+		Table:     "sys_scim_provision_targets",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

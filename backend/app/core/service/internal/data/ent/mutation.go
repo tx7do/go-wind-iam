@@ -47,6 +47,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/rolemetadata"
 	"go-wind-iam/app/core/service/internal/data/ent/rolepermission"
 	"go-wind-iam/app/core/service/internal/data/ent/scimexternalid"
+	"go-wind-iam/app/core/service/internal/data/ent/scimprovisiontarget"
 	"go-wind-iam/app/core/service/internal/data/ent/scimtoken"
 	"go-wind-iam/app/core/service/internal/data/ent/task"
 	"go-wind-iam/app/core/service/internal/data/ent/tenant"
@@ -111,6 +112,7 @@ const (
 	TypeRoleMetadata             = "RoleMetadata"
 	TypeRolePermission           = "RolePermission"
 	TypeScimExternalID           = "ScimExternalID"
+	TypeScimProvisionTarget      = "ScimProvisionTarget"
 	TypeScimToken                = "ScimToken"
 	TypeTask                     = "Task"
 	TypeTenant                   = "Tenant"
@@ -54345,6 +54347,1084 @@ func (m *ScimExternalIDMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *ScimExternalIDMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown ScimExternalID edge %s", name)
+}
+
+// ScimProvisionTargetMutation represents an operation that mutates the ScimProvisionTarget nodes in the graph.
+type ScimProvisionTargetMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *int64
+	created_at     *time.Time
+	updated_at     *time.Time
+	deleted_at     *time.Time
+	tenant_id      *int64
+	addtenant_id   *int64
+	name           *string
+	base_url       *string
+	token          *string
+	enabled        *bool
+	last_synced_at *time.Time
+	last_error     *string
+	org_unit_id    *int64
+	addorg_unit_id *int64
+	clearedFields  map[string]struct{}
+	done           bool
+	oldValue       func(context.Context) (*ScimProvisionTarget, error)
+	predicates     []predicate.ScimProvisionTarget
+}
+
+var _ ent.Mutation = (*ScimProvisionTargetMutation)(nil)
+
+// scimprovisiontargetOption allows management of the mutation configuration using functional options.
+type scimprovisiontargetOption func(*ScimProvisionTargetMutation)
+
+// newScimProvisionTargetMutation creates new mutation for the ScimProvisionTarget entity.
+func newScimProvisionTargetMutation(c config, op Op, opts ...scimprovisiontargetOption) *ScimProvisionTargetMutation {
+	m := &ScimProvisionTargetMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeScimProvisionTarget,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withScimProvisionTargetID sets the ID field of the mutation.
+func withScimProvisionTargetID(id int64) scimprovisiontargetOption {
+	return func(m *ScimProvisionTargetMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ScimProvisionTarget
+		)
+		m.oldValue = func(ctx context.Context) (*ScimProvisionTarget, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ScimProvisionTarget.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withScimProvisionTarget sets the old ScimProvisionTarget of the mutation.
+func withScimProvisionTarget(node *ScimProvisionTarget) scimprovisiontargetOption {
+	return func(m *ScimProvisionTargetMutation) {
+		m.oldValue = func(context.Context) (*ScimProvisionTarget, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ScimProvisionTargetMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ScimProvisionTargetMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of ScimProvisionTarget entities.
+func (m *ScimProvisionTargetMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ScimProvisionTargetMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ScimProvisionTargetMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ScimProvisionTarget.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ScimProvisionTargetMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ScimProvisionTargetMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ScimProvisionTarget entity.
+// If the ScimProvisionTarget object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ScimProvisionTargetMutation) OldCreatedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ClearCreatedAt clears the value of the "created_at" field.
+func (m *ScimProvisionTargetMutation) ClearCreatedAt() {
+	m.created_at = nil
+	m.clearedFields[scimprovisiontarget.FieldCreatedAt] = struct{}{}
+}
+
+// CreatedAtCleared returns if the "created_at" field was cleared in this mutation.
+func (m *ScimProvisionTargetMutation) CreatedAtCleared() bool {
+	_, ok := m.clearedFields[scimprovisiontarget.FieldCreatedAt]
+	return ok
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ScimProvisionTargetMutation) ResetCreatedAt() {
+	m.created_at = nil
+	delete(m.clearedFields, scimprovisiontarget.FieldCreatedAt)
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ScimProvisionTargetMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ScimProvisionTargetMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the ScimProvisionTarget entity.
+// If the ScimProvisionTarget object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ScimProvisionTargetMutation) OldUpdatedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ClearUpdatedAt clears the value of the "updated_at" field.
+func (m *ScimProvisionTargetMutation) ClearUpdatedAt() {
+	m.updated_at = nil
+	m.clearedFields[scimprovisiontarget.FieldUpdatedAt] = struct{}{}
+}
+
+// UpdatedAtCleared returns if the "updated_at" field was cleared in this mutation.
+func (m *ScimProvisionTargetMutation) UpdatedAtCleared() bool {
+	_, ok := m.clearedFields[scimprovisiontarget.FieldUpdatedAt]
+	return ok
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ScimProvisionTargetMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+	delete(m.clearedFields, scimprovisiontarget.FieldUpdatedAt)
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *ScimProvisionTargetMutation) SetDeletedAt(t time.Time) {
+	m.deleted_at = &t
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *ScimProvisionTargetMutation) DeletedAt() (r time.Time, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the ScimProvisionTarget entity.
+// If the ScimProvisionTarget object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ScimProvisionTargetMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (m *ScimProvisionTargetMutation) ClearDeletedAt() {
+	m.deleted_at = nil
+	m.clearedFields[scimprovisiontarget.FieldDeletedAt] = struct{}{}
+}
+
+// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
+func (m *ScimProvisionTargetMutation) DeletedAtCleared() bool {
+	_, ok := m.clearedFields[scimprovisiontarget.FieldDeletedAt]
+	return ok
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *ScimProvisionTargetMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	delete(m.clearedFields, scimprovisiontarget.FieldDeletedAt)
+}
+
+// SetTenantID sets the "tenant_id" field.
+func (m *ScimProvisionTargetMutation) SetTenantID(i int64) {
+	m.tenant_id = &i
+	m.addtenant_id = nil
+}
+
+// TenantID returns the value of the "tenant_id" field in the mutation.
+func (m *ScimProvisionTargetMutation) TenantID() (r int64, exists bool) {
+	v := m.tenant_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTenantID returns the old "tenant_id" field's value of the ScimProvisionTarget entity.
+// If the ScimProvisionTarget object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ScimProvisionTargetMutation) OldTenantID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTenantID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
+	}
+	return oldValue.TenantID, nil
+}
+
+// AddTenantID adds i to the "tenant_id" field.
+func (m *ScimProvisionTargetMutation) AddTenantID(i int64) {
+	if m.addtenant_id != nil {
+		*m.addtenant_id += i
+	} else {
+		m.addtenant_id = &i
+	}
+}
+
+// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
+func (m *ScimProvisionTargetMutation) AddedTenantID() (r int64, exists bool) {
+	v := m.addtenant_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearTenantID clears the value of the "tenant_id" field.
+func (m *ScimProvisionTargetMutation) ClearTenantID() {
+	m.tenant_id = nil
+	m.addtenant_id = nil
+	m.clearedFields[scimprovisiontarget.FieldTenantID] = struct{}{}
+}
+
+// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
+func (m *ScimProvisionTargetMutation) TenantIDCleared() bool {
+	_, ok := m.clearedFields[scimprovisiontarget.FieldTenantID]
+	return ok
+}
+
+// ResetTenantID resets all changes to the "tenant_id" field.
+func (m *ScimProvisionTargetMutation) ResetTenantID() {
+	m.tenant_id = nil
+	m.addtenant_id = nil
+	delete(m.clearedFields, scimprovisiontarget.FieldTenantID)
+}
+
+// SetName sets the "name" field.
+func (m *ScimProvisionTargetMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *ScimProvisionTargetMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the ScimProvisionTarget entity.
+// If the ScimProvisionTarget object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ScimProvisionTargetMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *ScimProvisionTargetMutation) ResetName() {
+	m.name = nil
+}
+
+// SetBaseURL sets the "base_url" field.
+func (m *ScimProvisionTargetMutation) SetBaseURL(s string) {
+	m.base_url = &s
+}
+
+// BaseURL returns the value of the "base_url" field in the mutation.
+func (m *ScimProvisionTargetMutation) BaseURL() (r string, exists bool) {
+	v := m.base_url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBaseURL returns the old "base_url" field's value of the ScimProvisionTarget entity.
+// If the ScimProvisionTarget object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ScimProvisionTargetMutation) OldBaseURL(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBaseURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBaseURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBaseURL: %w", err)
+	}
+	return oldValue.BaseURL, nil
+}
+
+// ResetBaseURL resets all changes to the "base_url" field.
+func (m *ScimProvisionTargetMutation) ResetBaseURL() {
+	m.base_url = nil
+}
+
+// SetToken sets the "token" field.
+func (m *ScimProvisionTargetMutation) SetToken(s string) {
+	m.token = &s
+}
+
+// Token returns the value of the "token" field in the mutation.
+func (m *ScimProvisionTargetMutation) Token() (r string, exists bool) {
+	v := m.token
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldToken returns the old "token" field's value of the ScimProvisionTarget entity.
+// If the ScimProvisionTarget object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ScimProvisionTargetMutation) OldToken(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldToken is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldToken requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldToken: %w", err)
+	}
+	return oldValue.Token, nil
+}
+
+// ClearToken clears the value of the "token" field.
+func (m *ScimProvisionTargetMutation) ClearToken() {
+	m.token = nil
+	m.clearedFields[scimprovisiontarget.FieldToken] = struct{}{}
+}
+
+// TokenCleared returns if the "token" field was cleared in this mutation.
+func (m *ScimProvisionTargetMutation) TokenCleared() bool {
+	_, ok := m.clearedFields[scimprovisiontarget.FieldToken]
+	return ok
+}
+
+// ResetToken resets all changes to the "token" field.
+func (m *ScimProvisionTargetMutation) ResetToken() {
+	m.token = nil
+	delete(m.clearedFields, scimprovisiontarget.FieldToken)
+}
+
+// SetEnabled sets the "enabled" field.
+func (m *ScimProvisionTargetMutation) SetEnabled(b bool) {
+	m.enabled = &b
+}
+
+// Enabled returns the value of the "enabled" field in the mutation.
+func (m *ScimProvisionTargetMutation) Enabled() (r bool, exists bool) {
+	v := m.enabled
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEnabled returns the old "enabled" field's value of the ScimProvisionTarget entity.
+// If the ScimProvisionTarget object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ScimProvisionTargetMutation) OldEnabled(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEnabled is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEnabled requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEnabled: %w", err)
+	}
+	return oldValue.Enabled, nil
+}
+
+// ResetEnabled resets all changes to the "enabled" field.
+func (m *ScimProvisionTargetMutation) ResetEnabled() {
+	m.enabled = nil
+}
+
+// SetLastSyncedAt sets the "last_synced_at" field.
+func (m *ScimProvisionTargetMutation) SetLastSyncedAt(t time.Time) {
+	m.last_synced_at = &t
+}
+
+// LastSyncedAt returns the value of the "last_synced_at" field in the mutation.
+func (m *ScimProvisionTargetMutation) LastSyncedAt() (r time.Time, exists bool) {
+	v := m.last_synced_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastSyncedAt returns the old "last_synced_at" field's value of the ScimProvisionTarget entity.
+// If the ScimProvisionTarget object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ScimProvisionTargetMutation) OldLastSyncedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastSyncedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastSyncedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastSyncedAt: %w", err)
+	}
+	return oldValue.LastSyncedAt, nil
+}
+
+// ClearLastSyncedAt clears the value of the "last_synced_at" field.
+func (m *ScimProvisionTargetMutation) ClearLastSyncedAt() {
+	m.last_synced_at = nil
+	m.clearedFields[scimprovisiontarget.FieldLastSyncedAt] = struct{}{}
+}
+
+// LastSyncedAtCleared returns if the "last_synced_at" field was cleared in this mutation.
+func (m *ScimProvisionTargetMutation) LastSyncedAtCleared() bool {
+	_, ok := m.clearedFields[scimprovisiontarget.FieldLastSyncedAt]
+	return ok
+}
+
+// ResetLastSyncedAt resets all changes to the "last_synced_at" field.
+func (m *ScimProvisionTargetMutation) ResetLastSyncedAt() {
+	m.last_synced_at = nil
+	delete(m.clearedFields, scimprovisiontarget.FieldLastSyncedAt)
+}
+
+// SetLastError sets the "last_error" field.
+func (m *ScimProvisionTargetMutation) SetLastError(s string) {
+	m.last_error = &s
+}
+
+// LastError returns the value of the "last_error" field in the mutation.
+func (m *ScimProvisionTargetMutation) LastError() (r string, exists bool) {
+	v := m.last_error
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastError returns the old "last_error" field's value of the ScimProvisionTarget entity.
+// If the ScimProvisionTarget object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ScimProvisionTargetMutation) OldLastError(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastError is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastError requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastError: %w", err)
+	}
+	return oldValue.LastError, nil
+}
+
+// ClearLastError clears the value of the "last_error" field.
+func (m *ScimProvisionTargetMutation) ClearLastError() {
+	m.last_error = nil
+	m.clearedFields[scimprovisiontarget.FieldLastError] = struct{}{}
+}
+
+// LastErrorCleared returns if the "last_error" field was cleared in this mutation.
+func (m *ScimProvisionTargetMutation) LastErrorCleared() bool {
+	_, ok := m.clearedFields[scimprovisiontarget.FieldLastError]
+	return ok
+}
+
+// ResetLastError resets all changes to the "last_error" field.
+func (m *ScimProvisionTargetMutation) ResetLastError() {
+	m.last_error = nil
+	delete(m.clearedFields, scimprovisiontarget.FieldLastError)
+}
+
+// SetOrgUnitID sets the "org_unit_id" field.
+func (m *ScimProvisionTargetMutation) SetOrgUnitID(i int64) {
+	m.org_unit_id = &i
+	m.addorg_unit_id = nil
+}
+
+// OrgUnitID returns the value of the "org_unit_id" field in the mutation.
+func (m *ScimProvisionTargetMutation) OrgUnitID() (r int64, exists bool) {
+	v := m.org_unit_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOrgUnitID returns the old "org_unit_id" field's value of the ScimProvisionTarget entity.
+// If the ScimProvisionTarget object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ScimProvisionTargetMutation) OldOrgUnitID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOrgUnitID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOrgUnitID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOrgUnitID: %w", err)
+	}
+	return oldValue.OrgUnitID, nil
+}
+
+// AddOrgUnitID adds i to the "org_unit_id" field.
+func (m *ScimProvisionTargetMutation) AddOrgUnitID(i int64) {
+	if m.addorg_unit_id != nil {
+		*m.addorg_unit_id += i
+	} else {
+		m.addorg_unit_id = &i
+	}
+}
+
+// AddedOrgUnitID returns the value that was added to the "org_unit_id" field in this mutation.
+func (m *ScimProvisionTargetMutation) AddedOrgUnitID() (r int64, exists bool) {
+	v := m.addorg_unit_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetOrgUnitID resets all changes to the "org_unit_id" field.
+func (m *ScimProvisionTargetMutation) ResetOrgUnitID() {
+	m.org_unit_id = nil
+	m.addorg_unit_id = nil
+}
+
+// Where appends a list predicates to the ScimProvisionTargetMutation builder.
+func (m *ScimProvisionTargetMutation) Where(ps ...predicate.ScimProvisionTarget) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ScimProvisionTargetMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ScimProvisionTargetMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ScimProvisionTarget, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ScimProvisionTargetMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ScimProvisionTargetMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ScimProvisionTarget).
+func (m *ScimProvisionTargetMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ScimProvisionTargetMutation) Fields() []string {
+	fields := make([]string, 0, 11)
+	if m.created_at != nil {
+		fields = append(fields, scimprovisiontarget.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, scimprovisiontarget.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, scimprovisiontarget.FieldDeletedAt)
+	}
+	if m.tenant_id != nil {
+		fields = append(fields, scimprovisiontarget.FieldTenantID)
+	}
+	if m.name != nil {
+		fields = append(fields, scimprovisiontarget.FieldName)
+	}
+	if m.base_url != nil {
+		fields = append(fields, scimprovisiontarget.FieldBaseURL)
+	}
+	if m.token != nil {
+		fields = append(fields, scimprovisiontarget.FieldToken)
+	}
+	if m.enabled != nil {
+		fields = append(fields, scimprovisiontarget.FieldEnabled)
+	}
+	if m.last_synced_at != nil {
+		fields = append(fields, scimprovisiontarget.FieldLastSyncedAt)
+	}
+	if m.last_error != nil {
+		fields = append(fields, scimprovisiontarget.FieldLastError)
+	}
+	if m.org_unit_id != nil {
+		fields = append(fields, scimprovisiontarget.FieldOrgUnitID)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ScimProvisionTargetMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case scimprovisiontarget.FieldCreatedAt:
+		return m.CreatedAt()
+	case scimprovisiontarget.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case scimprovisiontarget.FieldDeletedAt:
+		return m.DeletedAt()
+	case scimprovisiontarget.FieldTenantID:
+		return m.TenantID()
+	case scimprovisiontarget.FieldName:
+		return m.Name()
+	case scimprovisiontarget.FieldBaseURL:
+		return m.BaseURL()
+	case scimprovisiontarget.FieldToken:
+		return m.Token()
+	case scimprovisiontarget.FieldEnabled:
+		return m.Enabled()
+	case scimprovisiontarget.FieldLastSyncedAt:
+		return m.LastSyncedAt()
+	case scimprovisiontarget.FieldLastError:
+		return m.LastError()
+	case scimprovisiontarget.FieldOrgUnitID:
+		return m.OrgUnitID()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ScimProvisionTargetMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case scimprovisiontarget.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case scimprovisiontarget.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case scimprovisiontarget.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case scimprovisiontarget.FieldTenantID:
+		return m.OldTenantID(ctx)
+	case scimprovisiontarget.FieldName:
+		return m.OldName(ctx)
+	case scimprovisiontarget.FieldBaseURL:
+		return m.OldBaseURL(ctx)
+	case scimprovisiontarget.FieldToken:
+		return m.OldToken(ctx)
+	case scimprovisiontarget.FieldEnabled:
+		return m.OldEnabled(ctx)
+	case scimprovisiontarget.FieldLastSyncedAt:
+		return m.OldLastSyncedAt(ctx)
+	case scimprovisiontarget.FieldLastError:
+		return m.OldLastError(ctx)
+	case scimprovisiontarget.FieldOrgUnitID:
+		return m.OldOrgUnitID(ctx)
+	}
+	return nil, fmt.Errorf("unknown ScimProvisionTarget field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ScimProvisionTargetMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case scimprovisiontarget.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case scimprovisiontarget.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case scimprovisiontarget.FieldDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case scimprovisiontarget.FieldTenantID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTenantID(v)
+		return nil
+	case scimprovisiontarget.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case scimprovisiontarget.FieldBaseURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBaseURL(v)
+		return nil
+	case scimprovisiontarget.FieldToken:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetToken(v)
+		return nil
+	case scimprovisiontarget.FieldEnabled:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEnabled(v)
+		return nil
+	case scimprovisiontarget.FieldLastSyncedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastSyncedAt(v)
+		return nil
+	case scimprovisiontarget.FieldLastError:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastError(v)
+		return nil
+	case scimprovisiontarget.FieldOrgUnitID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOrgUnitID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ScimProvisionTarget field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ScimProvisionTargetMutation) AddedFields() []string {
+	var fields []string
+	if m.addtenant_id != nil {
+		fields = append(fields, scimprovisiontarget.FieldTenantID)
+	}
+	if m.addorg_unit_id != nil {
+		fields = append(fields, scimprovisiontarget.FieldOrgUnitID)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ScimProvisionTargetMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case scimprovisiontarget.FieldTenantID:
+		return m.AddedTenantID()
+	case scimprovisiontarget.FieldOrgUnitID:
+		return m.AddedOrgUnitID()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ScimProvisionTargetMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case scimprovisiontarget.FieldTenantID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTenantID(v)
+		return nil
+	case scimprovisiontarget.FieldOrgUnitID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOrgUnitID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ScimProvisionTarget numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ScimProvisionTargetMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(scimprovisiontarget.FieldCreatedAt) {
+		fields = append(fields, scimprovisiontarget.FieldCreatedAt)
+	}
+	if m.FieldCleared(scimprovisiontarget.FieldUpdatedAt) {
+		fields = append(fields, scimprovisiontarget.FieldUpdatedAt)
+	}
+	if m.FieldCleared(scimprovisiontarget.FieldDeletedAt) {
+		fields = append(fields, scimprovisiontarget.FieldDeletedAt)
+	}
+	if m.FieldCleared(scimprovisiontarget.FieldTenantID) {
+		fields = append(fields, scimprovisiontarget.FieldTenantID)
+	}
+	if m.FieldCleared(scimprovisiontarget.FieldToken) {
+		fields = append(fields, scimprovisiontarget.FieldToken)
+	}
+	if m.FieldCleared(scimprovisiontarget.FieldLastSyncedAt) {
+		fields = append(fields, scimprovisiontarget.FieldLastSyncedAt)
+	}
+	if m.FieldCleared(scimprovisiontarget.FieldLastError) {
+		fields = append(fields, scimprovisiontarget.FieldLastError)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ScimProvisionTargetMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ScimProvisionTargetMutation) ClearField(name string) error {
+	switch name {
+	case scimprovisiontarget.FieldCreatedAt:
+		m.ClearCreatedAt()
+		return nil
+	case scimprovisiontarget.FieldUpdatedAt:
+		m.ClearUpdatedAt()
+		return nil
+	case scimprovisiontarget.FieldDeletedAt:
+		m.ClearDeletedAt()
+		return nil
+	case scimprovisiontarget.FieldTenantID:
+		m.ClearTenantID()
+		return nil
+	case scimprovisiontarget.FieldToken:
+		m.ClearToken()
+		return nil
+	case scimprovisiontarget.FieldLastSyncedAt:
+		m.ClearLastSyncedAt()
+		return nil
+	case scimprovisiontarget.FieldLastError:
+		m.ClearLastError()
+		return nil
+	}
+	return fmt.Errorf("unknown ScimProvisionTarget nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ScimProvisionTargetMutation) ResetField(name string) error {
+	switch name {
+	case scimprovisiontarget.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case scimprovisiontarget.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case scimprovisiontarget.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case scimprovisiontarget.FieldTenantID:
+		m.ResetTenantID()
+		return nil
+	case scimprovisiontarget.FieldName:
+		m.ResetName()
+		return nil
+	case scimprovisiontarget.FieldBaseURL:
+		m.ResetBaseURL()
+		return nil
+	case scimprovisiontarget.FieldToken:
+		m.ResetToken()
+		return nil
+	case scimprovisiontarget.FieldEnabled:
+		m.ResetEnabled()
+		return nil
+	case scimprovisiontarget.FieldLastSyncedAt:
+		m.ResetLastSyncedAt()
+		return nil
+	case scimprovisiontarget.FieldLastError:
+		m.ResetLastError()
+		return nil
+	case scimprovisiontarget.FieldOrgUnitID:
+		m.ResetOrgUnitID()
+		return nil
+	}
+	return fmt.Errorf("unknown ScimProvisionTarget field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ScimProvisionTargetMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ScimProvisionTargetMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ScimProvisionTargetMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ScimProvisionTargetMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ScimProvisionTargetMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ScimProvisionTargetMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ScimProvisionTargetMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown ScimProvisionTarget unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ScimProvisionTargetMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown ScimProvisionTarget edge %s", name)
 }
 
 // ScimTokenMutation represents an operation that mutates the ScimToken nodes in the graph.

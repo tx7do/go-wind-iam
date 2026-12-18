@@ -17,6 +17,7 @@ import (
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
 	"go-wind-iam/app/core/service/internal/data"
+	"go-wind-iam/pkg/constants"
 	"go-wind-iam/pkg/federation"
 	"github.com/tx7do/go-utils/trans"
 )
@@ -333,11 +334,12 @@ func (s *FederationService) resolveOrCreateUser(ctx context.Context, tenantID in
 // 联邦建号的用户必须至少有一个可访问后台的角色，否则登录后会被
 // authorizeAndEnrichUserTokenPayload 判为 insufficient authority。
 // 角色 code 列表由 FEDERATION_DEFAULT_ROLE_CODES 配置（逗号分隔），
-// 未配置时用 template:tenant:manager（租户管理员模板角色）。
+// 未配置时用 federation:user（非模板角色，见 constants.FederationUserRoleCode；
+// template: 前缀的角色不进 OPA 策略装载，联邦用户登录后会 403）。
 func (s *FederationService) defaultFederationRoleIDs(ctx context.Context) []int64 {
 	codes := os.Getenv("FEDERATION_DEFAULT_ROLE_CODES")
 	if codes == "" {
-		codes = "template:tenant:manager"
+		codes = constants.FederationUserRoleCode
 	}
 	codeList := make([]string, 0, 2)
 	for _, c := range strings.Split(codes, ",") {

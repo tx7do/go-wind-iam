@@ -20,8 +20,15 @@ const (
 
 	// DefaultPlatformAdminRoleName 平台管理员角色默认名称
 	DefaultPlatformAdminRoleName = "平台管理员"
+	// FederationUserRoleCode 联邦登录自动建号用户的默认角色代码。
+	// 非模板角色（template: 前缀不进 OPA 策略装载），必须绑定 sys:platform_admin
+	// 权限才能访问 perm-codes/dict 等后台初始化接口。
+	FederationUserRoleCode = "federation" + RoleCodeSpilt + "user"
+
 	// DefaultTenantManagerRoleName 租户管理员角色默认名称
 	DefaultTenantManagerRoleName = "租户管理员"
+	// DefaultFederationUserRoleName 联邦用户角色默认名称
+	DefaultFederationUserRoleName = "联邦用户"
 )
 
 func HasRoleCodePrefix(roleCode string, prefix string) bool {

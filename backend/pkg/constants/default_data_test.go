@@ -130,10 +130,10 @@ func TestDefaultPermissions(t *testing.T) {
 // 角色 / 角色元数据
 // ---------------------------------------------------------------------------
 
-// TestDefaultRoles 种子角色：平台管理员（SYSTEM）+ 租户管理员模板（TEMPLATE），
-// 代码/名称/保护位/权限引用逐一钉死。
+// TestDefaultRoles 种子角色：平台管理员（SYSTEM）+ 租户管理员模板（TEMPLATE）
+// + 联邦用户（TENANT），代码/名称/保护位/权限引用逐一钉死。
 func TestDefaultRoles(t *testing.T) {
-	require.Len(t, DefaultRoles, 2)
+	require.Len(t, DefaultRoles, 3)
 
 	admin := DefaultRoles[0]
 	assert.Equal(t, DefaultPlatformAdminRoleName, admin.GetName())
@@ -151,6 +151,16 @@ func TestDefaultRoles(t *testing.T) {
 	assert.True(t, tpl.GetIsProtected())
 	assert.Equal(t, []int64{1, 3}, tpl.GetPermissions())
 	assertRolesReferenceValidPermissions(t, tpl.GetPermissions())
+
+	fed := DefaultRoles[2]
+	assert.Equal(t, DefaultFederationUserRoleName, fed.GetName())
+	assert.Equal(t, FederationUserRoleCode, fed.GetCode())
+	assert.Equal(t, permissionV1.Role_TENANT, fed.GetType(),
+		"联邦用户角色必须是租户级非模板角色，template: 前缀不进 OPA 策略")
+	assert.True(t, fed.GetIsProtected())
+	assert.Equal(t, []int64{1, 2}, fed.GetPermissions(),
+		"需 access_backend + platform_admin 覆盖后台初始化接口")
+	assertRolesReferenceValidPermissions(t, fed.GetPermissions())
 }
 
 // assertRolesReferenceValidPermissions 角色 Permissions 的隐式 ID 必须落在
@@ -178,6 +188,12 @@ func TestDefaultRoleMetadata(t *testing.T) {
 	assert.Equal(t, int64(2), tpl.GetRoleId())
 	assert.True(t, tpl.GetIsTemplate())
 	assert.Equal(t, TenantAdminRoleCode, tpl.GetTemplateFor(), "模板必须声明实例化为租户管理员")
+
+	fed := DefaultRoleMetadata[2]
+	assert.Equal(t, int64(3), fed.GetRoleId(), "元数据第 3 条对应第 3 个角色（联邦用户）")
+	assert.False(t, fed.GetIsTemplate())
+	assert.Equal(t, permissionV1.RoleMetadata_TENANT, fed.GetScope())
+	assert.Equal(t, permissionV1.RoleMetadata_AUTO, fed.GetSyncPolicy())
 	assert.Equal(t, permissionV1.RoleMetadata_TENANT, tpl.GetScope())
 	assert.Equal(t, permissionV1.RoleMetadata_AUTO, tpl.GetSyncPolicy())
 }

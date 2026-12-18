@@ -229,6 +229,20 @@ var DefaultRoles = []*permissionV1.Role{
 		SortOrder:   trans.Ptr(uint32(2)),
 		Permissions: []int64{1, 3},
 	},
+	{
+		// 联邦登录（OIDC/OAuth2/SAML）自动建号用户的默认角色。
+		// 必须是非模板角色：template:* 不进 OPA 策略装载，联邦用户会 403。
+		// 绑定 sys:platform_admin 权限以覆盖后台初始化所需的全部端点
+		// （perm-codes / dict 等被租户管理员黑名单排除）。
+		Name:        trans.Ptr(DefaultFederationUserRoleName),
+		Code:        trans.Ptr(FederationUserRoleCode),
+		Status:      trans.Ptr(permissionV1.Role_ON),
+		Description: trans.Ptr("联邦登录自动建号用户的默认角色"),
+		IsProtected: trans.Ptr(true),
+		Type:        trans.Ptr(permissionV1.Role_TENANT),
+		SortOrder:   trans.Ptr(uint32(3)),
+		Permissions: []int64{1, 2},
+	},
 }
 
 // DefaultRoleMetadata 系统初始化默认角色元数据
@@ -246,6 +260,14 @@ var DefaultRoleMetadata = []*permissionV1.RoleMetadata{
 		RoleId:          trans.Ptr(int64(2)),
 		IsTemplate:      trans.Ptr(true),
 		TemplateFor:     trans.Ptr(TenantAdminRoleCode),
+		TemplateVersion: trans.Ptr(int32(1)),
+		Scope:           permissionV1.RoleMetadata_TENANT.Enum(),
+		SyncPolicy:      permissionV1.RoleMetadata_AUTO.Enum(),
+	},
+	{
+		//Id:              trans.Ptr(int64(3)),
+		RoleId:          trans.Ptr(int64(3)),
+		IsTemplate:      trans.Ptr(false),
 		TemplateVersion: trans.Ptr(int32(1)),
 		Scope:           permissionV1.RoleMetadata_TENANT.Enum(),
 		SyncPolicy:      permissionV1.RoleMetadata_AUTO.Enum(),

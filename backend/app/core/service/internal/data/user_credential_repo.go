@@ -3,6 +3,7 @@ package data
 import (
 	"context"
 	"encoding/base64"
+	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -613,6 +614,64 @@ func (r *UserCredentialRepo) ResetCredential(ctx context.Context, req *authentic
 	if err = builder.Exec(ctx); err != nil {
 		r.log.Errorf("update one data failed: %s", err.Error())
 		return authenticationV1.ErrorInternalServerError("update data failed")
+	}
+
+	return nil
+}
+
+// UpdatePasswordByUserID 按用户 ID 更新密码凭证（找回密码/自助注册场景）。
+//
+// 定位该用户的 USERNAME + PASSWORD_HASH 凭证；不存在时创建一条。
+// 密码复杂度校验与加密走 prepareCredential（与创建/修改路径一致）。
+func (r *UserCredentialRepo) UpdatePasswordByUserID(ctx context.Context, userID int64, plainPassword string) error {
+	if userID <= 0 {
+		return authenticationV1.ErrorBadRequest("invalid user id")
+	}
+
+	hashed, err := r.prepareCredential(trans.Ptr(usercredential.CredentialTypePasswordHash), plainPassword)
+	if err != nil {
+		return err
+	}
+
+	entities, err := r.entClient.Client().UserCredential.Query().
+		Where(
+			usercredential.UserIDEQ(userID),
+			usercredential.IdentityTypeEQ(usercredential.IdentityTypeUsername),
+			usercredential.CredentialTypeEQ(usercredential.CredentialTypePasswordHash),
+		).
+		Limit(1).
+		All(ctx)
+	if err != nil {
+		r.log.Errorf("query user credential by user id failed: %s", err.Error())
+		return authenticationV1.ErrorInternalServerError("query user credential failed")
+	}
+
+	if len(entities) == 0 {
+		// 该用户没有密码凭证（如纯联邦用户）：新建一条
+		entity, createErr := r.entClient.Client().UserCredential.Create().
+			SetUserID(userID).
+			SetIdentityType(usercredential.IdentityTypeUsername).
+			SetIdentifier(fmt.Sprintf("user%d", userID)).
+			SetCredentialType(usercredential.CredentialTypePasswordHash).
+			SetCredential(hashed).
+			SetIsPrimary(true).
+			SetStatus(usercredential.StatusEnabled).
+			Save(ctx)
+		if createErr != nil {
+			r.log.Errorf("create password credential failed: %s", createErr.Error())
+			return authenticationV1.ErrorInternalServerError("create password credential failed")
+		}
+		_ = entity
+		return nil
+	}
+
+	if err = r.entClient.Client().UserCredential.UpdateOneID(entities[0].ID).
+		SetCredential(hashed).
+		SetStatus(usercredential.StatusEnabled).
+		SetUpdatedAt(time.Now()).
+		Exec(ctx); err != nil {
+		r.log.Errorf("update password credential failed: %s", err.Error())
+		return authenticationV1.ErrorInternalServerError("update password credential failed")
 	}
 
 	return nil

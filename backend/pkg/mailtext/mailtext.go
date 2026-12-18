@@ -38,6 +38,10 @@ const headerAcceptLanguage = "Accept-Language"
 // 带 sms 后缀的三对是 SMS 渠道专用的台账文案：短信正文由服务商侧的审核模板出，
 // 这里的 title/content 只落投递台账——但措辞不能冒充"邮件"，否则台账读不出走的哪个渠道。
 type mailCopy struct {
+	registerTitle      string
+	emailChangedTitle  string
+	emailChangedBody   string
+	registerBody       string
 	passwordResetTitle string
 	passwordResetBody  string
 	contactBindTitle   string
@@ -57,6 +61,10 @@ type mailCopy struct {
 
 var tables = map[Locale]mailCopy{
 	LocaleZhCN: {
+		registerTitle:      "GoWind Admin 注册验证码",
+		emailChangedTitle:  "GoWind Admin 邮箱变更通知",
+		emailChangedBody:   "您的账号邮箱已由 %s 变更为 %s。\n若非本人操作，请立即登录并检查账号安全。\n",
+		registerBody:       "您的注册验证码是：%s\n\n10 分钟内有效。若非本人操作请忽略本邮件。\n",
 		passwordResetTitle: "GoWind Admin 密码重置验证码",
 		passwordResetBody:  "您的密码重置验证码是：%s\n\n10 分钟内有效。若非本人操作请忽略本邮件。\n",
 		contactBindTitle:   "GoWind Admin 邮箱绑定验证码",
@@ -74,6 +82,10 @@ var tables = map[Locale]mailCopy{
 		channelTestSmsBody:    "这是一条来自 GoWind Admin 的测试短信（验证码）。\n收到即说明渠道 [%d] 配置可用。\n操作人用户 ID: %d\n",
 	},
 	LocaleEnUS: {
+		registerTitle:      "GoWind Admin registration code",
+		emailChangedTitle:  "GoWind Admin email change notice",
+		emailChangedBody:   "Your account email has been changed from %s to %s.\nIf this was not you, sign in immediately and check your account security.\n",
+		registerBody:       "Your registration code is %s.\n\nIt expires in 10 minutes. Ignore this email if you did not request it.\n",
 		passwordResetTitle: "GoWind Admin password reset code",
 		passwordResetBody:  "Your password reset code is %s.\n\nIt expires in 10 minutes. Ignore this email if you did not request it.\n",
 		contactBindTitle:   "GoWind Admin email binding code",
@@ -147,6 +159,18 @@ func localeOf(acceptLanguage string) Locale {
 
 func tableOf(ctx context.Context) mailCopy {
 	return tables[Resolve(ctx)]
+}
+
+// RegisterCode 注册验证码邮件（自助注册场景）。
+func RegisterCode(ctx context.Context, code string) (title, content string) {
+	t := tableOf(ctx)
+	return t.registerTitle, fmt.Sprintf(t.registerBody, code)
+}
+
+// EmailChangedNotice 邮箱变更通知（换绑成功后发往原邮箱，双向确认的旧地址知情侧）。
+func EmailChangedNotice(ctx context.Context, oldEmail, newEmail string) (title, content string) {
+	t := tableOf(ctx)
+	return t.emailChangedTitle, fmt.Sprintf(t.emailChangedBody, oldEmail, newEmail)
 }
 
 // PasswordResetCode 找回密码验证码邮件，对应 EventType_PASSWORD_RESET_CODE。

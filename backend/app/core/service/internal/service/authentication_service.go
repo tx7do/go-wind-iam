@@ -41,6 +41,11 @@ type AuthenticationService struct {
 
 	userCredentialRepo *data.UserCredentialRepo
 
+	// 验证码缓存与邮件发送（自助注册 / 找回密码 / 邮箱换绑）
+	verificationCodeCache    *data.VerificationCodeCache
+	notificationChannelRepo  *data.NotificationChannelRepo
+	transactionalMailer      *TransactionMailer
+
 	authenticator *data.Authenticator
 
 	// oidcService 仅用于会话管理面(会话事实源在 OidcService 的 Redis 结构里)
@@ -61,20 +66,26 @@ func NewAuthenticationService(
 	tenantRepo *data.TenantRepo,
 	permissionRepo *data.PermissionRepo,
 	oidcService *OidcService,
+	verificationCodeCache *data.VerificationCodeCache,
+	notificationChannelRepo *data.NotificationChannelRepo,
+	transactionalMailer *TransactionMailer,
 ) *AuthenticationService {
 	l := log.NewHelper(log.With(ctx.GetLogger(), "module", "authn/service/core-service"))
 	return &AuthenticationService{
-		log:                l,
-		userRepo:           userRepo,
-		userCredentialRepo: userCredentialRepo,
-		tenantRepo:         tenantRepo,
-		roleRepo:           roleRepo,
-		permissionRepo:     permissionRepo,
-		authenticator:      authenticator,
-		mfaChallengeCache:  mfaChallengeCache,
-		loginLockoutCache:  loginLockoutCache,
-		mfaFactorRepo:      mfaFactorRepo,
-		oidcService:        oidcService,
+		log:                     l,
+		userRepo:                userRepo,
+		userCredentialRepo:      userCredentialRepo,
+		tenantRepo:              tenantRepo,
+		roleRepo:                roleRepo,
+		permissionRepo:          permissionRepo,
+		authenticator:           authenticator,
+		mfaChallengeCache:       mfaChallengeCache,
+		loginLockoutCache:       loginLockoutCache,
+		mfaFactorRepo:           mfaFactorRepo,
+		oidcService:             oidcService,
+		verificationCodeCache:   verificationCodeCache,
+		notificationChannelRepo: notificationChannelRepo,
+		transactionalMailer:     transactionalMailer,
 	}
 }
 

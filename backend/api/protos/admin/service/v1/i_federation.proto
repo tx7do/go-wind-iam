@@ -1,0 +1,253 @@
+syntax = "proto3";
+
+package admin.service.v1;
+
+import "gnostic/openapi/v3/annotations.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+// 身份联邦(外部身份源登录)服务。
+//
+// 支持 OIDC / OAuth2 社交登录 / SAML 2.0 SP 三类身份源;
+// 用户经 IdP 登录后按 (provider, external_id) 链接到平台账号。
+service FederationService {
+  // 启用的身份源列表(登录页用,公开)
+  rpc ListEnabledProviders (google.protobuf.Empty) returns (ListProvidersResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/federation/providers/enabled"
+    };
+
+    option (gnostic.openapi.v3.operation) = {
+      security: {}
+    };
+  }
+
+  // 发起联邦登录:返回 IdP 跳转地址(公开)
+  rpc Authorize (AuthorizeFederationRequest) returns (AuthorizeFederationResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/federation/authorize"
+      body: "*"
+    };
+
+    option (gnostic.openapi.v3.operation) = {
+      security: {}
+    };
+  }
+
+  // 联邦登录回调:校验 state、链接账号并签发平台令牌(公开)
+  rpc Callback (FederationCallbackRequest) returns (FederationCallbackResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/federation/callback/{provider}"
+      body: "*"
+    };
+
+    option (gnostic.openapi.v3.operation) = {
+      security: {}
+    };
+  }
+
+  // 联邦登录回调(GET 版:OIDC/OAuth2 授权码流用查询参数回跳)
+  rpc CallbackGet (FederationCallbackRequest) returns (FederationCallbackResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/federation/callback/{provider}"
+    };
+
+    option (gnostic.openapi.v3.operation) = {
+      security: {}
+    };
+  }
+
+  // 身份源管理:列表
+  rpc ListProviders (google.protobuf.Empty) returns (ListProvidersResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/federation/providers"
+    };
+  }
+
+  // 身份源管理:创建
+  rpc CreateProvider (CreateProviderRequest) returns (IdentityProvider) {
+    option (google.api.http) = {
+      post: "/admin/v1/federation/providers"
+      body: "*"
+    };
+  }
+
+  // 身份源管理:更新
+  rpc UpdateProvider (UpdateProviderRequest) returns (IdentityProvider) {
+    option (google.api.http) = {
+      put: "/admin/v1/federation/providers/{id}"
+      body: "*"
+    };
+  }
+
+  // 身份源管理:删除
+  rpc DeleteProvider (DeleteProviderRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/admin/v1/federation/providers/{id}"
+    };
+  }
+
+  // 身份源管理:某身份源下的账号链接
+  rpc ListProviderIdentities (ListProviderIdentitiesRequest) returns (ListUserIdentitiesResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/federation/providers/{id}/identities"
+    };
+  }
+
+  // 我的外部身份绑定(个人中心)
+  rpc ListMyIdentities (google.protobuf.Empty) returns (ListUserIdentitiesResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/federation/my-identities"
+    };
+  }
+
+  // 解除我的外部身份绑定
+  rpc UnlinkMyIdentity (UnlinkIdentityRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/admin/v1/federation/my-identities/{id}"
+    };
+  }
+}
+
+// 联邦登录回调 - 请求
+message FederationCallbackRequest {
+  // 身份源 name(路径参数)
+  string provider = 1 [json_name = "provider", (google.api.field_behavior) = REQUIRED];
+  // 回调查询/表单参数(OIDC: code + state; SAML: SAMLResponse + RelayState)
+  map<string, string> params = 2 [json_name = "params"];
+  // 授权码(OIDC/OAuth2 回调,GET query 绑定)
+  string code = 4 [json_name = "code"];
+  // 防 CSRF 状态码(OIDC/OAuth2 回调,GET query 绑定)
+  string state = 5 [json_name = "state"];
+  // SAML 断言(POST 表单绑定)
+  string saml_response = 6 [json_name = "samlResponse"];
+  // SAML 中继状态(POST 表单绑定)
+  string relay_state = 7 [json_name = "relayState"];
+  // 登录完成后前端回跳地址(可选)
+  string redirect_uri = 3 [json_name = "redirectUri"];
+}
+
+// 联邦登录回调 - 回应
+message FederationCallbackResponse {
+  // 平台令牌
+  string access_token = 1 [json_name = "accessToken"];
+  string refresh_token = 2 [json_name = "refreshToken"];
+  string token_type = 3 [json_name = "tokenType"];
+  int64 expires_in = 4 [json_name = "expiresIn"];
+  int64 refresh_expires_in = 5 [json_name = "refreshExpiresIn"];
+  string session_id = 6 [json_name = "sessionId"];
+  int64 user_id = 7 [json_name = "userId"];
+  string username = 8 [json_name = "username"];
+  // 是否需要 MFA 二次验证
+  bool mfa_required = 9 [json_name = "mfaRequired"];
+  string mfa_operation_id = 10 [json_name = "mfaOperationId"];
+  // 登录完成后前端回跳地址
+  string redirect_uri = 11 [json_name = "redirectUri"];
+  // 是否本次自动创建了平台账号
+  bool user_created = 12 [json_name = "userCreated"];
+}
+
+// 身份源
+message IdentityProvider {
+  int64 id = 1 [json_name = "id"];
+  // 登录入口标识(租户内唯一)
+  string name = 2 [json_name = "name"];
+  // 类型: oidc / oauth2 / saml
+  string type = 3 [json_name = "type"];
+  // 展示名称
+  string display_name = 4 [json_name = "displayName"];
+  // 图标 URL
+  string icon_url = 5 [json_name = "iconUrl"];
+  // 类型专属配置 JSON
+  string config = 6 [json_name = "config"];
+  // 是否启用
+  bool enabled = 7 [json_name = "enabled"];
+  // 排序(升序)
+  int32 sort_order = 8 [json_name = "sortOrder"];
+  google.protobuf.Timestamp created_at = 9 [json_name = "createdAt"];
+  google.protobuf.Timestamp updated_at = 10 [json_name = "updatedAt"];
+}
+
+// 账号链接
+message UserIdentity {
+  int64 id = 1 [json_name = "id"];
+  int64 user_id = 2 [json_name = "userId"];
+  int64 provider_id = 3 [json_name = "providerId"];
+  // 身份源内的稳定唯一标识
+  string external_id = 4 [json_name = "externalId"];
+  string email = 5 [json_name = "email"];
+  string username = 6 [json_name = "username"];
+  string display_name = 7 [json_name = "displayName"];
+  string avatar = 8 [json_name = "avatar"];
+  google.protobuf.Timestamp linked_at = 9 [json_name = "linkedAt"];
+  google.protobuf.Timestamp last_login_at = 10 [json_name = "lastLoginAt"];
+}
+
+// 身份源列表 - 回应
+message ListProvidersResponse {
+  repeated IdentityProvider items = 1 [json_name = "items"];
+  int64 total = 2 [json_name = "total"];
+}
+
+// 发起联邦登录 - 请求
+message AuthorizeFederationRequest {
+  // 身份源 name(登录页按钮对应)
+  string provider = 1 [
+    json_name = "provider",
+    (google.api.field_behavior) = REQUIRED
+  ];
+  // 登录完成后前端回跳地址(可选)
+  string redirect_uri = 2 [json_name = "redirectUri"];
+}
+
+// 发起联邦登录 - 回应
+message AuthorizeFederationResponse {
+  // IdP 授权地址,前端直接跳转
+  string authorize_url = 1 [json_name = "authorizeUrl"];
+  // 防 CSRF 状态码,回调时原样带回
+  string state = 2 [json_name = "state"];
+}
+
+// 创建身份源 - 请求
+message CreateProviderRequest {
+  string name = 1 [json_name = "name", (google.api.field_behavior) = REQUIRED];
+  string type = 2 [json_name = "type", (google.api.field_behavior) = REQUIRED];
+  string display_name = 3 [json_name = "displayName"];
+  string icon_url = 4 [json_name = "iconUrl"];
+  string config = 5 [json_name = "config"];
+  bool enabled = 6 [json_name = "enabled"];
+  int32 sort_order = 7 [json_name = "sortOrder"];
+}
+
+// 更新身份源 - 请求
+message UpdateProviderRequest {
+  int64 id = 1 [json_name = "id", (google.api.field_behavior) = REQUIRED];
+  string display_name = 2 [json_name = "displayName"];
+  string icon_url = 3 [json_name = "iconUrl"];
+  string config = 4 [json_name = "config"];
+  bool enabled = 5 [json_name = "enabled"];
+  int32 sort_order = 6 [json_name = "sortOrder"];
+}
+
+// 删除身份源 - 请求
+message DeleteProviderRequest {
+  int64 id = 1 [json_name = "id", (google.api.field_behavior) = REQUIRED];
+}
+
+// 某身份源下的账号链接 - 请求
+message ListProviderIdentitiesRequest {
+  int64 id = 1 [json_name = "id", (google.api.field_behavior) = REQUIRED];
+}
+
+// 账号链接列表 - 回应
+message ListUserIdentitiesResponse {
+  repeated UserIdentity items = 1 [json_name = "items"];
+  int64 total = 2 [json_name = "total"];
+}
+
+// 解除外部身份绑定 - 请求
+message UnlinkIdentityRequest {
+  int64 id = 1 [json_name = "id", (google.api.field_behavior) = REQUIRED];
+}

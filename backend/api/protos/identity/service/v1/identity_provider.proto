@@ -1,0 +1,178 @@
+syntax = "proto3";
+
+package identity.service.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "go-wind-iam/api/gen/go/identity/service/v1;v1";
+
+// 身份源类型
+enum IdentityProviderType {
+  IDENTITY_PROVIDER_TYPE_UNSPECIFIED = 0;
+  // OIDC(走 discovery + id_token 校验)
+  IDENTITY_PROVIDER_TYPE_OIDC = 1;
+  // OAuth2 社交登录(GitHub/GitLab/Google 等)
+  IDENTITY_PROVIDER_TYPE_OAUTH2 = 2;
+  // SAML 2.0 SP
+  IDENTITY_PROVIDER_TYPE_SAML = 3;
+}
+
+// 外部身份源
+message IdentityProvider {
+  int64 id = 1;
+  // 登录入口标识(租户内唯一,作为发起联邦登录的 name)
+  string name = 2;
+  // 类型: oidc / oauth2 / saml
+  string type = 3;
+  // 展示名称(登录页按钮文案)
+  string display_name = 4;
+  // 图标 URL
+  string icon_url = 5;
+  // 类型专属配置 JSON
+  string config = 6;
+  // 是否启用
+  bool enabled = 7;
+  // 排序(升序)
+  int32 sort_order = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+// 用户外部身份绑定(账号链接)
+message UserIdentity {
+  int64 id = 1;
+  int64 user_id = 2;
+  int64 provider_id = 3;
+  // 身份源内的稳定唯一标识(OIDC sub / SAML NameID)
+  string external_id = 4;
+  string email = 5;
+  string username = 6;
+  string display_name = 7;
+  string avatar = 8;
+  // 原始 claims JSON
+  string raw_claims = 9;
+  google.protobuf.Timestamp linked_at = 10;
+  google.protobuf.Timestamp last_login_at = 11;
+}
+
+// 身份联邦服务(core 侧实现,admin BFF 经 gRPC 调用)。
+service FederationService {
+  // 启用的身份源列表(登录页用)
+  rpc ListEnabledProviders (google.protobuf.Empty) returns (ListProvidersResponse) {}
+
+  // 发起联邦登录:生成 state 并返回 IdP 跳转地址
+  rpc Authorize (AuthorizeRequest) returns (AuthorizeResponse) {}
+
+  // 回调:校验 state,用回调参数换外部身份,链接账号并签发平台令牌
+  rpc Callback (CallbackRequest) returns (CallbackResponse) {}
+
+  // 身份源管理:列表
+  rpc ListProviders (google.protobuf.Empty) returns (ListProvidersResponse) {}
+
+  // 身份源管理:创建
+  rpc CreateProvider (CreateProviderRequest) returns (IdentityProvider) {}
+
+  // 身份源管理:更新
+  rpc UpdateProvider (UpdateProviderRequest) returns (IdentityProvider) {}
+
+  // 身份源管理:删除
+  rpc DeleteProvider (DeleteProviderRequest) returns (google.protobuf.Empty) {}
+
+  // 某身份源下的账号链接
+  rpc ListProviderIdentities (ListProviderIdentitiesRequest) returns (ListUserIdentitiesResponse) {}
+
+  // 某用户的外部身份绑定
+  rpc ListUserIdentities (ListUserIdentitiesRequest) returns (ListUserIdentitiesResponse) {}
+
+  // 解除外部身份绑定
+  rpc UnlinkIdentity (UnlinkIdentityRequest) returns (google.protobuf.Empty) {}
+}
+
+message ListProvidersResponse {
+  repeated IdentityProvider items = 1;
+  int64 total = 2;
+}
+
+message AuthorizeRequest {
+  string provider = 1;
+  int64 tenant_id = 2;
+  string redirect_uri = 3;
+}
+
+message AuthorizeResponse {
+  string authorize_url = 1;
+  string state = 2;
+}
+
+message CallbackRequest {
+  string provider = 1;
+  // 回调参数(OIDC/OAuth2: code + state; SAML: SAMLResponse + RelayState)
+  map<string, string> params = 2;
+  // 回调地址(由 admin BFF 按部署拼好传入,provider 用它作 redirect_uri/acsUrl)
+  string callback_url = 3;
+  int64 tenant_id = 4;
+  string client_type = 5;
+  string client_id = 6;
+  string device_id = 7;
+}
+
+message CallbackResponse {
+  // 平台令牌(与 LoginResponse 同构)
+  string access_token = 1;
+  string refresh_token = 2;
+  string token_type = 3;
+  int64 expires_in = 4;
+  int64 refresh_expires_in = 5;
+  string session_id = 6;
+  int64 user_id = 7;
+  string username = 8;
+  // 是否需要 MFA 二次验证(需走 VerifyMFAChallenge)
+  bool mfa_required = 9;
+  string mfa_operation_id = 10;
+  // 登录完成后前端回跳地址(Authorize 时传入的 redirect_uri)
+  string redirect_uri = 11;
+  // 是否本次自动创建了平台账号
+  bool user_created = 12;
+}
+
+message CreateProviderRequest {
+  int64 tenant_id = 1;
+  string name = 2;
+  string type = 3;
+  string display_name = 4;
+  string icon_url = 5;
+  string config = 6;
+  bool enabled = 7;
+  int32 sort_order = 8;
+}
+
+message UpdateProviderRequest {
+  int64 id = 1;
+  string display_name = 2;
+  string icon_url = 3;
+  string config = 4;
+  bool enabled = 5;
+  int32 sort_order = 6;
+}
+
+message DeleteProviderRequest {
+  int64 id = 1;
+}
+
+message ListProviderIdentitiesRequest {
+  int64 provider_id = 1;
+}
+
+message ListUserIdentitiesRequest {
+  int64 user_id = 1;
+}
+
+message ListUserIdentitiesResponse {
+  repeated UserIdentity items = 1;
+  int64 total = 2;
+}
+
+message UnlinkIdentityRequest {
+  int64 id = 1;
+}

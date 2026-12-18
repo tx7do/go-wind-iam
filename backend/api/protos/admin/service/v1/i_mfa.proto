@@ -59,7 +59,7 @@ service MfaService {
   // （发 body）之间不一致，贸然对接会静默丢参——需要时应改 POST（参见 DisableMFA）。
   rpc RevokeMFADevice (authentication.service.v1.RevokeMFADeviceRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {
-      delete: "/admin/v1/mfa/{credential_id}"
+      delete: "/admin/v1/mfa/{id}"
     };
   }
 
@@ -77,6 +77,18 @@ service MfaService {
   rpc ListBackupCodes (authentication.service.v1.ListBackupCodesRequest) returns (authentication.service.v1.ListBackupCodesResponse) {
     option (google.api.http) = {
       get: "/admin/v1/mfa/backup-codes"
+    };
+  }
+
+  // 发起登录阶段的 WebAuthn 断言挑战（免鉴权，用户由 operation_id 定位）
+  rpc StartMFAChallenge (authentication.service.v1.StartMFAChallengeRequest) returns (authentication.service.v1.StartMFAChallengeResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/mfa/challenge"
+      body: "*"
+    };
+
+    option(gnostic.openapi.v3.operation) = {
+      security: {}
     };
   }
 

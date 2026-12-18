@@ -12,6 +12,7 @@ import (
 	"go-wind-iam/app/core/service/internal/server"
 	"go-wind-iam/app/core/service/internal/service"
 
+	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	oidcLib "go-wind-iam/pkg/oidc"
 )
 
@@ -133,6 +134,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	mfaChallengeCache := data.NewMfaChallengeCache(ctx, redisClient)
 	mfaFactorRepo := data.NewUserMfaFactorRepo(ctx, entClient)
 	backupCodeRepo := data.NewUserBackupCodeRepo(ctx, entClient)
+	webauthnCredRepo := data.NewUserWebauthnCredentialRepo(ctx, entClient)
 	internalMessageRepo := data.NewInternalMessageRepo(ctx, entClient)
 	internalMessageCategoryRepo := data.NewInternalMessageCategoryRepo(ctx, entClient)
 	internalMessageRecipientRepo := data.NewInternalMessageRecipientRepo(ctx, entClient)
@@ -196,7 +198,13 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 
 	// authenticationService 依赖 oidcService(会话管理面读会话域),故置于其后
 	authenticationService := service.NewAuthenticationService(ctx, authenticator, userCredentialRepo, userRepo, roleRepo, mfaChallengeCache, mfaFactorRepo, tenantRepo, permissionRepo, oidcService)
-	mfaService := service.NewMfaService(ctx, mfaFactorRepo, mfaChallengeCache, authenticator, nil, userRepo, oidcService, backupCodeRepo)
+	// WebAuthn 未配置时返回 (nil, nil)：MfaService 对 nil 守卫并回明确错误，
+	// 不因缺这段配置挡住整个服务启动
+	webauthnService, waErr := service.NewWebauthnService(ctx, mfaChallengeCache, webauthnCredRepo, userRepo, webauthnConfig(authenticatorOption))
+	if waErr != nil {
+		ctx.NewLoggerHelper("app/wiring").Warnf("init webauthn service failed, passkey disabled: %s", waErr.Error())
+	}
+	mfaService := service.NewMfaService(ctx, mfaFactorRepo, mfaChallengeCache, authenticator, nil, userRepo, oidcService, backupCodeRepo, webauthnService, webauthnCredRepo)
 
 	// ── register:service ── 新模块服务在此行后注册(make register 工具锚点,勿删)
 
@@ -249,4 +257,18 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	protocolServer := server.NewProtocolServer(ctx, oidcService)
 
 	return newApp(ctx, grpcServer, asynqServer, protocolServer), rollback, nil
+}
+
+// webauthnConfig 从认证配置里摘出 WebAuthn 段并转成服务层结构。
+// 未配置返回 nil，NewWebauthnService 据此整体禁用 Passkey。
+func webauthnConfig(opt *authenticationV1.AuthenticatorOption) *service.WebAuthnConfig {
+	if opt == nil || opt.GetWebauthn() == nil {
+		return nil
+	}
+	w := opt.GetWebauthn()
+	return &service.WebAuthnConfig{
+		RPID:          w.GetRpId(),
+		RPDisplayName: w.GetRpDisplayName(),
+		Origins:       w.GetOrigins(),
+	}
 }

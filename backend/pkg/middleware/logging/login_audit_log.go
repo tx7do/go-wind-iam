@@ -44,7 +44,9 @@ func (l *LoginAuditLogMiddleware) Handle(ctx context.Context, htr *http.Transpor
 		return
 	}
 
-	if htr.Operation() != l.op.loginOperation && htr.Operation() != l.op.logoutOperation {
+	if htr.Operation() != l.op.loginOperation &&
+		htr.Operation() != l.op.logoutOperation &&
+		htr.Operation() != l.op.verifyMfaOperation {
 		return
 	}
 
@@ -54,7 +56,7 @@ func (l *LoginAuditLogMiddleware) Handle(ctx context.Context, htr *http.Transpor
 	loginAuditLog := &auditV1.LoginAuditLog{}
 
 	switch htr.Operation() {
-	case l.op.loginOperation:
+	case l.op.loginOperation, l.op.verifyMfaOperation:
 		loginAuditLog.ActionType = trans.Ptr(auditV1.LoginAuditLog_LOGIN)
 	case l.op.logoutOperation:
 		loginAuditLog.ActionType = trans.Ptr(auditV1.LoginAuditLog_LOGOUT)
@@ -70,6 +72,9 @@ func (l *LoginAuditLogMiddleware) Handle(ctx context.Context, htr *http.Transpor
 	if username, _ := extractUsernameFromRequest(htr.Request()); username != "" {
 		loginAuditLog.Username = trans.Ptr(username)
 	}
+
+	// 登录方式：MFA 两段式的第二段按因子区分，否则一律密码
+	loginAuditLog.LoginMethod = trans.Ptr(classifyLoginMethod(htr.Request()))
 
 	ut := extractAuthToken(htr)
 	if ut != nil {

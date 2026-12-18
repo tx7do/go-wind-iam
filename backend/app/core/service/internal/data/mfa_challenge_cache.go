@@ -27,6 +27,11 @@ const (
 	mfaLoginChallengeKeyFmt = "mfa:login:%s"
 	// 注册上下文 key 前缀：mfa:enroll：<operation_id>
 	mfaEnrollChallengeKeyFmt = "mfa:enroll:%s"
+
+	// WebAuthn 注册/断言上下文。内容是一整段不透明的 ceremony 状态，
+	// 由 WebAuthn 服务自己序列化，缓存层不解析。
+	mfaWebauthnRegKeyFmt = "mfa:webauthn:reg:%s"
+	mfaWebauthnLogKeyFmt = "mfa:webauthn:log:%s"
 )
 
 var ErrMfaChallengeNotFound = errors.New("mfa challenge not found or expired")
@@ -251,6 +256,35 @@ type mfaLoginChallengeEnvelope struct {
 	Payload    []byte
 	ClientType int32
 }
+
+// SetWebauthnCeremony 写入一段 WebAuthn ceremony 状态，返回 operation_id。
+func (c *MfaChallengeCache) SetWebauthnCeremony(ctx context.Context, kind string, raw []byte) (string, error) {
+	opId := newOperationID()
+	if err := c.rdb.Set(ctx, fmt.Sprintf(kind, opId), raw, MfaChallengeTTL).Err(); err != nil {
+		c.log.Errorf("set webauthn ceremony failed: %s", err.Error())
+		return "", fmt.Errorf("set webauthn ceremony failed")
+	}
+	return opId, nil
+}
+
+// TakeWebauthnCeremony 取出并删除 ceremony 状态（单次有效，防重放）。
+func (c *MfaChallengeCache) TakeWebauthnCeremony(ctx context.Context, kind, opId string) ([]byte, error) {
+	key := fmt.Sprintf(kind, opId)
+	raw, err := c.rdb.GetDel(ctx, key).Result()
+	if err != nil {
+		if errors.Is(err, redis.Nil) {
+			return nil, ErrMfaChallengeNotFound
+		}
+		c.log.Errorf("take webauthn ceremony failed: %s", err.Error())
+		return nil, fmt.Errorf("take webauthn ceremony failed")
+	}
+	return []byte(raw), nil
+}
+
+// WebauthnRegKeyFmt / WebauthnLogKeyFmt 暴露 key 模板给服务层拼装。
+func WebauthnRegKeyFmt() string { return mfaWebauthnRegKeyFmt }
+
+func WebauthnLogKeyFmt() string { return mfaWebauthnLogKeyFmt }
 
 func newOperationID() string {
 	// 复用 jwtutil 的加密随机串生成（与 refresh token 同一来源），保证 operation_id

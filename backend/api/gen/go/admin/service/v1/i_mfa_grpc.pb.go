@@ -29,6 +29,7 @@ const (
 	MfaService_RevokeMFADevice_FullMethodName     = "/admin.service.v1.MfaService/RevokeMFADevice"
 	MfaService_GenerateBackupCodes_FullMethodName = "/admin.service.v1.MfaService/GenerateBackupCodes"
 	MfaService_ListBackupCodes_FullMethodName     = "/admin.service.v1.MfaService/ListBackupCodes"
+	MfaService_StartMFAChallenge_FullMethodName   = "/admin.service.v1.MfaService/StartMFAChallenge"
 	MfaService_VerifyMFAChallenge_FullMethodName  = "/admin.service.v1.MfaService/VerifyMFAChallenge"
 )
 
@@ -63,6 +64,8 @@ type MfaServiceClient interface {
 	GenerateBackupCodes(ctx context.Context, in *v1.GenerateBackupCodesRequest, opts ...grpc.CallOption) (*v1.GenerateBackupCodesResponse, error)
 	// 查询剩余备份码数量
 	ListBackupCodes(ctx context.Context, in *v1.ListBackupCodesRequest, opts ...grpc.CallOption) (*v1.ListBackupCodesResponse, error)
+	// 发起登录阶段的 WebAuthn 断言挑战（免鉴权，用户由 operation_id 定位）
+	StartMFAChallenge(ctx context.Context, in *v1.StartMFAChallengeRequest, opts ...grpc.CallOption) (*v1.StartMFAChallengeResponse, error)
 	VerifyMFAChallenge(ctx context.Context, in *v1.VerifyMFAChallengeRequest, opts ...grpc.CallOption) (*v1.VerifyMFAChallengeResponse, error)
 }
 
@@ -154,6 +157,16 @@ func (c *mfaServiceClient) ListBackupCodes(ctx context.Context, in *v1.ListBacku
 	return out, nil
 }
 
+func (c *mfaServiceClient) StartMFAChallenge(ctx context.Context, in *v1.StartMFAChallengeRequest, opts ...grpc.CallOption) (*v1.StartMFAChallengeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.StartMFAChallengeResponse)
+	err := c.cc.Invoke(ctx, MfaService_StartMFAChallenge_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *mfaServiceClient) VerifyMFAChallenge(ctx context.Context, in *v1.VerifyMFAChallengeRequest, opts ...grpc.CallOption) (*v1.VerifyMFAChallengeResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(v1.VerifyMFAChallengeResponse)
@@ -195,6 +208,8 @@ type MfaServiceServer interface {
 	GenerateBackupCodes(context.Context, *v1.GenerateBackupCodesRequest) (*v1.GenerateBackupCodesResponse, error)
 	// 查询剩余备份码数量
 	ListBackupCodes(context.Context, *v1.ListBackupCodesRequest) (*v1.ListBackupCodesResponse, error)
+	// 发起登录阶段的 WebAuthn 断言挑战（免鉴权，用户由 operation_id 定位）
+	StartMFAChallenge(context.Context, *v1.StartMFAChallengeRequest) (*v1.StartMFAChallengeResponse, error)
 	VerifyMFAChallenge(context.Context, *v1.VerifyMFAChallengeRequest) (*v1.VerifyMFAChallengeResponse, error)
 	mustEmbedUnimplementedMfaServiceServer()
 }
@@ -229,6 +244,9 @@ func (UnimplementedMfaServiceServer) GenerateBackupCodes(context.Context, *v1.Ge
 }
 func (UnimplementedMfaServiceServer) ListBackupCodes(context.Context, *v1.ListBackupCodesRequest) (*v1.ListBackupCodesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListBackupCodes not implemented")
+}
+func (UnimplementedMfaServiceServer) StartMFAChallenge(context.Context, *v1.StartMFAChallengeRequest) (*v1.StartMFAChallengeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method StartMFAChallenge not implemented")
 }
 func (UnimplementedMfaServiceServer) VerifyMFAChallenge(context.Context, *v1.VerifyMFAChallengeRequest) (*v1.VerifyMFAChallengeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method VerifyMFAChallenge not implemented")
@@ -398,6 +416,24 @@ func _MfaService_ListBackupCodes_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MfaService_StartMFAChallenge_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v1.StartMFAChallengeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MfaServiceServer).StartMFAChallenge(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MfaService_StartMFAChallenge_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MfaServiceServer).StartMFAChallenge(ctx, req.(*v1.StartMFAChallengeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _MfaService_VerifyMFAChallenge_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(v1.VerifyMFAChallengeRequest)
 	if err := dec(in); err != nil {
@@ -454,6 +490,10 @@ var MfaService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListBackupCodes",
 			Handler:    _MfaService_ListBackupCodes_Handler,
+		},
+		{
+			MethodName: "StartMFAChallenge",
+			Handler:    _MfaService_StartMFAChallenge_Handler,
 		},
 		{
 			MethodName: "VerifyMFAChallenge",

@@ -63,6 +63,7 @@
   },
   "mfaTitle": "两步验证",
   "mfaDesc": "请输入验证器 App 中的 6 位动态码完成登录。",
+  "mfaUsePasskey": "使用 Passkey 登录",
   "mfaCodeTip": "请输入 6 位动态码或备份码",
   "mfaSubmit": "验证并登录",
   "mfaBack": "返回密码登录",

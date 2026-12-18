@@ -63,6 +63,7 @@
   },
   "mfaTitle": "Two-factor verification",
   "mfaDesc": "Enter the 6-digit code from your authenticator app to finish signing in.",
+  "mfaUsePasskey": "Sign in with a passkey",
   "mfaCodeTip": "Enter the 6-digit code or a backup code",
   "mfaSubmit": "Verify and sign in",
   "mfaBack": "Back to password",

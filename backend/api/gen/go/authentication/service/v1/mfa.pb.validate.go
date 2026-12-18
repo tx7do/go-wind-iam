@@ -730,6 +730,10 @@ func (m *StartEnrollMethodRequest) validate(all bool) error {
 		// no validation rules for Email
 	}
 
+	if m.Display != nil {
+		// no validation rules for Display
+	}
+
 	if len(errors) > 0 {
 		return StartEnrollMethodRequestMultiError(errors)
 	}
@@ -1976,6 +1980,10 @@ func (m *StartMFAChallengeRequest) validate(all bool) error {
 		// no validation rules for CredentialId
 	}
 
+	if m.OperationId != nil {
+		// no validation rules for OperationId
+	}
+
 	if len(errors) > 0 {
 		return StartMFAChallengeRequestMultiError(errors)
 	}
@@ -2200,6 +2208,10 @@ func (m *StartMFAChallengeResponse) validate(all bool) error {
 
 	}
 
+	if m.LoginOperationId != nil {
+		// no validation rules for LoginOperationId
+	}
+
 	if len(errors) > 0 {
 		return StartMFAChallengeResponseMultiError(errors)
 	}
@@ -2413,6 +2425,10 @@ func (m *VerifyMFAChallengeRequest) validate(all bool) error {
 		// no validation rules for BackupCode
 	default:
 		_ = v // ensures v is used
+	}
+
+	if m.WebauthnOperationId != nil {
+		// no validation rules for WebauthnOperationId
 	}
 
 	if len(errors) > 0 {
@@ -3110,7 +3126,7 @@ func (m *RevokeMFADeviceRequest) validate(all bool) error {
 
 	var errors []error
 
-	// no validation rules for CredentialId
+	// no validation rules for Id
 
 	if len(errors) > 0 {
 		return RevokeMFADeviceRequestMultiError(errors)

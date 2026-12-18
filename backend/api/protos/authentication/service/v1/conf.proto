@@ -17,6 +17,18 @@ message AuthenticatorOption {
   }
   Auth admin = 1; // admin client config
   Auth client = 2; // client app config
+
+  // WebAuthn/Passkey 依赖方配置
+  WebAuthn webauthn = 3;
+}
+
+// WebAuthn 依赖方（Relying Party）配置。
+// RP ID 必须是前端页面所在域名的可注册后缀，浏览器据此绑定凭据；
+// 换域名等于换 RP，已注册凭据全部失效。
+message WebAuthn {
+  string rp_id = 1; // 依赖方 ID，如 example.com
+  string rp_display_name = 2; // 展示给用户的依赖方名称
+  repeated string origins = 3; // 允许的 origin 白名单，如 https://example.com
 }
 
 message AuthenticatorOptionWrapper {

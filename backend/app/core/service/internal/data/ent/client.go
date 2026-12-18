@@ -53,6 +53,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/userorgunit"
 	"go-wind-iam/app/core/service/internal/data/ent/userposition"
 	"go-wind-iam/app/core/service/internal/data/ent/userrole"
+	"go-wind-iam/app/core/service/internal/data/ent/userwebauthncredential"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
@@ -149,6 +150,8 @@ type Client struct {
 	UserPosition *UserPositionClient
 	// UserRole is the client for interacting with the UserRole builders.
 	UserRole *UserRoleClient
+	// UserWebauthnCredential is the client for interacting with the UserWebauthnCredential builders.
+	UserWebauthnCredential *UserWebauthnCredentialClient
 }
 
 // NewClient creates a new client configured with the given options.
@@ -202,6 +205,7 @@ func (c *Client) init() {
 	c.UserOrgUnit = NewUserOrgUnitClient(c.config)
 	c.UserPosition = NewUserPositionClient(c.config)
 	c.UserRole = NewUserRoleClient(c.config)
+	c.UserWebauthnCredential = NewUserWebauthnCredentialClient(c.config)
 }
 
 type (
@@ -336,6 +340,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		UserOrgUnit:              NewUserOrgUnitClient(cfg),
 		UserPosition:             NewUserPositionClient(cfg),
 		UserRole:                 NewUserRoleClient(cfg),
+		UserWebauthnCredential:   NewUserWebauthnCredentialClient(cfg),
 	}, nil
 }
 
@@ -397,6 +402,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		UserOrgUnit:              NewUserOrgUnitClient(cfg),
 		UserPosition:             NewUserPositionClient(cfg),
 		UserRole:                 NewUserRoleClient(cfg),
+		UserWebauthnCredential:   NewUserWebauthnCredentialClient(cfg),
 	}, nil
 }
 
@@ -436,6 +442,7 @@ func (c *Client) Use(hooks ...Hook) {
 		c.PermissionPolicy, c.PolicyEvaluationLog, c.Position, c.Role, c.RoleMetadata,
 		c.RolePermission, c.Task, c.Tenant, c.User, c.UserBackupCode, c.UserCredential,
 		c.UserMfaFactor, c.UserOrgUnit, c.UserPosition, c.UserRole,
+		c.UserWebauthnCredential,
 	} {
 		n.Use(hooks...)
 	}
@@ -455,6 +462,7 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.PermissionPolicy, c.PolicyEvaluationLog, c.Position, c.Role, c.RoleMetadata,
 		c.RolePermission, c.Task, c.Tenant, c.User, c.UserBackupCode, c.UserCredential,
 		c.UserMfaFactor, c.UserOrgUnit, c.UserPosition, c.UserRole,
+		c.UserWebauthnCredential,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -547,6 +555,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.UserPosition.mutate(ctx, m)
 	case *UserRoleMutation:
 		return c.UserRole.mutate(ctx, m)
+	case *UserWebauthnCredentialMutation:
+		return c.UserWebauthnCredential.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
 	}
@@ -6324,6 +6334,140 @@ func (c *UserRoleClient) mutate(ctx context.Context, m *UserRoleMutation) (Value
 	}
 }
 
+// UserWebauthnCredentialClient is a client for the UserWebauthnCredential schema.
+type UserWebauthnCredentialClient struct {
+	config
+}
+
+// NewUserWebauthnCredentialClient returns a client for the UserWebauthnCredential from the given config.
+func NewUserWebauthnCredentialClient(c config) *UserWebauthnCredentialClient {
+	return &UserWebauthnCredentialClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `userwebauthncredential.Hooks(f(g(h())))`.
+func (c *UserWebauthnCredentialClient) Use(hooks ...Hook) {
+	c.hooks.UserWebauthnCredential = append(c.hooks.UserWebauthnCredential, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `userwebauthncredential.Intercept(f(g(h())))`.
+func (c *UserWebauthnCredentialClient) Intercept(interceptors ...Interceptor) {
+	c.inters.UserWebauthnCredential = append(c.inters.UserWebauthnCredential, interceptors...)
+}
+
+// Create returns a builder for creating a UserWebauthnCredential entity.
+func (c *UserWebauthnCredentialClient) Create() *UserWebauthnCredentialCreate {
+	mutation := newUserWebauthnCredentialMutation(c.config, OpCreate)
+	return &UserWebauthnCredentialCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of UserWebauthnCredential entities.
+func (c *UserWebauthnCredentialClient) CreateBulk(builders ...*UserWebauthnCredentialCreate) *UserWebauthnCredentialCreateBulk {
+	return &UserWebauthnCredentialCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *UserWebauthnCredentialClient) MapCreateBulk(slice any, setFunc func(*UserWebauthnCredentialCreate, int)) *UserWebauthnCredentialCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &UserWebauthnCredentialCreateBulk{err: fmt.Errorf("calling to UserWebauthnCredentialClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*UserWebauthnCredentialCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &UserWebauthnCredentialCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for UserWebauthnCredential.
+func (c *UserWebauthnCredentialClient) Update() *UserWebauthnCredentialUpdate {
+	mutation := newUserWebauthnCredentialMutation(c.config, OpUpdate)
+	return &UserWebauthnCredentialUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *UserWebauthnCredentialClient) UpdateOne(_m *UserWebauthnCredential) *UserWebauthnCredentialUpdateOne {
+	mutation := newUserWebauthnCredentialMutation(c.config, OpUpdateOne, withUserWebauthnCredential(_m))
+	return &UserWebauthnCredentialUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *UserWebauthnCredentialClient) UpdateOneID(id int64) *UserWebauthnCredentialUpdateOne {
+	mutation := newUserWebauthnCredentialMutation(c.config, OpUpdateOne, withUserWebauthnCredentialID(id))
+	return &UserWebauthnCredentialUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for UserWebauthnCredential.
+func (c *UserWebauthnCredentialClient) Delete() *UserWebauthnCredentialDelete {
+	mutation := newUserWebauthnCredentialMutation(c.config, OpDelete)
+	return &UserWebauthnCredentialDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *UserWebauthnCredentialClient) DeleteOne(_m *UserWebauthnCredential) *UserWebauthnCredentialDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *UserWebauthnCredentialClient) DeleteOneID(id int64) *UserWebauthnCredentialDeleteOne {
+	builder := c.Delete().Where(userwebauthncredential.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &UserWebauthnCredentialDeleteOne{builder}
+}
+
+// Query returns a query builder for UserWebauthnCredential.
+func (c *UserWebauthnCredentialClient) Query() *UserWebauthnCredentialQuery {
+	return &UserWebauthnCredentialQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeUserWebauthnCredential},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a UserWebauthnCredential entity by its id.
+func (c *UserWebauthnCredentialClient) Get(ctx context.Context, id int64) (*UserWebauthnCredential, error) {
+	return c.Query().Where(userwebauthncredential.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *UserWebauthnCredentialClient) GetX(ctx context.Context, id int64) *UserWebauthnCredential {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *UserWebauthnCredentialClient) Hooks() []Hook {
+	hooks := c.hooks.UserWebauthnCredential
+	return append(hooks[:len(hooks):len(hooks)], userwebauthncredential.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *UserWebauthnCredentialClient) Interceptors() []Interceptor {
+	return c.inters.UserWebauthnCredential
+}
+
+func (c *UserWebauthnCredentialClient) mutate(ctx context.Context, m *UserWebauthnCredentialMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&UserWebauthnCredentialCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&UserWebauthnCredentialUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&UserWebauthnCredentialUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&UserWebauthnCredentialDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown UserWebauthnCredential mutation op: %q", m.Op())
+	}
+}
+
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
@@ -6335,7 +6479,8 @@ type (
 		PermissionApi, PermissionAuditLog, PermissionGroup, PermissionMenu,
 		PermissionPolicy, PolicyEvaluationLog, Position, Role, RoleMetadata,
 		RolePermission, Task, Tenant, User, UserBackupCode, UserCredential,
-		UserMfaFactor, UserOrgUnit, UserPosition, UserRole []ent.Hook
+		UserMfaFactor, UserOrgUnit, UserPosition, UserRole,
+		UserWebauthnCredential []ent.Hook
 	}
 	inters struct {
 		Api, ApiAuditLog, Application, AuthorizationCode, DataAccessAuditLog, DictEntry,
@@ -6346,6 +6491,7 @@ type (
 		PermissionApi, PermissionAuditLog, PermissionGroup, PermissionMenu,
 		PermissionPolicy, PolicyEvaluationLog, Position, Role, RoleMetadata,
 		RolePermission, Task, Tenant, User, UserBackupCode, UserCredential,
-		UserMfaFactor, UserOrgUnit, UserPosition, UserRole []ent.Interceptor
+		UserMfaFactor, UserOrgUnit, UserPosition, UserRole,
+		UserWebauthnCredential []ent.Interceptor
 	}
 )

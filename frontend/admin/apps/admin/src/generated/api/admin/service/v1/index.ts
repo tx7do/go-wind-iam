@@ -3477,6 +3477,10 @@ export interface MfaService {
   ListBackupCodes(
     request: authenticationservicev1_ListBackupCodesRequest,
   ): Promise<authenticationservicev1_ListBackupCodesResponse>;
+  // 发起登录阶段的 WebAuthn 断言挑战（免鉴权，用户由 operation_id 定位）
+  StartMFAChallenge(
+    request: authenticationservicev1_StartMFAChallengeRequest,
+  ): Promise<authenticationservicev1_StartMFAChallengeResponse>;
   VerifyMFAChallenge(
     request: authenticationservicev1_VerifyMFAChallengeRequest,
   ): Promise<authenticationservicev1_VerifyMFAChallengeResponse>;
@@ -3547,10 +3551,10 @@ export function createMfaServiceClient(
       }) as Promise<wellKnownEmpty>;
     },
     RevokeMFADevice(request) {
-      if (request.credentialId === undefined || request.credentialId === null) {
-        throw new Error('missing required field request.credential_id');
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
       }
-      const path = `/admin/v1/mfa/${request.credentialId}`;
+      const path = `/admin/v1/mfa/${request.id}`;
       const body = null;
       return transport.unary(path, 'DELETE', body, {
         service: 'MfaService',
@@ -3572,6 +3576,14 @@ export function createMfaServiceClient(
         service: 'MfaService',
         method: 'ListBackupCodes',
       }) as Promise<authenticationservicev1_ListBackupCodesResponse>;
+    },
+    StartMFAChallenge(request) {
+      const path = `/admin/v1/mfa/challenge`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'MfaService',
+        method: 'StartMFAChallenge',
+      }) as Promise<authenticationservicev1_StartMFAChallengeResponse>;
     },
     VerifyMFAChallenge(request) {
       const path = `/admin/v1/mfa/verify`;
@@ -3628,6 +3640,8 @@ export type authenticationservicev1_ListEnrolledMethodsResponse = {
 
 // Start enroll
 export type authenticationservicev1_StartEnrollMethodRequest = {
+  // 可选：设备/凭据显示名（WEBAUTHN 用，便于用户在凭据列表里区分设备）
+  display?: string;
   email?: string;
   method: authenticationservicev1_MFAMethod | undefined;
   // 根据 method 可能需要额外参数（例如 SMS 需要 phone）
@@ -3706,7 +3720,8 @@ export type authenticationservicev1_DisableMFARequest = {
 
 // 撤销设备/凭证
 export type authenticationservicev1_RevokeMFADeviceRequest = {
-  credentialId: string | undefined;
+  // 路径参数，与 credential_id 同义（HTTP 绑定用 {id}）
+  id: string | undefined;
 };
 
 // 备份码管理
@@ -3730,12 +3745,35 @@ export type authenticationservicev1_ListBackupCodesResponse = {
   remaining: number | undefined;
 };
 
+// Start authentication challenge
+export type authenticationservicev1_StartMFAChallengeRequest = {
+  credentialId?: string;
+  method: authenticationservicev1_MFAMethod | undefined;
+  // 登录阶段必填：登录流程签发的 operation_id，用于定位本次登录的用户。
+  // 管理面（已登录）可不填，此时按当前 operator 取。
+  operationId?: string;
+  userId?: string;
+};
+
+export type authenticationservicev1_StartMFAChallengeResponse = {
+  expiresAt?: wellKnownTimestamp;
+  // 发起挑战时使用的登录 operation_id（前端 Verify 时一并回传：
+  // operation_id 定位断言 ceremony，login_operation_id 定位登录挑战）
+  loginOperationId?: string;
+  operationId: string | undefined;
+  sms?: authenticationservicev1_SMSResult;
+  webauthn?: authenticationservicev1_WebAuthnResult;
+};
+
 export type authenticationservicev1_VerifyMFAChallengeRequest = {
   backupCode?: string;
+  // 登录挑战 operation_id
   operationId: string | undefined;
   sms?: authenticationservicev1_SMSVerification;
   totpCode?: string;
   webauthn?: authenticationservicev1_WebAuthnAssertion;
+  // WebAuthn 断言 ceremony 的 operation_id（仅 webauthn 需要，StartMFAChallenge 返回）
+  webauthnOperationId?: string;
 };
 
 export type authenticationservicev1_VerifyMFAChallengeResponse = {

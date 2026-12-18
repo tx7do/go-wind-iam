@@ -16,6 +16,9 @@ func Server(opts ...Option) middleware.Middleware {
 	op := options{
 		loginOperation:  adminV1.OperationAuthenticationServiceLogin,
 		logoutOperation: adminV1.OperationAuthenticationServiceLogout,
+		// MFA 第二段校验同样产生登录结果（Passkey/备份码只走这一步），
+		// 一并纳入登录审计，否则这些登录方式在审计里完全缺失
+		verifyMfaOperation: adminV1.OperationMfaServiceVerifyMFAChallenge,
 	}
 	for _, o := range opts {
 		o(&op)

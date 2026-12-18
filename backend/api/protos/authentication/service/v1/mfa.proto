@@ -96,6 +96,8 @@ message StartEnrollMethodRequest {
   // 根据 method 可能需要额外参数（例如 SMS 需要 phone）
   optional string phone = 2;
   optional string email = 3;
+  // 可选：设备/凭据显示名（WEBAUTHN 用，便于用户在凭据列表里区分设备）
+  optional string display = 4;
 }
 message StartEnrollMethodResponse {
   // 不同方法的启动结果
@@ -166,6 +168,9 @@ message StartMFAChallengeRequest {
   optional string user_id = 1;
   MFAMethod method = 2;
   optional string credential_id = 3; // 指定凭证（若多设备）
+  // 登录阶段必填：登录流程签发的 operation_id，用于定位本次登录的用户。
+  // 管理面（已登录）可不填，此时按当前 operator 取。
+  optional string operation_id = 4;
 }
 message StartMFAChallengeResponse {
   oneof challenge {
@@ -175,10 +180,16 @@ message StartMFAChallengeResponse {
   }
   string operation_id = 10;
   optional google.protobuf.Timestamp expires_at = 11;
+  // 发起挑战时使用的登录 operation_id（前端 Verify 时一并回传：
+  // operation_id 定位断言 ceremony，login_operation_id 定位登录挑战）
+  optional string login_operation_id = 12;
 }
 
 message VerifyMFAChallengeRequest {
+  // 登录挑战 operation_id
   string operation_id = 1;
+  // WebAuthn 断言 ceremony 的 operation_id（仅 webauthn 需要，StartMFAChallenge 返回）
+  optional string webauthn_operation_id = 2;
   oneof response {
     string totp_code = 10;
     SMSVerification sms = 11;
@@ -213,7 +224,8 @@ message ListBackupCodesResponse {
 
 // 撤销设备/凭证
 message RevokeMFADeviceRequest {
-  string credential_id = 1;
+  // 路径参数，与 credential_id 同义（HTTP 绑定用 {id}）
+  string id = 1;
 }
 message SMSVerification {
   string verification_id = 1;

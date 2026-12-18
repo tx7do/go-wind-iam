@@ -48,6 +48,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/userorgunit"
 	"go-wind-iam/app/core/service/internal/data/ent/userposition"
 	"go-wind-iam/app/core/service/internal/data/ent/userrole"
+	"go-wind-iam/app/core/service/internal/data/ent/userwebauthncredential"
 
 	"entgo.io/ent"
 	"entgo.io/ent/privacy"
@@ -1293,6 +1294,68 @@ func init() {
 	userroleDescID := userroleMixinFields0[0].Descriptor()
 	// userrole.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	userrole.IDValidator = userroleDescID.Validators[0].(func(int64) error)
+	userwebauthncredentialMixin := schema.UserWebauthnCredential{}.Mixin()
+	userwebauthncredential.Policy = privacy.NewPolicies(userwebauthncredentialMixin[2], schema.UserWebauthnCredential{})
+	userwebauthncredential.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := userwebauthncredential.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	userwebauthncredentialMixinFields1 := userwebauthncredentialMixin[1].Fields()
+	_ = userwebauthncredentialMixinFields1
+	userwebauthncredentialMixinFields2 := userwebauthncredentialMixin[2].Fields()
+	_ = userwebauthncredentialMixinFields2
+	userwebauthncredentialFields := schema.UserWebauthnCredential{}.Fields()
+	_ = userwebauthncredentialFields
+	// userwebauthncredentialDescTenantID is the schema descriptor for tenant_id field.
+	userwebauthncredentialDescTenantID := userwebauthncredentialMixinFields2[0].Descriptor()
+	// userwebauthncredential.DefaultTenantID holds the default value on creation for the tenant_id field.
+	userwebauthncredential.DefaultTenantID = userwebauthncredentialDescTenantID.Default.(int64)
+	// userwebauthncredentialDescCredentialID is the schema descriptor for credential_id field.
+	userwebauthncredentialDescCredentialID := userwebauthncredentialFields[1].Descriptor()
+	// userwebauthncredential.CredentialIDValidator is a validator for the "credential_id" field. It is called by the builders before save.
+	userwebauthncredential.CredentialIDValidator = func() func(string) error {
+		validators := userwebauthncredentialDescCredentialID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(credential_id string) error {
+			for _, fn := range fns {
+				if err := fn(credential_id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// userwebauthncredentialDescSignCount is the schema descriptor for sign_count field.
+	userwebauthncredentialDescSignCount := userwebauthncredentialFields[3].Descriptor()
+	// userwebauthncredential.DefaultSignCount holds the default value on creation for the sign_count field.
+	userwebauthncredential.DefaultSignCount = userwebauthncredentialDescSignCount.Default.(uint32)
+	// userwebauthncredentialDescAaguid is the schema descriptor for aaguid field.
+	userwebauthncredentialDescAaguid := userwebauthncredentialFields[5].Descriptor()
+	// userwebauthncredential.AaguidValidator is a validator for the "aaguid" field. It is called by the builders before save.
+	userwebauthncredential.AaguidValidator = userwebauthncredentialDescAaguid.Validators[0].(func(string) error)
+	// userwebauthncredentialDescBackupEligible is the schema descriptor for backup_eligible field.
+	userwebauthncredentialDescBackupEligible := userwebauthncredentialFields[6].Descriptor()
+	// userwebauthncredential.DefaultBackupEligible holds the default value on creation for the backup_eligible field.
+	userwebauthncredential.DefaultBackupEligible = userwebauthncredentialDescBackupEligible.Default.(bool)
+	// userwebauthncredentialDescBackupState is the schema descriptor for backup_state field.
+	userwebauthncredentialDescBackupState := userwebauthncredentialFields[7].Descriptor()
+	// userwebauthncredential.DefaultBackupState holds the default value on creation for the backup_state field.
+	userwebauthncredential.DefaultBackupState = userwebauthncredentialDescBackupState.Default.(bool)
+	// userwebauthncredentialDescDisplayName is the schema descriptor for display_name field.
+	userwebauthncredentialDescDisplayName := userwebauthncredentialFields[8].Descriptor()
+	// userwebauthncredential.DisplayNameValidator is a validator for the "display_name" field. It is called by the builders before save.
+	userwebauthncredential.DisplayNameValidator = userwebauthncredentialDescDisplayName.Validators[0].(func(string) error)
+	// userwebauthncredentialDescID is the schema descriptor for id field.
+	userwebauthncredentialDescID := userwebauthncredentialMixinFields1[0].Descriptor()
+	// userwebauthncredential.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	userwebauthncredential.IDValidator = userwebauthncredentialDescID.Validators[0].(func(int64) error)
 }
 
 const (

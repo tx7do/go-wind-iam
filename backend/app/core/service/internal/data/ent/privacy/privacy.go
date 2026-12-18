@@ -1119,6 +1119,30 @@ func (f UserRoleMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutati
 	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.UserRoleMutation", m)
 }
 
+// The UserWebauthnCredentialQueryRuleFunc type is an adapter to allow the use of ordinary
+// functions as a query rule.
+type UserWebauthnCredentialQueryRuleFunc func(context.Context, *ent.UserWebauthnCredentialQuery) error
+
+// EvalQuery return f(ctx, q).
+func (f UserWebauthnCredentialQueryRuleFunc) EvalQuery(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.UserWebauthnCredentialQuery); ok {
+		return f(ctx, q)
+	}
+	return Denyf("ent/privacy: unexpected query type %T, expect *ent.UserWebauthnCredentialQuery", q)
+}
+
+// The UserWebauthnCredentialMutationRuleFunc type is an adapter to allow the use of ordinary
+// functions as a mutation rule.
+type UserWebauthnCredentialMutationRuleFunc func(context.Context, *ent.UserWebauthnCredentialMutation) error
+
+// EvalMutation calls f(ctx, m).
+func (f UserWebauthnCredentialMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutation) error {
+	if m, ok := m.(*ent.UserWebauthnCredentialMutation); ok {
+		return f(ctx, m)
+	}
+	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.UserWebauthnCredentialMutation", m)
+}
+
 type (
 	// Filter is the interface that wraps the Where function
 	// for filtering nodes in queries and mutations.
@@ -1238,6 +1262,8 @@ func queryFilter(q ent.Query) (Filter, error) {
 		return q.Filter(), nil
 	case *ent.UserRoleQuery:
 		return q.Filter(), nil
+	case *ent.UserWebauthnCredentialQuery:
+		return q.Filter(), nil
 	default:
 		return nil, Denyf("ent/privacy: unexpected query type %T for query filter", q)
 	}
@@ -1328,6 +1354,8 @@ func mutationFilter(m ent.Mutation) (Filter, error) {
 	case *ent.UserPositionMutation:
 		return m.Filter(), nil
 	case *ent.UserRoleMutation:
+		return m.Filter(), nil
+	case *ent.UserWebauthnCredentialMutation:
 		return m.Filter(), nil
 	default:
 		return nil, Denyf("ent/privacy: unexpected mutation type %T for mutation filter", m)

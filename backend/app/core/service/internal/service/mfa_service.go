@@ -9,6 +9,7 @@ import (
 	"github.com/tx7do/go-utils/trans"
 	"image/png"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
@@ -63,6 +64,10 @@ type MfaService struct {
 	oidcService *OidcService
 	// backupCodeRepo 备份码:作为 TOTP 丢失后的兜底登录方式
 	backupCodeRepo *data.UserBackupCodeRepo
+	// webauthnService Passkey 注册/断言;未配置时为 nil,相关端点返回明确错误
+	webauthnService *WebauthnService
+	// webauthnCredRepo 凭据仓储:登录断言时校验凭据归属
+	webauthnCredRepo *data.UserWebauthnCredentialRepo
 }
 
 // loginRateLimiter 登录限流器接口（未接入限流时 wiring 传 nil，nil 守卫已存在）。
@@ -80,6 +85,8 @@ func NewMfaService(
 	userRepo data.UserRepo,
 	oidcService *OidcService,
 	backupCodeRepo *data.UserBackupCodeRepo,
+	webauthnService *WebauthnService,
+	webauthnCredRepo *data.UserWebauthnCredentialRepo,
 ) *MfaService {
 	return &MfaService{
 		log:               ctx.NewLoggerHelper("mfa/service/admin-service"),
@@ -90,6 +97,8 @@ func NewMfaService(
 		userRepo:          userRepo,
 		oidcService:       oidcService,
 		backupCodeRepo:    backupCodeRepo,
+		webauthnService:   webauthnService,
+		webauthnCredRepo:  webauthnCredRepo,
 	}
 }
 
@@ -133,20 +142,39 @@ func (s *MfaService) ListEnrolledMethods(ctx context.Context, _ *authenticationV
 	if err != nil {
 		return nil, authenticationV1.ErrorInternalServerError("list mfa methods failed")
 	}
-	return &authenticationV1.ListEnrolledMethodsResponse{
-		Items: buildEnrolledProto(infos),
-	}, nil
+	items := buildEnrolledProto(infos)
+
+	// Passkey 凭据独立建表，不体现在因子表里：这里补一条 WEBAUTHN 汇总，
+	// 否则前端「已绑定方式」看不到它，用户会以为没绑成功。
+	if n := s.webauthnCredRepo.Count(ctx, operator.GetTenantId(), operator.GetUserId()); n > 0 {
+		items = append(items, &authenticationV1.EnrolledMethod{
+			Method:  authenticationV1.MFAMethod_WEBAUTHN,
+			Display: fmt.Sprintf("Passkey × %d", n),
+			Enabled: true,
+		})
+	}
+	return &authenticationV1.ListEnrolledMethodsResponse{Items: items}, nil
 }
 
-// StartEnrollMethod 开始注册 MFA 方法。仅 TOTP 本轮实现。
+// StartEnrollMethod 开始注册 MFA 方法。支持 TOTP 与 WEBAUTHN。
 func (s *MfaService) StartEnrollMethod(ctx context.Context, req *authenticationV1.StartEnrollMethodRequest) (*authenticationV1.StartEnrollMethodResponse, error) {
-	if req.GetMethod() != authenticationV1.MFAMethod_TOTP {
-		return nil, authenticationV1.ErrorBadRequest("only TOTP is supported")
-	}
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
 	}
+
+	switch req.GetMethod() {
+	case authenticationV1.MFAMethod_TOTP:
+		return s.startEnrollTotp(ctx, operator)
+	case authenticationV1.MFAMethod_WEBAUTHN:
+		return s.startEnrollWebauthn(ctx, operator, req.GetDisplay())
+	default:
+		return nil, authenticationV1.ErrorBadRequest("unsupported mfa method")
+	}
+}
+
+// startEnrollTotp TOTP 注册：生成 secret 并返回二维码。
+func (s *MfaService) startEnrollTotp(ctx context.Context, operator *authenticationV1.UserTokenPayload) (*authenticationV1.StartEnrollMethodResponse, error) {
 
 	// 频控：同一用户 30s 冷却期内只允许发起一次注册（防循环 Start 塞 Redis）
 	if !s.mfaChallengeCache.TryAcquireEnrollCooldown(ctx, operator.GetTenantId(), operator.GetUserId()) {
@@ -197,15 +225,72 @@ func (s *MfaService) StartEnrollMethod(ctx context.Context, req *authenticationV
 	}, nil
 }
 
+// startEnrollWebauthn WebAuthn/Passkey 注册：返回浏览器可用的 options JSON。
+// 与 TOTP 不同，这里不做「已绑定则拒绝」——一人可绑多台设备。
+func (s *MfaService) startEnrollWebauthn(ctx context.Context, operator *authenticationV1.UserTokenPayload, display string) (*authenticationV1.StartEnrollMethodResponse, error) {
+	if s.webauthnService == nil {
+		return nil, authenticationV1.ErrorBadRequest("webauthn is not configured")
+	}
+
+	// 频控与 TOTP 共用同一个冷却键，防止来回切换方法绕过
+	if !s.mfaChallengeCache.TryAcquireEnrollCooldown(ctx, operator.GetTenantId(), operator.GetUserId()) {
+		return nil, authenticationV1.ErrorBadRequest("enroll request too frequent, retry later")
+	}
+
+	user, err := s.userRepo.Get(ctx, &identityV1.GetUserRequest{QueryBy: &identityV1.GetUserRequest_Id{Id: operator.GetUserId()}})
+	if err != nil {
+		return nil, authenticationV1.ErrorInternalServerError("query user failed")
+	}
+
+	opId, optionsJSON, err := s.webauthnService.BeginRegistration(
+		ctx, operator.GetTenantId(), operator.GetUserId(),
+		user.GetUsername(), displayNameOr(user.GetNickname(), user.GetUsername()),
+	)
+	if err != nil {
+		return nil, authenticationV1.ErrorInternalServerError("start webauthn registration failed")
+	}
+
+	return &authenticationV1.StartEnrollMethodResponse{
+		Result: &authenticationV1.StartEnrollMethodResponse_Webauthn{
+			Webauthn: &authenticationV1.WebAuthnResult{
+				OptionsJson: optionsJSON,
+				RpId:        s.webauthnService.RPID(),
+			},
+		},
+		OperationId: opId,
+		ExpiresAt:   timestamppb.New(time.Now().Add(data.MfaChallengeTTL)),
+	}, nil
+}
+
+// displayNameOr 取首个非空值，避免展示名空着。
+func displayNameOr(values ...string) string {
+	for _, v := range values {
+		if v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
 // ConfirmEnrollMethod 确认注册：校验首码通过则落库因子。
 func (s *MfaService) ConfirmEnrollMethod(ctx context.Context, req *authenticationV1.ConfirmEnrollMethodRequest) (*authenticationV1.ConfirmEnrollMethodResponse, error) {
-	if req.GetMethod() != authenticationV1.MFAMethod_TOTP {
-		return nil, authenticationV1.ErrorBadRequest("only TOTP is supported")
-	}
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
 	}
+
+	switch req.GetMethod() {
+	case authenticationV1.MFAMethod_TOTP:
+		return s.confirmEnrollTotp(ctx, operator, req)
+	case authenticationV1.MFAMethod_WEBAUTHN:
+		return s.confirmEnrollWebauthn(ctx, operator, req)
+	default:
+		return nil, authenticationV1.ErrorBadRequest("unsupported mfa method")
+	}
+}
+
+// confirmEnrollTotp 确认 TOTP 注册：校验首码通过则落库。
+func (s *MfaService) confirmEnrollTotp(ctx context.Context, operator *authenticationV1.UserTokenPayload, req *authenticationV1.ConfirmEnrollMethodRequest) (*authenticationV1.ConfirmEnrollMethodResponse, error) {
 
 	// 注册流程允许首码输错重试：peek 不消耗，落库成功才删（与登录挑战的
 	// 取出即删不同——登录挑战失败必须作废防暴破，注册有登录态且首码空间同样 10^6，
@@ -234,6 +319,123 @@ func (s *MfaService) ConfirmEnrollMethod(ctx context.Context, req *authenticatio
 		CredentialId: fmt.Sprintf("%d", factorId),
 	}, nil
 }
+
+// confirmEnrollWebauthn 确认 WebAuthn 注册：验签通过后落库凭据。
+// ceremony 状态取即删，与 TOTP 的「可重试」不同——断言响应是一次性的，
+// 重试需前端重新 Begin。
+func (s *MfaService) confirmEnrollWebauthn(ctx context.Context, operator *authenticationV1.UserTokenPayload, req *authenticationV1.ConfirmEnrollMethodRequest) (*authenticationV1.ConfirmEnrollMethodResponse, error) {
+	if s.webauthnService == nil {
+		return nil, authenticationV1.ErrorBadRequest("webauthn is not configured")
+	}
+	assertion := req.GetWebauthn()
+	if assertion == nil {
+		return nil, authenticationV1.ErrorBadRequest("webauthn assertion is required")
+	}
+
+	user, err := s.userRepo.Get(ctx, &identityV1.GetUserRequest{QueryBy: &identityV1.GetUserRequest_Id{Id: operator.GetUserId()}})
+	if err != nil {
+		return nil, authenticationV1.ErrorInternalServerError("query user failed")
+	}
+
+	display := req.GetDisplay()
+	if display == "" {
+		display = "Passkey"
+	}
+	credId, err := s.webauthnService.FinishRegistration(
+		ctx, operator.GetTenantId(), operator.GetUserId(),
+		user.GetUsername(), displayNameOr(user.GetNickname(), user.GetUsername()),
+		display, req.GetOperationId(), webauthnAssertionJSON(assertion),
+	)
+	if err != nil {
+		return nil, authenticationV1.ErrorForbidden("%s", err.Error())
+	}
+
+	return &authenticationV1.ConfirmEnrollMethodResponse{
+		Success:      true,
+		CredentialId: credId,
+	}, nil
+}
+
+// StartMFAChallenge 发起登录阶段的 MFA 挑战。
+// 免鉴权：用户由 operation_id 指向的登录挑战确定，不信任请求体里的 user_id。
+func (s *MfaService) StartMFAChallenge(ctx context.Context, req *authenticationV1.StartMFAChallengeRequest) (*authenticationV1.StartMFAChallengeResponse, error) {
+	if req.GetMethod() != authenticationV1.MFAMethod_WEBAUTHN {
+		// TOTP/备份码都无需服务端下发挑战，前端直接展示输入框
+		return nil, authenticationV1.ErrorBadRequest("method requires no server challenge")
+	}
+	if s.webauthnService == nil {
+		return nil, authenticationV1.ErrorBadRequest("webauthn is not configured")
+	}
+
+	challengeCtx, err := s.mfaChallengeCache.PeekLoginChallenge(ctx, req.GetOperationId())
+	if err != nil || challengeCtx.Payload == nil {
+		return nil, authenticationV1.ErrorBadRequest("invalid or expired mfa operation")
+	}
+	payload := challengeCtx.Payload
+
+	// 断言校验要读用户表，而本接口无 auth 中间件注入 viewer（同 VerifyMFAChallenge）
+	opCtx := viewer.WithContext(ctx, viewer.NewNoopContext())
+	opCtx = privacy.DecisionContext(opCtx, privacy.Allow)
+
+	user, err := s.userRepo.Get(opCtx, &identityV1.GetUserRequest{
+		QueryBy: &identityV1.GetUserRequest_Id{Id: payload.GetUserId()},
+	})
+	if err != nil {
+		return nil, authenticationV1.ErrorInternalServerError("query user failed")
+	}
+
+	opId, optionsJSON, err := s.webauthnService.BeginLogin(
+		opCtx, payload.GetTenantId(), payload.GetUserId(),
+		user.GetUsername(), displayNameOr(user.GetNickname(), user.GetUsername()),
+	)
+	if err != nil {
+		return nil, authenticationV1.ErrorBadRequest("%s", err.Error())
+	}
+
+	return &authenticationV1.StartMFAChallengeResponse{
+		Challenge: &authenticationV1.StartMFAChallengeResponse_Webauthn{
+			Webauthn: &authenticationV1.WebAuthnResult{
+				OptionsJson: optionsJSON,
+				RpId:        s.webauthnService.RPID(),
+			},
+		},
+		OperationId: opId,
+		ExpiresAt:   timestamppb.New(time.Now().Add(data.MfaChallengeTTL)),
+	}, nil
+}
+
+// verifyLoginWebauthn 校验登录阶段的 WebAuthn 断言。
+// 登录阶段没有 begin 的 operation（挑战里已带 payload），因此这里用
+// 断言自带的 clientDataJSON 反推挑战，直接走 ValidateLogin。
+func (s *MfaService) verifyLoginWebauthn(ctx context.Context, payload *authenticationV1.UserTokenPayload, req *authenticationV1.VerifyMFAChallengeRequest) error {
+	assertion := req.GetWebauthn()
+
+	// 断言里的凭据必须属于本次登录的用户，否则可用自己的凭据替他人登录
+	_, ownerID, _, err := s.webauthnCredRepo.GetByCredentialID(ctx, assertion.GetId())
+	if err != nil {
+		return err
+	}
+	if ownerID != 0 && ownerID != payload.GetUserId() {
+		return fmt.Errorf("credential does not belong to user")
+	}
+
+	user, err := s.userRepo.Get(ctx, &identityV1.GetUserRequest{
+		QueryBy: &identityV1.GetUserRequest_Id{Id: payload.GetUserId()},
+	})
+	if err != nil {
+		return err
+	}
+
+	_, err = s.webauthnService.FinishLogin(
+		ctx, payload.GetTenantId(), payload.GetUserId(),
+		user.GetUsername(), displayNameOr(user.GetNickname(), user.GetUsername()),
+		req.GetWebauthnOperationId(), webauthnAssertionJSON(assertion),
+	)
+	return err
+}
+
+// webauthnCredPrefix Passkey 凭据 id 前缀，与因子表的数字 id 区分
+const webauthnCredPrefix = "passkey."
 
 // VerifyMFAChallenge 验证登录 MFA 挑战。通过则签发真 token 并返回 LoginResponse。
 // 免鉴权：operation_id 由登录流程在密码校验通过、待二次验证阶段签发。
@@ -298,7 +500,17 @@ func (s *MfaService) VerifyMFAChallenge(ctx context.Context, req *authentication
 		}
 	}
 
-	if !ok && !usedBackupCode {
+	// 再回退 WebAuthn 断言：前端走系统弹窗，命中则同样放行
+	usedWebauthn := false
+	if !ok && !usedBackupCode && req.GetWebauthn() != nil && s.webauthnService != nil {
+		if uerr := s.verifyLoginWebauthn(ctx, payload, req); uerr == nil {
+			usedWebauthn = true
+		} else {
+			s.log.Warnf("webauthn assertion failed uid=%d: %s", uid, uerr.Error())
+		}
+	}
+
+	if !ok && !usedBackupCode && !usedWebauthn {
 		// 错码：记失败计数，达上限作废挑战；同时计入登录限流（IP+用户名双维度）
 		exceeded := s.mfaChallengeCache.RecordLoginFailure(ctx, req.GetOperationId())
 		if s.rateLimiter != nil {
@@ -357,8 +569,11 @@ func (s *MfaService) VerifyMFAChallenge(ctx context.Context, req *authentication
 	if s.oidcService != nil {
 		// IP 优先取网关透传的元数据：本接口经 admin 的 gRPC 代理进来，无 HTTP 头
 		meta := SessionMeta{AuthMethod: "password+totp"}
-		if usedBackupCode {
+		switch {
+		case usedBackupCode:
 			meta.AuthMethod = "password+backup_code"
+		case usedWebauthn:
+			meta.AuthMethod = "password+webauthn"
 		}
 		if tr, ok := ktransport.FromServerContext(ctx); ok {
 			meta.UserAgent = tr.RequestHeader().Get("User-Agent")
@@ -513,7 +728,26 @@ func (s *MfaService) RevokeMFADevice(ctx context.Context, req *authenticationV1.
 	if err != nil {
 		return nil, err
 	}
-	factorId, err := parseFactorId(req.GetCredentialId())
+	// Passkey 凭据以 passkey. 前缀区分（见 ListEnrolledMethods），走独立仓储
+	if raw, found := strings.CutPrefix(req.GetId(), webauthnCredPrefix); found {
+		var ok bool
+		var derr error
+		if raw == "all" {
+			// 汇总行：删掉该用户全部 Passkey
+			ok, derr = s.webauthnCredRepo.DeleteAllForUser(ctx, operator.GetTenantId(), operator.GetUserId())
+		} else {
+			ok, derr = s.webauthnCredRepo.Delete(ctx, operator.GetTenantId(), operator.GetUserId(), raw)
+		}
+		if derr != nil {
+			return nil, authenticationV1.ErrorInternalServerError("revoke passkey failed")
+		}
+		if !ok {
+			return nil, authenticationV1.ErrorNotFound("passkey credential not found")
+		}
+		return &emptypb.Empty{}, nil
+	}
+
+	factorId, err := parseFactorId(req.GetId())
 	if err != nil {
 		return nil, authenticationV1.ErrorBadRequest("invalid credential id")
 	}

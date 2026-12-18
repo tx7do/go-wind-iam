@@ -96,6 +96,8 @@ type Tx struct {
 	UserPosition *UserPositionClient
 	// UserRole is the client for interacting with the UserRole builders.
 	UserRole *UserRoleClient
+	// UserWebauthnCredential is the client for interacting with the UserWebauthnCredential builders.
+	UserWebauthnCredential *UserWebauthnCredentialClient
 
 	// lazily loaded.
 	client     *Client
@@ -269,6 +271,7 @@ func (tx *Tx) init() {
 	tx.UserOrgUnit = NewUserOrgUnitClient(tx.config)
 	tx.UserPosition = NewUserPositionClient(tx.config)
 	tx.UserRole = NewUserRoleClient(tx.config)
+	tx.UserWebauthnCredential = NewUserWebauthnCredentialClient(tx.config)
 }
 
 // txDriver wraps the given dialect.Tx with a nop dialect.Driver implementation.

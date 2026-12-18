@@ -5,7 +5,15 @@ import { Page } from '@vben/common-ui';
 
 import { Button, Card, List, message, Modal, Spin } from 'ant-design-vue';
 
-import { generateBackupCodes, listBackupCodes } from '#/api/composables/mfa';
+import {
+  confirmEnrollWebauthn,
+  generateBackupCodes,
+  listBackupCodes,
+  listMfaMethods,
+  revokeMfaDevice,
+  startEnrollWebauthn,
+} from '#/api/composables/mfa';
+import { createCredential, isWebAuthnSupported } from '#/utils/webauthn';
 
 const ListItem = List.Item;
 const ListItemMeta = List.Item.Meta;
@@ -49,6 +57,10 @@ const generatedAt = ref<null | string>(null);
 const newCodes = ref<string[]>([]);
 const showCodes = ref(false);
 const generating = ref(false);
+/** Passkey 凭据汇总（后端只下发条数，凭据本身不可导出） */
+const passkeyCount = ref(0);
+const passkeyBusy = ref(false);
+const passkeySupported = isWebAuthnSupported();
 
 /** 备份码是明文的最后机会：弹窗让用户抄走，关掉后无法再查 */
 function openCodes(codes: string[]) {
@@ -107,7 +119,62 @@ async function copyAll() {
   }
 }
 
-onMounted(loadStatus);
+async function loadPasskeys() {
+  try {
+    const res: any = await listMfaMethods();
+    const row = (res?.items ?? []).find(
+      (it: any) => it.method === 'WEBAUTHN' && it.enabled,
+    );
+    // Display 形如 "Passkey × 2"，取条数
+    passkeyCount.value = row
+      ? Number.parseInt(String(row.display).replaceAll(/\D/g, ''), 10) || 0
+      : 0;
+  } catch {
+    passkeyCount.value = 0;
+  }
+}
+
+/** 注册新 Passkey：系统弹窗 → 提交 attestation */
+async function onAddPasskey() {
+  if (passkeyBusy.value) return;
+  passkeyBusy.value = true;
+  try {
+    const start = await startEnrollWebauthn('当前设备');
+    if (!start?.webauthn?.optionsJson) {
+      throw new Error('Passkey 不可用');
+    }
+    const assertion = await createCredential(start.webauthn.optionsJson);
+    await confirmEnrollWebauthn({
+      assertion,
+      display: '当前设备',
+      operationId: start.operationId,
+    });
+    await loadPasskeys();
+    message.success('已添加 Passkey');
+  } catch (error: any) {
+    message.error(error?.message ?? '添加失败');
+  } finally {
+    passkeyBusy.value = false;
+  }
+}
+
+function onRemovePasskeys() {
+  Modal.confirm({
+    content: `将解绑全部 ${passkeyCount.value} 个 Passkey，之后需重新添加才能用 Passkey 登录。`,
+    okText: '全部解绑',
+    onOk: async () => {
+      await revokeMfaDevice({ credentialId: 'passkey.all' });
+      await loadPasskeys();
+      message.success('已解绑全部 Passkey');
+    },
+    title: '解绑 Passkey',
+  });
+}
+
+onMounted(() => {
+  loadStatus();
+  loadPasskeys();
+});
 </script>
 
 <template>
@@ -154,6 +221,28 @@ onMounted(loadStatus);
           {{ remaining > 0 ? '重新生成' : '生成备份码' }}
         </Button>
       </Spin>
+    </Card>
+
+    <!-- Passkey：比动态码更抗钓鱼，且无需输入 -->
+    <Card class="mt-4" size="small" title="Passkey（WebAuthn）">
+      <p class="text-muted-foreground text-sm">
+        用系统指纹/面容/PIN 或安全密钥完成二次验证，不受钓鱼页影响。
+      </p>
+      <p class="mt-2 text-sm">
+        <template v-if="passkeyCount > 0">
+          已绑定 <b>{{ passkeyCount }}</b> 个 Passkey
+        </template>
+        <template v-else-if="passkeySupported"> 尚未绑定 Passkey。 </template>
+        <template v-else> 当前浏览器不支持 Passkey。 </template>
+      </p>
+      <div v-if="passkeySupported" class="mt-3 flex gap-2">
+        <Button :loading="passkeyBusy" type="primary" @click="onAddPasskey">
+          添加 Passkey
+        </Button>
+        <Button v-if="passkeyCount > 0" @click="onRemovePasskeys">
+          全部解绑
+        </Button>
+      </div>
     </Card>
 
     <Modal

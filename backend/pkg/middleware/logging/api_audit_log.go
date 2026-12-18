@@ -35,7 +35,7 @@ func (a *ApiAuditLogMiddleware) Name() string {
 }
 
 func (a *ApiAuditLogMiddleware) Handle(ctx context.Context, htr *http.Transport, middleErr error, latencyMs int64) {
-	if htr.Operation() == a.op.loginOperation {
+	if htr.Operation() == a.op.loginOperation || htr.Operation() == a.op.verifyMfaOperation {
 		return
 	}
 

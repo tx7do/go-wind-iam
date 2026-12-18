@@ -14,8 +14,9 @@ type options struct {
 	writeApiLogFunc   WriteApiLogFunc   // 写入API审计日志函数
 	writeLoginLogFunc WriteLoginLogFunc // 写入登录审计日志函数
 
-	loginOperation  string // 登录操作名称
-	logoutOperation string // 登出操作名称
+	loginOperation     string
+	verifyMfaOperation string // 登录操作名称
+	logoutOperation    string // 登出操作名称
 
 	ecPrivateKey *ecdsa.PrivateKey // 私钥（加密存储）
 	ecPublicKey  *ecdsa.PublicKey  // 公钥（可公开）

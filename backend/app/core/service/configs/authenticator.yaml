@@ -12,3 +12,12 @@ authenticator:
     access_token_expires: 900s        # 移动/客户端短期 token 15分钟
     refresh_token_expires: 0s        # 0s 表示不颁发/禁用 refresh token
     aes_key: "f51d66a73d8a0927"
+
+  # WebAuthn/Passkey。RP ID 必须与浏览器地址栏域名匹配（localhost 可直接用 localhost）。
+  # 换域名 = 换 RP，已注册凭据全部失效，生产上线前须先定死。
+  webauthn:
+    rp_id: "localhost"
+    rp_display_name: "GoWind IAM"
+    origins:
+      - "http://localhost:5888"
+      - "http://127.0.0.1:5888"

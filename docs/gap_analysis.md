@@ -150,7 +150,7 @@ IP 由 admin 网关写入 gRPC 元数据 `x-client-real-ip` 透传给 core——
 
 **验收**：全流程无管理员介入；令牌重放拒绝；改密后旧 refresh 全失效。
 
-### P13 — 备份码 + WebAuthn/Passkey（A，MFA 完备性）· 备份码 ✅ 已完成
+### P13 — 备份码 + WebAuthn/Passkey（A，MFA 完备性）✅ 已完成
 
 proto 已声明 `BACKUP_CODE`/`WEBAUTHN`，只有 TOTP 落地。
 
@@ -160,9 +160,20 @@ proto 已声明 `BACKUP_CODE`/`WEBAUTHN`，只有 TOTP 落地。
 - 校验：登录挑战的 `totp_code` 字段兼收备份码，TOTP 不中再回退备份码，走同一失败计数与限流；消费靠「条件更新 + 影响行数」防并发双花
 - 前端：安全设置页显示剩余数/生成时间，重新生成前二次确认，弹窗仅显示一次并支持一键复制；登录页动态码框放宽到 9 位并提示可填备份码
 
-- 备份码：生成 10 组、仅一次明文、哈希存储、用一废一、用尽提醒
-- WebAuthn：注册（attestation 校验）/ 断言登录 / 凭据管理 / 单凭据删除
-- 二段式挑战支持多方法择优，全部因子丢失时的恢复路径
+**WebAuthn/Passkey 实现要点（已完成）**
+- 表 `sys_user_webauthn_credentials`：一人多凭据，`credential_id` 全局唯一；记 `sign_count`/`transports`/`aaguid`/`backup_eligible`/`backup_state`/`last_used_at`（不复用 `sys_user_mfa_factors`，其 `(tenant,user,method)` 唯一约束装不下多凭据）
+- 依赖 `github.com/go-webauthn/webauthn`；RP 配置走 `conf.proto` 的 `WebAuthn`（`rp_id`/`rp_display_name`/`origins`），本地为 `localhost`
+- 注册：`BeginRegistration` 落 ceremony 缓存（`mfa:webauthn:reg:<op>`，取即删防重放），ResidentKey=Required、UV=Preferred、排除已有凭据；`FinishRegistration` 校验 attestation 后落库，独立 `label` 参数作为凭据显示名
+- 登录：`StartMFAChallenge`（免鉴权，`PeekLoginChallenge` 定位用户）返回断言 options；`VerifyMFAChallenge` 走 WebAuthn 回退分支，凭据归属校验 `ownerID == 挑战用户`，`sign_count` 回退只 Warn 不拒，成功后置 `last_used_at`
+- 两个 operationId 各司其职：`operation_id` 定位登录挑战，`webauthn_operation_id` 定位断言 ceremony
+- 凭据管理：`ListEnrolledMethods` 追加 `passkey.all` 汇总行（`Passkey × N`）；`RevokeMFADevice` 支持 `passkey.<credential_id>` 单删与 `passkey.all` 全删
+- 契约：`DELETE /admin/v1/mfa/{id}`（路径变量统一 `{id}`，`RevokeMFADeviceRequest.id`）；`POST /admin/v1/mfa/challenge` 免鉴权并入 rest_server 白名单
+- 登录审计：`VerifyMFAChallenge` 纳入登录审计，请求体含 webauthn 时 `login_method` 记为 `FIDO2`
+- 前端：`utils/webauthn.ts` 封装 base64url 与凭证创建/断言；登录页 Passkey 按钮；安全设置页 Passkey 卡片（添加/全部解绑）
+
+- 备份码：生成 10 组、仅一次明文、哈希存储、用一废一、用尽提醒 ✅
+- WebAuthn：注册（attestation 校验）/ 断言登录 / 凭据管理 / 单凭据删除 ✅
+- 二段式挑战支持多方法择优，全部因子丢失时的恢复路径 ✅（备份码）
 
 **验收**：TOTP 丢失后可用备份码登录；Passkey 在真实浏览器完成注册与登录。
 

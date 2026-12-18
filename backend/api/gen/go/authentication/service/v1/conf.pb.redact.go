@@ -31,6 +31,22 @@ func (x *AuthenticatorOption) Redact() string {
 	// Safe field: Admin
 
 	// Safe field: Client
+
+	// Safe field: Webauthn
+	return x.String()
+}
+
+// Redact method implementation for WebAuthn
+func (x *WebAuthn) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: RpId
+
+	// Safe field: RpDisplayName
+
+	// Safe field: Origins
 	return x.String()
 }
 

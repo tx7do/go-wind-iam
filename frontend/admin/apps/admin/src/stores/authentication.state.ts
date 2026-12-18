@@ -159,6 +159,25 @@ export const useAuthStore = defineStore('auth', () => {
     return { userInfo };
   }
 
+  /** Passkey 二段登录：断言已在前端完成，这里只负责落 token。 */
+  async function mfaLoginWithAssertion(
+    sessionToken: string,
+    sessionId?: string,
+  ): Promise<{ userInfo: null | UserInfo }> {
+    let userInfo: null | UserInfo = null;
+    try {
+      loginLoading.value = true;
+      ({ userInfo } = await applyLoginSession({
+        access_token: sessionToken,
+        session_id: sessionId,
+        token_type: 'bearer',
+      }));
+    } finally {
+      loginLoading.value = false;
+    }
+    return { userInfo };
+  }
+
   /**
    * 统一登录失败处理:登出清理并提示。
    * request() 方法可能抛出 Error 实例或纯响应数据对象（含 message 字段）。
@@ -588,6 +607,7 @@ export const useAuthStore = defineStore('auth', () => {
     loginLoading,
     logout,
     mfaLogin,
+    mfaLoginWithAssertion,
     ssoLogin,
     refreshToken,
     reauthenticate,

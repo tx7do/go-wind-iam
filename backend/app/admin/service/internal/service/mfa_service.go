@@ -61,6 +61,11 @@ func (s *MfaService) DisableMFA(ctx context.Context, req *authenticationV1.Disab
 	return s.mfaServiceClient.DisableMFA(ctx, req)
 }
 
+// StartMFAChallenge 发起登录阶段挑战（免鉴权入口，直接转发）。
+func (s *MfaService) StartMFAChallenge(ctx context.Context, req *authenticationV1.StartMFAChallengeRequest) (*authenticationV1.StartMFAChallengeResponse, error) {
+	return s.mfaServiceClient.StartMFAChallenge(withClientIP(ctx), req)
+}
+
 // VerifyMFAChallenge 登录挑战验证:免鉴权入口(白名单),直接转发。
 func (s *MfaService) VerifyMFAChallenge(ctx context.Context, req *authenticationV1.VerifyMFAChallengeRequest) (*authenticationV1.VerifyMFAChallengeResponse, error) {
 	// 同 Login：把真实客户端 IP 透传给 core，供设备会话记录 IP/地理位置

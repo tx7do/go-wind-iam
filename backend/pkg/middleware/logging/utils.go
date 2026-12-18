@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"math/big"
@@ -472,4 +473,31 @@ func detectPlatformFromUA(ua string) string {
 	}
 
 	return PlatformOther
+}
+
+// classifyLoginMethod 从登录/校验请求体判断登录方式。
+// 两段式 MFA 的校验请求带因子字段：webauthn→FIDO2、backup_code/totp_code→PASSWORD（同为密码+因子）。
+func classifyLoginMethod(r *http.Request) auditV1.LoginAuditLog_LoginMethod {
+	if r == nil {
+		return auditV1.LoginAuditLog_PASSWORD
+	}
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		return auditV1.LoginAuditLog_PASSWORD
+	}
+	_ = r.Body.Close()
+	r.Body = io.NopCloser(bytes.NewReader(body))
+
+	var req struct {
+		Webauthn   json.RawMessage `json:"webauthn"`
+		BackupCode string          `json:"backupCode"`
+		TotpCode   string          `json:"totpCode"`
+	}
+	if json.Unmarshal(body, &req) != nil {
+		return auditV1.LoginAuditLog_PASSWORD
+	}
+	if len(req.Webauthn) > 0 {
+		return auditV1.LoginAuditLog_FIDO2
+	}
+	return auditV1.LoginAuditLog_PASSWORD
 }

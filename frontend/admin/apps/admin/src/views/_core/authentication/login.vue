@@ -9,8 +9,14 @@ import { $t } from '@vben/locales';
 
 import { Input } from 'ant-design-vue';
 
-import { fetchCapabilities, ssoAuthorize } from '#/api/composables';
+import {
+  fetchCapabilities,
+  ssoAuthorize,
+  startMfaChallenge,
+  verifyMfaWebauthn,
+} from '#/api/composables';
 import { useAuthStore } from '#/stores';
+import { getAssertion, isWebAuthnSupported } from '#/utils/webauthn';
 
 defineOptions({ name: 'Login' });
 
@@ -22,6 +28,9 @@ const ssoJumping = ref(false);
 
 /** MFA 二段式:密码通过后服务端返回 mfa_operation_id,本页切到动态码步骤。 */
 const mfaOperationId = ref('');
+/** Passkey 可用性与请求中状态（仅支持的环境展示按钮） */
+const passkeySupported = isWebAuthnSupported();
+const passkeyLoading = ref(false);
 const mfaCode = ref('');
 const mfaError = ref('');
 
@@ -62,6 +71,34 @@ async function onVerifyMfa() {
     await authStore.mfaLogin(mfaOperationId.value, mfaCode.value);
   } catch (error: any) {
     mfaError.value = error?.message || $t('authentication.mfaVerifyFailed');
+  }
+}
+
+/** 用 Passkey 完成第二因子：走系统弹窗，成功后直接换 token。 */
+async function onPasskeyLogin() {
+  if (passkeyLoading.value) return;
+  passkeyLoading.value = true;
+  mfaError.value = '';
+  try {
+    const challenge = await startMfaChallenge(mfaOperationId.value);
+    if (!challenge?.webauthn?.optionsJson) {
+      throw new Error('Passkey 不可用');
+    }
+    const assertion = await getAssertion(challenge.webauthn.optionsJson);
+    // 两个 operation 各司其职：密码阶段的定位登录挑战，挑战返回的定位断言 ceremony
+    const resp = await verifyMfaWebauthn({
+      assertion,
+      operationId: mfaOperationId.value,
+      webauthnOperationId: challenge.operationId,
+    });
+    await authStore.mfaLoginWithAssertion(
+      resp.sessionToken ?? '',
+      resp.sessionId,
+    );
+  } catch (error: any) {
+    mfaError.value = error?.message || $t('authentication.mfaVerifyFailed');
+  } finally {
+    passkeyLoading.value = false;
   }
 }
 
@@ -146,6 +183,15 @@ const formSchema = computed((): VbenFormSchema[] => {
         @click="onVerifyMfa"
       >
         {{ $t('authentication.mfaSubmit') }}
+      </VbenButton>
+      <VbenButton
+        v-if="passkeySupported"
+        :loading="passkeyLoading"
+        class="mt-2 w-full"
+        variant="outline"
+        @click="onPasskeyLogin"
+      >
+        {{ $t('authentication.mfaUsePasskey') }}
       </VbenButton>
       <VbenButton class="mt-2 w-full" variant="outline" @click="backToPassword">
         {{ $t('authentication.mfaBack') }}

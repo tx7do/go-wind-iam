@@ -2676,6 +2676,43 @@ var (
 			},
 		},
 	}
+	// SysUserWebauthnCredentialsColumns holds the columns for the "sys_user_webauthn_credentials" table.
+	SysUserWebauthnCredentialsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
+		{Name: "created_at", Type: field.TypeTime, Nullable: true, Comment: "创建时间"},
+		{Name: "updated_at", Type: field.TypeTime, Nullable: true, Comment: "更新时间"},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
+		{Name: "tenant_id", Type: field.TypeInt64, Nullable: true, Comment: "租户ID", Default: 0},
+		{Name: "user_id", Type: field.TypeInt64, Nullable: true, Comment: "关联主表的用户ID"},
+		{Name: "credential_id", Type: field.TypeString, Size: 512, Comment: "认证器生成的凭据 ID（base64url 无填充）"},
+		{Name: "public_key", Type: field.TypeBytes, Comment: "COSE 公钥（验签用）"},
+		{Name: "sign_count", Type: field.TypeUint32, Comment: "签名计数器（防克隆检测）", Default: 0},
+		{Name: "transports", Type: field.TypeJSON, Nullable: true, Comment: "传输方式（usb/nfc/ble/internal/hybrid）"},
+		{Name: "aaguid", Type: field.TypeString, Nullable: true, Size: 64, Comment: "认证器型号标识 AAGUID"},
+		{Name: "backup_eligible", Type: field.TypeBool, Comment: "凭据是否可被备份（同步到其它设备）", Default: false},
+		{Name: "backup_state", Type: field.TypeBool, Comment: "凭据当前是否处于已备份状态", Default: false},
+		{Name: "display_name", Type: field.TypeString, Nullable: true, Size: 128, Comment: "设备/凭据展示名（用户自定义）"},
+		{Name: "last_used_at", Type: field.TypeTime, Nullable: true, Comment: "最近一次用于验证的时间"},
+	}
+	// SysUserWebauthnCredentialsTable holds the schema information for the "sys_user_webauthn_credentials" table.
+	SysUserWebauthnCredentialsTable = &schema.Table{
+		Name:       "sys_user_webauthn_credentials",
+		Comment:    "用户 WebAuthn/Passkey 凭据表",
+		Columns:    SysUserWebauthnCredentialsColumns,
+		PrimaryKey: []*schema.Column{SysUserWebauthnCredentialsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "idx_sys_user_webauthn_tenant_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{SysUserWebauthnCredentialsColumns[4], SysUserWebauthnCredentialsColumns[5]},
+			},
+			{
+				Name:    "idx_sys_user_webauthn_credential_id",
+				Unique:  true,
+				Columns: []*schema.Column{SysUserWebauthnCredentialsColumns[6]},
+			},
+		},
+	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
 		SysApisTable,
@@ -2720,6 +2757,7 @@ var (
 		SysUserOrgUnitsTable,
 		SysUserPositionsTable,
 		SysUserRolesTable,
+		SysUserWebauthnCredentialsTable,
 	}
 )
 
@@ -2936,6 +2974,11 @@ func init() {
 	}
 	SysUserRolesTable.Annotation = &entsql.Annotation{
 		Table:     "sys_user_roles",
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	SysUserWebauthnCredentialsTable.Annotation = &entsql.Annotation{
+		Table:     "sys_user_webauthn_credentials",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

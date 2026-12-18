@@ -422,8 +422,10 @@ type StartEnrollMethodRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Method MFAMethod              `protobuf:"varint,1,opt,name=method,proto3,enum=authentication.service.v1.MFAMethod" json:"method,omitempty"`
 	// 根据 method 可能需要额外参数（例如 SMS 需要 phone）
-	Phone         *string `protobuf:"bytes,2,opt,name=phone,proto3,oneof" json:"phone,omitempty"`
-	Email         *string `protobuf:"bytes,3,opt,name=email,proto3,oneof" json:"email,omitempty"`
+	Phone *string `protobuf:"bytes,2,opt,name=phone,proto3,oneof" json:"phone,omitempty"`
+	Email *string `protobuf:"bytes,3,opt,name=email,proto3,oneof" json:"email,omitempty"`
+	// 可选：设备/凭据显示名（WEBAUTHN 用，便于用户在凭据列表里区分设备）
+	Display       *string `protobuf:"bytes,4,opt,name=display,proto3,oneof" json:"display,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -475,6 +477,13 @@ func (x *StartEnrollMethodRequest) GetPhone() string {
 func (x *StartEnrollMethodRequest) GetEmail() string {
 	if x != nil && x.Email != nil {
 		return *x.Email
+	}
+	return ""
+}
+
+func (x *StartEnrollMethodRequest) GetDisplay() string {
+	if x != nil && x.Display != nil {
+		return *x.Display
 	}
 	return ""
 }
@@ -1113,10 +1122,13 @@ func (*DisableMFARequest_Webauthn) isDisableMFARequest_Verifier() {}
 
 // Start authentication challenge
 type StartMFAChallengeRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        *string                `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3,oneof" json:"user_id,omitempty"`
-	Method        MFAMethod              `protobuf:"varint,2,opt,name=method,proto3,enum=authentication.service.v1.MFAMethod" json:"method,omitempty"`
-	CredentialId  *string                `protobuf:"bytes,3,opt,name=credential_id,json=credentialId,proto3,oneof" json:"credential_id,omitempty"` // 指定凭证（若多设备）
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	UserId       *string                `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3,oneof" json:"user_id,omitempty"`
+	Method       MFAMethod              `protobuf:"varint,2,opt,name=method,proto3,enum=authentication.service.v1.MFAMethod" json:"method,omitempty"`
+	CredentialId *string                `protobuf:"bytes,3,opt,name=credential_id,json=credentialId,proto3,oneof" json:"credential_id,omitempty"` // 指定凭证（若多设备）
+	// 登录阶段必填：登录流程签发的 operation_id，用于定位本次登录的用户。
+	// 管理面（已登录）可不填，此时按当前 operator 取。
+	OperationId   *string `protobuf:"bytes,4,opt,name=operation_id,json=operationId,proto3,oneof" json:"operation_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1172,17 +1184,27 @@ func (x *StartMFAChallengeRequest) GetCredentialId() string {
 	return ""
 }
 
+func (x *StartMFAChallengeRequest) GetOperationId() string {
+	if x != nil && x.OperationId != nil {
+		return *x.OperationId
+	}
+	return ""
+}
+
 type StartMFAChallengeResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Challenge:
 	//
 	//	*StartMFAChallengeResponse_Sms
 	//	*StartMFAChallengeResponse_Webauthn
-	Challenge     isStartMFAChallengeResponse_Challenge `protobuf_oneof:"challenge"`
-	OperationId   string                                `protobuf:"bytes,10,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
-	ExpiresAt     *timestamppb.Timestamp                `protobuf:"bytes,11,opt,name=expires_at,json=expiresAt,proto3,oneof" json:"expires_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Challenge   isStartMFAChallengeResponse_Challenge `protobuf_oneof:"challenge"`
+	OperationId string                                `protobuf:"bytes,10,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
+	ExpiresAt   *timestamppb.Timestamp                `protobuf:"bytes,11,opt,name=expires_at,json=expiresAt,proto3,oneof" json:"expires_at,omitempty"`
+	// 发起挑战时使用的登录 operation_id（前端 Verify 时一并回传：
+	// operation_id 定位断言 ceremony，login_operation_id 定位登录挑战）
+	LoginOperationId *string `protobuf:"bytes,12,opt,name=login_operation_id,json=loginOperationId,proto3,oneof" json:"login_operation_id,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *StartMFAChallengeResponse) Reset() {
@@ -1254,6 +1276,13 @@ func (x *StartMFAChallengeResponse) GetExpiresAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *StartMFAChallengeResponse) GetLoginOperationId() string {
+	if x != nil && x.LoginOperationId != nil {
+		return *x.LoginOperationId
+	}
+	return ""
+}
+
 type isStartMFAChallengeResponse_Challenge interface {
 	isStartMFAChallengeResponse_Challenge()
 }
@@ -1271,8 +1300,11 @@ func (*StartMFAChallengeResponse_Sms) isStartMFAChallengeResponse_Challenge() {}
 func (*StartMFAChallengeResponse_Webauthn) isStartMFAChallengeResponse_Challenge() {}
 
 type VerifyMFAChallengeRequest struct {
-	state       protoimpl.MessageState `protogen:"open.v1"`
-	OperationId string                 `protobuf:"bytes,1,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 登录挑战 operation_id
+	OperationId string `protobuf:"bytes,1,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
+	// WebAuthn 断言 ceremony 的 operation_id（仅 webauthn 需要，StartMFAChallenge 返回）
+	WebauthnOperationId *string `protobuf:"bytes,2,opt,name=webauthn_operation_id,json=webauthnOperationId,proto3,oneof" json:"webauthn_operation_id,omitempty"`
 	// Types that are valid to be assigned to Response:
 	//
 	//	*VerifyMFAChallengeRequest_TotpCode
@@ -1317,6 +1349,13 @@ func (*VerifyMFAChallengeRequest) Descriptor() ([]byte, []int) {
 func (x *VerifyMFAChallengeRequest) GetOperationId() string {
 	if x != nil {
 		return x.OperationId
+	}
+	return ""
+}
+
+func (x *VerifyMFAChallengeRequest) GetWebauthnOperationId() string {
+	if x != nil && x.WebauthnOperationId != nil {
+		return *x.WebauthnOperationId
 	}
 	return ""
 }
@@ -1644,8 +1683,9 @@ func (x *ListBackupCodesResponse) GetGeneratedAt() *timestamppb.Timestamp {
 
 // 撤销设备/凭证
 type RevokeMFADeviceRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	CredentialId  string                 `protobuf:"bytes,1,opt,name=credential_id,json=credentialId,proto3" json:"credential_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 路径参数，与 credential_id 同义（HTTP 绑定用 {id}）
+	Id            string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1680,9 +1720,9 @@ func (*RevokeMFADeviceRequest) Descriptor() ([]byte, []int) {
 	return file_authentication_service_v1_mfa_proto_rawDescGZIP(), []int{21}
 }
 
-func (x *RevokeMFADeviceRequest) GetCredentialId() string {
+func (x *RevokeMFADeviceRequest) GetId() string {
 	if x != nil {
-		return x.CredentialId
+		return x.Id
 	}
 	return ""
 }
@@ -1844,13 +1884,16 @@ const file_authentication_service_v1_mfa_proto_rawDesc = "" +
 	"\n" +
 	"\b_user_id\"^\n" +
 	"\x1bListEnrolledMethodsResponse\x12?\n" +
-	"\x05items\x18\x01 \x03(\v2).authentication.service.v1.EnrolledMethodR\x05items\"\xa2\x01\n" +
+	"\x05items\x18\x01 \x03(\v2).authentication.service.v1.EnrolledMethodR\x05items\"\xcd\x01\n" +
 	"\x18StartEnrollMethodRequest\x12<\n" +
 	"\x06method\x18\x01 \x01(\x0e2$.authentication.service.v1.MFAMethodR\x06method\x12\x19\n" +
 	"\x05phone\x18\x02 \x01(\tH\x00R\x05phone\x88\x01\x01\x12\x19\n" +
-	"\x05email\x18\x03 \x01(\tH\x01R\x05email\x88\x01\x01B\b\n" +
+	"\x05email\x18\x03 \x01(\tH\x01R\x05email\x88\x01\x01\x12\x1d\n" +
+	"\adisplay\x18\x04 \x01(\tH\x02R\adisplay\x88\x01\x01B\b\n" +
 	"\x06_phoneB\b\n" +
-	"\x06_email\"\xd7\x02\n" +
+	"\x06_emailB\n" +
+	"\n" +
+	"\b_display\"\xd7\x02\n" +
 	"\x19StartEnrollMethodResponse\x12;\n" +
 	"\x04totp\x18\x01 \x01(\v2%.authentication.service.v1.TOTPResultH\x00R\x04totp\x128\n" +
 	"\x03sms\x18\x02 \x01(\v2$.authentication.service.v1.SMSResultH\x00R\x03sms\x12G\n" +
@@ -1905,25 +1948,30 @@ const file_authentication_service_v1_mfa_proto_rawDesc = "" +
 	"\bverifierB\x10\n" +
 	"\x0e_credential_idB\t\n" +
 	"\a_methodB\t\n" +
-	"\a_reason\"\xbe\x01\n" +
+	"\a_reason\"\xf7\x01\n" +
 	"\x18StartMFAChallengeRequest\x12\x1c\n" +
 	"\auser_id\x18\x01 \x01(\tH\x00R\x06userId\x88\x01\x01\x12<\n" +
 	"\x06method\x18\x02 \x01(\x0e2$.authentication.service.v1.MFAMethodR\x06method\x12(\n" +
-	"\rcredential_id\x18\x03 \x01(\tH\x01R\fcredentialId\x88\x01\x01B\n" +
+	"\rcredential_id\x18\x03 \x01(\tH\x01R\fcredentialId\x88\x01\x01\x12&\n" +
+	"\foperation_id\x18\x04 \x01(\tH\x02R\voperationId\x88\x01\x01B\n" +
 	"\n" +
 	"\b_user_idB\x10\n" +
-	"\x0e_credential_id\"\x9d\x02\n" +
+	"\x0e_credential_idB\x0f\n" +
+	"\r_operation_id\"\xe7\x02\n" +
 	"\x19StartMFAChallengeResponse\x128\n" +
 	"\x03sms\x18\x01 \x01(\v2$.authentication.service.v1.SMSResultH\x00R\x03sms\x12G\n" +
 	"\bwebauthn\x18\x02 \x01(\v2).authentication.service.v1.WebAuthnResultH\x00R\bwebauthn\x12!\n" +
 	"\foperation_id\x18\n" +
 	" \x01(\tR\voperationId\x12>\n" +
 	"\n" +
-	"expires_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampH\x01R\texpiresAt\x88\x01\x01B\v\n" +
+	"expires_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampH\x01R\texpiresAt\x88\x01\x01\x121\n" +
+	"\x12login_operation_id\x18\f \x01(\tH\x02R\x10loginOperationId\x88\x01\x01B\v\n" +
 	"\tchallengeB\r\n" +
-	"\v_expires_at\"\x98\x02\n" +
+	"\v_expires_atB\x15\n" +
+	"\x13_login_operation_id\"\xeb\x02\n" +
 	"\x19VerifyMFAChallengeRequest\x12!\n" +
-	"\foperation_id\x18\x01 \x01(\tR\voperationId\x12\x1d\n" +
+	"\foperation_id\x18\x01 \x01(\tR\voperationId\x127\n" +
+	"\x15webauthn_operation_id\x18\x02 \x01(\tH\x01R\x13webauthnOperationId\x88\x01\x01\x12\x1d\n" +
 	"\ttotp_code\x18\n" +
 	" \x01(\tH\x00R\btotpCode\x12>\n" +
 	"\x03sms\x18\v \x01(\v2*.authentication.service.v1.SMSVerificationH\x00R\x03sms\x12J\n" +
@@ -1931,7 +1979,8 @@ const file_authentication_service_v1_mfa_proto_rawDesc = "" +
 	"\vbackup_code\x18\r \x01(\tH\x00R\n" +
 	"backupCodeB\n" +
 	"\n" +
-	"\bresponse\"\xa5\x01\n" +
+	"\bresponseB\x18\n" +
+	"\x16_webauthn_operation_id\"\xa5\x01\n" +
 	"\x1aVerifyMFAChallengeResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12(\n" +
 	"\rsession_token\x18\x02 \x01(\tH\x00R\fsessionToken\x88\x01\x01\x12\"\n" +
@@ -1950,9 +1999,9 @@ const file_authentication_service_v1_mfa_proto_rawDesc = "" +
 	"\x17ListBackupCodesResponse\x12\x1c\n" +
 	"\tremaining\x18\x01 \x01(\x05R\tremaining\x12B\n" +
 	"\fgenerated_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampH\x00R\vgeneratedAt\x88\x01\x01B\x0f\n" +
-	"\r_generated_at\"=\n" +
-	"\x16RevokeMFADeviceRequest\x12#\n" +
-	"\rcredential_id\x18\x01 \x01(\tR\fcredentialId\"N\n" +
+	"\r_generated_at\"(\n" +
+	"\x16RevokeMFADeviceRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"N\n" +
 	"\x0fSMSVerification\x12'\n" +
 	"\x0fverification_id\x18\x01 \x01(\tR\x0everificationId\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\"\xd0\x01\n" +

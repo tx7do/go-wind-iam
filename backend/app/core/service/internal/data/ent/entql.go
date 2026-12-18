@@ -46,6 +46,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/userorgunit"
 	"go-wind-iam/app/core/service/internal/data/ent/userposition"
 	"go-wind-iam/app/core/service/internal/data/ent/userrole"
+	"go-wind-iam/app/core/service/internal/data/ent/userwebauthncredential"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -55,7 +56,7 @@ import (
 
 // schemaGraph holds a representation of ent/schema at runtime.
 var schemaGraph = func() *sqlgraph.Schema {
-	graph := &sqlgraph.Schema{Nodes: make([]*sqlgraph.Node, 42)}
+	graph := &sqlgraph.Schema{Nodes: make([]*sqlgraph.Node, 43)}
 	graph.Nodes[0] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   api.Table,
@@ -1251,6 +1252,33 @@ var schemaGraph = func() *sqlgraph.Schema {
 			userrole.FieldAssignedBy: {Type: field.TypeInt64, Column: userrole.FieldAssignedBy},
 			userrole.FieldIsPrimary:  {Type: field.TypeBool, Column: userrole.FieldIsPrimary},
 			userrole.FieldStatus:     {Type: field.TypeEnum, Column: userrole.FieldStatus},
+		},
+	}
+	graph.Nodes[42] = &sqlgraph.Node{
+		NodeSpec: sqlgraph.NodeSpec{
+			Table:   userwebauthncredential.Table,
+			Columns: userwebauthncredential.Columns,
+			ID: &sqlgraph.FieldSpec{
+				Type:   field.TypeInt64,
+				Column: userwebauthncredential.FieldID,
+			},
+		},
+		Type: "UserWebauthnCredential",
+		Fields: map[string]*sqlgraph.FieldSpec{
+			userwebauthncredential.FieldCreatedAt:      {Type: field.TypeTime, Column: userwebauthncredential.FieldCreatedAt},
+			userwebauthncredential.FieldUpdatedAt:      {Type: field.TypeTime, Column: userwebauthncredential.FieldUpdatedAt},
+			userwebauthncredential.FieldDeletedAt:      {Type: field.TypeTime, Column: userwebauthncredential.FieldDeletedAt},
+			userwebauthncredential.FieldTenantID:       {Type: field.TypeInt64, Column: userwebauthncredential.FieldTenantID},
+			userwebauthncredential.FieldUserID:         {Type: field.TypeInt64, Column: userwebauthncredential.FieldUserID},
+			userwebauthncredential.FieldCredentialID:   {Type: field.TypeString, Column: userwebauthncredential.FieldCredentialID},
+			userwebauthncredential.FieldPublicKey:      {Type: field.TypeBytes, Column: userwebauthncredential.FieldPublicKey},
+			userwebauthncredential.FieldSignCount:      {Type: field.TypeUint32, Column: userwebauthncredential.FieldSignCount},
+			userwebauthncredential.FieldTransports:     {Type: field.TypeJSON, Column: userwebauthncredential.FieldTransports},
+			userwebauthncredential.FieldAaguid:         {Type: field.TypeString, Column: userwebauthncredential.FieldAaguid},
+			userwebauthncredential.FieldBackupEligible: {Type: field.TypeBool, Column: userwebauthncredential.FieldBackupEligible},
+			userwebauthncredential.FieldBackupState:    {Type: field.TypeBool, Column: userwebauthncredential.FieldBackupState},
+			userwebauthncredential.FieldDisplayName:    {Type: field.TypeString, Column: userwebauthncredential.FieldDisplayName},
+			userwebauthncredential.FieldLastUsedAt:     {Type: field.TypeTime, Column: userwebauthncredential.FieldLastUsedAt},
 		},
 	}
 	graph.MustAddE(
@@ -6455,4 +6483,114 @@ func (f *UserRoleFilter) WhereIsPrimary(p entql.BoolP) {
 // WhereStatus applies the entql string predicate on the status field.
 func (f *UserRoleFilter) WhereStatus(p entql.StringP) {
 	f.Where(p.Field(userrole.FieldStatus))
+}
+
+// addPredicate implements the predicateAdder interface.
+func (_q *UserWebauthnCredentialQuery) addPredicate(pred func(s *sql.Selector)) {
+	_q.predicates = append(_q.predicates, pred)
+}
+
+// Filter returns a Filter implementation to apply filters on the UserWebauthnCredentialQuery builder.
+func (_q *UserWebauthnCredentialQuery) Filter() *UserWebauthnCredentialFilter {
+	return &UserWebauthnCredentialFilter{config: _q.config, predicateAdder: _q}
+}
+
+// addPredicate implements the predicateAdder interface.
+func (m *UserWebauthnCredentialMutation) addPredicate(pred func(s *sql.Selector)) {
+	m.predicates = append(m.predicates, pred)
+}
+
+// Filter returns an entql.Where implementation to apply filters on the UserWebauthnCredentialMutation builder.
+func (m *UserWebauthnCredentialMutation) Filter() *UserWebauthnCredentialFilter {
+	return &UserWebauthnCredentialFilter{config: m.config, predicateAdder: m}
+}
+
+// UserWebauthnCredentialFilter provides a generic filtering capability at runtime for UserWebauthnCredentialQuery.
+type UserWebauthnCredentialFilter struct {
+	predicateAdder
+	config
+}
+
+// Where applies the entql predicate on the query filter.
+func (f *UserWebauthnCredentialFilter) Where(p entql.P) {
+	f.addPredicate(func(s *sql.Selector) {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[42].Type, p, s); err != nil {
+			s.AddError(err)
+		}
+	})
+}
+
+// WhereID applies the entql int64 predicate on the id field.
+func (f *UserWebauthnCredentialFilter) WhereID(p entql.Int64P) {
+	f.Where(p.Field(userwebauthncredential.FieldID))
+}
+
+// WhereCreatedAt applies the entql time.Time predicate on the created_at field.
+func (f *UserWebauthnCredentialFilter) WhereCreatedAt(p entql.TimeP) {
+	f.Where(p.Field(userwebauthncredential.FieldCreatedAt))
+}
+
+// WhereUpdatedAt applies the entql time.Time predicate on the updated_at field.
+func (f *UserWebauthnCredentialFilter) WhereUpdatedAt(p entql.TimeP) {
+	f.Where(p.Field(userwebauthncredential.FieldUpdatedAt))
+}
+
+// WhereDeletedAt applies the entql time.Time predicate on the deleted_at field.
+func (f *UserWebauthnCredentialFilter) WhereDeletedAt(p entql.TimeP) {
+	f.Where(p.Field(userwebauthncredential.FieldDeletedAt))
+}
+
+// WhereTenantID applies the entql int64 predicate on the tenant_id field.
+func (f *UserWebauthnCredentialFilter) WhereTenantID(p entql.Int64P) {
+	f.Where(p.Field(userwebauthncredential.FieldTenantID))
+}
+
+// WhereUserID applies the entql int64 predicate on the user_id field.
+func (f *UserWebauthnCredentialFilter) WhereUserID(p entql.Int64P) {
+	f.Where(p.Field(userwebauthncredential.FieldUserID))
+}
+
+// WhereCredentialID applies the entql string predicate on the credential_id field.
+func (f *UserWebauthnCredentialFilter) WhereCredentialID(p entql.StringP) {
+	f.Where(p.Field(userwebauthncredential.FieldCredentialID))
+}
+
+// WherePublicKey applies the entql []byte predicate on the public_key field.
+func (f *UserWebauthnCredentialFilter) WherePublicKey(p entql.BytesP) {
+	f.Where(p.Field(userwebauthncredential.FieldPublicKey))
+}
+
+// WhereSignCount applies the entql uint32 predicate on the sign_count field.
+func (f *UserWebauthnCredentialFilter) WhereSignCount(p entql.Uint32P) {
+	f.Where(p.Field(userwebauthncredential.FieldSignCount))
+}
+
+// WhereTransports applies the entql json.RawMessage predicate on the transports field.
+func (f *UserWebauthnCredentialFilter) WhereTransports(p entql.BytesP) {
+	f.Where(p.Field(userwebauthncredential.FieldTransports))
+}
+
+// WhereAaguid applies the entql string predicate on the aaguid field.
+func (f *UserWebauthnCredentialFilter) WhereAaguid(p entql.StringP) {
+	f.Where(p.Field(userwebauthncredential.FieldAaguid))
+}
+
+// WhereBackupEligible applies the entql bool predicate on the backup_eligible field.
+func (f *UserWebauthnCredentialFilter) WhereBackupEligible(p entql.BoolP) {
+	f.Where(p.Field(userwebauthncredential.FieldBackupEligible))
+}
+
+// WhereBackupState applies the entql bool predicate on the backup_state field.
+func (f *UserWebauthnCredentialFilter) WhereBackupState(p entql.BoolP) {
+	f.Where(p.Field(userwebauthncredential.FieldBackupState))
+}
+
+// WhereDisplayName applies the entql string predicate on the display_name field.
+func (f *UserWebauthnCredentialFilter) WhereDisplayName(p entql.StringP) {
+	f.Where(p.Field(userwebauthncredential.FieldDisplayName))
+}
+
+// WhereLastUsedAt applies the entql time.Time predicate on the last_used_at field.
+func (f *UserWebauthnCredentialFilter) WhereLastUsedAt(p entql.TimeP) {
+	f.Where(p.Field(userwebauthncredential.FieldLastUsedAt))
 }

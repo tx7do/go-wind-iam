@@ -2164,6 +2164,27 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/GenerateBackupCodesResponse'
+    /admin/v1/mfa/challenge:
+        post:
+            tags:
+                - MfaService
+            description: 发起登录阶段的 WebAuthn 断言挑战（免鉴权，用户由 operation_id 定位）
+            operationId: MfaService_StartMFAChallenge
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/StartMFAChallengeRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/StartMFAChallengeResponse'
+            security:
+                - {}
     /admin/v1/mfa/disable:
         post:
             tags:
@@ -2278,7 +2299,7 @@ paths:
                                 $ref: '#/components/schemas/VerifyMFAChallengeResponse'
             security:
                 - {}
-    /admin/v1/mfa/{credentialId}:
+    /admin/v1/mfa/{id}:
         delete:
             tags:
                 - MfaService
@@ -2288,8 +2309,9 @@ paths:
                  （发 body）之间不一致，贸然对接会静默丢参——需要时应改 POST（参见 DisableMFA）。
             operationId: MfaService_RevokeMFADevice
             parameters:
-                - name: credentialId
+                - name: id
                   in: path
+                  description: 路径参数，与 credential_id 同义（HTTP 绑定用 {id}）
                   required: true
                   schema:
                     type: string
@@ -8209,6 +8231,9 @@ components:
                     description: 根据 method 可能需要额外参数（例如 SMS 需要 phone）
                 email:
                     type: string
+                display:
+                    type: string
+                    description: 可选：设备/凭据显示名（WEBAUTHN 用，便于用户在凭据列表里区分设备）
             description: Start enroll
         StartEnrollMethodResponse:
             type: object
@@ -8225,6 +8250,48 @@ components:
                 operationId:
                     type: string
                     description: 临时操作 id，用于 ConfirmEnrollMethod / 后续验证
+        StartMFAChallengeRequest:
+            type: object
+            properties:
+                userId:
+                    type: string
+                method:
+                    enum:
+                        - MFA_METHOD_UNSPECIFIED
+                        - TOTP
+                        - SMS
+                        - EMAIL
+                        - U2F
+                        - WEBAUTHN
+                        - BACKUP_CODE
+                        - OTHER
+                    type: string
+                    format: enum
+                credentialId:
+                    type: string
+                operationId:
+                    type: string
+                    description: |-
+                        登录阶段必填：登录流程签发的 operation_id，用于定位本次登录的用户。
+                         管理面（已登录）可不填，此时按当前 operator 取。
+            description: Start authentication challenge
+        StartMFAChallengeResponse:
+            type: object
+            properties:
+                sms:
+                    $ref: '#/components/schemas/SMSResult'
+                webauthn:
+                    $ref: '#/components/schemas/WebAuthnResult'
+                operationId:
+                    type: string
+                expiresAt:
+                    type: string
+                    format: date-time
+                loginOperationId:
+                    type: string
+                    description: |-
+                        发起挑战时使用的登录 operation_id（前端 Verify 时一并回传：
+                         operation_id 定位断言 ceremony，login_operation_id 定位登录挑战）
         TOTPResult:
             type: object
             properties:
@@ -8990,6 +9057,10 @@ components:
             properties:
                 operationId:
                     type: string
+                    description: 登录挑战 operation_id
+                webauthnOperationId:
+                    type: string
+                    description: WebAuthn 断言 ceremony 的 operation_id（仅 webauthn 需要，StartMFAChallenge 返回）
                 totpCode:
                     type: string
                 sms:

@@ -229,6 +229,8 @@ func (x *StartEnrollMethodRequest) Redact() string {
 	// Safe field: Phone
 
 	// Safe field: Email
+
+	// Safe field: Display
 	return x.String()
 }
 
@@ -337,6 +339,8 @@ func (x *StartMFAChallengeRequest) Redact() string {
 	// Safe field: Method
 
 	// Safe field: CredentialId
+
+	// Safe field: OperationId
 	return x.String()
 }
 
@@ -349,6 +353,8 @@ func (x *StartMFAChallengeResponse) Redact() string {
 	// Safe field: OperationId
 
 	// Safe field: ExpiresAt
+
+	// Safe field: LoginOperationId
 	return x.String()
 }
 
@@ -359,6 +365,8 @@ func (x *VerifyMFAChallengeRequest) Redact() string {
 	}
 
 	// Safe field: OperationId
+
+	// Safe field: WebauthnOperationId
 	return x.String()
 }
 
@@ -424,7 +432,7 @@ func (x *RevokeMFADeviceRequest) Redact() string {
 		return ""
 	}
 
-	// Safe field: CredentialId
+	// Safe field: Id
 	return x.String()
 }
 

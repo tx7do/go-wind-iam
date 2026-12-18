@@ -131,6 +131,17 @@ func (s *redactedMfaServiceServer) ListBackupCodes(ctx context.Context, in *auth
 	return res, err
 }
 
+// StartMFAChallenge is the redacted wrapper for the actual MfaServiceServer.StartMFAChallenge method
+// Unary RPC
+func (s *redactedMfaServiceServer) StartMFAChallenge(ctx context.Context, in *authenticationpb.StartMFAChallengeRequest) (*authenticationpb.StartMFAChallengeResponse, error) {
+	res, err := s.srv.StartMFAChallenge(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
 // VerifyMFAChallenge is the redacted wrapper for the actual MfaServiceServer.VerifyMFAChallenge method
 // Unary RPC
 func (s *redactedMfaServiceServer) VerifyMFAChallenge(ctx context.Context, in *authenticationpb.VerifyMFAChallengeRequest) (*authenticationpb.VerifyMFAChallengeResponse, error) {

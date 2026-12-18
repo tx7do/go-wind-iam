@@ -8,6 +8,14 @@ import { apiClient } from '#/api/client';
 
 export type MfaMethod = 'EMAIL' | 'SMS' | 'TOTP' | 'WEBAUTHN';
 
+/** WebAuthn 凭据响应（注册时 signature 为空，attestationObject 借 authenticatorData 承载） */
+export interface WebAuthnAssertion {
+  authenticatorData: string;
+  clientDataJson: string;
+  id: string;
+  signature: string;
+}
+
 export interface MfaStartEnrollResult {
   operationId: string;
   totp: {
@@ -59,7 +67,65 @@ export function revokeMfaDevice(params: {
   credentialId: string;
   totpCode?: string;
 }) {
-  return apiClient.mfaService.RevokeMFADevice(params);
+  // 契约里路径参数叫 id，对外仍用语义更明确的 credentialId
+  return apiClient.mfaService.RevokeMFADevice({
+    id: params.credentialId,
+  });
+}
+
+// ── Passkey / WebAuthn ──
+
+/** 发起登录阶段的 Passkey 断言挑战，返回浏览器可直接用的 options */
+export function startMfaChallenge(operationId: string) {
+  return apiClient.mfaService.StartMFAChallenge({
+    method: 'WEBAUTHN',
+    operationId,
+  }) as Promise<{
+    loginOperationId?: string;
+    operationId: string;
+    webauthn?: { optionsJson: string };
+  }>;
+}
+
+/** 用断言响应完成登录校验 */
+export function verifyMfaWebauthn(params: {
+  assertion: WebAuthnAssertion;
+  /** 登录挑战 operation_id（密码阶段） */
+  operationId: string;
+  /** 断言 ceremony operation_id（StartMFAChallenge 返回） */
+  webauthnOperationId: string;
+}) {
+  return apiClient.mfaService.VerifyMFAChallenge({
+    operationId: params.operationId,
+    webauthn: params.assertion,
+    webauthnOperationId: params.webauthnOperationId,
+  }) as Promise<{
+    sessionId?: string;
+    sessionToken?: string;
+    success: boolean;
+  }>;
+}
+
+/** 发起 Passkey 注册 */
+export function startEnrollWebauthn(display?: string) {
+  return apiClient.mfaService.StartEnrollMethod({
+    display,
+    method: 'WEBAUTHN',
+  }) as Promise<{ operationId: string; webauthn?: { optionsJson: string } }>;
+}
+
+/** 提交注册断言 */
+export function confirmEnrollWebauthn(params: {
+  assertion: WebAuthnAssertion;
+  display?: string;
+  operationId: string;
+}) {
+  return apiClient.mfaService.ConfirmEnrollMethod({
+    display: params.display,
+    method: 'WEBAUTHN',
+    operationId: params.operationId,
+    webauthn: params.assertion,
+  });
 }
 
 // ── 备份码（TOTP 丢失时的兜底登录方式）──

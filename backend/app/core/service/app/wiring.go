@@ -156,6 +156,8 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	identityProviderRepo := data.NewIdentityProviderRepo(ctx, entClient)
 	userIdentityRepo := data.NewUserIdentityRepo(ctx, entClient)
 	federationStateCache := data.NewFederationStateCache(ctx, redisClient)
+	scimTokenRepo := data.NewScimTokenRepo(ctx, entClient)
+	scimExternalIDRepo := data.NewScimExternalIDRepo(ctx, entClient)
 
 	// ── register:repo ── 新模块仓储在此行后注册(make register 工具锚点,勿删)
 
@@ -213,6 +215,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	}
 	mfaService := service.NewMfaService(ctx, mfaFactorRepo, mfaChallengeCache, authenticator, nil, userRepo, oidcService, backupCodeRepo, webauthnService, webauthnCredRepo)
 	federationService := service.NewFederationService(identityProviderRepo, userIdentityRepo, federationStateCache, userRepo, roleRepo, authenticationService, ctx.NewLoggerHelper("federation/service").Logger())
+	scimService := service.NewScimService(scimTokenRepo, scimExternalIDRepo, userRepo, orgUnitRepo, userOrgUnitRepo, ctx.NewLoggerHelper("scim/service").Logger())
 
 	// ── register:service ── 新模块服务在此行后注册(make register 工具锚点,勿删)
 
@@ -233,6 +236,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		mfaService,
 		authenticationService,
 		federationService,
+		scimService,
 		loginPolicyService,
 		userCredentialService,
 		taskService,

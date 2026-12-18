@@ -61,6 +61,7 @@ func NewGrpcServer(
 	mfaService *service.MfaService,
 	authenticationService *service.AuthenticationService,
 	federationService *service.FederationService,
+	scimService *service.ScimService,
 	loginPolicyService *service.LoginPolicyService,
 	userCredentialService *service.UserCredentialService,
 
@@ -117,6 +118,7 @@ func NewGrpcServer(
 	authenticationV1.RegisterLoginPolicyServiceServer(srv, loginPolicyService)
 	authenticationV1.RegisterAuthenticationServiceServer(srv, authenticationService)
 	identityV1.RegisterFederationServiceServer(srv, federationService)
+	identityV1.RegisterScimServiceServer(srv, scimService)
 	authenticationV1.RegisterMFAServiceServer(srv, mfaService)
 	authenticationV1.RegisterUserCredentialServiceServer(srv, userCredentialService)
 

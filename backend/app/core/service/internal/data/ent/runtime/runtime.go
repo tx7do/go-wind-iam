@@ -41,6 +41,8 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/rolemetadata"
 	"go-wind-iam/app/core/service/internal/data/ent/rolepermission"
 	"go-wind-iam/app/core/service/internal/data/ent/schema"
+	"go-wind-iam/app/core/service/internal/data/ent/scimexternalid"
+	"go-wind-iam/app/core/service/internal/data/ent/scimtoken"
 	"go-wind-iam/app/core/service/internal/data/ent/task"
 	"go-wind-iam/app/core/service/internal/data/ent/tenant"
 	"go-wind-iam/app/core/service/internal/data/ent/user"
@@ -1092,6 +1094,138 @@ func init() {
 	rolepermissionDescID := rolepermissionMixinFields0[0].Descriptor()
 	// rolepermission.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	rolepermission.IDValidator = rolepermissionDescID.Validators[0].(func(int64) error)
+	scimexternalidMixin := schema.ScimExternalID{}.Mixin()
+	scimexternalid.Policy = privacy.NewPolicies(scimexternalidMixin[2], schema.ScimExternalID{})
+	scimexternalid.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := scimexternalid.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	scimexternalidMixinFields1 := scimexternalidMixin[1].Fields()
+	_ = scimexternalidMixinFields1
+	scimexternalidMixinFields2 := scimexternalidMixin[2].Fields()
+	_ = scimexternalidMixinFields2
+	scimexternalidFields := schema.ScimExternalID{}.Fields()
+	_ = scimexternalidFields
+	// scimexternalidDescTenantID is the schema descriptor for tenant_id field.
+	scimexternalidDescTenantID := scimexternalidMixinFields2[0].Descriptor()
+	// scimexternalid.DefaultTenantID holds the default value on creation for the tenant_id field.
+	scimexternalid.DefaultTenantID = scimexternalidDescTenantID.Default.(int64)
+	// scimexternalidDescResourceType is the schema descriptor for resource_type field.
+	scimexternalidDescResourceType := scimexternalidFields[0].Descriptor()
+	// scimexternalid.ResourceTypeValidator is a validator for the "resource_type" field. It is called by the builders before save.
+	scimexternalid.ResourceTypeValidator = func() func(string) error {
+		validators := scimexternalidDescResourceType.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(resource_type string) error {
+			for _, fn := range fns {
+				if err := fn(resource_type); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// scimexternalidDescResourceID is the schema descriptor for resource_id field.
+	scimexternalidDescResourceID := scimexternalidFields[1].Descriptor()
+	// scimexternalid.ResourceIDValidator is a validator for the "resource_id" field. It is called by the builders before save.
+	scimexternalid.ResourceIDValidator = scimexternalidDescResourceID.Validators[0].(func(int64) error)
+	// scimexternalidDescExternalID is the schema descriptor for external_id field.
+	scimexternalidDescExternalID := scimexternalidFields[2].Descriptor()
+	// scimexternalid.ExternalIDValidator is a validator for the "external_id" field. It is called by the builders before save.
+	scimexternalid.ExternalIDValidator = func() func(string) error {
+		validators := scimexternalidDescExternalID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(external_id string) error {
+			for _, fn := range fns {
+				if err := fn(external_id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// scimexternalidDescID is the schema descriptor for id field.
+	scimexternalidDescID := scimexternalidMixinFields1[0].Descriptor()
+	// scimexternalid.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	scimexternalid.IDValidator = scimexternalidDescID.Validators[0].(func(int64) error)
+	scimtokenMixin := schema.ScimToken{}.Mixin()
+	scimtoken.Policy = privacy.NewPolicies(scimtokenMixin[2], schema.ScimToken{})
+	scimtoken.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := scimtoken.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	scimtokenMixinFields1 := scimtokenMixin[1].Fields()
+	_ = scimtokenMixinFields1
+	scimtokenMixinFields2 := scimtokenMixin[2].Fields()
+	_ = scimtokenMixinFields2
+	scimtokenFields := schema.ScimToken{}.Fields()
+	_ = scimtokenFields
+	// scimtokenDescTenantID is the schema descriptor for tenant_id field.
+	scimtokenDescTenantID := scimtokenMixinFields2[0].Descriptor()
+	// scimtoken.DefaultTenantID holds the default value on creation for the tenant_id field.
+	scimtoken.DefaultTenantID = scimtokenDescTenantID.Default.(int64)
+	// scimtokenDescName is the schema descriptor for name field.
+	scimtokenDescName := scimtokenFields[0].Descriptor()
+	// scimtoken.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	scimtoken.NameValidator = func() func(string) error {
+		validators := scimtokenDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// scimtokenDescTokenHash is the schema descriptor for token_hash field.
+	scimtokenDescTokenHash := scimtokenFields[1].Descriptor()
+	// scimtoken.TokenHashValidator is a validator for the "token_hash" field. It is called by the builders before save.
+	scimtoken.TokenHashValidator = func() func(string) error {
+		validators := scimtokenDescTokenHash.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(token_hash string) error {
+			for _, fn := range fns {
+				if err := fn(token_hash); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// scimtokenDescTokenPrefix is the schema descriptor for token_prefix field.
+	scimtokenDescTokenPrefix := scimtokenFields[2].Descriptor()
+	// scimtoken.TokenPrefixValidator is a validator for the "token_prefix" field. It is called by the builders before save.
+	scimtoken.TokenPrefixValidator = scimtokenDescTokenPrefix.Validators[0].(func(string) error)
+	// scimtokenDescEnabled is the schema descriptor for enabled field.
+	scimtokenDescEnabled := scimtokenFields[3].Descriptor()
+	// scimtoken.DefaultEnabled holds the default value on creation for the enabled field.
+	scimtoken.DefaultEnabled = scimtokenDescEnabled.Default.(bool)
+	// scimtokenDescID is the schema descriptor for id field.
+	scimtokenDescID := scimtokenMixinFields1[0].Descriptor()
+	// scimtoken.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	scimtoken.IDValidator = scimtokenDescID.Validators[0].(func(int64) error)
 	taskMixin := schema.Task{}.Mixin()
 	task.Policy = privacy.NewPolicies(taskMixin[4], schema.Task{})
 	task.Hooks[0] = func(next ent.Mutator) ent.Mutator {

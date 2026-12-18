@@ -2122,6 +2122,69 @@ var (
 			},
 		},
 	}
+	// SysScimExternalIdsColumns holds the columns for the "sys_scim_external_ids" table.
+	SysScimExternalIdsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
+		{Name: "created_at", Type: field.TypeTime, Nullable: true, Comment: "创建时间"},
+		{Name: "updated_at", Type: field.TypeTime, Nullable: true, Comment: "更新时间"},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
+		{Name: "tenant_id", Type: field.TypeInt64, Nullable: true, Comment: "租户ID", Default: 0},
+		{Name: "resource_type", Type: field.TypeString, Size: 16, Comment: "资源类型：user / group"},
+		{Name: "resource_id", Type: field.TypeInt64, Comment: "平台资源 ID（user -> sys_users.id，group -> sys_org_units.id）"},
+		{Name: "external_id", Type: field.TypeString, Size: 255, Comment: "外部系统内的唯一标识（SCIM externalId）"},
+	}
+	// SysScimExternalIdsTable holds the schema information for the "sys_scim_external_ids" table.
+	SysScimExternalIdsTable = &schema.Table{
+		Name:       "sys_scim_external_ids",
+		Comment:    "SCIM 外部标识映射表",
+		Columns:    SysScimExternalIdsColumns,
+		PrimaryKey: []*schema.Column{SysScimExternalIdsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "scimexternalid_tenant_id_resource_type_external_id",
+				Unique:  true,
+				Columns: []*schema.Column{SysScimExternalIdsColumns[4], SysScimExternalIdsColumns[5], SysScimExternalIdsColumns[7]},
+			},
+			{
+				Name:    "scimexternalid_tenant_id_resource_type_resource_id",
+				Unique:  false,
+				Columns: []*schema.Column{SysScimExternalIdsColumns[4], SysScimExternalIdsColumns[5], SysScimExternalIdsColumns[6]},
+			},
+		},
+	}
+	// SysScimTokensColumns holds the columns for the "sys_scim_tokens" table.
+	SysScimTokensColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
+		{Name: "created_at", Type: field.TypeTime, Nullable: true, Comment: "创建时间"},
+		{Name: "updated_at", Type: field.TypeTime, Nullable: true, Comment: "更新时间"},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
+		{Name: "tenant_id", Type: field.TypeInt64, Nullable: true, Comment: "租户ID", Default: 0},
+		{Name: "name", Type: field.TypeString, Size: 128, Comment: "客户端名称（如 okta-prod / azure-ad）"},
+		{Name: "token_hash", Type: field.TypeString, Unique: true, Size: 64, Comment: "令牌哈希（sha256 十六进制，明文仅创建时返回一次）"},
+		{Name: "token_prefix", Type: field.TypeString, Nullable: true, Size: 16, Comment: "令牌前缀（仅展示与辨识用，如 scim_ab12）"},
+		{Name: "enabled", Type: field.TypeBool, Comment: "是否启用", Default: true},
+		{Name: "last_used_at", Type: field.TypeTime, Nullable: true, Comment: "最近一次使用时间"},
+		{Name: "expires_at", Type: field.TypeTime, Nullable: true, Comment: "过期时间；为空表示不过期"},
+	}
+	// SysScimTokensTable holds the schema information for the "sys_scim_tokens" table.
+	SysScimTokensTable = &schema.Table{
+		Name:       "sys_scim_tokens",
+		Comment:    "SCIM 目录同步访问令牌表",
+		Columns:    SysScimTokensColumns,
+		PrimaryKey: []*schema.Column{SysScimTokensColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "scimtoken_tenant_id_token_hash",
+				Unique:  false,
+				Columns: []*schema.Column{SysScimTokensColumns[4], SysScimTokensColumns[6]},
+			},
+			{
+				Name:    "scimtoken_tenant_id_enabled",
+				Unique:  false,
+				Columns: []*schema.Column{SysScimTokensColumns[4], SysScimTokensColumns[8]},
+			},
+		},
+	}
 	// SysTasksColumns holds the columns for the "sys_tasks" table.
 	SysTasksColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
@@ -2858,6 +2921,8 @@ var (
 		SysRolesTable,
 		SysRoleMetadataTable,
 		SysRolePermissionsTable,
+		SysScimExternalIdsTable,
+		SysScimTokensTable,
 		SysTasksTable,
 		SysTenantsTable,
 		SysUsersTable,
@@ -3050,6 +3115,16 @@ func init() {
 	}
 	SysRolePermissionsTable.Annotation = &entsql.Annotation{
 		Table:     "sys_role_permissions",
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	SysScimExternalIdsTable.Annotation = &entsql.Annotation{
+		Table:     "sys_scim_external_ids",
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	SysScimTokensTable.Annotation = &entsql.Annotation{
+		Table:     "sys_scim_tokens",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

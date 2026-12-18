@@ -34,6 +34,11 @@ func NewUserOrgUnitRepo(ctx *bootstrap.Context, entClient *entCrud.EntClient[*en
 	}
 }
 
+// Tx 开启事务，供调用方在单个事务内做多步成员关系操作。
+func (r *UserOrgUnitRepo) Tx(ctx context.Context) (*ent.Tx, error) {
+	return r.entClient.Client().Tx(ctx)
+}
+
 // CleanRelationsByUserID 清理用户组织单元关联
 func (r *UserOrgUnitRepo) CleanRelationsByUserID(ctx context.Context, tx *ent.Tx, userID int64) error {
 	if userID == 0 {

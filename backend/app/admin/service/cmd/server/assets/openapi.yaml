@@ -1194,6 +1194,26 @@ paths:
                   required: true
                   schema:
                     type: string
+                - name: code
+                  in: query
+                  description: 授权码(OIDC/OAuth2 回调,GET query 绑定)
+                  schema:
+                    type: string
+                - name: state
+                  in: query
+                  description: 防 CSRF 状态码(OIDC/OAuth2 回调,GET query 绑定)
+                  schema:
+                    type: string
+                - name: samlResponse
+                  in: query
+                  description: SAML 断言(POST 表单绑定)
+                  schema:
+                    type: string
+                - name: relayState
+                  in: query
+                  description: SAML 中继状态(POST 表单绑定)
+                  schema:
+                    type: string
                 - name: redirectUri
                   in: query
                   description: 登录完成后前端回跳地址(可选)
@@ -3543,6 +3563,42 @@ paths:
                 "200":
                     description: OK
                     content: {}
+    /admin/v1/password/reset:
+        post:
+            tags:
+                - AuthenticationService
+            description: 凭验证码重置密码(公开)
+            operationId: AuthenticationService_ResetPasswordByCode
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ResetPasswordByCodeRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+            security:
+                - {}
+    /admin/v1/password/reset-code:
+        post:
+            tags:
+                - AuthenticationService
+            description: 发送找回密码验证码(公开)
+            operationId: AuthenticationService_SendPasswordResetCode
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/SendVerificationCodeRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+            security:
+                - {}
     /admin/v1/perm-codes:
         get:
             tags:
@@ -4253,6 +4309,38 @@ paths:
                 "200":
                     description: OK
                     content: {}
+    /admin/v1/profile/email/bind:
+        post:
+            tags:
+                - AuthenticationService
+            description: 确认邮箱换绑(需登录)
+            operationId: AuthenticationService_ConfirmEmailBind
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ConfirmEmailBindRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /admin/v1/profile/email/bind-code:
+        post:
+            tags:
+                - AuthenticationService
+            description: 发送邮箱换绑验证码(需登录,发到新邮箱)
+            operationId: AuthenticationService_SendEmailBindCode
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/SendEmailBindCodeRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
     /admin/v1/refresh-token:
         post:
             tags:
@@ -4272,6 +4360,45 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/LoginResponse'
+    /admin/v1/register:
+        post:
+            tags:
+                - AuthenticationService
+            description: 凭验证码自助注册(公开)
+            operationId: AuthenticationService_RegisterByCode
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RegisterByCodeRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RegisterUserResponse'
+            security:
+                - {}
+    /admin/v1/register/send-code:
+        post:
+            tags:
+                - AuthenticationService
+            description: 发送注册验证码(公开)
+            operationId: AuthenticationService_SendRegisterCode
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/SendVerificationCodeRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+            security:
+                - {}
     /admin/v1/roles:
         get:
             tags:
@@ -5619,6 +5746,16 @@ components:
                     type: string
                     description: 新密码
             description: 修改用户密码（需要验证旧密码） - 请求
+        ConfirmEmailBindRequest:
+            type: object
+            properties:
+                email:
+                    type: string
+                    description: 新邮箱地址
+                code:
+                    type: string
+                    description: 邮箱验证码
+            description: 确认邮箱换绑请求
         ConfirmEnrollMethodRequest:
             type: object
             properties:
@@ -6273,6 +6410,18 @@ components:
                     additionalProperties:
                         type: string
                     description: '回调查询/表单参数(OIDC: code + state; SAML: SAMLResponse + RelayState)'
+                code:
+                    type: string
+                    description: 授权码(OIDC/OAuth2 回调,GET query 绑定)
+                state:
+                    type: string
+                    description: 防 CSRF 状态码(OIDC/OAuth2 回调,GET query 绑定)
+                samlResponse:
+                    type: string
+                    description: SAML 断言(POST 表单绑定)
+                relayState:
+                    type: string
+                    description: SAML 中继状态(POST 表单绑定)
                 redirectUri:
                     type: string
                     description: 登录完成后前端回跳地址(可选)
@@ -8416,6 +8565,31 @@ components:
                     description: 删除时间
                     format: date-time
             description: 职位
+        RegisterByCodeRequest:
+            type: object
+            properties:
+                email:
+                    type: string
+                    description: 邮箱地址
+                code:
+                    type: string
+                    description: 邮箱验证码
+                password:
+                    type: string
+                    description: 登录密码
+                username:
+                    type: string
+                    description: 用户名
+                tenantCode:
+                    type: string
+                    description: 租户代码
+            description: 凭验证码自助注册请求
+        RegisterUserResponse:
+            type: object
+            properties:
+                userId:
+                    type: string
+                    description: 用户ID
         RenderNotificationTemplateRequest:
             type: object
             properties:
@@ -8448,6 +8622,22 @@ components:
                     type: string
                     description: 新客户端密钥明文（仅本次返回，请立即保存）
             description: 重置客户端密钥 - 答复
+        ResetPasswordByCodeRequest:
+            type: object
+            properties:
+                email:
+                    type: string
+                    description: 邮箱地址
+                code:
+                    type: string
+                    description: 邮箱验证码
+                newPassword:
+                    type: string
+                    description: 新密码
+                tenantCode:
+                    type: string
+                    description: 租户代码
+            description: 凭验证码重置密码请求
         RestartAllTaskResponse:
             type: object
             properties:
@@ -8571,6 +8761,13 @@ components:
                     type: string
                 code:
                     type: string
+        SendEmailBindCodeRequest:
+            type: object
+            properties:
+                email:
+                    type: string
+                    description: 新邮箱地址
+            description: 发送邮箱换绑验证码请求
         SendMessageRequest:
             type: object
             properties:
@@ -8634,6 +8831,16 @@ components:
                     type: string
                     description: 测试收件人（邮箱/手机号，按渠道类型）
             description: 发送测试消息 - 请求（按渠道类型分派：EMAIL 走邮件，SMS 发一条测试验证码；WEBHOOK 不支持）
+        SendVerificationCodeRequest:
+            type: object
+            properties:
+                email:
+                    type: string
+                    description: 邮箱地址
+                tenantCode:
+                    type: string
+                    description: 租户代码
+            description: 发送验证码请求(注册/找回密码共用)
         Session:
             type: object
             properties:

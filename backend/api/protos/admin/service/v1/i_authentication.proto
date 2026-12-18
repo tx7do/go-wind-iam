@@ -81,6 +81,70 @@ service AuthenticationService {
     };
   }
 
+  // 发送注册验证码(公开)
+  rpc SendRegisterCode (authentication.service.v1.SendVerificationCodeRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/admin/v1/register/send-code"
+      body: "*"
+    };
+
+    option(gnostic.openapi.v3.operation) = {
+      security: {}
+    };
+  }
+
+  // 凭验证码自助注册(公开)
+  rpc RegisterByCode (authentication.service.v1.RegisterByCodeRequest) returns (authentication.service.v1.RegisterUserResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/register"
+      body: "*"
+    };
+
+    option(gnostic.openapi.v3.operation) = {
+      security: {}
+    };
+  }
+
+  // 发送找回密码验证码(公开)
+  rpc SendPasswordResetCode (authentication.service.v1.SendVerificationCodeRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/admin/v1/password/reset-code"
+      body: "*"
+    };
+
+    option(gnostic.openapi.v3.operation) = {
+      security: {}
+    };
+  }
+
+  // 凭验证码重置密码(公开)
+  rpc ResetPasswordByCode (authentication.service.v1.ResetPasswordByCodeRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/admin/v1/password/reset"
+      body: "*"
+    };
+
+    option(gnostic.openapi.v3.operation) = {
+      security: {}
+    };
+  }
+
+  // 发送邮箱换绑验证码(需登录,发到新邮箱)
+  rpc SendEmailBindCode (authentication.service.v1.SendEmailBindCodeRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/admin/v1/profile/email/bind-code"
+      body: "*"
+    };
+  }
+
+  // 确认邮箱换绑(需登录)
+  rpc ConfirmEmailBind (authentication.service.v1.ConfirmEmailBindRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/admin/v1/profile/email/bind"
+      body: "*"
+    };
+  }
+
   // 企业单点登录:授权码换平台令牌(公开)
   rpc SsoCallback (SsoCallbackRequest) returns (authentication.service.v1.LoginResponse) {
     option (google.api.http) = {

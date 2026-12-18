@@ -2575,6 +2575,553 @@ var _ interface {
 	ErrorName() string
 } = RegisterUserResponseValidationError{}
 
+// Validate checks the field values on SendVerificationCodeRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *SendVerificationCodeRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SendVerificationCodeRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// SendVerificationCodeRequestMultiError, or nil if none found.
+func (m *SendVerificationCodeRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SendVerificationCodeRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Email
+
+	if m.TenantCode != nil {
+		// no validation rules for TenantCode
+	}
+
+	if len(errors) > 0 {
+		return SendVerificationCodeRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// SendVerificationCodeRequestMultiError is an error wrapping multiple
+// validation errors returned by SendVerificationCodeRequest.ValidateAll() if
+// the designated constraints aren't met.
+type SendVerificationCodeRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SendVerificationCodeRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SendVerificationCodeRequestMultiError) AllErrors() []error { return m }
+
+// SendVerificationCodeRequestValidationError is the validation error returned
+// by SendVerificationCodeRequest.Validate if the designated constraints
+// aren't met.
+type SendVerificationCodeRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SendVerificationCodeRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SendVerificationCodeRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SendVerificationCodeRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SendVerificationCodeRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SendVerificationCodeRequestValidationError) ErrorName() string {
+	return "SendVerificationCodeRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e SendVerificationCodeRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSendVerificationCodeRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SendVerificationCodeRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SendVerificationCodeRequestValidationError{}
+
+// Validate checks the field values on RegisterByCodeRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *RegisterByCodeRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on RegisterByCodeRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// RegisterByCodeRequestMultiError, or nil if none found.
+func (m *RegisterByCodeRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *RegisterByCodeRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Email
+
+	// no validation rules for Code
+
+	// no validation rules for Password
+
+	if m.Username != nil {
+		// no validation rules for Username
+	}
+
+	if m.TenantCode != nil {
+		// no validation rules for TenantCode
+	}
+
+	if len(errors) > 0 {
+		return RegisterByCodeRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// RegisterByCodeRequestMultiError is an error wrapping multiple validation
+// errors returned by RegisterByCodeRequest.ValidateAll() if the designated
+// constraints aren't met.
+type RegisterByCodeRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m RegisterByCodeRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m RegisterByCodeRequestMultiError) AllErrors() []error { return m }
+
+// RegisterByCodeRequestValidationError is the validation error returned by
+// RegisterByCodeRequest.Validate if the designated constraints aren't met.
+type RegisterByCodeRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e RegisterByCodeRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e RegisterByCodeRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e RegisterByCodeRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e RegisterByCodeRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e RegisterByCodeRequestValidationError) ErrorName() string {
+	return "RegisterByCodeRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e RegisterByCodeRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sRegisterByCodeRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = RegisterByCodeRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = RegisterByCodeRequestValidationError{}
+
+// Validate checks the field values on ResetPasswordByCodeRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ResetPasswordByCodeRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ResetPasswordByCodeRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ResetPasswordByCodeRequestMultiError, or nil if none found.
+func (m *ResetPasswordByCodeRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ResetPasswordByCodeRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Email
+
+	// no validation rules for Code
+
+	// no validation rules for NewPassword
+
+	if m.TenantCode != nil {
+		// no validation rules for TenantCode
+	}
+
+	if len(errors) > 0 {
+		return ResetPasswordByCodeRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// ResetPasswordByCodeRequestMultiError is an error wrapping multiple
+// validation errors returned by ResetPasswordByCodeRequest.ValidateAll() if
+// the designated constraints aren't met.
+type ResetPasswordByCodeRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ResetPasswordByCodeRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ResetPasswordByCodeRequestMultiError) AllErrors() []error { return m }
+
+// ResetPasswordByCodeRequestValidationError is the validation error returned
+// by ResetPasswordByCodeRequest.Validate if the designated constraints aren't met.
+type ResetPasswordByCodeRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ResetPasswordByCodeRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ResetPasswordByCodeRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ResetPasswordByCodeRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ResetPasswordByCodeRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ResetPasswordByCodeRequestValidationError) ErrorName() string {
+	return "ResetPasswordByCodeRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ResetPasswordByCodeRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sResetPasswordByCodeRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ResetPasswordByCodeRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ResetPasswordByCodeRequestValidationError{}
+
+// Validate checks the field values on SendEmailBindCodeRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *SendEmailBindCodeRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SendEmailBindCodeRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// SendEmailBindCodeRequestMultiError, or nil if none found.
+func (m *SendEmailBindCodeRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SendEmailBindCodeRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Email
+
+	if len(errors) > 0 {
+		return SendEmailBindCodeRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// SendEmailBindCodeRequestMultiError is an error wrapping multiple validation
+// errors returned by SendEmailBindCodeRequest.ValidateAll() if the designated
+// constraints aren't met.
+type SendEmailBindCodeRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SendEmailBindCodeRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SendEmailBindCodeRequestMultiError) AllErrors() []error { return m }
+
+// SendEmailBindCodeRequestValidationError is the validation error returned by
+// SendEmailBindCodeRequest.Validate if the designated constraints aren't met.
+type SendEmailBindCodeRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SendEmailBindCodeRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SendEmailBindCodeRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SendEmailBindCodeRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SendEmailBindCodeRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SendEmailBindCodeRequestValidationError) ErrorName() string {
+	return "SendEmailBindCodeRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e SendEmailBindCodeRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSendEmailBindCodeRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SendEmailBindCodeRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SendEmailBindCodeRequestValidationError{}
+
+// Validate checks the field values on ConfirmEmailBindRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ConfirmEmailBindRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ConfirmEmailBindRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ConfirmEmailBindRequestMultiError, or nil if none found.
+func (m *ConfirmEmailBindRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ConfirmEmailBindRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Email
+
+	// no validation rules for Code
+
+	if len(errors) > 0 {
+		return ConfirmEmailBindRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// ConfirmEmailBindRequestMultiError is an error wrapping multiple validation
+// errors returned by ConfirmEmailBindRequest.ValidateAll() if the designated
+// constraints aren't met.
+type ConfirmEmailBindRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ConfirmEmailBindRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ConfirmEmailBindRequestMultiError) AllErrors() []error { return m }
+
+// ConfirmEmailBindRequestValidationError is the validation error returned by
+// ConfirmEmailBindRequest.Validate if the designated constraints aren't met.
+type ConfirmEmailBindRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ConfirmEmailBindRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ConfirmEmailBindRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ConfirmEmailBindRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ConfirmEmailBindRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ConfirmEmailBindRequestValidationError) ErrorName() string {
+	return "ConfirmEmailBindRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ConfirmEmailBindRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sConfirmEmailBindRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ConfirmEmailBindRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ConfirmEmailBindRequestValidationError{}
+
 // Validate checks the field values on WhoAmIResponse with the rules defined in
 // the proto definition for this message. If any rules are violated, the first
 // error encountered is returned, or nil if there are no violations.

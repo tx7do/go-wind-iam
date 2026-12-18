@@ -22,10 +22,16 @@ var _ = binding.EncodeURL
 const _ = http.SupportPackageIsVersion1
 
 const OperationAuthenticationServiceCapabilities = "/admin.service.v1.AuthenticationService/Capabilities"
+const OperationAuthenticationServiceConfirmEmailBind = "/admin.service.v1.AuthenticationService/ConfirmEmailBind"
 const OperationAuthenticationServiceGetLoginLockout = "/admin.service.v1.AuthenticationService/GetLoginLockout"
 const OperationAuthenticationServiceLogin = "/admin.service.v1.AuthenticationService/Login"
 const OperationAuthenticationServiceLogout = "/admin.service.v1.AuthenticationService/Logout"
 const OperationAuthenticationServiceRefreshToken = "/admin.service.v1.AuthenticationService/RefreshToken"
+const OperationAuthenticationServiceRegisterByCode = "/admin.service.v1.AuthenticationService/RegisterByCode"
+const OperationAuthenticationServiceResetPasswordByCode = "/admin.service.v1.AuthenticationService/ResetPasswordByCode"
+const OperationAuthenticationServiceSendEmailBindCode = "/admin.service.v1.AuthenticationService/SendEmailBindCode"
+const OperationAuthenticationServiceSendPasswordResetCode = "/admin.service.v1.AuthenticationService/SendPasswordResetCode"
+const OperationAuthenticationServiceSendRegisterCode = "/admin.service.v1.AuthenticationService/SendRegisterCode"
 const OperationAuthenticationServiceSsoAuthorize = "/admin.service.v1.AuthenticationService/SsoAuthorize"
 const OperationAuthenticationServiceSsoCallback = "/admin.service.v1.AuthenticationService/SsoCallback"
 const OperationAuthenticationServiceUnlockLoginLockout = "/admin.service.v1.AuthenticationService/UnlockLoginLockout"
@@ -33,6 +39,8 @@ const OperationAuthenticationServiceUnlockLoginLockout = "/admin.service.v1.Auth
 type AuthenticationServiceHTTPServer interface {
 	// Capabilities 查询平台已授权的能力清单(公开;开源构建恒为空,企业构建按 license 返回)
 	Capabilities(context.Context, *emptypb.Empty) (*CapabilitiesResponse, error)
+	// ConfirmEmailBind 确认邮箱换绑(需登录)
+	ConfirmEmailBind(context.Context, *v1.ConfirmEmailBindRequest) (*emptypb.Empty, error)
 	// GetLoginLockout 查询账号登录失败锁定状态(公开;登录页在失败后提示剩余时间)
 	GetLoginLockout(context.Context, *v1.GetLoginLockoutRequest) (*v1.GetLoginLockoutResponse, error)
 	// Login 登录
@@ -41,6 +49,16 @@ type AuthenticationServiceHTTPServer interface {
 	Logout(context.Context, *emptypb.Empty) (*emptypb.Empty, error)
 	// RefreshToken 刷新认证令牌
 	RefreshToken(context.Context, *v1.LoginRequest) (*v1.LoginResponse, error)
+	// RegisterByCode 凭验证码自助注册(公开)
+	RegisterByCode(context.Context, *v1.RegisterByCodeRequest) (*v1.RegisterUserResponse, error)
+	// ResetPasswordByCode 凭验证码重置密码(公开)
+	ResetPasswordByCode(context.Context, *v1.ResetPasswordByCodeRequest) (*emptypb.Empty, error)
+	// SendEmailBindCode 发送邮箱换绑验证码(需登录,发到新邮箱)
+	SendEmailBindCode(context.Context, *v1.SendEmailBindCodeRequest) (*emptypb.Empty, error)
+	// SendPasswordResetCode 发送找回密码验证码(公开)
+	SendPasswordResetCode(context.Context, *v1.SendVerificationCodeRequest) (*emptypb.Empty, error)
+	// SendRegisterCode 发送注册验证码(公开)
+	SendRegisterCode(context.Context, *v1.SendVerificationCodeRequest) (*emptypb.Empty, error)
 	// SsoAuthorize 企业单点登录:生成 IdP 授权地址与 state(公开)
 	SsoAuthorize(context.Context, *emptypb.Empty) (*SsoAuthorizeResponse, error)
 	// SsoCallback 企业单点登录:授权码换平台令牌(公开)
@@ -58,6 +76,12 @@ func RegisterAuthenticationServiceHTTPServer(s *http.Server, srv AuthenticationS
 	r.POST("/admin/v1/login/lockout/query", _AuthenticationService_GetLoginLockout0_HTTP_Handler(srv))
 	r.POST("/admin/v1/login/lockout/unlock", _AuthenticationService_UnlockLoginLockout0_HTTP_Handler(srv))
 	r.GET("/admin/v1/sso/authorize", _AuthenticationService_SsoAuthorize0_HTTP_Handler(srv))
+	r.POST("/admin/v1/register/send-code", _AuthenticationService_SendRegisterCode0_HTTP_Handler(srv))
+	r.POST("/admin/v1/register", _AuthenticationService_RegisterByCode0_HTTP_Handler(srv))
+	r.POST("/admin/v1/password/reset-code", _AuthenticationService_SendPasswordResetCode0_HTTP_Handler(srv))
+	r.POST("/admin/v1/password/reset", _AuthenticationService_ResetPasswordByCode0_HTTP_Handler(srv))
+	r.POST("/admin/v1/profile/email/bind-code", _AuthenticationService_SendEmailBindCode0_HTTP_Handler(srv))
+	r.POST("/admin/v1/profile/email/bind", _AuthenticationService_ConfirmEmailBind0_HTTP_Handler(srv))
 	r.GET("/admin/v1/sso/callback", _AuthenticationService_SsoCallback0_HTTP_Handler(srv))
 }
 
@@ -209,6 +233,138 @@ func _AuthenticationService_SsoAuthorize0_HTTP_Handler(srv AuthenticationService
 	}
 }
 
+func _AuthenticationService_SendRegisterCode0_HTTP_Handler(srv AuthenticationServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in v1.SendVerificationCodeRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAuthenticationServiceSendRegisterCode)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.SendRegisterCode(ctx, req.(*v1.SendVerificationCodeRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*emptypb.Empty)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AuthenticationService_RegisterByCode0_HTTP_Handler(srv AuthenticationServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in v1.RegisterByCodeRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAuthenticationServiceRegisterByCode)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.RegisterByCode(ctx, req.(*v1.RegisterByCodeRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*v1.RegisterUserResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AuthenticationService_SendPasswordResetCode0_HTTP_Handler(srv AuthenticationServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in v1.SendVerificationCodeRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAuthenticationServiceSendPasswordResetCode)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.SendPasswordResetCode(ctx, req.(*v1.SendVerificationCodeRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*emptypb.Empty)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AuthenticationService_ResetPasswordByCode0_HTTP_Handler(srv AuthenticationServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in v1.ResetPasswordByCodeRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAuthenticationServiceResetPasswordByCode)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.ResetPasswordByCode(ctx, req.(*v1.ResetPasswordByCodeRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*emptypb.Empty)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AuthenticationService_SendEmailBindCode0_HTTP_Handler(srv AuthenticationServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in v1.SendEmailBindCodeRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAuthenticationServiceSendEmailBindCode)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.SendEmailBindCode(ctx, req.(*v1.SendEmailBindCodeRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*emptypb.Empty)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AuthenticationService_ConfirmEmailBind0_HTTP_Handler(srv AuthenticationServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in v1.ConfirmEmailBindRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAuthenticationServiceConfirmEmailBind)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.ConfirmEmailBind(ctx, req.(*v1.ConfirmEmailBindRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*emptypb.Empty)
+		return ctx.Result(200, reply)
+	}
+}
+
 func _AuthenticationService_SsoCallback0_HTTP_Handler(srv AuthenticationServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in SsoCallbackRequest
@@ -231,6 +387,8 @@ func _AuthenticationService_SsoCallback0_HTTP_Handler(srv AuthenticationServiceH
 type AuthenticationServiceHTTPClient interface {
 	// Capabilities 查询平台已授权的能力清单(公开;开源构建恒为空,企业构建按 license 返回)
 	Capabilities(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *CapabilitiesResponse, err error)
+	// ConfirmEmailBind 确认邮箱换绑(需登录)
+	ConfirmEmailBind(ctx context.Context, req *v1.ConfirmEmailBindRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// GetLoginLockout 查询账号登录失败锁定状态(公开;登录页在失败后提示剩余时间)
 	GetLoginLockout(ctx context.Context, req *v1.GetLoginLockoutRequest, opts ...http.CallOption) (rsp *v1.GetLoginLockoutResponse, err error)
 	// Login 登录
@@ -239,6 +397,16 @@ type AuthenticationServiceHTTPClient interface {
 	Logout(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// RefreshToken 刷新认证令牌
 	RefreshToken(ctx context.Context, req *v1.LoginRequest, opts ...http.CallOption) (rsp *v1.LoginResponse, err error)
+	// RegisterByCode 凭验证码自助注册(公开)
+	RegisterByCode(ctx context.Context, req *v1.RegisterByCodeRequest, opts ...http.CallOption) (rsp *v1.RegisterUserResponse, err error)
+	// ResetPasswordByCode 凭验证码重置密码(公开)
+	ResetPasswordByCode(ctx context.Context, req *v1.ResetPasswordByCodeRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	// SendEmailBindCode 发送邮箱换绑验证码(需登录,发到新邮箱)
+	SendEmailBindCode(ctx context.Context, req *v1.SendEmailBindCodeRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	// SendPasswordResetCode 发送找回密码验证码(公开)
+	SendPasswordResetCode(ctx context.Context, req *v1.SendVerificationCodeRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	// SendRegisterCode 发送注册验证码(公开)
+	SendRegisterCode(ctx context.Context, req *v1.SendVerificationCodeRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// SsoAuthorize 企业单点登录:生成 IdP 授权地址与 state(公开)
 	SsoAuthorize(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *SsoAuthorizeResponse, err error)
 	// SsoCallback 企业单点登录:授权码换平台令牌(公开)
@@ -263,6 +431,20 @@ func (c *AuthenticationServiceHTTPClientImpl) Capabilities(ctx context.Context, 
 	opts = append(opts, http.Operation(OperationAuthenticationServiceCapabilities))
 	opts = append(opts, http.PathTemplate(pattern))
 	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ConfirmEmailBind 确认邮箱换绑(需登录)
+func (c *AuthenticationServiceHTTPClientImpl) ConfirmEmailBind(ctx context.Context, in *v1.ConfirmEmailBindRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
+	var out emptypb.Empty
+	pattern := "/admin/v1/profile/email/bind"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationAuthenticationServiceConfirmEmailBind))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -317,6 +499,76 @@ func (c *AuthenticationServiceHTTPClientImpl) RefreshToken(ctx context.Context, 
 	pattern := "/admin/v1/refresh-token"
 	path := binding.EncodeURL(pattern, in, false)
 	opts = append(opts, http.Operation(OperationAuthenticationServiceRefreshToken))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// RegisterByCode 凭验证码自助注册(公开)
+func (c *AuthenticationServiceHTTPClientImpl) RegisterByCode(ctx context.Context, in *v1.RegisterByCodeRequest, opts ...http.CallOption) (*v1.RegisterUserResponse, error) {
+	var out v1.RegisterUserResponse
+	pattern := "/admin/v1/register"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationAuthenticationServiceRegisterByCode))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ResetPasswordByCode 凭验证码重置密码(公开)
+func (c *AuthenticationServiceHTTPClientImpl) ResetPasswordByCode(ctx context.Context, in *v1.ResetPasswordByCodeRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
+	var out emptypb.Empty
+	pattern := "/admin/v1/password/reset"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationAuthenticationServiceResetPasswordByCode))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// SendEmailBindCode 发送邮箱换绑验证码(需登录,发到新邮箱)
+func (c *AuthenticationServiceHTTPClientImpl) SendEmailBindCode(ctx context.Context, in *v1.SendEmailBindCodeRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
+	var out emptypb.Empty
+	pattern := "/admin/v1/profile/email/bind-code"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationAuthenticationServiceSendEmailBindCode))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// SendPasswordResetCode 发送找回密码验证码(公开)
+func (c *AuthenticationServiceHTTPClientImpl) SendPasswordResetCode(ctx context.Context, in *v1.SendVerificationCodeRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
+	var out emptypb.Empty
+	pattern := "/admin/v1/password/reset-code"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationAuthenticationServiceSendPasswordResetCode))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// SendRegisterCode 发送注册验证码(公开)
+func (c *AuthenticationServiceHTTPClientImpl) SendRegisterCode(ctx context.Context, in *v1.SendVerificationCodeRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
+	var out emptypb.Empty
+	pattern := "/admin/v1/register/send-code"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationAuthenticationServiceSendRegisterCode))
 	opts = append(opts, http.PathTemplate(pattern))
 	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
 	if err != nil {

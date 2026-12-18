@@ -32,6 +32,24 @@ service AuthenticationService {
   // 注册用户
   rpc RegisterUser (RegisterUserRequest) returns (RegisterUserResponse) {}
 
+  // 发送注册验证码(邮箱):向未占用的邮箱发送 6 位验证码
+  rpc SendRegisterCode (SendVerificationCodeRequest) returns (google.protobuf.Empty) {}
+
+  // 凭验证码自助注册:校验验证码 → 建号 → 返回用户ID
+  rpc RegisterByCode (RegisterByCodeRequest) returns (RegisterUserResponse) {}
+
+  // 发送找回密码验证码(邮箱)
+  rpc SendPasswordResetCode (SendVerificationCodeRequest) returns (google.protobuf.Empty) {}
+
+  // 凭验证码重置密码:校验验证码 → 改密 → 全端下线
+  rpc ResetPasswordByCode (ResetPasswordByCodeRequest) returns (google.protobuf.Empty) {}
+
+  // 发送邮箱换绑验证码(发到新邮箱,需已登录)
+  rpc SendEmailBindCode (SendEmailBindCodeRequest) returns (google.protobuf.Empty) {}
+
+  // 确认邮箱换绑(校验验证码 → 更新用户邮箱)
+  rpc ConfirmEmailBind (ConfirmEmailBindRequest) returns (google.protobuf.Empty) {}
+
 
   // 刷新认证令牌
   rpc RefreshToken (LoginRequest) returns (LoginResponse) {}
@@ -529,6 +547,105 @@ message RegisterUserResponse {
     (gnostic.openapi.v3.property) = {
       description: "用户ID"
     }
+  ];
+}
+
+// 发送验证码请求(注册/找回密码共用)
+message SendVerificationCodeRequest {
+  // 邮箱地址
+  string email = 1 [
+    json_name = "email",
+    (gnostic.openapi.v3.property) = {description: "邮箱地址"}
+  ];
+
+  // 租户代码(可选,多租户模式下用于定位租户)
+  optional string tenant_code = 2 [
+    json_name = "tenantCode",
+    (gnostic.openapi.v3.property) = {description: "租户代码"}
+  ];
+}
+
+// 凭验证码自助注册请求
+message RegisterByCodeRequest {
+  // 邮箱地址
+  string email = 1 [
+    json_name = "email",
+    (gnostic.openapi.v3.property) = {description: "邮箱地址"}
+  ];
+
+  // 邮箱验证码
+  string code = 2 [
+    json_name = "code",
+    (gnostic.openapi.v3.property) = {description: "邮箱验证码"}
+  ];
+
+  // 登录密码(明文,服务端哈希存储)
+  string password = 3 [
+    json_name = "password",
+    (gnostic.openapi.v3.property) = {description: "登录密码"}
+  ];
+
+  // 用户名(可选,缺省用邮箱前缀)
+  optional string username = 4 [
+    json_name = "username",
+    (gnostic.openapi.v3.property) = {description: "用户名"}
+  ];
+
+  // 租户代码(可选)
+  optional string tenant_code = 5 [
+    json_name = "tenantCode",
+    (gnostic.openapi.v3.property) = {description: "租户代码"}
+  ];
+}
+
+// 凭验证码重置密码请求
+message ResetPasswordByCodeRequest {
+  // 邮箱地址
+  string email = 1 [
+    json_name = "email",
+    (gnostic.openapi.v3.property) = {description: "邮箱地址"}
+  ];
+
+  // 邮箱验证码
+  string code = 2 [
+    json_name = "code",
+    (gnostic.openapi.v3.property) = {description: "邮箱验证码"}
+  ];
+
+  // 新密码(明文)
+  string new_password = 3 [
+    json_name = "newPassword",
+    (gnostic.openapi.v3.property) = {description: "新密码"}
+  ];
+
+  // 租户代码(可选)
+  optional string tenant_code = 4 [
+    json_name = "tenantCode",
+    (gnostic.openapi.v3.property) = {description: "租户代码"}
+  ];
+}
+
+// 发送邮箱换绑验证码请求
+message SendEmailBindCodeRequest {
+  // 新邮箱地址
+  string email = 1 [
+    json_name = "email",
+    (gnostic.openapi.v3.property) = {description: "新邮箱地址"}
+  ];
+}
+
+// 确认邮箱换绑请求
+message ConfirmEmailBindRequest {
+  // 新邮箱地址
+  string email = 1 [
+    json_name = "email",
+    (gnostic.openapi.v3.property) = {description: "新邮箱地址"}
+  ];
+
+  // 邮箱验证码
+  string code = 2 [
+    json_name = "code",
+    (gnostic.openapi.v3.property) = {description: "邮箱验证码"}
   ];
 }
 

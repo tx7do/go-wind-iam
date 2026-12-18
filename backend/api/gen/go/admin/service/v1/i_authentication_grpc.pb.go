@@ -21,14 +21,20 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AuthenticationService_Login_FullMethodName              = "/admin.service.v1.AuthenticationService/Login"
-	AuthenticationService_Logout_FullMethodName             = "/admin.service.v1.AuthenticationService/Logout"
-	AuthenticationService_RefreshToken_FullMethodName       = "/admin.service.v1.AuthenticationService/RefreshToken"
-	AuthenticationService_Capabilities_FullMethodName       = "/admin.service.v1.AuthenticationService/Capabilities"
-	AuthenticationService_GetLoginLockout_FullMethodName    = "/admin.service.v1.AuthenticationService/GetLoginLockout"
-	AuthenticationService_UnlockLoginLockout_FullMethodName = "/admin.service.v1.AuthenticationService/UnlockLoginLockout"
-	AuthenticationService_SsoAuthorize_FullMethodName       = "/admin.service.v1.AuthenticationService/SsoAuthorize"
-	AuthenticationService_SsoCallback_FullMethodName        = "/admin.service.v1.AuthenticationService/SsoCallback"
+	AuthenticationService_Login_FullMethodName                 = "/admin.service.v1.AuthenticationService/Login"
+	AuthenticationService_Logout_FullMethodName                = "/admin.service.v1.AuthenticationService/Logout"
+	AuthenticationService_RefreshToken_FullMethodName          = "/admin.service.v1.AuthenticationService/RefreshToken"
+	AuthenticationService_Capabilities_FullMethodName          = "/admin.service.v1.AuthenticationService/Capabilities"
+	AuthenticationService_GetLoginLockout_FullMethodName       = "/admin.service.v1.AuthenticationService/GetLoginLockout"
+	AuthenticationService_UnlockLoginLockout_FullMethodName    = "/admin.service.v1.AuthenticationService/UnlockLoginLockout"
+	AuthenticationService_SsoAuthorize_FullMethodName          = "/admin.service.v1.AuthenticationService/SsoAuthorize"
+	AuthenticationService_SendRegisterCode_FullMethodName      = "/admin.service.v1.AuthenticationService/SendRegisterCode"
+	AuthenticationService_RegisterByCode_FullMethodName        = "/admin.service.v1.AuthenticationService/RegisterByCode"
+	AuthenticationService_SendPasswordResetCode_FullMethodName = "/admin.service.v1.AuthenticationService/SendPasswordResetCode"
+	AuthenticationService_ResetPasswordByCode_FullMethodName   = "/admin.service.v1.AuthenticationService/ResetPasswordByCode"
+	AuthenticationService_SendEmailBindCode_FullMethodName     = "/admin.service.v1.AuthenticationService/SendEmailBindCode"
+	AuthenticationService_ConfirmEmailBind_FullMethodName      = "/admin.service.v1.AuthenticationService/ConfirmEmailBind"
+	AuthenticationService_SsoCallback_FullMethodName           = "/admin.service.v1.AuthenticationService/SsoCallback"
 )
 
 // AuthenticationServiceClient is the client API for AuthenticationService service.
@@ -51,6 +57,18 @@ type AuthenticationServiceClient interface {
 	UnlockLoginLockout(ctx context.Context, in *v1.UnlockLoginLockoutRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 企业单点登录:生成 IdP 授权地址与 state(公开)
 	SsoAuthorize(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*SsoAuthorizeResponse, error)
+	// 发送注册验证码(公开)
+	SendRegisterCode(ctx context.Context, in *v1.SendVerificationCodeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// 凭验证码自助注册(公开)
+	RegisterByCode(ctx context.Context, in *v1.RegisterByCodeRequest, opts ...grpc.CallOption) (*v1.RegisterUserResponse, error)
+	// 发送找回密码验证码(公开)
+	SendPasswordResetCode(ctx context.Context, in *v1.SendVerificationCodeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// 凭验证码重置密码(公开)
+	ResetPasswordByCode(ctx context.Context, in *v1.ResetPasswordByCodeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// 发送邮箱换绑验证码(需登录,发到新邮箱)
+	SendEmailBindCode(ctx context.Context, in *v1.SendEmailBindCodeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// 确认邮箱换绑(需登录)
+	ConfirmEmailBind(ctx context.Context, in *v1.ConfirmEmailBindRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 企业单点登录:授权码换平台令牌(公开)
 	SsoCallback(ctx context.Context, in *SsoCallbackRequest, opts ...grpc.CallOption) (*v1.LoginResponse, error)
 }
@@ -133,6 +151,66 @@ func (c *authenticationServiceClient) SsoAuthorize(ctx context.Context, in *empt
 	return out, nil
 }
 
+func (c *authenticationServiceClient) SendRegisterCode(ctx context.Context, in *v1.SendVerificationCodeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, AuthenticationService_SendRegisterCode_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authenticationServiceClient) RegisterByCode(ctx context.Context, in *v1.RegisterByCodeRequest, opts ...grpc.CallOption) (*v1.RegisterUserResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.RegisterUserResponse)
+	err := c.cc.Invoke(ctx, AuthenticationService_RegisterByCode_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authenticationServiceClient) SendPasswordResetCode(ctx context.Context, in *v1.SendVerificationCodeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, AuthenticationService_SendPasswordResetCode_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authenticationServiceClient) ResetPasswordByCode(ctx context.Context, in *v1.ResetPasswordByCodeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, AuthenticationService_ResetPasswordByCode_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authenticationServiceClient) SendEmailBindCode(ctx context.Context, in *v1.SendEmailBindCodeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, AuthenticationService_SendEmailBindCode_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authenticationServiceClient) ConfirmEmailBind(ctx context.Context, in *v1.ConfirmEmailBindRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, AuthenticationService_ConfirmEmailBind_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *authenticationServiceClient) SsoCallback(ctx context.Context, in *SsoCallbackRequest, opts ...grpc.CallOption) (*v1.LoginResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(v1.LoginResponse)
@@ -163,6 +241,18 @@ type AuthenticationServiceServer interface {
 	UnlockLoginLockout(context.Context, *v1.UnlockLoginLockoutRequest) (*emptypb.Empty, error)
 	// 企业单点登录:生成 IdP 授权地址与 state(公开)
 	SsoAuthorize(context.Context, *emptypb.Empty) (*SsoAuthorizeResponse, error)
+	// 发送注册验证码(公开)
+	SendRegisterCode(context.Context, *v1.SendVerificationCodeRequest) (*emptypb.Empty, error)
+	// 凭验证码自助注册(公开)
+	RegisterByCode(context.Context, *v1.RegisterByCodeRequest) (*v1.RegisterUserResponse, error)
+	// 发送找回密码验证码(公开)
+	SendPasswordResetCode(context.Context, *v1.SendVerificationCodeRequest) (*emptypb.Empty, error)
+	// 凭验证码重置密码(公开)
+	ResetPasswordByCode(context.Context, *v1.ResetPasswordByCodeRequest) (*emptypb.Empty, error)
+	// 发送邮箱换绑验证码(需登录,发到新邮箱)
+	SendEmailBindCode(context.Context, *v1.SendEmailBindCodeRequest) (*emptypb.Empty, error)
+	// 确认邮箱换绑(需登录)
+	ConfirmEmailBind(context.Context, *v1.ConfirmEmailBindRequest) (*emptypb.Empty, error)
 	// 企业单点登录:授权码换平台令牌(公开)
 	SsoCallback(context.Context, *SsoCallbackRequest) (*v1.LoginResponse, error)
 	mustEmbedUnimplementedAuthenticationServiceServer()
@@ -195,6 +285,24 @@ func (UnimplementedAuthenticationServiceServer) UnlockLoginLockout(context.Conte
 }
 func (UnimplementedAuthenticationServiceServer) SsoAuthorize(context.Context, *emptypb.Empty) (*SsoAuthorizeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SsoAuthorize not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) SendRegisterCode(context.Context, *v1.SendVerificationCodeRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method SendRegisterCode not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) RegisterByCode(context.Context, *v1.RegisterByCodeRequest) (*v1.RegisterUserResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RegisterByCode not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) SendPasswordResetCode(context.Context, *v1.SendVerificationCodeRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method SendPasswordResetCode not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) ResetPasswordByCode(context.Context, *v1.ResetPasswordByCodeRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method ResetPasswordByCode not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) SendEmailBindCode(context.Context, *v1.SendEmailBindCodeRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method SendEmailBindCode not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) ConfirmEmailBind(context.Context, *v1.ConfirmEmailBindRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method ConfirmEmailBind not implemented")
 }
 func (UnimplementedAuthenticationServiceServer) SsoCallback(context.Context, *SsoCallbackRequest) (*v1.LoginResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SsoCallback not implemented")
@@ -346,6 +454,114 @@ func _AuthenticationService_SsoAuthorize_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuthenticationService_SendRegisterCode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v1.SendVerificationCodeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).SendRegisterCode(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_SendRegisterCode_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).SendRegisterCode(ctx, req.(*v1.SendVerificationCodeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthenticationService_RegisterByCode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v1.RegisterByCodeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).RegisterByCode(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_RegisterByCode_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).RegisterByCode(ctx, req.(*v1.RegisterByCodeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthenticationService_SendPasswordResetCode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v1.SendVerificationCodeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).SendPasswordResetCode(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_SendPasswordResetCode_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).SendPasswordResetCode(ctx, req.(*v1.SendVerificationCodeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthenticationService_ResetPasswordByCode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v1.ResetPasswordByCodeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).ResetPasswordByCode(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_ResetPasswordByCode_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).ResetPasswordByCode(ctx, req.(*v1.ResetPasswordByCodeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthenticationService_SendEmailBindCode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v1.SendEmailBindCodeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).SendEmailBindCode(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_SendEmailBindCode_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).SendEmailBindCode(ctx, req.(*v1.SendEmailBindCodeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthenticationService_ConfirmEmailBind_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v1.ConfirmEmailBindRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).ConfirmEmailBind(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_ConfirmEmailBind_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).ConfirmEmailBind(ctx, req.(*v1.ConfirmEmailBindRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AuthenticationService_SsoCallback_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SsoCallbackRequest)
 	if err := dec(in); err != nil {
@@ -398,6 +614,30 @@ var AuthenticationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SsoAuthorize",
 			Handler:    _AuthenticationService_SsoAuthorize_Handler,
+		},
+		{
+			MethodName: "SendRegisterCode",
+			Handler:    _AuthenticationService_SendRegisterCode_Handler,
+		},
+		{
+			MethodName: "RegisterByCode",
+			Handler:    _AuthenticationService_RegisterByCode_Handler,
+		},
+		{
+			MethodName: "SendPasswordResetCode",
+			Handler:    _AuthenticationService_SendPasswordResetCode_Handler,
+		},
+		{
+			MethodName: "ResetPasswordByCode",
+			Handler:    _AuthenticationService_ResetPasswordByCode_Handler,
+		},
+		{
+			MethodName: "SendEmailBindCode",
+			Handler:    _AuthenticationService_SendEmailBindCode_Handler,
+		},
+		{
+			MethodName: "ConfirmEmailBind",
+			Handler:    _AuthenticationService_ConfirmEmailBind_Handler,
 		},
 		{
 			MethodName: "SsoCallback",

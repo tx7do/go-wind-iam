@@ -197,7 +197,7 @@ const file_admin_service_v1_i_authentication_proto_rawDesc = "" +
 	"\x12SsoCallbackRequest\x12\x1a\n" +
 	"\bprovider\x18\x01 \x01(\tR\bprovider\x12\x17\n" +
 	"\x04code\x18\x02 \x01(\tB\x03\xe0A\x02R\x04code\x12\x19\n" +
-	"\x05state\x18\x03 \x01(\tB\x03\xe0A\x02R\x05state2\x9d\b\n" +
+	"\x05state\x18\x03 \x01(\tB\x03\xe0A\x02R\x05state2\x8f\x0f\n" +
 	"\x15AuthenticationService\x12{\n" +
 	"\x05Login\x12'.authentication.service.v1.LoginRequest\x1a(.authentication.service.v1.LoginResponse\"\x1f\xbaG\x02Z\x00\x82\xd3\xe4\x93\x02\x14:\x01*\"\x0f/admin/v1/login\x12U\n" +
 	"\x06Logout\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\"\x1b\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/admin/v1/logout\x12\x85\x01\n" +
@@ -205,7 +205,13 @@ const file_admin_service_v1_i_authentication_proto_rawDesc = "" +
 	"\fCapabilities\x12\x16.google.protobuf.Empty\x1a&.admin.service.v1.CapabilitiesResponse\"#\xbaG\x02Z\x00\x82\xd3\xe4\x93\x02\x18\x12\x16/admin/v1/capabilities\x12\xa7\x01\n" +
 	"\x0fGetLoginLockout\x121.authentication.service.v1.GetLoginLockoutRequest\x1a2.authentication.service.v1.GetLoginLockoutResponse\"-\xbaG\x02Z\x00\x82\xd3\xe4\x93\x02\":\x01*\"\x1d/admin/v1/login/lockout/query\x12\x8d\x01\n" +
 	"\x12UnlockLoginLockout\x124.authentication.service.v1.UnlockLoginLockoutRequest\x1a\x16.google.protobuf.Empty\")\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/admin/v1/login/lockout/unlock\x12t\n" +
-	"\fSsoAuthorize\x12\x16.google.protobuf.Empty\x1a&.admin.service.v1.SsoAuthorizeResponse\"$\xbaG\x02Z\x00\x82\xd3\xe4\x93\x02\x19\x12\x17/admin/v1/sso/authorize\x12\x82\x01\n" +
+	"\fSsoAuthorize\x12\x16.google.protobuf.Empty\x1a&.admin.service.v1.SsoAuthorizeResponse\"$\xbaG\x02Z\x00\x82\xd3\xe4\x93\x02\x19\x12\x17/admin/v1/sso/authorize\x12\x90\x01\n" +
+	"\x10SendRegisterCode\x126.authentication.service.v1.SendVerificationCodeRequest\x1a\x16.google.protobuf.Empty\",\xbaG\x02Z\x00\x82\xd3\xe4\x93\x02!:\x01*\"\x1c/admin/v1/register/send-code\x12\x97\x01\n" +
+	"\x0eRegisterByCode\x120.authentication.service.v1.RegisterByCodeRequest\x1a/.authentication.service.v1.RegisterUserResponse\"\"\xbaG\x02Z\x00\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/admin/v1/register\x12\x96\x01\n" +
+	"\x15SendPasswordResetCode\x126.authentication.service.v1.SendVerificationCodeRequest\x1a\x16.google.protobuf.Empty\"-\xbaG\x02Z\x00\x82\xd3\xe4\x93\x02\":\x01*\"\x1d/admin/v1/password/reset-code\x12\x8e\x01\n" +
+	"\x13ResetPasswordByCode\x125.authentication.service.v1.ResetPasswordByCodeRequest\x1a\x16.google.protobuf.Empty\"(\xbaG\x02Z\x00\x82\xd3\xe4\x93\x02\x1d:\x01*\"\x18/admin/v1/password/reset\x12\x8e\x01\n" +
+	"\x11SendEmailBindCode\x123.authentication.service.v1.SendEmailBindCodeRequest\x1a\x16.google.protobuf.Empty\",\x82\xd3\xe4\x93\x02&:\x01*\"!/admin/v1/profile/email/bind-code\x12\x87\x01\n" +
+	"\x10ConfirmEmailBind\x122.authentication.service.v1.ConfirmEmailBindRequest\x1a\x16.google.protobuf.Empty\"'\x82\xd3\xe4\x93\x02!:\x01*\"\x1c/admin/v1/profile/email/bind\x12\x82\x01\n" +
 	"\vSsoCallback\x12$.admin.service.v1.SsoCallbackRequest\x1a(.authentication.service.v1.LoginResponse\"#\xbaG\x02Z\x00\x82\xd3\xe4\x93\x02\x18\x12\x16/admin/v1/sso/callbackB\xbf\x01\n" +
 	"\x14com.admin.service.v1B\x14IAuthenticationProtoP\x01Z/go-wind-iam/api/gen/go/admin/service/v1;adminpb\xa2\x02\x03ASX\xaa\x02\x10Admin.Service.V1\xca\x02\x10Admin\\Service\\V1\xe2\x02\x1cAdmin\\Service\\V1\\GPBMetadata\xea\x02\x12Admin::Service::V1b\x06proto3"
 
@@ -223,38 +229,56 @@ func file_admin_service_v1_i_authentication_proto_rawDescGZIP() []byte {
 
 var file_admin_service_v1_i_authentication_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_admin_service_v1_i_authentication_proto_goTypes = []any{
-	(*CapabilitiesResponse)(nil),         // 0: admin.service.v1.CapabilitiesResponse
-	(*SsoAuthorizeResponse)(nil),         // 1: admin.service.v1.SsoAuthorizeResponse
-	(*SsoCallbackRequest)(nil),           // 2: admin.service.v1.SsoCallbackRequest
-	(*v1.LoginRequest)(nil),              // 3: authentication.service.v1.LoginRequest
-	(*emptypb.Empty)(nil),                // 4: google.protobuf.Empty
-	(*v1.GetLoginLockoutRequest)(nil),    // 5: authentication.service.v1.GetLoginLockoutRequest
-	(*v1.UnlockLoginLockoutRequest)(nil), // 6: authentication.service.v1.UnlockLoginLockoutRequest
-	(*v1.LoginResponse)(nil),             // 7: authentication.service.v1.LoginResponse
-	(*v1.GetLoginLockoutResponse)(nil),   // 8: authentication.service.v1.GetLoginLockoutResponse
+	(*CapabilitiesResponse)(nil),           // 0: admin.service.v1.CapabilitiesResponse
+	(*SsoAuthorizeResponse)(nil),           // 1: admin.service.v1.SsoAuthorizeResponse
+	(*SsoCallbackRequest)(nil),             // 2: admin.service.v1.SsoCallbackRequest
+	(*v1.LoginRequest)(nil),                // 3: authentication.service.v1.LoginRequest
+	(*emptypb.Empty)(nil),                  // 4: google.protobuf.Empty
+	(*v1.GetLoginLockoutRequest)(nil),      // 5: authentication.service.v1.GetLoginLockoutRequest
+	(*v1.UnlockLoginLockoutRequest)(nil),   // 6: authentication.service.v1.UnlockLoginLockoutRequest
+	(*v1.SendVerificationCodeRequest)(nil), // 7: authentication.service.v1.SendVerificationCodeRequest
+	(*v1.RegisterByCodeRequest)(nil),       // 8: authentication.service.v1.RegisterByCodeRequest
+	(*v1.ResetPasswordByCodeRequest)(nil),  // 9: authentication.service.v1.ResetPasswordByCodeRequest
+	(*v1.SendEmailBindCodeRequest)(nil),    // 10: authentication.service.v1.SendEmailBindCodeRequest
+	(*v1.ConfirmEmailBindRequest)(nil),     // 11: authentication.service.v1.ConfirmEmailBindRequest
+	(*v1.LoginResponse)(nil),               // 12: authentication.service.v1.LoginResponse
+	(*v1.GetLoginLockoutResponse)(nil),     // 13: authentication.service.v1.GetLoginLockoutResponse
+	(*v1.RegisterUserResponse)(nil),        // 14: authentication.service.v1.RegisterUserResponse
 }
 var file_admin_service_v1_i_authentication_proto_depIdxs = []int32{
-	3, // 0: admin.service.v1.AuthenticationService.Login:input_type -> authentication.service.v1.LoginRequest
-	4, // 1: admin.service.v1.AuthenticationService.Logout:input_type -> google.protobuf.Empty
-	3, // 2: admin.service.v1.AuthenticationService.RefreshToken:input_type -> authentication.service.v1.LoginRequest
-	4, // 3: admin.service.v1.AuthenticationService.Capabilities:input_type -> google.protobuf.Empty
-	5, // 4: admin.service.v1.AuthenticationService.GetLoginLockout:input_type -> authentication.service.v1.GetLoginLockoutRequest
-	6, // 5: admin.service.v1.AuthenticationService.UnlockLoginLockout:input_type -> authentication.service.v1.UnlockLoginLockoutRequest
-	4, // 6: admin.service.v1.AuthenticationService.SsoAuthorize:input_type -> google.protobuf.Empty
-	2, // 7: admin.service.v1.AuthenticationService.SsoCallback:input_type -> admin.service.v1.SsoCallbackRequest
-	7, // 8: admin.service.v1.AuthenticationService.Login:output_type -> authentication.service.v1.LoginResponse
-	4, // 9: admin.service.v1.AuthenticationService.Logout:output_type -> google.protobuf.Empty
-	7, // 10: admin.service.v1.AuthenticationService.RefreshToken:output_type -> authentication.service.v1.LoginResponse
-	0, // 11: admin.service.v1.AuthenticationService.Capabilities:output_type -> admin.service.v1.CapabilitiesResponse
-	8, // 12: admin.service.v1.AuthenticationService.GetLoginLockout:output_type -> authentication.service.v1.GetLoginLockoutResponse
-	4, // 13: admin.service.v1.AuthenticationService.UnlockLoginLockout:output_type -> google.protobuf.Empty
-	1, // 14: admin.service.v1.AuthenticationService.SsoAuthorize:output_type -> admin.service.v1.SsoAuthorizeResponse
-	7, // 15: admin.service.v1.AuthenticationService.SsoCallback:output_type -> authentication.service.v1.LoginResponse
-	8, // [8:16] is the sub-list for method output_type
-	0, // [0:8] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	3,  // 0: admin.service.v1.AuthenticationService.Login:input_type -> authentication.service.v1.LoginRequest
+	4,  // 1: admin.service.v1.AuthenticationService.Logout:input_type -> google.protobuf.Empty
+	3,  // 2: admin.service.v1.AuthenticationService.RefreshToken:input_type -> authentication.service.v1.LoginRequest
+	4,  // 3: admin.service.v1.AuthenticationService.Capabilities:input_type -> google.protobuf.Empty
+	5,  // 4: admin.service.v1.AuthenticationService.GetLoginLockout:input_type -> authentication.service.v1.GetLoginLockoutRequest
+	6,  // 5: admin.service.v1.AuthenticationService.UnlockLoginLockout:input_type -> authentication.service.v1.UnlockLoginLockoutRequest
+	4,  // 6: admin.service.v1.AuthenticationService.SsoAuthorize:input_type -> google.protobuf.Empty
+	7,  // 7: admin.service.v1.AuthenticationService.SendRegisterCode:input_type -> authentication.service.v1.SendVerificationCodeRequest
+	8,  // 8: admin.service.v1.AuthenticationService.RegisterByCode:input_type -> authentication.service.v1.RegisterByCodeRequest
+	7,  // 9: admin.service.v1.AuthenticationService.SendPasswordResetCode:input_type -> authentication.service.v1.SendVerificationCodeRequest
+	9,  // 10: admin.service.v1.AuthenticationService.ResetPasswordByCode:input_type -> authentication.service.v1.ResetPasswordByCodeRequest
+	10, // 11: admin.service.v1.AuthenticationService.SendEmailBindCode:input_type -> authentication.service.v1.SendEmailBindCodeRequest
+	11, // 12: admin.service.v1.AuthenticationService.ConfirmEmailBind:input_type -> authentication.service.v1.ConfirmEmailBindRequest
+	2,  // 13: admin.service.v1.AuthenticationService.SsoCallback:input_type -> admin.service.v1.SsoCallbackRequest
+	12, // 14: admin.service.v1.AuthenticationService.Login:output_type -> authentication.service.v1.LoginResponse
+	4,  // 15: admin.service.v1.AuthenticationService.Logout:output_type -> google.protobuf.Empty
+	12, // 16: admin.service.v1.AuthenticationService.RefreshToken:output_type -> authentication.service.v1.LoginResponse
+	0,  // 17: admin.service.v1.AuthenticationService.Capabilities:output_type -> admin.service.v1.CapabilitiesResponse
+	13, // 18: admin.service.v1.AuthenticationService.GetLoginLockout:output_type -> authentication.service.v1.GetLoginLockoutResponse
+	4,  // 19: admin.service.v1.AuthenticationService.UnlockLoginLockout:output_type -> google.protobuf.Empty
+	1,  // 20: admin.service.v1.AuthenticationService.SsoAuthorize:output_type -> admin.service.v1.SsoAuthorizeResponse
+	4,  // 21: admin.service.v1.AuthenticationService.SendRegisterCode:output_type -> google.protobuf.Empty
+	14, // 22: admin.service.v1.AuthenticationService.RegisterByCode:output_type -> authentication.service.v1.RegisterUserResponse
+	4,  // 23: admin.service.v1.AuthenticationService.SendPasswordResetCode:output_type -> google.protobuf.Empty
+	4,  // 24: admin.service.v1.AuthenticationService.ResetPasswordByCode:output_type -> google.protobuf.Empty
+	4,  // 25: admin.service.v1.AuthenticationService.SendEmailBindCode:output_type -> google.protobuf.Empty
+	4,  // 26: admin.service.v1.AuthenticationService.ConfirmEmailBind:output_type -> google.protobuf.Empty
+	12, // 27: admin.service.v1.AuthenticationService.SsoCallback:output_type -> authentication.service.v1.LoginResponse
+	14, // [14:28] is the sub-list for method output_type
+	0,  // [0:14] is the sub-list for method input_type
+	0,  // [0:0] is the sub-list for extension type_name
+	0,  // [0:0] is the sub-list for extension extendee
+	0,  // [0:0] is the sub-list for field type_name
 }
 
 func init() { file_admin_service_v1_i_authentication_proto_init() }

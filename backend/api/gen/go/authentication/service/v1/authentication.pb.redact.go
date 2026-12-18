@@ -93,6 +93,72 @@ func (s *redactedAuthenticationServiceServer) RegisterUser(ctx context.Context, 
 	return res, err
 }
 
+// SendRegisterCode is the redacted wrapper for the actual AuthenticationServiceServer.SendRegisterCode method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) SendRegisterCode(ctx context.Context, in *SendVerificationCodeRequest) (*emptypb.Empty, error) {
+	res, err := s.srv.SendRegisterCode(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// RegisterByCode is the redacted wrapper for the actual AuthenticationServiceServer.RegisterByCode method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) RegisterByCode(ctx context.Context, in *RegisterByCodeRequest) (*RegisterUserResponse, error) {
+	res, err := s.srv.RegisterByCode(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// SendPasswordResetCode is the redacted wrapper for the actual AuthenticationServiceServer.SendPasswordResetCode method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) SendPasswordResetCode(ctx context.Context, in *SendVerificationCodeRequest) (*emptypb.Empty, error) {
+	res, err := s.srv.SendPasswordResetCode(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// ResetPasswordByCode is the redacted wrapper for the actual AuthenticationServiceServer.ResetPasswordByCode method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) ResetPasswordByCode(ctx context.Context, in *ResetPasswordByCodeRequest) (*emptypb.Empty, error) {
+	res, err := s.srv.ResetPasswordByCode(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// SendEmailBindCode is the redacted wrapper for the actual AuthenticationServiceServer.SendEmailBindCode method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) SendEmailBindCode(ctx context.Context, in *SendEmailBindCodeRequest) (*emptypb.Empty, error) {
+	res, err := s.srv.SendEmailBindCode(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// ConfirmEmailBind is the redacted wrapper for the actual AuthenticationServiceServer.ConfirmEmailBind method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) ConfirmEmailBind(ctx context.Context, in *ConfirmEmailBindRequest) (*emptypb.Empty, error) {
+	res, err := s.srv.ConfirmEmailBind(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
 // RefreshToken is the redacted wrapper for the actual AuthenticationServiceServer.RefreshToken method
 // Unary RPC
 func (s *redactedAuthenticationServiceServer) RefreshToken(ctx context.Context, in *LoginRequest) (*LoginResponse, error) {
@@ -564,6 +630,74 @@ func (x *RegisterUserResponse) Redact() string {
 	}
 
 	// Safe field: UserId
+	return x.String()
+}
+
+// Redact method implementation for SendVerificationCodeRequest
+func (x *SendVerificationCodeRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Email
+
+	// Safe field: TenantCode
+	return x.String()
+}
+
+// Redact method implementation for RegisterByCodeRequest
+func (x *RegisterByCodeRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Email
+
+	// Safe field: Code
+
+	// Safe field: Password
+
+	// Safe field: Username
+
+	// Safe field: TenantCode
+	return x.String()
+}
+
+// Redact method implementation for ResetPasswordByCodeRequest
+func (x *ResetPasswordByCodeRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Email
+
+	// Safe field: Code
+
+	// Safe field: NewPassword
+
+	// Safe field: TenantCode
+	return x.String()
+}
+
+// Redact method implementation for SendEmailBindCodeRequest
+func (x *SendEmailBindCodeRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Email
+	return x.String()
+}
+
+// Redact method implementation for ConfirmEmailBindRequest
+func (x *ConfirmEmailBindRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Email
+
+	// Safe field: Code
 	return x.String()
 }
 

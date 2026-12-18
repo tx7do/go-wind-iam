@@ -1219,6 +1219,30 @@ export interface AuthenticationService {
   SsoAuthorize(
     request: wellKnownEmpty,
   ): Promise<SsoAuthorizeResponse>;
+  // 发送注册验证码(公开)
+  SendRegisterCode(
+    request: authenticationservicev1_SendVerificationCodeRequest,
+  ): Promise<wellKnownEmpty>;
+  // 凭验证码自助注册(公开)
+  RegisterByCode(
+    request: authenticationservicev1_RegisterByCodeRequest,
+  ): Promise<authenticationservicev1_RegisterUserResponse>;
+  // 发送找回密码验证码(公开)
+  SendPasswordResetCode(
+    request: authenticationservicev1_SendVerificationCodeRequest,
+  ): Promise<wellKnownEmpty>;
+  // 凭验证码重置密码(公开)
+  ResetPasswordByCode(
+    request: authenticationservicev1_ResetPasswordByCodeRequest,
+  ): Promise<wellKnownEmpty>;
+  // 发送邮箱换绑验证码(需登录,发到新邮箱)
+  SendEmailBindCode(
+    request: authenticationservicev1_SendEmailBindCodeRequest,
+  ): Promise<wellKnownEmpty>;
+  // 确认邮箱换绑(需登录)
+  ConfirmEmailBind(
+    request: authenticationservicev1_ConfirmEmailBindRequest,
+  ): Promise<wellKnownEmpty>;
   // 企业单点登录:授权码换平台令牌(公开)
   SsoCallback(
     request: SsoCallbackRequest,
@@ -1284,6 +1308,54 @@ export function createAuthenticationServiceClient(
         service: 'AuthenticationService',
         method: 'SsoAuthorize',
       }) as Promise<SsoAuthorizeResponse>;
+    },
+    SendRegisterCode(request) {
+      const path = `/admin/v1/register/send-code`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'AuthenticationService',
+        method: 'SendRegisterCode',
+      }) as Promise<wellKnownEmpty>;
+    },
+    RegisterByCode(request) {
+      const path = `/admin/v1/register`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'AuthenticationService',
+        method: 'RegisterByCode',
+      }) as Promise<authenticationservicev1_RegisterUserResponse>;
+    },
+    SendPasswordResetCode(request) {
+      const path = `/admin/v1/password/reset-code`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'AuthenticationService',
+        method: 'SendPasswordResetCode',
+      }) as Promise<wellKnownEmpty>;
+    },
+    ResetPasswordByCode(request) {
+      const path = `/admin/v1/password/reset`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'AuthenticationService',
+        method: 'ResetPasswordByCode',
+      }) as Promise<wellKnownEmpty>;
+    },
+    SendEmailBindCode(request) {
+      const path = `/admin/v1/profile/email/bind-code`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'AuthenticationService',
+        method: 'SendEmailBindCode',
+      }) as Promise<wellKnownEmpty>;
+    },
+    ConfirmEmailBind(request) {
+      const path = `/admin/v1/profile/email/bind`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'AuthenticationService',
+        method: 'ConfirmEmailBind',
+      }) as Promise<wellKnownEmpty>;
     },
     SsoCallback(request) {
       const path = `/admin/v1/sso/callback`;
@@ -1388,6 +1460,58 @@ export type authenticationservicev1_UnlockLoginLockoutRequest = {
   // 传入则同时解除 IP 维度锁定
   ip: string | undefined;
   username: string | undefined;
+};
+
+// 发送验证码请求(注册/找回密码共用)
+export type authenticationservicev1_SendVerificationCodeRequest = {
+  // 邮箱地址
+  email: string | undefined;
+  // 租户代码(可选,多租户模式下用于定位租户)
+  tenantCode?: string;
+};
+
+// 凭验证码自助注册请求
+export type authenticationservicev1_RegisterByCodeRequest = {
+  // 邮箱验证码
+  code: string | undefined;
+  // 邮箱地址
+  email: string | undefined;
+  // 登录密码(明文,服务端哈希存储)
+  password: string | undefined;
+  // 租户代码(可选)
+  tenantCode?: string;
+  // 用户名(可选,缺省用邮箱前缀)
+  username?: string;
+};
+
+export type authenticationservicev1_RegisterUserResponse = {
+  userId: string | undefined;
+};
+
+// 凭验证码重置密码请求
+export type authenticationservicev1_ResetPasswordByCodeRequest = {
+  // 邮箱验证码
+  code: string | undefined;
+  // 邮箱地址
+  email: string | undefined;
+  // 新密码(明文)
+  newPassword: string | undefined;
+  // 租户代码(可选)
+  tenantCode?: string;
+};
+
+// 发送邮箱换绑验证码请求
+export type authenticationservicev1_SendEmailBindCodeRequest = {
+  // 新邮箱地址
+  email: string | undefined;
+};
+
+// 确认邮箱换绑请求
+export type authenticationservicev1_ConfirmEmailBindRequest = {
+  // 邮箱验证码
+  code: string | undefined;
+  // 新邮箱地址
+  email: string | undefined;
 };
 
 // 数据访问审计日志管理服务

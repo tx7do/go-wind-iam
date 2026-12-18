@@ -1,0 +1,193 @@
+syntax = "proto3";
+
+package identity.service.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "go-wind-iam/api/gen/go/identity/service/v1;v1";
+
+// SCIM 令牌（目录同步客户端凭证）
+message ScimToken {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  string name = 3;
+  // 令牌前缀（仅展示辨识）
+  string token_prefix = 4;
+  bool enabled = 5;
+  google.protobuf.Timestamp last_used_at = 6;
+  google.protobuf.Timestamp expires_at = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+// SCIM 同步的用户（与 SCIM 2.0 User 资源同构的扁平视图）
+message ScimUser {
+  // 平台用户 ID（SCIM id）
+  string id = 1;
+  // 外部系统内的唯一 ID（SCIM externalId）
+  string external_id = 2;
+  string user_name = 3;
+  string display_name = 4;
+  string given_name = 5;
+  string family_name = 6;
+  string email = 7;
+  string mobile = 8;
+  string title = 9;
+  string locale = 10;
+  // 是否启用（false = 平台 status 为禁用）
+  bool active = 11;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}
+
+// SCIM 同步的组（映射平台组织单元）
+message ScimGroup {
+  string id = 1;
+  string external_id = 2;
+  string display_name = 3;
+  // 成员用户 ID 列表（字符串形式，SCIM 协议要求）
+  repeated string member_ids = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}
+
+// SCIM 服务端（core 侧实现，admin BFF 经 gRPC 调用）。
+//
+// 与 SCIM 2.0 协议端点的对应关系：
+//   - /scim/v2/Users        -> ListScimUsers / GetScimUser / CreateScimUser / UpdateScimUser / DeleteScimUser
+//   - /scim/v2/Groups       -> ListScimGroups / GetScimGroup / CreateScimGroup / UpdateScimGroup / DeleteScimGroup
+service ScimService {
+  // ── 令牌管理 ──
+  // 创建 SCIM 令牌（返回明文，仅此一次）
+  rpc CreateScimToken (CreateScimTokenRequest) returns (CreateScimTokenResponse) {}
+  // 列出 SCIM 令牌
+  rpc ListScimTokens (google.protobuf.Empty) returns (ListScimTokensResponse) {}
+  // 删除 SCIM 令牌
+  rpc DeleteScimToken (DeleteScimTokenRequest) returns (google.protobuf.Empty) {}
+  // 启用/禁用 SCIM 令牌
+  rpc SetScimTokenEnabled (SetScimTokenEnabledRequest) returns (google.protobuf.Empty) {}
+  // 按令牌明文校验（admin BFF 鉴权用，返回令牌所属租户）
+  rpc VerifyScimToken (VerifyScimTokenRequest) returns (VerifyScimTokenResponse) {}
+
+  // ── Users ──
+  rpc ListScimUsers (ListScimUsersRequest) returns (ListScimUsersResponse) {}
+  rpc GetScimUser (GetScimUserRequest) returns (ScimUser) {}
+  rpc CreateScimUser (CreateScimUserRequest) returns (ScimUser) {}
+  rpc UpdateScimUser (UpdateScimUserRequest) returns (ScimUser) {}
+  rpc DeleteScimUser (DeleteScimUserRequest) returns (google.protobuf.Empty) {}
+
+  // ── Groups ──
+  rpc ListScimGroups (ListScimGroupsRequest) returns (ListScimGroupsResponse) {}
+  rpc GetScimGroup (GetScimGroupRequest) returns (ScimGroup) {}
+  rpc CreateScimGroup (CreateScimGroupRequest) returns (ScimGroup) {}
+  rpc UpdateScimGroup (UpdateScimGroupRequest) returns (ScimGroup) {}
+  rpc DeleteScimGroup (DeleteScimGroupRequest) returns (google.protobuf.Empty) {}
+}
+
+message CreateScimTokenRequest {
+  string name = 1;
+  // 过期时间（可选）
+  google.protobuf.Timestamp expires_at = 2;
+  // 租户 ID（由 admin 从登录态取）
+  int64 tenant_id = 3;
+}
+
+message CreateScimTokenResponse {
+  ScimToken token = 1;
+  // 令牌明文，仅返回一次
+  string plain_token = 2;
+}
+
+message ListScimTokensResponse {
+  repeated ScimToken items = 1;
+}
+
+message DeleteScimTokenRequest {
+  int64 id = 1;
+  int64 tenant_id = 2;
+}
+
+message SetScimTokenEnabledRequest {
+  int64 id = 1;
+  bool enabled = 2;
+  int64 tenant_id = 3;
+}
+
+message VerifyScimTokenRequest {
+  string token = 1;
+}
+
+message VerifyScimTokenResponse {
+  bool valid = 1;
+  int64 tenant_id = 2;
+  int64 token_id = 3;
+}
+
+message ListScimUsersRequest {
+  int64 tenant_id = 1;
+  // 过滤：仅支持 userName / externalId 等值匹配
+  string filter = 2;
+  int32 start_index = 3;
+  int32 count = 4;
+}
+
+message ListScimUsersResponse {
+  repeated ScimUser items = 1;
+  int32 total = 2;
+  int32 start_index = 3;
+}
+
+message GetScimUserRequest {
+  int64 tenant_id = 1;
+  string id = 2;
+}
+
+message CreateScimUserRequest {
+  int64 tenant_id = 1;
+  ScimUser user = 2;
+}
+
+message UpdateScimUserRequest {
+  int64 tenant_id = 1;
+  string id = 2;
+  ScimUser user = 3;
+}
+
+message DeleteScimUserRequest {
+  int64 tenant_id = 1;
+  string id = 2;
+}
+
+message ListScimGroupsRequest {
+  int64 tenant_id = 1;
+  string filter = 2;
+  int32 start_index = 3;
+  int32 count = 4;
+}
+
+message ListScimGroupsResponse {
+  repeated ScimGroup items = 1;
+  int32 total = 2;
+  int32 start_index = 3;
+}
+
+message GetScimGroupRequest {
+  int64 tenant_id = 1;
+  string id = 2;
+}
+
+message CreateScimGroupRequest {
+  int64 tenant_id = 1;
+  ScimGroup group = 2;
+}
+
+message UpdateScimGroupRequest {
+  int64 tenant_id = 1;
+  string id = 2;
+  ScimGroup group = 3;
+}
+
+message DeleteScimGroupRequest {
+  int64 tenant_id = 1;
+  string id = 2;
+}

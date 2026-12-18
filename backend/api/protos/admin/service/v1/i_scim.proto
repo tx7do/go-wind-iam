@@ -1,0 +1,67 @@
+syntax = "proto3";
+
+package admin.service.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "gnostic/openapi/v3/annotations.proto";
+
+// SCIM 令牌管理服务（企业目录同步：Okta / Azure AD / Entra ID）。
+//
+// SCIM 协议端点本身（/scim/v2/Users、/scim/v2/Groups）用 SCIM Token 鉴权、
+// 由 admin 手写路由承载；这里只负责「管理员给 SCIM 客户端发令牌」的管理面，
+// 走平台 JWT + OPA。
+service ScimTokenService {
+  // 创建 SCIM 令牌（明文只返回一次）
+  rpc CreateScimToken (CreateScimTokenRequest) returns (CreateScimTokenResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/scim/tokens"
+      body: "*"
+    };
+  }
+
+  // 列出 SCIM 令牌
+  rpc ListScimTokens (google.protobuf.Empty) returns (ListScimTokensResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/scim/tokens"
+    };
+  }
+
+  // 删除 SCIM 令牌
+  rpc DeleteScimToken (DeleteScimTokenRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/admin/v1/scim/tokens/{id}"
+    };
+  }
+}
+
+message ScimToken {
+  int64 id = 1;
+  string name = 2;
+  string token_prefix = 3;
+  bool enabled = 4;
+  optional google.protobuf.Timestamp last_used_at = 5;
+  optional google.protobuf.Timestamp expires_at = 6;
+  optional google.protobuf.Timestamp created_at = 7;
+}
+
+message CreateScimTokenRequest {
+  string name = 1;
+  optional google.protobuf.Timestamp expires_at = 2;
+}
+
+message CreateScimTokenResponse {
+  ScimToken token = 1;
+  // 明文令牌，只在此处返回一次
+  string plain_token = 2;
+}
+
+message ListScimTokensResponse {
+  repeated ScimToken items = 1;
+}
+
+message DeleteScimTokenRequest {
+  int64 id = 1;
+}

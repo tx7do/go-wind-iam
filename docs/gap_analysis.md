@@ -34,7 +34,7 @@
 | **SAML 2.0 SP 接入** | ✅ | ✅ | ✅ | ❌ | **A** |
 | **社交 / 企业 IdP 联邦（身份代理）** | ✅ | ✅ | ✅ | ❌ | **A** |
 | **账号链接（同一人多身份源）** | ✅ | ✅ | ✅ | ❌ | **A** |
-| **SCIM 2.0 出入向** | ✅ | ✅ | ✅ | ❌ | B |
+| **SCIM 2.0 出入向** | ✅ | 🟡 | ✅ | ❌ | B |
 | **LDAP / AD 用户联邦** | ✅ | 🟡 | ✅ | ❌ | B |
 | RFC 8693 Token Exchange | 🟡 | ✅ | 🟡 | ❌ | C |
 | DPoP / mTLS 持有者绑定 | 🟡 | 🟡 | 🟡 | ❌ | C |
@@ -255,9 +255,32 @@ proto 已声明 `BACKUP_CODE`/`WEBAUTHN`，只有 TOTP 落地。
 解锁后恢复（400 表示需 MFA）；首次授权出同意页 → 同意后发码 → 再次授权免询问 → `prompt=consent`
 强制重问 → 拒绝回跳 `access_denied` → 撤销 consent 后必须重新授权。
 
-### P16 — 企业目录同步（B）
+### P16 — 企业目录同步（B）— 🟡 进行中（SCIM 服务端已完成）
 
-SCIM 2.0 `/Users` `/Groups` 服务端 + 出向推送；LDAP/AD 联邦按需惰性导入。
+**已完成：SCIM 2.0 服务端（Okta / Azure AD / Entra ID 接入）**
+
+- 协议层 `pkg/scim/scim.go`：User / Group / ListResponse / Error / PatchOp 类型、
+  `ParseFilter`（仅 `attr eq "value"`）、`NormalizePath`、`BuildLocation`；单测 `scim_test.go`。
+- 数据模型（ent 自动建表）：
+  - `sys_scim_tokens`：SCIM 客户端令牌（sha256 哈希存储、明文只返回一次、`scim_`+48 hex 前缀、启用/过期/最后使用时间，租户绑定）。
+  - `sys_scim_external_ids`：SCIM `externalId` ↔ 平台资源映射（唯一键 `(tenant_id, resource_type, external_id)`），用于增量对账，不污染用户表。
+- core `ScimService`：令牌 CRUD + `VerifyScimToken`；SCIM User 映射 `sys_users`（userName/displayName/email/mobile/title/active），
+  SCIM Group 映射 `sys_org_units`（`DEPARTMENT`）+ `sys_user_org_units`（成员关系全量替换）；分页按 SCIM `startIndex`（从 1 起）/`count`。
+- admin BFF 手写路由 `/scim/v2/*`（**SCIM Token 鉴权**，不走平台 JWT，端点 operation 进白名单后由 handler 自校验）：
+  `Users` / `Groups` 的 GET(单条/列表+filter) / POST / PUT / PATCH / DELETE，
+  以及发现端点 `ServiceProviderConfig` / `ResourceTypes` / `Schemas`。
+- 令牌管理面 `admin.service.v1.ScimTokenService`（proto `i_scim.proto`，走平台 JWT + OPA）：
+  `POST/GET /admin/v1/scim/tokens`、`DELETE /admin/v1/scim/tokens/{id}`（明文令牌只返回一次）。
+- PATCH 支持 `add/replace/remove`，path 归一化（去 schema 前缀/数组下标），无 path 时按对象逐字段应用；
+  Group PATCH 支持 `members` 全量替换与 `remove` 清空。
+
+**验收**（E2E 已通过）：创建令牌 → `GET /scim/v2/Users`（ListResponse，totalResults=5）→
+`POST /scim/v2/Users`（201，externalId 保留）→ `filter=userName eq "..."` 精确命中 →
+PATCH 改 displayName + `active=false` → GET 单条 → `DELETE` 204 → 再 GET 404；
+Group 创建带成员 → 读回成员 → PATCH 缩减成员 → DELETE 204；发现端点三个均 200。
+
+**待做**：出向推送（Outbound Provisioning，SCIM 客户端推给下游应用）、LDAP/AD 联邦按需惰性导入
+（基于 `pkg/directory` 接缝）。
 
 ### P17 — 生命周期与治理（B）
 

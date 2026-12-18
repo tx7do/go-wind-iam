@@ -497,6 +497,40 @@ var (
 			},
 		},
 	}
+	// SysIdentityProvidersColumns holds the columns for the "sys_identity_providers" table.
+	SysIdentityProvidersColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
+		{Name: "created_at", Type: field.TypeTime, Nullable: true, Comment: "创建时间"},
+		{Name: "updated_at", Type: field.TypeTime, Nullable: true, Comment: "更新时间"},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
+		{Name: "tenant_id", Type: field.TypeInt64, Nullable: true, Comment: "租户ID", Default: 0},
+		{Name: "name", Type: field.TypeString, Size: 64, Comment: "身份源唯一标识（小写，如 github / corporate-oidc / corp-saml）"},
+		{Name: "type", Type: field.TypeString, Size: 16, Comment: "身份源类型：oidc / oauth2 / saml"},
+		{Name: "display_name", Type: field.TypeString, Nullable: true, Size: 128, Comment: "登录页展示名（如「企业 SSO」「GitHub」）"},
+		{Name: "icon_url", Type: field.TypeString, Nullable: true, Size: 512, Comment: "登录页图标地址"},
+		{Name: "config", Type: field.TypeString, Nullable: true, Size: 8192, Comment: "类型专属配置（JSON）"},
+		{Name: "enabled", Type: field.TypeBool, Comment: "是否启用（未启用不在登录页展示）", Default: true},
+		{Name: "sort_order", Type: field.TypeInt32, Comment: "登录页展示排序（升序）", Default: 0},
+	}
+	// SysIdentityProvidersTable holds the schema information for the "sys_identity_providers" table.
+	SysIdentityProvidersTable = &schema.Table{
+		Name:       "sys_identity_providers",
+		Comment:    "外部身份源（联邦登录）表",
+		Columns:    SysIdentityProvidersColumns,
+		PrimaryKey: []*schema.Column{SysIdentityProvidersColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "idx_sys_identity_provider_name",
+				Unique:  true,
+				Columns: []*schema.Column{SysIdentityProvidersColumns[4], SysIdentityProvidersColumns[5]},
+			},
+			{
+				Name:    "idx_sys_identity_provider_enabled",
+				Unique:  false,
+				Columns: []*schema.Column{SysIdentityProvidersColumns[4], SysIdentityProvidersColumns[10]},
+			},
+		},
+	}
 	// InternalMessagesColumns holds the columns for the "internal_messages" table.
 	InternalMessagesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
@@ -2398,6 +2432,48 @@ var (
 			},
 		},
 	}
+	// SysUserIdentitiesColumns holds the columns for the "sys_user_identities" table.
+	SysUserIdentitiesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
+		{Name: "created_at", Type: field.TypeTime, Nullable: true, Comment: "创建时间"},
+		{Name: "updated_at", Type: field.TypeTime, Nullable: true, Comment: "更新时间"},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
+		{Name: "tenant_id", Type: field.TypeInt64, Nullable: true, Comment: "租户ID", Default: 0},
+		{Name: "user_id", Type: field.TypeInt64, Comment: "关联平台用户 ID"},
+		{Name: "provider_id", Type: field.TypeInt64, Comment: "关联身份源 ID"},
+		{Name: "external_id", Type: field.TypeString, Size: 255, Comment: "外部身份在 IdP 内的唯一标识（OIDC sub / SAML NameID）"},
+		{Name: "email", Type: field.TypeString, Nullable: true, Size: 320, Comment: "外部身份邮箱（仅展示与自动匹配用）"},
+		{Name: "username", Type: field.TypeString, Nullable: true, Size: 128, Comment: "外部身份用户名（仅展示用）"},
+		{Name: "display_name", Type: field.TypeString, Nullable: true, Size: 128, Comment: "外部身份显示名（仅展示用）"},
+		{Name: "avatar", Type: field.TypeString, Nullable: true, Size: 512, Comment: "外部身份头像地址"},
+		{Name: "raw_claims", Type: field.TypeString, Nullable: true, Size: 8192, Comment: "首次/最近登录时的原始属性快照（JSON）"},
+		{Name: "linked_at", Type: field.TypeTime, Nullable: true, Comment: "绑定时间"},
+		{Name: "last_login_at", Type: field.TypeTime, Nullable: true, Comment: "最近一次通过该身份登录的时间"},
+	}
+	// SysUserIdentitiesTable holds the schema information for the "sys_user_identities" table.
+	SysUserIdentitiesTable = &schema.Table{
+		Name:       "sys_user_identities",
+		Comment:    "用户外部身份绑定表（账号链接）",
+		Columns:    SysUserIdentitiesColumns,
+		PrimaryKey: []*schema.Column{SysUserIdentitiesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "idx_sys_user_identity_ext",
+				Unique:  true,
+				Columns: []*schema.Column{SysUserIdentitiesColumns[4], SysUserIdentitiesColumns[6], SysUserIdentitiesColumns[7]},
+			},
+			{
+				Name:    "idx_sys_user_identity_uid",
+				Unique:  false,
+				Columns: []*schema.Column{SysUserIdentitiesColumns[4], SysUserIdentitiesColumns[5]},
+			},
+			{
+				Name:    "idx_sys_user_identity_email",
+				Unique:  false,
+				Columns: []*schema.Column{SysUserIdentitiesColumns[4], SysUserIdentitiesColumns[8]},
+			},
+		},
+	}
 	// SysUserMfaFactorsColumns holds the columns for the "sys_user_mfa_factors" table.
 	SysUserMfaFactorsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
@@ -2755,6 +2831,7 @@ var (
 		SysDictEntriesTable,
 		SysDictEntryI18nTable,
 		SysDictTypesTable,
+		SysIdentityProvidersTable,
 		InternalMessagesTable,
 		InternalMessageCategoriesTable,
 		InternalMessageRecipientsTable,
@@ -2786,6 +2863,7 @@ var (
 		SysUsersTable,
 		SysUserBackupCodesTable,
 		SysUserCredentialsTable,
+		SysUserIdentitiesTable,
 		SysUserMfaFactorsTable,
 		SysUserOrgUnitsTable,
 		SysUserPositionsTable,
@@ -2834,6 +2912,11 @@ func init() {
 	}
 	SysDictTypesTable.Annotation = &entsql.Annotation{
 		Table:     "sys_dict_types",
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	SysIdentityProvidersTable.Annotation = &entsql.Annotation{
+		Table:     "sys_identity_providers",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}
@@ -2992,6 +3075,11 @@ func init() {
 	}
 	SysUserCredentialsTable.Annotation = &entsql.Annotation{
 		Table:     "sys_user_credentials",
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	SysUserIdentitiesTable.Annotation = &entsql.Annotation{
+		Table:     "sys_user_identities",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

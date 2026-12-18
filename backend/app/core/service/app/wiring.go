@@ -152,6 +152,9 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	apiAuditLogRepo := data.NewApiAuditLogRepo(ctx, entClient)
 	operationAuditLogRepo := data.NewOperationAuditLogRepo(ctx, entClient)
 	dataAccessAuditLogRepo := data.NewDataAccessAuditLogRepo(ctx, entClient)
+	identityProviderRepo := data.NewIdentityProviderRepo(ctx, entClient)
+	userIdentityRepo := data.NewUserIdentityRepo(ctx, entClient)
+	federationStateCache := data.NewFederationStateCache(ctx, redisClient)
 
 	// ── register:repo ── 新模块仓储在此行后注册(make register 工具锚点,勿删)
 
@@ -207,6 +210,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		ctx.NewLoggerHelper("app/wiring").Warnf("init webauthn service failed, passkey disabled: %s", waErr.Error())
 	}
 	mfaService := service.NewMfaService(ctx, mfaFactorRepo, mfaChallengeCache, authenticator, nil, userRepo, oidcService, backupCodeRepo, webauthnService, webauthnCredRepo)
+	federationService := service.NewFederationService(identityProviderRepo, userIdentityRepo, federationStateCache, userRepo, roleRepo, authenticationService, ctx.NewLoggerHelper("federation/service").Logger())
 
 	// ── register:service ── 新模块服务在此行后注册(make register 工具锚点,勿删)
 
@@ -226,6 +230,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		notificationPreferenceService,
 		mfaService,
 		authenticationService,
+		federationService,
 		loginPolicyService,
 		userCredentialService,
 		taskService,

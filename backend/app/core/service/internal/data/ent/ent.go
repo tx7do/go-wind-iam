@@ -14,6 +14,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/dictentry"
 	"go-wind-iam/app/core/service/internal/data/ent/dictentryi18n"
 	"go-wind-iam/app/core/service/internal/data/ent/dicttype"
+	"go-wind-iam/app/core/service/internal/data/ent/identityprovider"
 	"go-wind-iam/app/core/service/internal/data/ent/internalmessage"
 	"go-wind-iam/app/core/service/internal/data/ent/internalmessagecategory"
 	"go-wind-iam/app/core/service/internal/data/ent/internalmessagerecipient"
@@ -45,6 +46,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/user"
 	"go-wind-iam/app/core/service/internal/data/ent/userbackupcode"
 	"go-wind-iam/app/core/service/internal/data/ent/usercredential"
+	"go-wind-iam/app/core/service/internal/data/ent/useridentity"
 	"go-wind-iam/app/core/service/internal/data/ent/usermfafactor"
 	"go-wind-iam/app/core/service/internal/data/ent/userorgunit"
 	"go-wind-iam/app/core/service/internal/data/ent/userposition"
@@ -124,6 +126,7 @@ func checkColumn(t, c string) error {
 			dictentry.Table:                dictentry.ValidColumn,
 			dictentryi18n.Table:            dictentryi18n.ValidColumn,
 			dicttype.Table:                 dicttype.ValidColumn,
+			identityprovider.Table:         identityprovider.ValidColumn,
 			internalmessage.Table:          internalmessage.ValidColumn,
 			internalmessagecategory.Table:  internalmessagecategory.ValidColumn,
 			internalmessagerecipient.Table: internalmessagerecipient.ValidColumn,
@@ -155,6 +158,7 @@ func checkColumn(t, c string) error {
 			user.Table:                     user.ValidColumn,
 			userbackupcode.Table:           userbackupcode.ValidColumn,
 			usercredential.Table:           usercredential.ValidColumn,
+			useridentity.Table:             useridentity.ValidColumn,
 			usermfafactor.Table:            usermfafactor.ValidColumn,
 			userorgunit.Table:              userorgunit.ValidColumn,
 			userposition.Table:             userposition.ValidColumn,

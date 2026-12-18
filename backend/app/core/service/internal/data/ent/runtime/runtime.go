@@ -13,6 +13,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/dictentry"
 	"go-wind-iam/app/core/service/internal/data/ent/dictentryi18n"
 	"go-wind-iam/app/core/service/internal/data/ent/dicttype"
+	"go-wind-iam/app/core/service/internal/data/ent/identityprovider"
 	"go-wind-iam/app/core/service/internal/data/ent/internalmessage"
 	"go-wind-iam/app/core/service/internal/data/ent/internalmessagecategory"
 	"go-wind-iam/app/core/service/internal/data/ent/internalmessagerecipient"
@@ -45,6 +46,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/user"
 	"go-wind-iam/app/core/service/internal/data/ent/userbackupcode"
 	"go-wind-iam/app/core/service/internal/data/ent/usercredential"
+	"go-wind-iam/app/core/service/internal/data/ent/useridentity"
 	"go-wind-iam/app/core/service/internal/data/ent/usermfafactor"
 	"go-wind-iam/app/core/service/internal/data/ent/userorgunit"
 	"go-wind-iam/app/core/service/internal/data/ent/userposition"
@@ -298,6 +300,86 @@ func init() {
 	dicttypeDescID := dicttypeMixinFields0[0].Descriptor()
 	// dicttype.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	dicttype.IDValidator = dicttypeDescID.Validators[0].(func(int64) error)
+	identityproviderMixin := schema.IdentityProvider{}.Mixin()
+	identityprovider.Policy = privacy.NewPolicies(identityproviderMixin[2], schema.IdentityProvider{})
+	identityprovider.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := identityprovider.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	identityproviderMixinFields1 := identityproviderMixin[1].Fields()
+	_ = identityproviderMixinFields1
+	identityproviderMixinFields2 := identityproviderMixin[2].Fields()
+	_ = identityproviderMixinFields2
+	identityproviderFields := schema.IdentityProvider{}.Fields()
+	_ = identityproviderFields
+	// identityproviderDescTenantID is the schema descriptor for tenant_id field.
+	identityproviderDescTenantID := identityproviderMixinFields2[0].Descriptor()
+	// identityprovider.DefaultTenantID holds the default value on creation for the tenant_id field.
+	identityprovider.DefaultTenantID = identityproviderDescTenantID.Default.(int64)
+	// identityproviderDescName is the schema descriptor for name field.
+	identityproviderDescName := identityproviderFields[0].Descriptor()
+	// identityprovider.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	identityprovider.NameValidator = func() func(string) error {
+		validators := identityproviderDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// identityproviderDescType is the schema descriptor for type field.
+	identityproviderDescType := identityproviderFields[1].Descriptor()
+	// identityprovider.TypeValidator is a validator for the "type" field. It is called by the builders before save.
+	identityprovider.TypeValidator = func() func(string) error {
+		validators := identityproviderDescType.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(_type string) error {
+			for _, fn := range fns {
+				if err := fn(_type); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// identityproviderDescDisplayName is the schema descriptor for display_name field.
+	identityproviderDescDisplayName := identityproviderFields[2].Descriptor()
+	// identityprovider.DisplayNameValidator is a validator for the "display_name" field. It is called by the builders before save.
+	identityprovider.DisplayNameValidator = identityproviderDescDisplayName.Validators[0].(func(string) error)
+	// identityproviderDescIconURL is the schema descriptor for icon_url field.
+	identityproviderDescIconURL := identityproviderFields[3].Descriptor()
+	// identityprovider.IconURLValidator is a validator for the "icon_url" field. It is called by the builders before save.
+	identityprovider.IconURLValidator = identityproviderDescIconURL.Validators[0].(func(string) error)
+	// identityproviderDescConfig is the schema descriptor for config field.
+	identityproviderDescConfig := identityproviderFields[4].Descriptor()
+	// identityprovider.ConfigValidator is a validator for the "config" field. It is called by the builders before save.
+	identityprovider.ConfigValidator = identityproviderDescConfig.Validators[0].(func(string) error)
+	// identityproviderDescEnabled is the schema descriptor for enabled field.
+	identityproviderDescEnabled := identityproviderFields[5].Descriptor()
+	// identityprovider.DefaultEnabled holds the default value on creation for the enabled field.
+	identityprovider.DefaultEnabled = identityproviderDescEnabled.Default.(bool)
+	// identityproviderDescSortOrder is the schema descriptor for sort_order field.
+	identityproviderDescSortOrder := identityproviderFields[6].Descriptor()
+	// identityprovider.DefaultSortOrder holds the default value on creation for the sort_order field.
+	identityprovider.DefaultSortOrder = identityproviderDescSortOrder.Default.(int32)
+	// identityproviderDescID is the schema descriptor for id field.
+	identityproviderDescID := identityproviderMixinFields1[0].Descriptor()
+	// identityprovider.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	identityprovider.IDValidator = identityproviderDescID.Validators[0].(func(int64) error)
 	internalmessageMixin := schema.InternalMessage{}.Mixin()
 	internalmessage.Policy = privacy.NewPolicies(internalmessageMixin[3], schema.InternalMessage{})
 	internalmessage.Hooks[0] = func(next ent.Mutator) ent.Mutator {
@@ -1215,6 +1297,76 @@ func init() {
 	usercredentialDescID := usercredentialMixinFields1[0].Descriptor()
 	// usercredential.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	usercredential.IDValidator = usercredentialDescID.Validators[0].(func(int64) error)
+	useridentityMixin := schema.UserIdentity{}.Mixin()
+	useridentity.Policy = privacy.NewPolicies(useridentityMixin[2], schema.UserIdentity{})
+	useridentity.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := useridentity.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	useridentityMixinFields1 := useridentityMixin[1].Fields()
+	_ = useridentityMixinFields1
+	useridentityMixinFields2 := useridentityMixin[2].Fields()
+	_ = useridentityMixinFields2
+	useridentityFields := schema.UserIdentity{}.Fields()
+	_ = useridentityFields
+	// useridentityDescTenantID is the schema descriptor for tenant_id field.
+	useridentityDescTenantID := useridentityMixinFields2[0].Descriptor()
+	// useridentity.DefaultTenantID holds the default value on creation for the tenant_id field.
+	useridentity.DefaultTenantID = useridentityDescTenantID.Default.(int64)
+	// useridentityDescUserID is the schema descriptor for user_id field.
+	useridentityDescUserID := useridentityFields[0].Descriptor()
+	// useridentity.UserIDValidator is a validator for the "user_id" field. It is called by the builders before save.
+	useridentity.UserIDValidator = useridentityDescUserID.Validators[0].(func(int64) error)
+	// useridentityDescProviderID is the schema descriptor for provider_id field.
+	useridentityDescProviderID := useridentityFields[1].Descriptor()
+	// useridentity.ProviderIDValidator is a validator for the "provider_id" field. It is called by the builders before save.
+	useridentity.ProviderIDValidator = useridentityDescProviderID.Validators[0].(func(int64) error)
+	// useridentityDescExternalID is the schema descriptor for external_id field.
+	useridentityDescExternalID := useridentityFields[2].Descriptor()
+	// useridentity.ExternalIDValidator is a validator for the "external_id" field. It is called by the builders before save.
+	useridentity.ExternalIDValidator = func() func(string) error {
+		validators := useridentityDescExternalID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(external_id string) error {
+			for _, fn := range fns {
+				if err := fn(external_id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// useridentityDescEmail is the schema descriptor for email field.
+	useridentityDescEmail := useridentityFields[3].Descriptor()
+	// useridentity.EmailValidator is a validator for the "email" field. It is called by the builders before save.
+	useridentity.EmailValidator = useridentityDescEmail.Validators[0].(func(string) error)
+	// useridentityDescUsername is the schema descriptor for username field.
+	useridentityDescUsername := useridentityFields[4].Descriptor()
+	// useridentity.UsernameValidator is a validator for the "username" field. It is called by the builders before save.
+	useridentity.UsernameValidator = useridentityDescUsername.Validators[0].(func(string) error)
+	// useridentityDescDisplayName is the schema descriptor for display_name field.
+	useridentityDescDisplayName := useridentityFields[5].Descriptor()
+	// useridentity.DisplayNameValidator is a validator for the "display_name" field. It is called by the builders before save.
+	useridentity.DisplayNameValidator = useridentityDescDisplayName.Validators[0].(func(string) error)
+	// useridentityDescAvatar is the schema descriptor for avatar field.
+	useridentityDescAvatar := useridentityFields[6].Descriptor()
+	// useridentity.AvatarValidator is a validator for the "avatar" field. It is called by the builders before save.
+	useridentity.AvatarValidator = useridentityDescAvatar.Validators[0].(func(string) error)
+	// useridentityDescRawClaims is the schema descriptor for raw_claims field.
+	useridentityDescRawClaims := useridentityFields[7].Descriptor()
+	// useridentity.RawClaimsValidator is a validator for the "raw_claims" field. It is called by the builders before save.
+	useridentity.RawClaimsValidator = useridentityDescRawClaims.Validators[0].(func(string) error)
+	// useridentityDescID is the schema descriptor for id field.
+	useridentityDescID := useridentityMixinFields1[0].Descriptor()
+	// useridentity.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	useridentity.IDValidator = useridentityDescID.Validators[0].(func(int64) error)
 	usermfafactorMixin := schema.UserMfaFactor{}.Mixin()
 	usermfafactor.Policy = privacy.NewPolicies(usermfafactorMixin[2], schema.UserMfaFactor{})
 	usermfafactor.Hooks[0] = func(next ent.Mutator) ent.Mutator {

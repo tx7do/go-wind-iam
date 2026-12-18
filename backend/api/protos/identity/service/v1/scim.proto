@@ -82,6 +82,85 @@ service ScimService {
   rpc CreateScimGroup (CreateScimGroupRequest) returns (ScimGroup) {}
   rpc UpdateScimGroup (UpdateScimGroupRequest) returns (ScimGroup) {}
   rpc DeleteScimGroup (DeleteScimGroupRequest) returns (google.protobuf.Empty) {}
+
+  // ── 出向推送（Outbound Provisioning）──
+  // 推送目标 CRUD
+  rpc CreateProvisionTarget (CreateProvisionTargetRequest) returns (ProvisionTarget) {}
+  rpc ListProvisionTargets (ListProvisionTargetsRequest) returns (ListProvisionTargetsResponse) {}
+  rpc DeleteProvisionTarget (DeleteProvisionTargetRequest) returns (google.protobuf.Empty) {}
+  rpc SetProvisionTargetEnabled (SetProvisionTargetEnabledRequest) returns (google.protobuf.Empty) {}
+  // 立即把某个用户 / 某个组推给某目标（或全部启用的目标）
+  rpc PushUserToTargets (PushUserToTargetsRequest) returns (PushProvisionResponse) {}
+  rpc PushGroupToTargets (PushGroupToTargetsRequest) returns (PushProvisionResponse) {}
+  // 全量对账推送（把租户下全部用户/组推给目标）
+  rpc PushAllToTarget (PushAllToTargetRequest) returns (PushProvisionResponse) {}
+}
+
+// ── 出向推送 ──
+
+message ProvisionTarget {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  string name = 3;
+  string base_url = 4;
+  bool enabled = 5;
+  google.protobuf.Timestamp last_synced_at = 6;
+  string last_error = 7;
+  int64 org_unit_id = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+message CreateProvisionTargetRequest {
+  int64 tenant_id = 1;
+  string name = 2;
+  string base_url = 3;
+  // 下游 SCIM Bearer Token
+  string token = 4;
+  bool enabled = 5;
+  int64 org_unit_id = 6;
+}
+
+message ListProvisionTargetsRequest {
+  int64 tenant_id = 1;
+}
+
+message ListProvisionTargetsResponse {
+  repeated ProvisionTarget items = 1;
+}
+
+message DeleteProvisionTargetRequest {
+  int64 tenant_id = 1;
+  int64 id = 2;
+}
+
+message SetProvisionTargetEnabledRequest {
+  int64 tenant_id = 1;
+  int64 id = 2;
+  bool enabled = 3;
+}
+
+message PushUserToTargetsRequest {
+  int64 tenant_id = 1;
+  int64 user_id = 2;
+  // 为空则推给该租户全部启用的目标
+  repeated int64 target_ids = 3;
+}
+
+message PushGroupToTargetsRequest {
+  int64 tenant_id = 1;
+  int64 org_unit_id = 2;
+  repeated int64 target_ids = 3;
+}
+
+message PushAllToTargetRequest {
+  int64 tenant_id = 1;
+  int64 target_id = 2;
+}
+
+message PushProvisionResponse {
+  int32 pushed = 1;
+  int32 failed = 2;
+  repeated string errors = 3;
 }
 
 message CreateScimTokenRequest {

@@ -20,17 +20,38 @@ var _ = binding.EncodeURL
 
 const _ = http.SupportPackageIsVersion1
 
+const OperationScimTokenServiceCreateProvisionTarget = "/admin.service.v1.ScimTokenService/CreateProvisionTarget"
 const OperationScimTokenServiceCreateScimToken = "/admin.service.v1.ScimTokenService/CreateScimToken"
+const OperationScimTokenServiceDeleteProvisionTarget = "/admin.service.v1.ScimTokenService/DeleteProvisionTarget"
 const OperationScimTokenServiceDeleteScimToken = "/admin.service.v1.ScimTokenService/DeleteScimToken"
+const OperationScimTokenServiceListProvisionTargets = "/admin.service.v1.ScimTokenService/ListProvisionTargets"
 const OperationScimTokenServiceListScimTokens = "/admin.service.v1.ScimTokenService/ListScimTokens"
+const OperationScimTokenServicePushAllToTarget = "/admin.service.v1.ScimTokenService/PushAllToTarget"
+const OperationScimTokenServicePushGroupToTargets = "/admin.service.v1.ScimTokenService/PushGroupToTargets"
+const OperationScimTokenServicePushUserToTargets = "/admin.service.v1.ScimTokenService/PushUserToTargets"
+const OperationScimTokenServiceSetProvisionTargetEnabled = "/admin.service.v1.ScimTokenService/SetProvisionTargetEnabled"
 
 type ScimTokenServiceHTTPServer interface {
+	// CreateProvisionTarget 创建出向推送目标
+	CreateProvisionTarget(context.Context, *CreateProvisionTargetRequest) (*ProvisionTarget, error)
 	// CreateScimToken 创建 SCIM 令牌（明文只返回一次）
 	CreateScimToken(context.Context, *CreateScimTokenRequest) (*CreateScimTokenResponse, error)
+	// DeleteProvisionTarget 删除出向推送目标
+	DeleteProvisionTarget(context.Context, *DeleteProvisionTargetRequest) (*emptypb.Empty, error)
 	// DeleteScimToken 删除 SCIM 令牌
 	DeleteScimToken(context.Context, *DeleteScimTokenRequest) (*emptypb.Empty, error)
+	// ListProvisionTargets 列出出向推送目标
+	ListProvisionTargets(context.Context, *emptypb.Empty) (*ListProvisionTargetsResponse, error)
 	// ListScimTokens 列出 SCIM 令牌
 	ListScimTokens(context.Context, *emptypb.Empty) (*ListScimTokensResponse, error)
+	// PushAllToTarget 全量对账推送
+	PushAllToTarget(context.Context, *PushAllToTargetRequest) (*PushProvisionResponse, error)
+	// PushGroupToTargets 立即推送某个组（组织单元）
+	PushGroupToTargets(context.Context, *PushGroupToTargetsRequest) (*PushProvisionResponse, error)
+	// PushUserToTargets 立即推送某个用户
+	PushUserToTargets(context.Context, *PushUserToTargetsRequest) (*PushProvisionResponse, error)
+	// SetProvisionTargetEnabled 启用/禁用出向推送目标
+	SetProvisionTargetEnabled(context.Context, *SetProvisionTargetEnabledRequest) (*emptypb.Empty, error)
 }
 
 func RegisterScimTokenServiceHTTPServer(s *http.Server, srv ScimTokenServiceHTTPServer) {
@@ -38,6 +59,13 @@ func RegisterScimTokenServiceHTTPServer(s *http.Server, srv ScimTokenServiceHTTP
 	r.POST("/admin/v1/scim/tokens", _ScimTokenService_CreateScimToken0_HTTP_Handler(srv))
 	r.GET("/admin/v1/scim/tokens", _ScimTokenService_ListScimTokens0_HTTP_Handler(srv))
 	r.DELETE("/admin/v1/scim/tokens/{id}", _ScimTokenService_DeleteScimToken0_HTTP_Handler(srv))
+	r.POST("/admin/v1/scim/provision-targets", _ScimTokenService_CreateProvisionTarget0_HTTP_Handler(srv))
+	r.GET("/admin/v1/scim/provision-targets", _ScimTokenService_ListProvisionTargets0_HTTP_Handler(srv))
+	r.DELETE("/admin/v1/scim/provision-targets/{id}", _ScimTokenService_DeleteProvisionTarget0_HTTP_Handler(srv))
+	r.PUT("/admin/v1/scim/provision-targets/{id}/enabled", _ScimTokenService_SetProvisionTargetEnabled0_HTTP_Handler(srv))
+	r.POST("/admin/v1/scim/provision-targets/push-user", _ScimTokenService_PushUserToTargets0_HTTP_Handler(srv))
+	r.POST("/admin/v1/scim/provision-targets/push-group", _ScimTokenService_PushGroupToTargets0_HTTP_Handler(srv))
+	r.POST("/admin/v1/scim/provision-targets/{id}/push-all", _ScimTokenService_PushAllToTarget0_HTTP_Handler(srv))
 }
 
 func _ScimTokenService_CreateScimToken0_HTTP_Handler(srv ScimTokenServiceHTTPServer) func(ctx http.Context) error {
@@ -103,13 +131,184 @@ func _ScimTokenService_DeleteScimToken0_HTTP_Handler(srv ScimTokenServiceHTTPSer
 	}
 }
 
+func _ScimTokenService_CreateProvisionTarget0_HTTP_Handler(srv ScimTokenServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in CreateProvisionTargetRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationScimTokenServiceCreateProvisionTarget)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.CreateProvisionTarget(ctx, req.(*CreateProvisionTargetRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*ProvisionTarget)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _ScimTokenService_ListProvisionTargets0_HTTP_Handler(srv ScimTokenServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in emptypb.Empty
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationScimTokenServiceListProvisionTargets)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.ListProvisionTargets(ctx, req.(*emptypb.Empty))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*ListProvisionTargetsResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _ScimTokenService_DeleteProvisionTarget0_HTTP_Handler(srv ScimTokenServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in DeleteProvisionTargetRequest
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindVars(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationScimTokenServiceDeleteProvisionTarget)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.DeleteProvisionTarget(ctx, req.(*DeleteProvisionTargetRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*emptypb.Empty)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _ScimTokenService_SetProvisionTargetEnabled0_HTTP_Handler(srv ScimTokenServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in SetProvisionTargetEnabledRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindVars(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationScimTokenServiceSetProvisionTargetEnabled)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.SetProvisionTargetEnabled(ctx, req.(*SetProvisionTargetEnabledRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*emptypb.Empty)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _ScimTokenService_PushUserToTargets0_HTTP_Handler(srv ScimTokenServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in PushUserToTargetsRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationScimTokenServicePushUserToTargets)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.PushUserToTargets(ctx, req.(*PushUserToTargetsRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*PushProvisionResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _ScimTokenService_PushGroupToTargets0_HTTP_Handler(srv ScimTokenServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in PushGroupToTargetsRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationScimTokenServicePushGroupToTargets)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.PushGroupToTargets(ctx, req.(*PushGroupToTargetsRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*PushProvisionResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _ScimTokenService_PushAllToTarget0_HTTP_Handler(srv ScimTokenServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in PushAllToTargetRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindVars(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationScimTokenServicePushAllToTarget)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.PushAllToTarget(ctx, req.(*PushAllToTargetRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*PushProvisionResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
 type ScimTokenServiceHTTPClient interface {
+	// CreateProvisionTarget 创建出向推送目标
+	CreateProvisionTarget(ctx context.Context, req *CreateProvisionTargetRequest, opts ...http.CallOption) (rsp *ProvisionTarget, err error)
 	// CreateScimToken 创建 SCIM 令牌（明文只返回一次）
 	CreateScimToken(ctx context.Context, req *CreateScimTokenRequest, opts ...http.CallOption) (rsp *CreateScimTokenResponse, err error)
+	// DeleteProvisionTarget 删除出向推送目标
+	DeleteProvisionTarget(ctx context.Context, req *DeleteProvisionTargetRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// DeleteScimToken 删除 SCIM 令牌
 	DeleteScimToken(ctx context.Context, req *DeleteScimTokenRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	// ListProvisionTargets 列出出向推送目标
+	ListProvisionTargets(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *ListProvisionTargetsResponse, err error)
 	// ListScimTokens 列出 SCIM 令牌
 	ListScimTokens(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *ListScimTokensResponse, err error)
+	// PushAllToTarget 全量对账推送
+	PushAllToTarget(ctx context.Context, req *PushAllToTargetRequest, opts ...http.CallOption) (rsp *PushProvisionResponse, err error)
+	// PushGroupToTargets 立即推送某个组（组织单元）
+	PushGroupToTargets(ctx context.Context, req *PushGroupToTargetsRequest, opts ...http.CallOption) (rsp *PushProvisionResponse, err error)
+	// PushUserToTargets 立即推送某个用户
+	PushUserToTargets(ctx context.Context, req *PushUserToTargetsRequest, opts ...http.CallOption) (rsp *PushProvisionResponse, err error)
+	// SetProvisionTargetEnabled 启用/禁用出向推送目标
+	SetProvisionTargetEnabled(ctx context.Context, req *SetProvisionTargetEnabledRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 }
 
 type ScimTokenServiceHTTPClientImpl struct {
@@ -120,6 +319,20 @@ func NewScimTokenServiceHTTPClient(client *http.Client) ScimTokenServiceHTTPClie
 	return &ScimTokenServiceHTTPClientImpl{client}
 }
 
+// CreateProvisionTarget 创建出向推送目标
+func (c *ScimTokenServiceHTTPClientImpl) CreateProvisionTarget(ctx context.Context, in *CreateProvisionTargetRequest, opts ...http.CallOption) (*ProvisionTarget, error) {
+	var out ProvisionTarget
+	pattern := "/admin/v1/scim/provision-targets"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationScimTokenServiceCreateProvisionTarget))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // CreateScimToken 创建 SCIM 令牌（明文只返回一次）
 func (c *ScimTokenServiceHTTPClientImpl) CreateScimToken(ctx context.Context, in *CreateScimTokenRequest, opts ...http.CallOption) (*CreateScimTokenResponse, error) {
 	var out CreateScimTokenResponse
@@ -128,6 +341,20 @@ func (c *ScimTokenServiceHTTPClientImpl) CreateScimToken(ctx context.Context, in
 	opts = append(opts, http.Operation(OperationScimTokenServiceCreateScimToken))
 	opts = append(opts, http.PathTemplate(pattern))
 	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// DeleteProvisionTarget 删除出向推送目标
+func (c *ScimTokenServiceHTTPClientImpl) DeleteProvisionTarget(ctx context.Context, in *DeleteProvisionTargetRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
+	var out emptypb.Empty
+	pattern := "/admin/v1/scim/provision-targets/{id}"
+	path := binding.EncodeURL(pattern, in, true)
+	opts = append(opts, http.Operation(OperationScimTokenServiceDeleteProvisionTarget))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "DELETE", path, nil, &out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -148,6 +375,20 @@ func (c *ScimTokenServiceHTTPClientImpl) DeleteScimToken(ctx context.Context, in
 	return &out, nil
 }
 
+// ListProvisionTargets 列出出向推送目标
+func (c *ScimTokenServiceHTTPClientImpl) ListProvisionTargets(ctx context.Context, in *emptypb.Empty, opts ...http.CallOption) (*ListProvisionTargetsResponse, error) {
+	var out ListProvisionTargetsResponse
+	pattern := "/admin/v1/scim/provision-targets"
+	path := binding.EncodeURL(pattern, in, true)
+	opts = append(opts, http.Operation(OperationScimTokenServiceListProvisionTargets))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // ListScimTokens 列出 SCIM 令牌
 func (c *ScimTokenServiceHTTPClientImpl) ListScimTokens(ctx context.Context, in *emptypb.Empty, opts ...http.CallOption) (*ListScimTokensResponse, error) {
 	var out ListScimTokensResponse
@@ -156,6 +397,62 @@ func (c *ScimTokenServiceHTTPClientImpl) ListScimTokens(ctx context.Context, in 
 	opts = append(opts, http.Operation(OperationScimTokenServiceListScimTokens))
 	opts = append(opts, http.PathTemplate(pattern))
 	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// PushAllToTarget 全量对账推送
+func (c *ScimTokenServiceHTTPClientImpl) PushAllToTarget(ctx context.Context, in *PushAllToTargetRequest, opts ...http.CallOption) (*PushProvisionResponse, error) {
+	var out PushProvisionResponse
+	pattern := "/admin/v1/scim/provision-targets/{id}/push-all"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationScimTokenServicePushAllToTarget))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// PushGroupToTargets 立即推送某个组（组织单元）
+func (c *ScimTokenServiceHTTPClientImpl) PushGroupToTargets(ctx context.Context, in *PushGroupToTargetsRequest, opts ...http.CallOption) (*PushProvisionResponse, error) {
+	var out PushProvisionResponse
+	pattern := "/admin/v1/scim/provision-targets/push-group"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationScimTokenServicePushGroupToTargets))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// PushUserToTargets 立即推送某个用户
+func (c *ScimTokenServiceHTTPClientImpl) PushUserToTargets(ctx context.Context, in *PushUserToTargetsRequest, opts ...http.CallOption) (*PushProvisionResponse, error) {
+	var out PushProvisionResponse
+	pattern := "/admin/v1/scim/provision-targets/push-user"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationScimTokenServicePushUserToTargets))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// SetProvisionTargetEnabled 启用/禁用出向推送目标
+func (c *ScimTokenServiceHTTPClientImpl) SetProvisionTargetEnabled(ctx context.Context, in *SetProvisionTargetEnabledRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
+	var out emptypb.Empty
+	pattern := "/admin/v1/scim/provision-targets/{id}/enabled"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationScimTokenServiceSetProvisionTargetEnabled))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "PUT", path, in, &out, opts...)
 	if err != nil {
 		return nil, err
 	}

@@ -310,6 +310,530 @@ func (x *DeleteScimTokenRequest) GetId() int64 {
 	return 0
 }
 
+type ProvisionTarget struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	BaseUrl       string                 `protobuf:"bytes,3,opt,name=base_url,json=baseUrl,proto3" json:"base_url,omitempty"`
+	Enabled       bool                   `protobuf:"varint,4,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	LastSyncedAt  *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=last_synced_at,json=lastSyncedAt,proto3,oneof" json:"last_synced_at,omitempty"`
+	LastError     string                 `protobuf:"bytes,6,opt,name=last_error,json=lastError,proto3" json:"last_error,omitempty"`
+	OrgUnitId     int64                  `protobuf:"varint,7,opt,name=org_unit_id,json=orgUnitId,proto3" json:"org_unit_id,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=created_at,json=createdAt,proto3,oneof" json:"created_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProvisionTarget) Reset() {
+	*x = ProvisionTarget{}
+	mi := &file_admin_service_v1_i_scim_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProvisionTarget) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProvisionTarget) ProtoMessage() {}
+
+func (x *ProvisionTarget) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_service_v1_i_scim_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProvisionTarget.ProtoReflect.Descriptor instead.
+func (*ProvisionTarget) Descriptor() ([]byte, []int) {
+	return file_admin_service_v1_i_scim_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ProvisionTarget) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *ProvisionTarget) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ProvisionTarget) GetBaseUrl() string {
+	if x != nil {
+		return x.BaseUrl
+	}
+	return ""
+}
+
+func (x *ProvisionTarget) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *ProvisionTarget) GetLastSyncedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastSyncedAt
+	}
+	return nil
+}
+
+func (x *ProvisionTarget) GetLastError() string {
+	if x != nil {
+		return x.LastError
+	}
+	return ""
+}
+
+func (x *ProvisionTarget) GetOrgUnitId() int64 {
+	if x != nil {
+		return x.OrgUnitId
+	}
+	return 0
+}
+
+func (x *ProvisionTarget) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+type CreateProvisionTargetRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	BaseUrl       string                 `protobuf:"bytes,2,opt,name=base_url,json=baseUrl,proto3" json:"base_url,omitempty"`
+	Token         string                 `protobuf:"bytes,3,opt,name=token,proto3" json:"token,omitempty"`
+	Enabled       bool                   `protobuf:"varint,4,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	OrgUnitId     int64                  `protobuf:"varint,5,opt,name=org_unit_id,json=orgUnitId,proto3" json:"org_unit_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateProvisionTargetRequest) Reset() {
+	*x = CreateProvisionTargetRequest{}
+	mi := &file_admin_service_v1_i_scim_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateProvisionTargetRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateProvisionTargetRequest) ProtoMessage() {}
+
+func (x *CreateProvisionTargetRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_service_v1_i_scim_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateProvisionTargetRequest.ProtoReflect.Descriptor instead.
+func (*CreateProvisionTargetRequest) Descriptor() ([]byte, []int) {
+	return file_admin_service_v1_i_scim_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *CreateProvisionTargetRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CreateProvisionTargetRequest) GetBaseUrl() string {
+	if x != nil {
+		return x.BaseUrl
+	}
+	return ""
+}
+
+func (x *CreateProvisionTargetRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+func (x *CreateProvisionTargetRequest) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *CreateProvisionTargetRequest) GetOrgUnitId() int64 {
+	if x != nil {
+		return x.OrgUnitId
+	}
+	return 0
+}
+
+type ListProvisionTargetsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*ProvisionTarget     `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListProvisionTargetsResponse) Reset() {
+	*x = ListProvisionTargetsResponse{}
+	mi := &file_admin_service_v1_i_scim_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListProvisionTargetsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListProvisionTargetsResponse) ProtoMessage() {}
+
+func (x *ListProvisionTargetsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_service_v1_i_scim_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListProvisionTargetsResponse.ProtoReflect.Descriptor instead.
+func (*ListProvisionTargetsResponse) Descriptor() ([]byte, []int) {
+	return file_admin_service_v1_i_scim_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ListProvisionTargetsResponse) GetItems() []*ProvisionTarget {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+type DeleteProvisionTargetRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteProvisionTargetRequest) Reset() {
+	*x = DeleteProvisionTargetRequest{}
+	mi := &file_admin_service_v1_i_scim_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteProvisionTargetRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteProvisionTargetRequest) ProtoMessage() {}
+
+func (x *DeleteProvisionTargetRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_service_v1_i_scim_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteProvisionTargetRequest.ProtoReflect.Descriptor instead.
+func (*DeleteProvisionTargetRequest) Descriptor() ([]byte, []int) {
+	return file_admin_service_v1_i_scim_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *DeleteProvisionTargetRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+type SetProvisionTargetEnabledRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Enabled       bool                   `protobuf:"varint,2,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetProvisionTargetEnabledRequest) Reset() {
+	*x = SetProvisionTargetEnabledRequest{}
+	mi := &file_admin_service_v1_i_scim_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetProvisionTargetEnabledRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetProvisionTargetEnabledRequest) ProtoMessage() {}
+
+func (x *SetProvisionTargetEnabledRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_service_v1_i_scim_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetProvisionTargetEnabledRequest.ProtoReflect.Descriptor instead.
+func (*SetProvisionTargetEnabledRequest) Descriptor() ([]byte, []int) {
+	return file_admin_service_v1_i_scim_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *SetProvisionTargetEnabledRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *SetProvisionTargetEnabledRequest) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+type PushUserToTargetsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	TargetIds     []int64                `protobuf:"varint,2,rep,packed,name=target_ids,json=targetIds,proto3" json:"target_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PushUserToTargetsRequest) Reset() {
+	*x = PushUserToTargetsRequest{}
+	mi := &file_admin_service_v1_i_scim_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PushUserToTargetsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PushUserToTargetsRequest) ProtoMessage() {}
+
+func (x *PushUserToTargetsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_service_v1_i_scim_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PushUserToTargetsRequest.ProtoReflect.Descriptor instead.
+func (*PushUserToTargetsRequest) Descriptor() ([]byte, []int) {
+	return file_admin_service_v1_i_scim_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *PushUserToTargetsRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *PushUserToTargetsRequest) GetTargetIds() []int64 {
+	if x != nil {
+		return x.TargetIds
+	}
+	return nil
+}
+
+type PushGroupToTargetsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OrgUnitId     int64                  `protobuf:"varint,1,opt,name=org_unit_id,json=orgUnitId,proto3" json:"org_unit_id,omitempty"`
+	TargetIds     []int64                `protobuf:"varint,2,rep,packed,name=target_ids,json=targetIds,proto3" json:"target_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PushGroupToTargetsRequest) Reset() {
+	*x = PushGroupToTargetsRequest{}
+	mi := &file_admin_service_v1_i_scim_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PushGroupToTargetsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PushGroupToTargetsRequest) ProtoMessage() {}
+
+func (x *PushGroupToTargetsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_service_v1_i_scim_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PushGroupToTargetsRequest.ProtoReflect.Descriptor instead.
+func (*PushGroupToTargetsRequest) Descriptor() ([]byte, []int) {
+	return file_admin_service_v1_i_scim_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *PushGroupToTargetsRequest) GetOrgUnitId() int64 {
+	if x != nil {
+		return x.OrgUnitId
+	}
+	return 0
+}
+
+func (x *PushGroupToTargetsRequest) GetTargetIds() []int64 {
+	if x != nil {
+		return x.TargetIds
+	}
+	return nil
+}
+
+type PushAllToTargetRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PushAllToTargetRequest) Reset() {
+	*x = PushAllToTargetRequest{}
+	mi := &file_admin_service_v1_i_scim_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PushAllToTargetRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PushAllToTargetRequest) ProtoMessage() {}
+
+func (x *PushAllToTargetRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_service_v1_i_scim_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PushAllToTargetRequest.ProtoReflect.Descriptor instead.
+func (*PushAllToTargetRequest) Descriptor() ([]byte, []int) {
+	return file_admin_service_v1_i_scim_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *PushAllToTargetRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+type PushProvisionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Pushed        int32                  `protobuf:"varint,1,opt,name=pushed,proto3" json:"pushed,omitempty"`
+	Failed        int32                  `protobuf:"varint,2,opt,name=failed,proto3" json:"failed,omitempty"`
+	Errors        []string               `protobuf:"bytes,3,rep,name=errors,proto3" json:"errors,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PushProvisionResponse) Reset() {
+	*x = PushProvisionResponse{}
+	mi := &file_admin_service_v1_i_scim_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PushProvisionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PushProvisionResponse) ProtoMessage() {}
+
+func (x *PushProvisionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_service_v1_i_scim_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PushProvisionResponse.ProtoReflect.Descriptor instead.
+func (*PushProvisionResponse) Descriptor() ([]byte, []int) {
+	return file_admin_service_v1_i_scim_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *PushProvisionResponse) GetPushed() int32 {
+	if x != nil {
+		return x.Pushed
+	}
+	return 0
+}
+
+func (x *PushProvisionResponse) GetFailed() int32 {
+	if x != nil {
+		return x.Failed
+	}
+	return 0
+}
+
+func (x *PushProvisionResponse) GetErrors() []string {
+	if x != nil {
+		return x.Errors
+	}
+	return nil
+}
+
 var File_admin_service_v1_i_scim_proto protoreflect.FileDescriptor
 
 const file_admin_service_v1_i_scim_proto_rawDesc = "" +
@@ -341,11 +865,58 @@ const file_admin_service_v1_i_scim_proto_rawDesc = "" +
 	"\x16ListScimTokensResponse\x121\n" +
 	"\x05items\x18\x01 \x03(\v2\x1b.admin.service.v1.ScimTokenR\x05items\"(\n" +
 	"\x16DeleteScimTokenRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id2\x89\x03\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\"\xd2\x02\n" +
+	"\x0fProvisionTarget\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x19\n" +
+	"\bbase_url\x18\x03 \x01(\tR\abaseUrl\x12\x18\n" +
+	"\aenabled\x18\x04 \x01(\bR\aenabled\x12E\n" +
+	"\x0elast_synced_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampH\x00R\flastSyncedAt\x88\x01\x01\x12\x1d\n" +
+	"\n" +
+	"last_error\x18\x06 \x01(\tR\tlastError\x12\x1e\n" +
+	"\vorg_unit_id\x18\a \x01(\x03R\torgUnitId\x12>\n" +
+	"\n" +
+	"created_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampH\x01R\tcreatedAt\x88\x01\x01B\x11\n" +
+	"\x0f_last_synced_atB\r\n" +
+	"\v_created_at\"\x9d\x01\n" +
+	"\x1cCreateProvisionTargetRequest\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x19\n" +
+	"\bbase_url\x18\x02 \x01(\tR\abaseUrl\x12\x14\n" +
+	"\x05token\x18\x03 \x01(\tR\x05token\x12\x18\n" +
+	"\aenabled\x18\x04 \x01(\bR\aenabled\x12\x1e\n" +
+	"\vorg_unit_id\x18\x05 \x01(\x03R\torgUnitId\"W\n" +
+	"\x1cListProvisionTargetsResponse\x127\n" +
+	"\x05items\x18\x01 \x03(\v2!.admin.service.v1.ProvisionTargetR\x05items\".\n" +
+	"\x1cDeleteProvisionTargetRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\"L\n" +
+	" SetProvisionTargetEnabledRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x18\n" +
+	"\aenabled\x18\x02 \x01(\bR\aenabled\"R\n" +
+	"\x18PushUserToTargetsRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x1d\n" +
+	"\n" +
+	"target_ids\x18\x02 \x03(\x03R\ttargetIds\"Z\n" +
+	"\x19PushGroupToTargetsRequest\x12\x1e\n" +
+	"\vorg_unit_id\x18\x01 \x01(\x03R\torgUnitId\x12\x1d\n" +
+	"\n" +
+	"target_ids\x18\x02 \x03(\x03R\ttargetIds\"(\n" +
+	"\x16PushAllToTargetRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\"_\n" +
+	"\x15PushProvisionResponse\x12\x16\n" +
+	"\x06pushed\x18\x01 \x01(\x05R\x06pushed\x12\x16\n" +
+	"\x06failed\x18\x02 \x01(\x05R\x06failed\x12\x16\n" +
+	"\x06errors\x18\x03 \x03(\tR\x06errors2\xcc\v\n" +
 	"\x10ScimTokenService\x12\x88\x01\n" +
 	"\x0fCreateScimToken\x12(.admin.service.v1.CreateScimTokenRequest\x1a).admin.service.v1.CreateScimTokenResponse\" \x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/admin/v1/scim/tokens\x12q\n" +
 	"\x0eListScimTokens\x12\x16.google.protobuf.Empty\x1a(.admin.service.v1.ListScimTokensResponse\"\x1d\x82\xd3\xe4\x93\x02\x17\x12\x15/admin/v1/scim/tokens\x12w\n" +
-	"\x0fDeleteScimToken\x12(.admin.service.v1.DeleteScimTokenRequest\x1a\x16.google.protobuf.Empty\"\"\x82\xd3\xe4\x93\x02\x1c*\x1a/admin/v1/scim/tokens/{id}B\xb5\x01\n" +
+	"\x0fDeleteScimToken\x12(.admin.service.v1.DeleteScimTokenRequest\x1a\x16.google.protobuf.Empty\"\"\x82\xd3\xe4\x93\x02\x1c*\x1a/admin/v1/scim/tokens/{id}\x12\x97\x01\n" +
+	"\x15CreateProvisionTarget\x12..admin.service.v1.CreateProvisionTargetRequest\x1a!.admin.service.v1.ProvisionTarget\"+\x82\xd3\xe4\x93\x02%:\x01*\" /admin/v1/scim/provision-targets\x12\x88\x01\n" +
+	"\x14ListProvisionTargets\x12\x16.google.protobuf.Empty\x1a..admin.service.v1.ListProvisionTargetsResponse\"(\x82\xd3\xe4\x93\x02\"\x12 /admin/v1/scim/provision-targets\x12\x8e\x01\n" +
+	"\x15DeleteProvisionTarget\x12..admin.service.v1.DeleteProvisionTargetRequest\x1a\x16.google.protobuf.Empty\"-\x82\xd3\xe4\x93\x02'*%/admin/v1/scim/provision-targets/{id}\x12\xa1\x01\n" +
+	"\x19SetProvisionTargetEnabled\x122.admin.service.v1.SetProvisionTargetEnabledRequest\x1a\x16.google.protobuf.Empty\"8\x82\xd3\xe4\x93\x022:\x01*\x1a-/admin/v1/scim/provision-targets/{id}/enabled\x12\x9f\x01\n" +
+	"\x11PushUserToTargets\x12*.admin.service.v1.PushUserToTargetsRequest\x1a'.admin.service.v1.PushProvisionResponse\"5\x82\xd3\xe4\x93\x02/:\x01*\"*/admin/v1/scim/provision-targets/push-user\x12\xa2\x01\n" +
+	"\x12PushGroupToTargets\x12+.admin.service.v1.PushGroupToTargetsRequest\x1a'.admin.service.v1.PushProvisionResponse\"6\x82\xd3\xe4\x93\x020:\x01*\"+/admin/v1/scim/provision-targets/push-group\x12\x9f\x01\n" +
+	"\x0fPushAllToTarget\x12(.admin.service.v1.PushAllToTargetRequest\x1a'.admin.service.v1.PushProvisionResponse\"9\x82\xd3\xe4\x93\x023:\x01*\"./admin/v1/scim/provision-targets/{id}/push-allB\xb5\x01\n" +
 	"\x14com.admin.service.v1B\n" +
 	"IScimProtoP\x01Z/go-wind-iam/api/gen/go/admin/service/v1;adminpb\xa2\x02\x03ASX\xaa\x02\x10Admin.Service.V1\xca\x02\x10Admin\\Service\\V1\xe2\x02\x1cAdmin\\Service\\V1\\GPBMetadata\xea\x02\x12Admin::Service::V1b\x06proto3"
 
@@ -361,34 +932,60 @@ func file_admin_service_v1_i_scim_proto_rawDescGZIP() []byte {
 	return file_admin_service_v1_i_scim_proto_rawDescData
 }
 
-var file_admin_service_v1_i_scim_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_admin_service_v1_i_scim_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_admin_service_v1_i_scim_proto_goTypes = []any{
-	(*ScimToken)(nil),               // 0: admin.service.v1.ScimToken
-	(*CreateScimTokenRequest)(nil),  // 1: admin.service.v1.CreateScimTokenRequest
-	(*CreateScimTokenResponse)(nil), // 2: admin.service.v1.CreateScimTokenResponse
-	(*ListScimTokensResponse)(nil),  // 3: admin.service.v1.ListScimTokensResponse
-	(*DeleteScimTokenRequest)(nil),  // 4: admin.service.v1.DeleteScimTokenRequest
-	(*timestamppb.Timestamp)(nil),   // 5: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),           // 6: google.protobuf.Empty
+	(*ScimToken)(nil),                        // 0: admin.service.v1.ScimToken
+	(*CreateScimTokenRequest)(nil),           // 1: admin.service.v1.CreateScimTokenRequest
+	(*CreateScimTokenResponse)(nil),          // 2: admin.service.v1.CreateScimTokenResponse
+	(*ListScimTokensResponse)(nil),           // 3: admin.service.v1.ListScimTokensResponse
+	(*DeleteScimTokenRequest)(nil),           // 4: admin.service.v1.DeleteScimTokenRequest
+	(*ProvisionTarget)(nil),                  // 5: admin.service.v1.ProvisionTarget
+	(*CreateProvisionTargetRequest)(nil),     // 6: admin.service.v1.CreateProvisionTargetRequest
+	(*ListProvisionTargetsResponse)(nil),     // 7: admin.service.v1.ListProvisionTargetsResponse
+	(*DeleteProvisionTargetRequest)(nil),     // 8: admin.service.v1.DeleteProvisionTargetRequest
+	(*SetProvisionTargetEnabledRequest)(nil), // 9: admin.service.v1.SetProvisionTargetEnabledRequest
+	(*PushUserToTargetsRequest)(nil),         // 10: admin.service.v1.PushUserToTargetsRequest
+	(*PushGroupToTargetsRequest)(nil),        // 11: admin.service.v1.PushGroupToTargetsRequest
+	(*PushAllToTargetRequest)(nil),           // 12: admin.service.v1.PushAllToTargetRequest
+	(*PushProvisionResponse)(nil),            // 13: admin.service.v1.PushProvisionResponse
+	(*timestamppb.Timestamp)(nil),            // 14: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),                    // 15: google.protobuf.Empty
 }
 var file_admin_service_v1_i_scim_proto_depIdxs = []int32{
-	5, // 0: admin.service.v1.ScimToken.last_used_at:type_name -> google.protobuf.Timestamp
-	5, // 1: admin.service.v1.ScimToken.expires_at:type_name -> google.protobuf.Timestamp
-	5, // 2: admin.service.v1.ScimToken.created_at:type_name -> google.protobuf.Timestamp
-	5, // 3: admin.service.v1.CreateScimTokenRequest.expires_at:type_name -> google.protobuf.Timestamp
-	0, // 4: admin.service.v1.CreateScimTokenResponse.token:type_name -> admin.service.v1.ScimToken
-	0, // 5: admin.service.v1.ListScimTokensResponse.items:type_name -> admin.service.v1.ScimToken
-	1, // 6: admin.service.v1.ScimTokenService.CreateScimToken:input_type -> admin.service.v1.CreateScimTokenRequest
-	6, // 7: admin.service.v1.ScimTokenService.ListScimTokens:input_type -> google.protobuf.Empty
-	4, // 8: admin.service.v1.ScimTokenService.DeleteScimToken:input_type -> admin.service.v1.DeleteScimTokenRequest
-	2, // 9: admin.service.v1.ScimTokenService.CreateScimToken:output_type -> admin.service.v1.CreateScimTokenResponse
-	3, // 10: admin.service.v1.ScimTokenService.ListScimTokens:output_type -> admin.service.v1.ListScimTokensResponse
-	6, // 11: admin.service.v1.ScimTokenService.DeleteScimToken:output_type -> google.protobuf.Empty
-	9, // [9:12] is the sub-list for method output_type
-	6, // [6:9] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	14, // 0: admin.service.v1.ScimToken.last_used_at:type_name -> google.protobuf.Timestamp
+	14, // 1: admin.service.v1.ScimToken.expires_at:type_name -> google.protobuf.Timestamp
+	14, // 2: admin.service.v1.ScimToken.created_at:type_name -> google.protobuf.Timestamp
+	14, // 3: admin.service.v1.CreateScimTokenRequest.expires_at:type_name -> google.protobuf.Timestamp
+	0,  // 4: admin.service.v1.CreateScimTokenResponse.token:type_name -> admin.service.v1.ScimToken
+	0,  // 5: admin.service.v1.ListScimTokensResponse.items:type_name -> admin.service.v1.ScimToken
+	14, // 6: admin.service.v1.ProvisionTarget.last_synced_at:type_name -> google.protobuf.Timestamp
+	14, // 7: admin.service.v1.ProvisionTarget.created_at:type_name -> google.protobuf.Timestamp
+	5,  // 8: admin.service.v1.ListProvisionTargetsResponse.items:type_name -> admin.service.v1.ProvisionTarget
+	1,  // 9: admin.service.v1.ScimTokenService.CreateScimToken:input_type -> admin.service.v1.CreateScimTokenRequest
+	15, // 10: admin.service.v1.ScimTokenService.ListScimTokens:input_type -> google.protobuf.Empty
+	4,  // 11: admin.service.v1.ScimTokenService.DeleteScimToken:input_type -> admin.service.v1.DeleteScimTokenRequest
+	6,  // 12: admin.service.v1.ScimTokenService.CreateProvisionTarget:input_type -> admin.service.v1.CreateProvisionTargetRequest
+	15, // 13: admin.service.v1.ScimTokenService.ListProvisionTargets:input_type -> google.protobuf.Empty
+	8,  // 14: admin.service.v1.ScimTokenService.DeleteProvisionTarget:input_type -> admin.service.v1.DeleteProvisionTargetRequest
+	9,  // 15: admin.service.v1.ScimTokenService.SetProvisionTargetEnabled:input_type -> admin.service.v1.SetProvisionTargetEnabledRequest
+	10, // 16: admin.service.v1.ScimTokenService.PushUserToTargets:input_type -> admin.service.v1.PushUserToTargetsRequest
+	11, // 17: admin.service.v1.ScimTokenService.PushGroupToTargets:input_type -> admin.service.v1.PushGroupToTargetsRequest
+	12, // 18: admin.service.v1.ScimTokenService.PushAllToTarget:input_type -> admin.service.v1.PushAllToTargetRequest
+	2,  // 19: admin.service.v1.ScimTokenService.CreateScimToken:output_type -> admin.service.v1.CreateScimTokenResponse
+	3,  // 20: admin.service.v1.ScimTokenService.ListScimTokens:output_type -> admin.service.v1.ListScimTokensResponse
+	15, // 21: admin.service.v1.ScimTokenService.DeleteScimToken:output_type -> google.protobuf.Empty
+	5,  // 22: admin.service.v1.ScimTokenService.CreateProvisionTarget:output_type -> admin.service.v1.ProvisionTarget
+	7,  // 23: admin.service.v1.ScimTokenService.ListProvisionTargets:output_type -> admin.service.v1.ListProvisionTargetsResponse
+	15, // 24: admin.service.v1.ScimTokenService.DeleteProvisionTarget:output_type -> google.protobuf.Empty
+	15, // 25: admin.service.v1.ScimTokenService.SetProvisionTargetEnabled:output_type -> google.protobuf.Empty
+	13, // 26: admin.service.v1.ScimTokenService.PushUserToTargets:output_type -> admin.service.v1.PushProvisionResponse
+	13, // 27: admin.service.v1.ScimTokenService.PushGroupToTargets:output_type -> admin.service.v1.PushProvisionResponse
+	13, // 28: admin.service.v1.ScimTokenService.PushAllToTarget:output_type -> admin.service.v1.PushProvisionResponse
+	19, // [19:29] is the sub-list for method output_type
+	9,  // [9:19] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_admin_service_v1_i_scim_proto_init() }
@@ -398,13 +995,14 @@ func file_admin_service_v1_i_scim_proto_init() {
 	}
 	file_admin_service_v1_i_scim_proto_msgTypes[0].OneofWrappers = []any{}
 	file_admin_service_v1_i_scim_proto_msgTypes[1].OneofWrappers = []any{}
+	file_admin_service_v1_i_scim_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_admin_service_v1_i_scim_proto_rawDesc), len(file_admin_service_v1_i_scim_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

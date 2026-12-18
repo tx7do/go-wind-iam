@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package admin.service.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+
+// 目录同步管理服务（LDAP / AD 惰性导入）。
+//
+// 同步引擎在 core（DirectorySyncService），这里只做转发与权限收敛。
+service DirectorySyncService {
+  // 已注册的连接器名称（诊断）
+  rpc ListDirectoryConnectors (google.protobuf.Empty) returns (ListDirectoryConnectorsResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/directory/connectors"
+    };
+  }
+
+  // 触发一次目录同步
+  rpc SyncDirectory (SyncDirectoryRequest) returns (SyncDirectoryResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/directory/sync"
+      body: "*"
+    };
+  }
+}
+
+message ListDirectoryConnectorsResponse {
+  repeated string names = 1;
+}
+
+message SyncDirectoryRequest {
+  int64 provider_id = 1;
+  bool full = 2;
+}
+
+message SyncDirectoryResponse {
+  int32 org_units_created = 1;
+  int32 org_units_updated = 2;
+  int32 users_created = 3;
+  int32 users_updated = 4;
+  int32 users_disabled = 5;
+  int32 links_created = 6;
+  repeated string errors = 7;
+}

@@ -573,6 +573,1177 @@ var _ interface {
 	ErrorName() string
 } = ScimGroupValidationError{}
 
+// Validate checks the field values on ProvisionTarget with the rules defined
+// in the proto definition for this message. If any rules are violated, the
+// first error encountered is returned, or nil if there are no violations.
+func (m *ProvisionTarget) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ProvisionTarget with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ProvisionTargetMultiError, or nil if none found.
+func (m *ProvisionTarget) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ProvisionTarget) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Id
+
+	// no validation rules for TenantId
+
+	// no validation rules for Name
+
+	// no validation rules for BaseUrl
+
+	// no validation rules for Enabled
+
+	if all {
+		switch v := interface{}(m.GetLastSyncedAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, ProvisionTargetValidationError{
+					field:  "LastSyncedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, ProvisionTargetValidationError{
+					field:  "LastSyncedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetLastSyncedAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ProvisionTargetValidationError{
+				field:  "LastSyncedAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for LastError
+
+	// no validation rules for OrgUnitId
+
+	if all {
+		switch v := interface{}(m.GetCreatedAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, ProvisionTargetValidationError{
+					field:  "CreatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, ProvisionTargetValidationError{
+					field:  "CreatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetCreatedAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ProvisionTargetValidationError{
+				field:  "CreatedAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return ProvisionTargetMultiError(errors)
+	}
+
+	return nil
+}
+
+// ProvisionTargetMultiError is an error wrapping multiple validation errors
+// returned by ProvisionTarget.ValidateAll() if the designated constraints
+// aren't met.
+type ProvisionTargetMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ProvisionTargetMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ProvisionTargetMultiError) AllErrors() []error { return m }
+
+// ProvisionTargetValidationError is the validation error returned by
+// ProvisionTarget.Validate if the designated constraints aren't met.
+type ProvisionTargetValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ProvisionTargetValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ProvisionTargetValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ProvisionTargetValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ProvisionTargetValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ProvisionTargetValidationError) ErrorName() string { return "ProvisionTargetValidationError" }
+
+// Error satisfies the builtin error interface
+func (e ProvisionTargetValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sProvisionTarget.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ProvisionTargetValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ProvisionTargetValidationError{}
+
+// Validate checks the field values on CreateProvisionTargetRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *CreateProvisionTargetRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on CreateProvisionTargetRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// CreateProvisionTargetRequestMultiError, or nil if none found.
+func (m *CreateProvisionTargetRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *CreateProvisionTargetRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for TenantId
+
+	// no validation rules for Name
+
+	// no validation rules for BaseUrl
+
+	// no validation rules for Token
+
+	// no validation rules for Enabled
+
+	// no validation rules for OrgUnitId
+
+	if len(errors) > 0 {
+		return CreateProvisionTargetRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// CreateProvisionTargetRequestMultiError is an error wrapping multiple
+// validation errors returned by CreateProvisionTargetRequest.ValidateAll() if
+// the designated constraints aren't met.
+type CreateProvisionTargetRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m CreateProvisionTargetRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m CreateProvisionTargetRequestMultiError) AllErrors() []error { return m }
+
+// CreateProvisionTargetRequestValidationError is the validation error returned
+// by CreateProvisionTargetRequest.Validate if the designated constraints
+// aren't met.
+type CreateProvisionTargetRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CreateProvisionTargetRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CreateProvisionTargetRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CreateProvisionTargetRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CreateProvisionTargetRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CreateProvisionTargetRequestValidationError) ErrorName() string {
+	return "CreateProvisionTargetRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e CreateProvisionTargetRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCreateProvisionTargetRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CreateProvisionTargetRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CreateProvisionTargetRequestValidationError{}
+
+// Validate checks the field values on ListProvisionTargetsRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ListProvisionTargetsRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListProvisionTargetsRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ListProvisionTargetsRequestMultiError, or nil if none found.
+func (m *ListProvisionTargetsRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListProvisionTargetsRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for TenantId
+
+	if len(errors) > 0 {
+		return ListProvisionTargetsRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListProvisionTargetsRequestMultiError is an error wrapping multiple
+// validation errors returned by ListProvisionTargetsRequest.ValidateAll() if
+// the designated constraints aren't met.
+type ListProvisionTargetsRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListProvisionTargetsRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListProvisionTargetsRequestMultiError) AllErrors() []error { return m }
+
+// ListProvisionTargetsRequestValidationError is the validation error returned
+// by ListProvisionTargetsRequest.Validate if the designated constraints
+// aren't met.
+type ListProvisionTargetsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListProvisionTargetsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListProvisionTargetsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListProvisionTargetsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListProvisionTargetsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListProvisionTargetsRequestValidationError) ErrorName() string {
+	return "ListProvisionTargetsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListProvisionTargetsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListProvisionTargetsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListProvisionTargetsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListProvisionTargetsRequestValidationError{}
+
+// Validate checks the field values on ListProvisionTargetsResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ListProvisionTargetsResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListProvisionTargetsResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ListProvisionTargetsResponseMultiError, or nil if none found.
+func (m *ListProvisionTargetsResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListProvisionTargetsResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetItems() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, ListProvisionTargetsResponseValidationError{
+						field:  fmt.Sprintf("Items[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, ListProvisionTargetsResponseValidationError{
+						field:  fmt.Sprintf("Items[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListProvisionTargetsResponseValidationError{
+					field:  fmt.Sprintf("Items[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return ListProvisionTargetsResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListProvisionTargetsResponseMultiError is an error wrapping multiple
+// validation errors returned by ListProvisionTargetsResponse.ValidateAll() if
+// the designated constraints aren't met.
+type ListProvisionTargetsResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListProvisionTargetsResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListProvisionTargetsResponseMultiError) AllErrors() []error { return m }
+
+// ListProvisionTargetsResponseValidationError is the validation error returned
+// by ListProvisionTargetsResponse.Validate if the designated constraints
+// aren't met.
+type ListProvisionTargetsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListProvisionTargetsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListProvisionTargetsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListProvisionTargetsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListProvisionTargetsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListProvisionTargetsResponseValidationError) ErrorName() string {
+	return "ListProvisionTargetsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListProvisionTargetsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListProvisionTargetsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListProvisionTargetsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListProvisionTargetsResponseValidationError{}
+
+// Validate checks the field values on DeleteProvisionTargetRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *DeleteProvisionTargetRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on DeleteProvisionTargetRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// DeleteProvisionTargetRequestMultiError, or nil if none found.
+func (m *DeleteProvisionTargetRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *DeleteProvisionTargetRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for TenantId
+
+	// no validation rules for Id
+
+	if len(errors) > 0 {
+		return DeleteProvisionTargetRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// DeleteProvisionTargetRequestMultiError is an error wrapping multiple
+// validation errors returned by DeleteProvisionTargetRequest.ValidateAll() if
+// the designated constraints aren't met.
+type DeleteProvisionTargetRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m DeleteProvisionTargetRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m DeleteProvisionTargetRequestMultiError) AllErrors() []error { return m }
+
+// DeleteProvisionTargetRequestValidationError is the validation error returned
+// by DeleteProvisionTargetRequest.Validate if the designated constraints
+// aren't met.
+type DeleteProvisionTargetRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DeleteProvisionTargetRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DeleteProvisionTargetRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DeleteProvisionTargetRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DeleteProvisionTargetRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DeleteProvisionTargetRequestValidationError) ErrorName() string {
+	return "DeleteProvisionTargetRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DeleteProvisionTargetRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDeleteProvisionTargetRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DeleteProvisionTargetRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DeleteProvisionTargetRequestValidationError{}
+
+// Validate checks the field values on SetProvisionTargetEnabledRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *SetProvisionTargetEnabledRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SetProvisionTargetEnabledRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// SetProvisionTargetEnabledRequestMultiError, or nil if none found.
+func (m *SetProvisionTargetEnabledRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SetProvisionTargetEnabledRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for TenantId
+
+	// no validation rules for Id
+
+	// no validation rules for Enabled
+
+	if len(errors) > 0 {
+		return SetProvisionTargetEnabledRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// SetProvisionTargetEnabledRequestMultiError is an error wrapping multiple
+// validation errors returned by
+// SetProvisionTargetEnabledRequest.ValidateAll() if the designated
+// constraints aren't met.
+type SetProvisionTargetEnabledRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SetProvisionTargetEnabledRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SetProvisionTargetEnabledRequestMultiError) AllErrors() []error { return m }
+
+// SetProvisionTargetEnabledRequestValidationError is the validation error
+// returned by SetProvisionTargetEnabledRequest.Validate if the designated
+// constraints aren't met.
+type SetProvisionTargetEnabledRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SetProvisionTargetEnabledRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SetProvisionTargetEnabledRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SetProvisionTargetEnabledRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SetProvisionTargetEnabledRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SetProvisionTargetEnabledRequestValidationError) ErrorName() string {
+	return "SetProvisionTargetEnabledRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e SetProvisionTargetEnabledRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSetProvisionTargetEnabledRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SetProvisionTargetEnabledRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SetProvisionTargetEnabledRequestValidationError{}
+
+// Validate checks the field values on PushUserToTargetsRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *PushUserToTargetsRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on PushUserToTargetsRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// PushUserToTargetsRequestMultiError, or nil if none found.
+func (m *PushUserToTargetsRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *PushUserToTargetsRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for TenantId
+
+	// no validation rules for UserId
+
+	if len(errors) > 0 {
+		return PushUserToTargetsRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// PushUserToTargetsRequestMultiError is an error wrapping multiple validation
+// errors returned by PushUserToTargetsRequest.ValidateAll() if the designated
+// constraints aren't met.
+type PushUserToTargetsRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m PushUserToTargetsRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m PushUserToTargetsRequestMultiError) AllErrors() []error { return m }
+
+// PushUserToTargetsRequestValidationError is the validation error returned by
+// PushUserToTargetsRequest.Validate if the designated constraints aren't met.
+type PushUserToTargetsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e PushUserToTargetsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e PushUserToTargetsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e PushUserToTargetsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e PushUserToTargetsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e PushUserToTargetsRequestValidationError) ErrorName() string {
+	return "PushUserToTargetsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e PushUserToTargetsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sPushUserToTargetsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = PushUserToTargetsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = PushUserToTargetsRequestValidationError{}
+
+// Validate checks the field values on PushGroupToTargetsRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *PushGroupToTargetsRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on PushGroupToTargetsRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// PushGroupToTargetsRequestMultiError, or nil if none found.
+func (m *PushGroupToTargetsRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *PushGroupToTargetsRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for TenantId
+
+	// no validation rules for OrgUnitId
+
+	if len(errors) > 0 {
+		return PushGroupToTargetsRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// PushGroupToTargetsRequestMultiError is an error wrapping multiple validation
+// errors returned by PushGroupToTargetsRequest.ValidateAll() if the
+// designated constraints aren't met.
+type PushGroupToTargetsRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m PushGroupToTargetsRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m PushGroupToTargetsRequestMultiError) AllErrors() []error { return m }
+
+// PushGroupToTargetsRequestValidationError is the validation error returned by
+// PushGroupToTargetsRequest.Validate if the designated constraints aren't met.
+type PushGroupToTargetsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e PushGroupToTargetsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e PushGroupToTargetsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e PushGroupToTargetsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e PushGroupToTargetsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e PushGroupToTargetsRequestValidationError) ErrorName() string {
+	return "PushGroupToTargetsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e PushGroupToTargetsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sPushGroupToTargetsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = PushGroupToTargetsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = PushGroupToTargetsRequestValidationError{}
+
+// Validate checks the field values on PushAllToTargetRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *PushAllToTargetRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on PushAllToTargetRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// PushAllToTargetRequestMultiError, or nil if none found.
+func (m *PushAllToTargetRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *PushAllToTargetRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for TenantId
+
+	// no validation rules for TargetId
+
+	if len(errors) > 0 {
+		return PushAllToTargetRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// PushAllToTargetRequestMultiError is an error wrapping multiple validation
+// errors returned by PushAllToTargetRequest.ValidateAll() if the designated
+// constraints aren't met.
+type PushAllToTargetRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m PushAllToTargetRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m PushAllToTargetRequestMultiError) AllErrors() []error { return m }
+
+// PushAllToTargetRequestValidationError is the validation error returned by
+// PushAllToTargetRequest.Validate if the designated constraints aren't met.
+type PushAllToTargetRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e PushAllToTargetRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e PushAllToTargetRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e PushAllToTargetRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e PushAllToTargetRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e PushAllToTargetRequestValidationError) ErrorName() string {
+	return "PushAllToTargetRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e PushAllToTargetRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sPushAllToTargetRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = PushAllToTargetRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = PushAllToTargetRequestValidationError{}
+
+// Validate checks the field values on PushProvisionResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *PushProvisionResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on PushProvisionResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// PushProvisionResponseMultiError, or nil if none found.
+func (m *PushProvisionResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *PushProvisionResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Pushed
+
+	// no validation rules for Failed
+
+	if len(errors) > 0 {
+		return PushProvisionResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// PushProvisionResponseMultiError is an error wrapping multiple validation
+// errors returned by PushProvisionResponse.ValidateAll() if the designated
+// constraints aren't met.
+type PushProvisionResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m PushProvisionResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m PushProvisionResponseMultiError) AllErrors() []error { return m }
+
+// PushProvisionResponseValidationError is the validation error returned by
+// PushProvisionResponse.Validate if the designated constraints aren't met.
+type PushProvisionResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e PushProvisionResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e PushProvisionResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e PushProvisionResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e PushProvisionResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e PushProvisionResponseValidationError) ErrorName() string {
+	return "PushProvisionResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e PushProvisionResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sPushProvisionResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = PushProvisionResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = PushProvisionResponseValidationError{}
+
 // Validate checks the field values on CreateScimTokenRequest with the rules
 // defined in the proto definition for this message. If any rules are
 // violated, the first error encountered is returned, or nil if there are no violations.

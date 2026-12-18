@@ -1160,6 +1160,38 @@ paths:
                 "200":
                     description: OK
                     content: {}
+    /admin/v1/directory/connectors:
+        get:
+            tags:
+                - DirectorySyncService
+            description: 已注册的连接器名称（诊断）
+            operationId: DirectorySyncService_ListDirectoryConnectors
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListDirectoryConnectorsResponse'
+    /admin/v1/directory/sync:
+        post:
+            tags:
+                - DirectorySyncService
+            description: 触发一次目录同步
+            operationId: DirectorySyncService_SyncDirectory
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/SyncDirectoryRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/SyncDirectoryResponse'
     /admin/v1/federation/authorize:
         post:
             tags:
@@ -4581,6 +4613,138 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/ListRouteResponse'
+    /admin/v1/scim/provision-targets:
+        get:
+            tags:
+                - ScimTokenService
+            description: 列出出向推送目标
+            operationId: ScimTokenService_ListProvisionTargets
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListProvisionTargetsResponse'
+        post:
+            tags:
+                - ScimTokenService
+            description: 创建出向推送目标
+            operationId: ScimTokenService_CreateProvisionTarget
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateProvisionTargetRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ProvisionTarget'
+    /admin/v1/scim/provision-targets/push-group:
+        post:
+            tags:
+                - ScimTokenService
+            description: 立即推送某个组（组织单元）
+            operationId: ScimTokenService_PushGroupToTargets
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/PushGroupToTargetsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PushProvisionResponse'
+    /admin/v1/scim/provision-targets/push-user:
+        post:
+            tags:
+                - ScimTokenService
+            description: 立即推送某个用户
+            operationId: ScimTokenService_PushUserToTargets
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/PushUserToTargetsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PushProvisionResponse'
+    /admin/v1/scim/provision-targets/{id}:
+        delete:
+            tags:
+                - ScimTokenService
+            description: 删除出向推送目标
+            operationId: ScimTokenService_DeleteProvisionTarget
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /admin/v1/scim/provision-targets/{id}/enabled:
+        put:
+            tags:
+                - ScimTokenService
+            description: 启用/禁用出向推送目标
+            operationId: ScimTokenService_SetProvisionTargetEnabled
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/SetProvisionTargetEnabledRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /admin/v1/scim/provision-targets/{id}/push-all:
+        post:
+            tags:
+                - ScimTokenService
+            description: 全量对账推送
+            operationId: ScimTokenService_PushAllToTarget
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/PushAllToTargetRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PushProvisionResponse'
     /admin/v1/scim/tokens:
         get:
             tags:
@@ -5996,6 +6160,19 @@ components:
                     type: integer
                     format: int32
             description: 创建身份源 - 请求
+        CreateProvisionTargetRequest:
+            type: object
+            properties:
+                name:
+                    type: string
+                baseUrl:
+                    type: string
+                token:
+                    type: string
+                enabled:
+                    type: boolean
+                orgUnitId:
+                    type: string
         CreateRoleRequest:
             type: object
             properties:
@@ -6980,6 +7157,13 @@ components:
                 total:
                     type: string
             description: 查询字典类型列表 - 回应
+        ListDirectoryConnectorsResponse:
+            type: object
+            properties:
+                names:
+                    type: array
+                    items:
+                        type: string
         ListEnrolledMethodsResponse:
             type: object
             properties:
@@ -7182,6 +7366,13 @@ components:
                 total:
                     type: string
             description: 身份源列表 - 回应
+        ListProvisionTargetsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ProvisionTarget'
         ListRoleResponse:
             type: object
             properties:
@@ -8635,6 +8826,63 @@ components:
                     description: 删除时间
                     format: date-time
             description: 职位
+        ProvisionTarget:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                baseUrl:
+                    type: string
+                enabled:
+                    type: boolean
+                lastSyncedAt:
+                    type: string
+                    format: date-time
+                lastError:
+                    type: string
+                orgUnitId:
+                    type: string
+                createdAt:
+                    type: string
+                    format: date-time
+        PushAllToTargetRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+        PushGroupToTargetsRequest:
+            type: object
+            properties:
+                orgUnitId:
+                    type: string
+                targetIds:
+                    type: array
+                    items:
+                        type: string
+        PushProvisionResponse:
+            type: object
+            properties:
+                pushed:
+                    type: integer
+                    format: int32
+                failed:
+                    type: integer
+                    format: int32
+                errors:
+                    type: array
+                    items:
+                        type: string
+        PushUserToTargetsRequest:
+            type: object
+            properties:
+                userId:
+                    type: string
+                targetIds:
+                    type: array
+                    items:
+                        type: string
         RegisterByCodeRequest:
             type: object
             properties:
@@ -8962,6 +9210,13 @@ components:
                     type: string
                     description: 由 IP 解析出的地理位置，仅作展示；无法解析时为空
             description: 会话条目
+        SetProvisionTargetEnabledRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                enabled:
+                    type: boolean
         SsoAuthorizeResponse:
             type: object
             properties:
@@ -9053,6 +9308,38 @@ components:
                     description: |-
                         发起挑战时使用的登录 operation_id（前端 Verify 时一并回传：
                          operation_id 定位断言 ceremony，login_operation_id 定位登录挑战）
+        SyncDirectoryRequest:
+            type: object
+            properties:
+                providerId:
+                    type: string
+                full:
+                    type: boolean
+        SyncDirectoryResponse:
+            type: object
+            properties:
+                orgUnitsCreated:
+                    type: integer
+                    format: int32
+                orgUnitsUpdated:
+                    type: integer
+                    format: int32
+                usersCreated:
+                    type: integer
+                    format: int32
+                usersUpdated:
+                    type: integer
+                    format: int32
+                usersDisabled:
+                    type: integer
+                    format: int32
+                linksCreated:
+                    type: integer
+                    format: int32
+                errors:
+                    type: array
+                    items:
+                        type: string
         TOTPResult:
             type: object
             properties:
@@ -9951,6 +10238,11 @@ tags:
       description: 数据字典条目管理服务
     - name: DictTypeService
       description: 数据字典分类管理服务
+    - name: DirectorySyncService
+      description: |-
+        目录同步管理服务（LDAP / AD 惰性导入）。
+
+         同步引擎在 core（DirectorySyncService），这里只做转发与权限收敛。
     - name: FederationService
       description: |-
         身份联邦(外部身份源登录)服务。

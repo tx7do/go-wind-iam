@@ -207,6 +207,83 @@ func (s *redactedScimServiceServer) DeleteScimGroup(ctx context.Context, in *Del
 	return res, err
 }
 
+// CreateProvisionTarget is the redacted wrapper for the actual ScimServiceServer.CreateProvisionTarget method
+// Unary RPC
+func (s *redactedScimServiceServer) CreateProvisionTarget(ctx context.Context, in *CreateProvisionTargetRequest) (*ProvisionTarget, error) {
+	res, err := s.srv.CreateProvisionTarget(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// ListProvisionTargets is the redacted wrapper for the actual ScimServiceServer.ListProvisionTargets method
+// Unary RPC
+func (s *redactedScimServiceServer) ListProvisionTargets(ctx context.Context, in *ListProvisionTargetsRequest) (*ListProvisionTargetsResponse, error) {
+	res, err := s.srv.ListProvisionTargets(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// DeleteProvisionTarget is the redacted wrapper for the actual ScimServiceServer.DeleteProvisionTarget method
+// Unary RPC
+func (s *redactedScimServiceServer) DeleteProvisionTarget(ctx context.Context, in *DeleteProvisionTargetRequest) (*emptypb.Empty, error) {
+	res, err := s.srv.DeleteProvisionTarget(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// SetProvisionTargetEnabled is the redacted wrapper for the actual ScimServiceServer.SetProvisionTargetEnabled method
+// Unary RPC
+func (s *redactedScimServiceServer) SetProvisionTargetEnabled(ctx context.Context, in *SetProvisionTargetEnabledRequest) (*emptypb.Empty, error) {
+	res, err := s.srv.SetProvisionTargetEnabled(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// PushUserToTargets is the redacted wrapper for the actual ScimServiceServer.PushUserToTargets method
+// Unary RPC
+func (s *redactedScimServiceServer) PushUserToTargets(ctx context.Context, in *PushUserToTargetsRequest) (*PushProvisionResponse, error) {
+	res, err := s.srv.PushUserToTargets(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// PushGroupToTargets is the redacted wrapper for the actual ScimServiceServer.PushGroupToTargets method
+// Unary RPC
+func (s *redactedScimServiceServer) PushGroupToTargets(ctx context.Context, in *PushGroupToTargetsRequest) (*PushProvisionResponse, error) {
+	res, err := s.srv.PushGroupToTargets(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// PushAllToTarget is the redacted wrapper for the actual ScimServiceServer.PushAllToTarget method
+// Unary RPC
+func (s *redactedScimServiceServer) PushAllToTarget(ctx context.Context, in *PushAllToTargetRequest) (*PushProvisionResponse, error) {
+	res, err := s.srv.PushAllToTarget(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
 // Redact method implementation for ScimToken
 func (x *ScimToken) Redact() string {
 	if x == nil {
@@ -282,6 +359,152 @@ func (x *ScimGroup) Redact() string {
 	// Safe field: CreatedAt
 
 	// Safe field: UpdatedAt
+	return x.String()
+}
+
+// Redact method implementation for ProvisionTarget
+func (x *ProvisionTarget) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Id
+
+	// Safe field: TenantId
+
+	// Safe field: Name
+
+	// Safe field: BaseUrl
+
+	// Safe field: Enabled
+
+	// Safe field: LastSyncedAt
+
+	// Safe field: LastError
+
+	// Safe field: OrgUnitId
+
+	// Safe field: CreatedAt
+	return x.String()
+}
+
+// Redact method implementation for CreateProvisionTargetRequest
+func (x *CreateProvisionTargetRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: TenantId
+
+	// Safe field: Name
+
+	// Safe field: BaseUrl
+
+	// Safe field: Token
+
+	// Safe field: Enabled
+
+	// Safe field: OrgUnitId
+	return x.String()
+}
+
+// Redact method implementation for ListProvisionTargetsRequest
+func (x *ListProvisionTargetsRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: TenantId
+	return x.String()
+}
+
+// Redact method implementation for ListProvisionTargetsResponse
+func (x *ListProvisionTargetsResponse) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Items
+	return x.String()
+}
+
+// Redact method implementation for DeleteProvisionTargetRequest
+func (x *DeleteProvisionTargetRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: TenantId
+
+	// Safe field: Id
+	return x.String()
+}
+
+// Redact method implementation for SetProvisionTargetEnabledRequest
+func (x *SetProvisionTargetEnabledRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: TenantId
+
+	// Safe field: Id
+
+	// Safe field: Enabled
+	return x.String()
+}
+
+// Redact method implementation for PushUserToTargetsRequest
+func (x *PushUserToTargetsRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: TenantId
+
+	// Safe field: UserId
+
+	// Safe field: TargetIds
+	return x.String()
+}
+
+// Redact method implementation for PushGroupToTargetsRequest
+func (x *PushGroupToTargetsRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: TenantId
+
+	// Safe field: OrgUnitId
+
+	// Safe field: TargetIds
+	return x.String()
+}
+
+// Redact method implementation for PushAllToTargetRequest
+func (x *PushAllToTargetRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: TenantId
+
+	// Safe field: TargetId
+	return x.String()
+}
+
+// Redact method implementation for PushProvisionResponse
+func (x *PushProvisionResponse) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Pushed
+
+	// Safe field: Failed
+
+	// Safe field: Errors
 	return x.String()
 }
 

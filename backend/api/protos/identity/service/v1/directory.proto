@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package identity.service.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "go-wind-iam/api/gen/go/identity/service/v1;v1";
+
+// 目录同步服务（LDAP / AD 惰性导入）。
+//
+// 接缝在 pkg/directory：企业版构建注入具体 Connector（ldap/feishu/dingtalk...），
+// 同步引擎（本服务）在开源侧——按 provider 的 config 拉快照，对账落
+// sys_org_units / sys_users / sys_user_identities。
+service DirectorySyncService {
+  // 已注册的连接器名称列表（诊断用）
+  rpc ListDirectoryConnectors (google.protobuf.Empty) returns (ListDirectoryConnectorsResponse) {}
+
+  // 触发一次目录同步（按 provider 拉取快照并对账落库）
+  rpc SyncDirectory (SyncDirectoryRequest) returns (SyncDirectoryResponse) {}
+}
+
+message ListDirectoryConnectorsResponse {
+  repeated string names = 1;
+}
+
+message SyncDirectoryRequest {
+  int64 tenant_id = 1;
+  // 身份源 ID（其 config 里是 LDAP 连接配置）
+  int64 provider_id = 2;
+  // 是否强制全量（忽略水位）；当前实现总是全量
+  bool full = 3;
+}
+
+message SyncDirectoryResponse {
+  int32 org_units_created = 1;
+  int32 org_units_updated = 2;
+  int32 users_created = 3;
+  int32 users_updated = 4;
+  int32 users_disabled = 5;
+  int32 links_created = 6;
+  // 本次同步的错误（非致命，逐条记录）
+  repeated string errors = 7;
+}

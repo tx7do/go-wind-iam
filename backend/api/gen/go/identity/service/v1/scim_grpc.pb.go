@@ -20,21 +20,28 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ScimService_CreateScimToken_FullMethodName     = "/identity.service.v1.ScimService/CreateScimToken"
-	ScimService_ListScimTokens_FullMethodName      = "/identity.service.v1.ScimService/ListScimTokens"
-	ScimService_DeleteScimToken_FullMethodName     = "/identity.service.v1.ScimService/DeleteScimToken"
-	ScimService_SetScimTokenEnabled_FullMethodName = "/identity.service.v1.ScimService/SetScimTokenEnabled"
-	ScimService_VerifyScimToken_FullMethodName     = "/identity.service.v1.ScimService/VerifyScimToken"
-	ScimService_ListScimUsers_FullMethodName       = "/identity.service.v1.ScimService/ListScimUsers"
-	ScimService_GetScimUser_FullMethodName         = "/identity.service.v1.ScimService/GetScimUser"
-	ScimService_CreateScimUser_FullMethodName      = "/identity.service.v1.ScimService/CreateScimUser"
-	ScimService_UpdateScimUser_FullMethodName      = "/identity.service.v1.ScimService/UpdateScimUser"
-	ScimService_DeleteScimUser_FullMethodName      = "/identity.service.v1.ScimService/DeleteScimUser"
-	ScimService_ListScimGroups_FullMethodName      = "/identity.service.v1.ScimService/ListScimGroups"
-	ScimService_GetScimGroup_FullMethodName        = "/identity.service.v1.ScimService/GetScimGroup"
-	ScimService_CreateScimGroup_FullMethodName     = "/identity.service.v1.ScimService/CreateScimGroup"
-	ScimService_UpdateScimGroup_FullMethodName     = "/identity.service.v1.ScimService/UpdateScimGroup"
-	ScimService_DeleteScimGroup_FullMethodName     = "/identity.service.v1.ScimService/DeleteScimGroup"
+	ScimService_CreateScimToken_FullMethodName           = "/identity.service.v1.ScimService/CreateScimToken"
+	ScimService_ListScimTokens_FullMethodName            = "/identity.service.v1.ScimService/ListScimTokens"
+	ScimService_DeleteScimToken_FullMethodName           = "/identity.service.v1.ScimService/DeleteScimToken"
+	ScimService_SetScimTokenEnabled_FullMethodName       = "/identity.service.v1.ScimService/SetScimTokenEnabled"
+	ScimService_VerifyScimToken_FullMethodName           = "/identity.service.v1.ScimService/VerifyScimToken"
+	ScimService_ListScimUsers_FullMethodName             = "/identity.service.v1.ScimService/ListScimUsers"
+	ScimService_GetScimUser_FullMethodName               = "/identity.service.v1.ScimService/GetScimUser"
+	ScimService_CreateScimUser_FullMethodName            = "/identity.service.v1.ScimService/CreateScimUser"
+	ScimService_UpdateScimUser_FullMethodName            = "/identity.service.v1.ScimService/UpdateScimUser"
+	ScimService_DeleteScimUser_FullMethodName            = "/identity.service.v1.ScimService/DeleteScimUser"
+	ScimService_ListScimGroups_FullMethodName            = "/identity.service.v1.ScimService/ListScimGroups"
+	ScimService_GetScimGroup_FullMethodName              = "/identity.service.v1.ScimService/GetScimGroup"
+	ScimService_CreateScimGroup_FullMethodName           = "/identity.service.v1.ScimService/CreateScimGroup"
+	ScimService_UpdateScimGroup_FullMethodName           = "/identity.service.v1.ScimService/UpdateScimGroup"
+	ScimService_DeleteScimGroup_FullMethodName           = "/identity.service.v1.ScimService/DeleteScimGroup"
+	ScimService_CreateProvisionTarget_FullMethodName     = "/identity.service.v1.ScimService/CreateProvisionTarget"
+	ScimService_ListProvisionTargets_FullMethodName      = "/identity.service.v1.ScimService/ListProvisionTargets"
+	ScimService_DeleteProvisionTarget_FullMethodName     = "/identity.service.v1.ScimService/DeleteProvisionTarget"
+	ScimService_SetProvisionTargetEnabled_FullMethodName = "/identity.service.v1.ScimService/SetProvisionTargetEnabled"
+	ScimService_PushUserToTargets_FullMethodName         = "/identity.service.v1.ScimService/PushUserToTargets"
+	ScimService_PushGroupToTargets_FullMethodName        = "/identity.service.v1.ScimService/PushGroupToTargets"
+	ScimService_PushAllToTarget_FullMethodName           = "/identity.service.v1.ScimService/PushAllToTarget"
 )
 
 // ScimServiceClient is the client API for ScimService service.
@@ -70,6 +77,17 @@ type ScimServiceClient interface {
 	CreateScimGroup(ctx context.Context, in *CreateScimGroupRequest, opts ...grpc.CallOption) (*ScimGroup, error)
 	UpdateScimGroup(ctx context.Context, in *UpdateScimGroupRequest, opts ...grpc.CallOption) (*ScimGroup, error)
 	DeleteScimGroup(ctx context.Context, in *DeleteScimGroupRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// ── 出向推送（Outbound Provisioning）──
+	// 推送目标 CRUD
+	CreateProvisionTarget(ctx context.Context, in *CreateProvisionTargetRequest, opts ...grpc.CallOption) (*ProvisionTarget, error)
+	ListProvisionTargets(ctx context.Context, in *ListProvisionTargetsRequest, opts ...grpc.CallOption) (*ListProvisionTargetsResponse, error)
+	DeleteProvisionTarget(ctx context.Context, in *DeleteProvisionTargetRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	SetProvisionTargetEnabled(ctx context.Context, in *SetProvisionTargetEnabledRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// 立即把某个用户 / 某个组推给某目标（或全部启用的目标）
+	PushUserToTargets(ctx context.Context, in *PushUserToTargetsRequest, opts ...grpc.CallOption) (*PushProvisionResponse, error)
+	PushGroupToTargets(ctx context.Context, in *PushGroupToTargetsRequest, opts ...grpc.CallOption) (*PushProvisionResponse, error)
+	// 全量对账推送（把租户下全部用户/组推给目标）
+	PushAllToTarget(ctx context.Context, in *PushAllToTargetRequest, opts ...grpc.CallOption) (*PushProvisionResponse, error)
 }
 
 type scimServiceClient struct {
@@ -230,6 +248,76 @@ func (c *scimServiceClient) DeleteScimGroup(ctx context.Context, in *DeleteScimG
 	return out, nil
 }
 
+func (c *scimServiceClient) CreateProvisionTarget(ctx context.Context, in *CreateProvisionTargetRequest, opts ...grpc.CallOption) (*ProvisionTarget, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ProvisionTarget)
+	err := c.cc.Invoke(ctx, ScimService_CreateProvisionTarget_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scimServiceClient) ListProvisionTargets(ctx context.Context, in *ListProvisionTargetsRequest, opts ...grpc.CallOption) (*ListProvisionTargetsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListProvisionTargetsResponse)
+	err := c.cc.Invoke(ctx, ScimService_ListProvisionTargets_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scimServiceClient) DeleteProvisionTarget(ctx context.Context, in *DeleteProvisionTargetRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, ScimService_DeleteProvisionTarget_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scimServiceClient) SetProvisionTargetEnabled(ctx context.Context, in *SetProvisionTargetEnabledRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, ScimService_SetProvisionTargetEnabled_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scimServiceClient) PushUserToTargets(ctx context.Context, in *PushUserToTargetsRequest, opts ...grpc.CallOption) (*PushProvisionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PushProvisionResponse)
+	err := c.cc.Invoke(ctx, ScimService_PushUserToTargets_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scimServiceClient) PushGroupToTargets(ctx context.Context, in *PushGroupToTargetsRequest, opts ...grpc.CallOption) (*PushProvisionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PushProvisionResponse)
+	err := c.cc.Invoke(ctx, ScimService_PushGroupToTargets_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scimServiceClient) PushAllToTarget(ctx context.Context, in *PushAllToTargetRequest, opts ...grpc.CallOption) (*PushProvisionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PushProvisionResponse)
+	err := c.cc.Invoke(ctx, ScimService_PushAllToTarget_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ScimServiceServer is the server API for ScimService service.
 // All implementations must embed UnimplementedScimServiceServer
 // for forward compatibility.
@@ -263,6 +351,17 @@ type ScimServiceServer interface {
 	CreateScimGroup(context.Context, *CreateScimGroupRequest) (*ScimGroup, error)
 	UpdateScimGroup(context.Context, *UpdateScimGroupRequest) (*ScimGroup, error)
 	DeleteScimGroup(context.Context, *DeleteScimGroupRequest) (*emptypb.Empty, error)
+	// ── 出向推送（Outbound Provisioning）──
+	// 推送目标 CRUD
+	CreateProvisionTarget(context.Context, *CreateProvisionTargetRequest) (*ProvisionTarget, error)
+	ListProvisionTargets(context.Context, *ListProvisionTargetsRequest) (*ListProvisionTargetsResponse, error)
+	DeleteProvisionTarget(context.Context, *DeleteProvisionTargetRequest) (*emptypb.Empty, error)
+	SetProvisionTargetEnabled(context.Context, *SetProvisionTargetEnabledRequest) (*emptypb.Empty, error)
+	// 立即把某个用户 / 某个组推给某目标（或全部启用的目标）
+	PushUserToTargets(context.Context, *PushUserToTargetsRequest) (*PushProvisionResponse, error)
+	PushGroupToTargets(context.Context, *PushGroupToTargetsRequest) (*PushProvisionResponse, error)
+	// 全量对账推送（把租户下全部用户/组推给目标）
+	PushAllToTarget(context.Context, *PushAllToTargetRequest) (*PushProvisionResponse, error)
 	mustEmbedUnimplementedScimServiceServer()
 }
 
@@ -317,6 +416,27 @@ func (UnimplementedScimServiceServer) UpdateScimGroup(context.Context, *UpdateSc
 }
 func (UnimplementedScimServiceServer) DeleteScimGroup(context.Context, *DeleteScimGroupRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteScimGroup not implemented")
+}
+func (UnimplementedScimServiceServer) CreateProvisionTarget(context.Context, *CreateProvisionTargetRequest) (*ProvisionTarget, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateProvisionTarget not implemented")
+}
+func (UnimplementedScimServiceServer) ListProvisionTargets(context.Context, *ListProvisionTargetsRequest) (*ListProvisionTargetsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListProvisionTargets not implemented")
+}
+func (UnimplementedScimServiceServer) DeleteProvisionTarget(context.Context, *DeleteProvisionTargetRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteProvisionTarget not implemented")
+}
+func (UnimplementedScimServiceServer) SetProvisionTargetEnabled(context.Context, *SetProvisionTargetEnabledRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetProvisionTargetEnabled not implemented")
+}
+func (UnimplementedScimServiceServer) PushUserToTargets(context.Context, *PushUserToTargetsRequest) (*PushProvisionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PushUserToTargets not implemented")
+}
+func (UnimplementedScimServiceServer) PushGroupToTargets(context.Context, *PushGroupToTargetsRequest) (*PushProvisionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PushGroupToTargets not implemented")
+}
+func (UnimplementedScimServiceServer) PushAllToTarget(context.Context, *PushAllToTargetRequest) (*PushProvisionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PushAllToTarget not implemented")
 }
 func (UnimplementedScimServiceServer) mustEmbedUnimplementedScimServiceServer() {}
 func (UnimplementedScimServiceServer) testEmbeddedByValue()                     {}
@@ -609,6 +729,132 @@ func _ScimService_DeleteScimGroup_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ScimService_CreateProvisionTarget_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateProvisionTargetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScimServiceServer).CreateProvisionTarget(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScimService_CreateProvisionTarget_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScimServiceServer).CreateProvisionTarget(ctx, req.(*CreateProvisionTargetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScimService_ListProvisionTargets_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListProvisionTargetsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScimServiceServer).ListProvisionTargets(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScimService_ListProvisionTargets_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScimServiceServer).ListProvisionTargets(ctx, req.(*ListProvisionTargetsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScimService_DeleteProvisionTarget_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteProvisionTargetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScimServiceServer).DeleteProvisionTarget(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScimService_DeleteProvisionTarget_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScimServiceServer).DeleteProvisionTarget(ctx, req.(*DeleteProvisionTargetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScimService_SetProvisionTargetEnabled_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetProvisionTargetEnabledRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScimServiceServer).SetProvisionTargetEnabled(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScimService_SetProvisionTargetEnabled_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScimServiceServer).SetProvisionTargetEnabled(ctx, req.(*SetProvisionTargetEnabledRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScimService_PushUserToTargets_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PushUserToTargetsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScimServiceServer).PushUserToTargets(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScimService_PushUserToTargets_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScimServiceServer).PushUserToTargets(ctx, req.(*PushUserToTargetsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScimService_PushGroupToTargets_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PushGroupToTargetsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScimServiceServer).PushGroupToTargets(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScimService_PushGroupToTargets_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScimServiceServer).PushGroupToTargets(ctx, req.(*PushGroupToTargetsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScimService_PushAllToTarget_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PushAllToTargetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScimServiceServer).PushAllToTarget(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScimService_PushAllToTarget_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScimServiceServer).PushAllToTarget(ctx, req.(*PushAllToTargetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ScimService_ServiceDesc is the grpc.ServiceDesc for ScimService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -675,6 +921,34 @@ var ScimService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteScimGroup",
 			Handler:    _ScimService_DeleteScimGroup_Handler,
+		},
+		{
+			MethodName: "CreateProvisionTarget",
+			Handler:    _ScimService_CreateProvisionTarget_Handler,
+		},
+		{
+			MethodName: "ListProvisionTargets",
+			Handler:    _ScimService_ListProvisionTargets_Handler,
+		},
+		{
+			MethodName: "DeleteProvisionTarget",
+			Handler:    _ScimService_DeleteProvisionTarget_Handler,
+		},
+		{
+			MethodName: "SetProvisionTargetEnabled",
+			Handler:    _ScimService_SetProvisionTargetEnabled_Handler,
+		},
+		{
+			MethodName: "PushUserToTargets",
+			Handler:    _ScimService_PushUserToTargets_Handler,
+		},
+		{
+			MethodName: "PushGroupToTargets",
+			Handler:    _ScimService_PushGroupToTargets_Handler,
+		},
+		{
+			MethodName: "PushAllToTarget",
+			Handler:    _ScimService_PushAllToTarget_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -20,9 +20,16 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ScimTokenService_CreateScimToken_FullMethodName = "/admin.service.v1.ScimTokenService/CreateScimToken"
-	ScimTokenService_ListScimTokens_FullMethodName  = "/admin.service.v1.ScimTokenService/ListScimTokens"
-	ScimTokenService_DeleteScimToken_FullMethodName = "/admin.service.v1.ScimTokenService/DeleteScimToken"
+	ScimTokenService_CreateScimToken_FullMethodName           = "/admin.service.v1.ScimTokenService/CreateScimToken"
+	ScimTokenService_ListScimTokens_FullMethodName            = "/admin.service.v1.ScimTokenService/ListScimTokens"
+	ScimTokenService_DeleteScimToken_FullMethodName           = "/admin.service.v1.ScimTokenService/DeleteScimToken"
+	ScimTokenService_CreateProvisionTarget_FullMethodName     = "/admin.service.v1.ScimTokenService/CreateProvisionTarget"
+	ScimTokenService_ListProvisionTargets_FullMethodName      = "/admin.service.v1.ScimTokenService/ListProvisionTargets"
+	ScimTokenService_DeleteProvisionTarget_FullMethodName     = "/admin.service.v1.ScimTokenService/DeleteProvisionTarget"
+	ScimTokenService_SetProvisionTargetEnabled_FullMethodName = "/admin.service.v1.ScimTokenService/SetProvisionTargetEnabled"
+	ScimTokenService_PushUserToTargets_FullMethodName         = "/admin.service.v1.ScimTokenService/PushUserToTargets"
+	ScimTokenService_PushGroupToTargets_FullMethodName        = "/admin.service.v1.ScimTokenService/PushGroupToTargets"
+	ScimTokenService_PushAllToTarget_FullMethodName           = "/admin.service.v1.ScimTokenService/PushAllToTarget"
 )
 
 // ScimTokenServiceClient is the client API for ScimTokenService service.
@@ -41,6 +48,20 @@ type ScimTokenServiceClient interface {
 	ListScimTokens(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*ListScimTokensResponse, error)
 	// 删除 SCIM 令牌
 	DeleteScimToken(ctx context.Context, in *DeleteScimTokenRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// 创建出向推送目标
+	CreateProvisionTarget(ctx context.Context, in *CreateProvisionTargetRequest, opts ...grpc.CallOption) (*ProvisionTarget, error)
+	// 列出出向推送目标
+	ListProvisionTargets(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*ListProvisionTargetsResponse, error)
+	// 删除出向推送目标
+	DeleteProvisionTarget(ctx context.Context, in *DeleteProvisionTargetRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// 启用/禁用出向推送目标
+	SetProvisionTargetEnabled(ctx context.Context, in *SetProvisionTargetEnabledRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// 立即推送某个用户
+	PushUserToTargets(ctx context.Context, in *PushUserToTargetsRequest, opts ...grpc.CallOption) (*PushProvisionResponse, error)
+	// 立即推送某个组（组织单元）
+	PushGroupToTargets(ctx context.Context, in *PushGroupToTargetsRequest, opts ...grpc.CallOption) (*PushProvisionResponse, error)
+	// 全量对账推送
+	PushAllToTarget(ctx context.Context, in *PushAllToTargetRequest, opts ...grpc.CallOption) (*PushProvisionResponse, error)
 }
 
 type scimTokenServiceClient struct {
@@ -81,6 +102,76 @@ func (c *scimTokenServiceClient) DeleteScimToken(ctx context.Context, in *Delete
 	return out, nil
 }
 
+func (c *scimTokenServiceClient) CreateProvisionTarget(ctx context.Context, in *CreateProvisionTargetRequest, opts ...grpc.CallOption) (*ProvisionTarget, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ProvisionTarget)
+	err := c.cc.Invoke(ctx, ScimTokenService_CreateProvisionTarget_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scimTokenServiceClient) ListProvisionTargets(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*ListProvisionTargetsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListProvisionTargetsResponse)
+	err := c.cc.Invoke(ctx, ScimTokenService_ListProvisionTargets_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scimTokenServiceClient) DeleteProvisionTarget(ctx context.Context, in *DeleteProvisionTargetRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, ScimTokenService_DeleteProvisionTarget_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scimTokenServiceClient) SetProvisionTargetEnabled(ctx context.Context, in *SetProvisionTargetEnabledRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, ScimTokenService_SetProvisionTargetEnabled_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scimTokenServiceClient) PushUserToTargets(ctx context.Context, in *PushUserToTargetsRequest, opts ...grpc.CallOption) (*PushProvisionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PushProvisionResponse)
+	err := c.cc.Invoke(ctx, ScimTokenService_PushUserToTargets_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scimTokenServiceClient) PushGroupToTargets(ctx context.Context, in *PushGroupToTargetsRequest, opts ...grpc.CallOption) (*PushProvisionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PushProvisionResponse)
+	err := c.cc.Invoke(ctx, ScimTokenService_PushGroupToTargets_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scimTokenServiceClient) PushAllToTarget(ctx context.Context, in *PushAllToTargetRequest, opts ...grpc.CallOption) (*PushProvisionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PushProvisionResponse)
+	err := c.cc.Invoke(ctx, ScimTokenService_PushAllToTarget_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ScimTokenServiceServer is the server API for ScimTokenService service.
 // All implementations must embed UnimplementedScimTokenServiceServer
 // for forward compatibility.
@@ -97,6 +188,20 @@ type ScimTokenServiceServer interface {
 	ListScimTokens(context.Context, *emptypb.Empty) (*ListScimTokensResponse, error)
 	// 删除 SCIM 令牌
 	DeleteScimToken(context.Context, *DeleteScimTokenRequest) (*emptypb.Empty, error)
+	// 创建出向推送目标
+	CreateProvisionTarget(context.Context, *CreateProvisionTargetRequest) (*ProvisionTarget, error)
+	// 列出出向推送目标
+	ListProvisionTargets(context.Context, *emptypb.Empty) (*ListProvisionTargetsResponse, error)
+	// 删除出向推送目标
+	DeleteProvisionTarget(context.Context, *DeleteProvisionTargetRequest) (*emptypb.Empty, error)
+	// 启用/禁用出向推送目标
+	SetProvisionTargetEnabled(context.Context, *SetProvisionTargetEnabledRequest) (*emptypb.Empty, error)
+	// 立即推送某个用户
+	PushUserToTargets(context.Context, *PushUserToTargetsRequest) (*PushProvisionResponse, error)
+	// 立即推送某个组（组织单元）
+	PushGroupToTargets(context.Context, *PushGroupToTargetsRequest) (*PushProvisionResponse, error)
+	// 全量对账推送
+	PushAllToTarget(context.Context, *PushAllToTargetRequest) (*PushProvisionResponse, error)
 	mustEmbedUnimplementedScimTokenServiceServer()
 }
 
@@ -115,6 +220,27 @@ func (UnimplementedScimTokenServiceServer) ListScimTokens(context.Context, *empt
 }
 func (UnimplementedScimTokenServiceServer) DeleteScimToken(context.Context, *DeleteScimTokenRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteScimToken not implemented")
+}
+func (UnimplementedScimTokenServiceServer) CreateProvisionTarget(context.Context, *CreateProvisionTargetRequest) (*ProvisionTarget, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateProvisionTarget not implemented")
+}
+func (UnimplementedScimTokenServiceServer) ListProvisionTargets(context.Context, *emptypb.Empty) (*ListProvisionTargetsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListProvisionTargets not implemented")
+}
+func (UnimplementedScimTokenServiceServer) DeleteProvisionTarget(context.Context, *DeleteProvisionTargetRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteProvisionTarget not implemented")
+}
+func (UnimplementedScimTokenServiceServer) SetProvisionTargetEnabled(context.Context, *SetProvisionTargetEnabledRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetProvisionTargetEnabled not implemented")
+}
+func (UnimplementedScimTokenServiceServer) PushUserToTargets(context.Context, *PushUserToTargetsRequest) (*PushProvisionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PushUserToTargets not implemented")
+}
+func (UnimplementedScimTokenServiceServer) PushGroupToTargets(context.Context, *PushGroupToTargetsRequest) (*PushProvisionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PushGroupToTargets not implemented")
+}
+func (UnimplementedScimTokenServiceServer) PushAllToTarget(context.Context, *PushAllToTargetRequest) (*PushProvisionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PushAllToTarget not implemented")
 }
 func (UnimplementedScimTokenServiceServer) mustEmbedUnimplementedScimTokenServiceServer() {}
 func (UnimplementedScimTokenServiceServer) testEmbeddedByValue()                          {}
@@ -191,6 +317,132 @@ func _ScimTokenService_DeleteScimToken_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ScimTokenService_CreateProvisionTarget_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateProvisionTargetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScimTokenServiceServer).CreateProvisionTarget(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScimTokenService_CreateProvisionTarget_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScimTokenServiceServer).CreateProvisionTarget(ctx, req.(*CreateProvisionTargetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScimTokenService_ListProvisionTargets_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScimTokenServiceServer).ListProvisionTargets(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScimTokenService_ListProvisionTargets_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScimTokenServiceServer).ListProvisionTargets(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScimTokenService_DeleteProvisionTarget_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteProvisionTargetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScimTokenServiceServer).DeleteProvisionTarget(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScimTokenService_DeleteProvisionTarget_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScimTokenServiceServer).DeleteProvisionTarget(ctx, req.(*DeleteProvisionTargetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScimTokenService_SetProvisionTargetEnabled_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetProvisionTargetEnabledRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScimTokenServiceServer).SetProvisionTargetEnabled(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScimTokenService_SetProvisionTargetEnabled_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScimTokenServiceServer).SetProvisionTargetEnabled(ctx, req.(*SetProvisionTargetEnabledRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScimTokenService_PushUserToTargets_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PushUserToTargetsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScimTokenServiceServer).PushUserToTargets(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScimTokenService_PushUserToTargets_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScimTokenServiceServer).PushUserToTargets(ctx, req.(*PushUserToTargetsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScimTokenService_PushGroupToTargets_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PushGroupToTargetsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScimTokenServiceServer).PushGroupToTargets(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScimTokenService_PushGroupToTargets_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScimTokenServiceServer).PushGroupToTargets(ctx, req.(*PushGroupToTargetsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScimTokenService_PushAllToTarget_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PushAllToTargetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScimTokenServiceServer).PushAllToTarget(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScimTokenService_PushAllToTarget_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScimTokenServiceServer).PushAllToTarget(ctx, req.(*PushAllToTargetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ScimTokenService_ServiceDesc is the grpc.ServiceDesc for ScimTokenService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -209,6 +461,34 @@ var ScimTokenService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteScimToken",
 			Handler:    _ScimTokenService_DeleteScimToken_Handler,
+		},
+		{
+			MethodName: "CreateProvisionTarget",
+			Handler:    _ScimTokenService_CreateProvisionTarget_Handler,
+		},
+		{
+			MethodName: "ListProvisionTargets",
+			Handler:    _ScimTokenService_ListProvisionTargets_Handler,
+		},
+		{
+			MethodName: "DeleteProvisionTarget",
+			Handler:    _ScimTokenService_DeleteProvisionTarget_Handler,
+		},
+		{
+			MethodName: "SetProvisionTargetEnabled",
+			Handler:    _ScimTokenService_SetProvisionTargetEnabled_Handler,
+		},
+		{
+			MethodName: "PushUserToTargets",
+			Handler:    _ScimTokenService_PushUserToTargets_Handler,
+		},
+		{
+			MethodName: "PushGroupToTargets",
+			Handler:    _ScimTokenService_PushGroupToTargets_Handler,
+		},
+		{
+			MethodName: "PushAllToTarget",
+			Handler:    _ScimTokenService_PushAllToTarget_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

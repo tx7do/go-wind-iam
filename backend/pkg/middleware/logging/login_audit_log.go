@@ -36,7 +36,16 @@ func (l *LoginAuditLogMiddleware) Name() string {
 	return "LoginAuditLogMiddleware"
 }
 
+// Handle 处理登录/登出/MFA/联邦回调的审计日志（无响应体版本，兼容旧调用方）。
 func (l *LoginAuditLogMiddleware) Handle(ctx context.Context, htr *http.Transport, middleErr error) {
+	l.HandleWithReply(ctx, htr, nil, middleErr)
+}
+
+// HandleWithReply 处理登录审计日志。
+//
+// reply 为本次 handler 的响应体（联邦回调时用户名/用户 ID 只在响应里，
+// 请求里既无 username 也无令牌），仅联邦回调场景使用。
+func (l *LoginAuditLogMiddleware) HandleWithReply(ctx context.Context, htr *http.Transport, reply interface{}, middleErr error) {
 	if l.op == nil {
 		return
 	}
@@ -44,9 +53,14 @@ func (l *LoginAuditLogMiddleware) Handle(ctx context.Context, htr *http.Transpor
 		return
 	}
 
+	isFederation := l.op.federationCallbackOperation != "" &&
+		(htr.Operation() == l.op.federationCallbackOperation ||
+			htr.Operation() == l.op.federationCallbackGetOperation)
+
 	if htr.Operation() != l.op.loginOperation &&
 		htr.Operation() != l.op.logoutOperation &&
-		htr.Operation() != l.op.verifyMfaOperation {
+		htr.Operation() != l.op.verifyMfaOperation &&
+		!isFederation {
 		return
 	}
 
@@ -55,10 +69,10 @@ func (l *LoginAuditLogMiddleware) Handle(ctx context.Context, htr *http.Transpor
 
 	loginAuditLog := &auditV1.LoginAuditLog{}
 
-	switch htr.Operation() {
-	case l.op.loginOperation, l.op.verifyMfaOperation:
+	switch {
+	case isFederation, htr.Operation() == l.op.loginOperation, htr.Operation() == l.op.verifyMfaOperation:
 		loginAuditLog.ActionType = trans.Ptr(auditV1.LoginAuditLog_LOGIN)
-	case l.op.logoutOperation:
+	case htr.Operation() == l.op.logoutOperation:
 		loginAuditLog.ActionType = trans.Ptr(auditV1.LoginAuditLog_LOGOUT)
 	}
 
@@ -73,8 +87,12 @@ func (l *LoginAuditLogMiddleware) Handle(ctx context.Context, htr *http.Transpor
 		loginAuditLog.Username = trans.Ptr(username)
 	}
 
-	// 登录方式：MFA 两段式的第二段按因子区分，否则一律密码
-	loginAuditLog.LoginMethod = trans.Ptr(classifyLoginMethod(htr.Request()))
+	// 登录方式：联邦回调记第三方登录，MFA 两段式的第二段按因子区分，否则一律密码
+	if isFederation {
+		loginAuditLog.LoginMethod = trans.Ptr(auditV1.LoginAuditLog_OIDC_SOCIAL)
+	} else {
+		loginAuditLog.LoginMethod = trans.Ptr(classifyLoginMethod(htr.Request()))
+	}
 
 	ut := extractAuthToken(htr)
 	if ut != nil {
@@ -83,6 +101,11 @@ func (l *LoginAuditLogMiddleware) Handle(ctx context.Context, htr *http.Transpor
 		if loginAuditLog.Username == nil {
 			loginAuditLog.Username = ut.Username
 		}
+	}
+
+	// 联邦回调：用户名/用户 ID 只在响应体里（请求无 username 也无令牌）
+	if isFederation && success {
+		fillFederationLoginLog(loginAuditLog, reply)
 	}
 
 	// 用户设备信息
@@ -115,6 +138,28 @@ func (l *LoginAuditLogMiddleware) Handle(ctx context.Context, htr *http.Transpor
 	if l.op.writeLoginLogFunc != nil {
 		ctx = appViewer.NewSystemViewerContext(ctx)
 		_ = l.op.writeLoginLogFunc(ctx, loginAuditLog)
+	}
+}
+
+// fillFederationLoginLog 从联邦回调响应里补全用户名与用户 ID。
+//
+// 兼容 admin 侧 FederationCallbackResponse（camelCase 字段，经 gRPC 返回值）
+// 与 identity 侧 CallbackResponse 两种结构。
+func fillFederationLoginLog(log *auditV1.LoginAuditLog, reply interface{}) {
+	if log == nil || reply == nil {
+		return
+	}
+	type federationReply interface {
+		GetUsername() string
+		GetUserId() int64
+	}
+	if r, ok := reply.(federationReply); ok {
+		if u := r.GetUsername(); u != "" {
+			log.Username = trans.Ptr(u)
+		}
+		if id := r.GetUserId(); id != 0 {
+			log.UserId = trans.Ptr(id)
+		}
 	}
 }
 

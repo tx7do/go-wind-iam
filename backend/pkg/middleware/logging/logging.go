@@ -19,6 +19,9 @@ func Server(opts ...Option) middleware.Middleware {
 		// MFA 第二段校验同样产生登录结果（Passkey/备份码只走这一步），
 		// 一并纳入登录审计，否则这些登录方式在审计里完全缺失
 		verifyMfaOperation: adminV1.OperationMfaServiceVerifyMFAChallenge,
+		// 联邦登录回调（OIDC/OAuth2 走 GET，SAML 走 POST 表单）同样产生登录结果
+		federationCallbackOperation:    adminV1.OperationFederationServiceCallback,
+		federationCallbackGetOperation: adminV1.OperationFederationServiceCallbackGet,
 	}
 	for _, o := range opts {
 		o(&op)
@@ -43,7 +46,7 @@ func Server(opts ...Option) middleware.Middleware {
 			if tr, ok := transport.FromServerContext(ctx); ok {
 				var htr *http.Transport
 				if htr, ok = tr.(*http.Transport); ok {
-					loginAuditLogMiddleware.Handle(ctx, htr, err)
+					loginAuditLogMiddleware.HandleWithReply(ctx, htr, reply, err)
 					apiAuditLogMiddleware.Handle(ctx, htr, err, latencyMs)
 				}
 			}

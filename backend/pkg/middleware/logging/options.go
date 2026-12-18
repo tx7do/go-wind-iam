@@ -17,6 +17,9 @@ type options struct {
 	loginOperation     string
 	verifyMfaOperation string // 登录操作名称
 	logoutOperation    string // 登出操作名称
+	// 联邦登录回调（GET 授权码流与 POST 表单流），同样产生登录结果
+	federationCallbackOperation    string
+	federationCallbackGetOperation string
 
 	ecPrivateKey *ecdsa.PrivateKey // 私钥（加密存储）
 	ecPublicKey  *ecdsa.PublicKey  // 公钥（可公开）
@@ -39,6 +42,18 @@ func WithWriteLoginLogFunc(fnc WriteLoginLogFunc) Option {
 func WithLoginOperation(operation string) Option {
 	return func(opts *options) {
 		opts.loginOperation = operation
+	}
+}
+
+func WithFederationCallbackOperation(operation string) Option {
+	return func(opts *options) {
+		opts.federationCallbackOperation = operation
+	}
+}
+
+func WithFederationCallbackGetOperation(operation string) Option {
+	return func(opts *options) {
+		opts.federationCallbackGetOperation = operation
 	}
 }
 

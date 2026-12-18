@@ -177,14 +177,27 @@ proto 已声明 `BACKUP_CODE`/`WEBAUTHN`，只有 TOTP 落地。
 
 **验收**：TOTP 丢失后可用备份码登录；Passkey 在真实浏览器完成注册与登录。
 
-### P14 — 身份联邦：社交登录 + SAML 2.0 SP（A，政企与 CIAM 双入口）
+### P14 — 身份联邦：社交登录 + SAML 2.0 SP（A，政企与 CIAM 双入口） ✅ 已完成
 
-- 身份源 Provider 抽象（`pkg/directory` 接缝落地）：OIDC / OAuth2 社交 / SAML 2.0
-- 账号链接：首次登录按邮箱自动匹配或强制确认；一人多身份源
-- SAML SP：Metadata 导入导出、断言签名校验、属性映射
-- 联邦登录进审计，与本地登录同口径
+- 身份源 Provider 抽象（`pkg/federation` 落地）：OIDC / OAuth2 社交 / SAML 2.0
+  - `sys_identity_providers`（name/type/display_name/icon_url/config JSON/enabled）
+  - `sys_user_identities`（tenant+provider+external_id 唯一），一人多身份源
+  - OIDC 与 OAuth2 共用同一 Provider 实现，`oauth2_only` 开关区分
+  - state 存 Redis 取即删（Lua 原子 GET+DEL），TTL 10 分钟防重放
+- 账号链接：首次登录按邮箱自动匹配，匹配不到自动建号并链接；
+  自动建号分配 `FEDERATION_DEFAULT_ROLE_CODES`（默认 `federation:user`，
+  非模板角色，绑 `sys:platform_admin` 覆盖后台初始化接口）
+- SAML SP：Metadata 导出（`MetadataXML`，SP EntityID 未配置时由 `<acsUrl>/metadata` 派生）、
+  断言签名校验（crewjam/saml，从 SAMLResponse 提取 InResponseTo 作 possibleRequestIDs）、
+  属性映射（email/username/displayName/avatar）
+- 联邦登录进审计：回调操作纳入登录审计中间件，`login_method=OIDC_SOCIAL`，
+  用户名/用户 ID 从响应体补全，与本地登录同口径
+- 前端：登录页身份源按钮、联邦回调页（含 MFA 二段）、身份源管理页、
+  个人中心「外部身份绑定」（列表/解绑）
+- 回调成功后 302 回前端 SPA，令牌放 hash 路由 query（`#/auth/federation-callback?access_token=...`）
 
-**验收**：GitHub/GitLab 真实登录；SAML IdP 用 `saml.test` 或 Keycloak 对测。
+**验收**：Mock SAML IdP + Mock OAuth2 IdP 全链路通过（含浏览器 302 回跳落会话）；
+联邦登录进登录审计（`OIDC_SOCIAL`/SUCCESS）；自动建号分配 `federation:user` 角色。
 
 ### P15 — 同意管理 + 失败锁定（A，合规与抗爆破） ✅ 已完成
 

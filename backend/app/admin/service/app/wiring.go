@@ -104,6 +104,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	policyEvaluationLogServiceClient := data.NewPolicyEvaluationLogServiceClient(ctx, discovery)
 	operationAuditLogServiceClient := data.NewOperationAuditLogServiceClient(ctx, discovery)
 	permissionAuditLogServiceClient := data.NewPermissionAuditLogServiceClient(ctx, discovery)
+	federationServiceClient := data.NewFederationServiceClient(ctx, discovery)
 
 	// ── register:client ── 新模块服务客户端在此行后注册(make register 工具锚点,勿删)
 
@@ -147,6 +148,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	notificationTemplateBffService := service.NewNotificationTemplateService(ctx, notificationTemplateServiceClient)
 	notificationPreferenceBffService := service.NewNotificationPreferenceService(ctx, notificationPreferenceServiceClient)
 	notificationChannelBffService := service.NewNotificationChannelService(ctx, notificationChannelServiceClient)
+	federationBffService := service.NewFederationService(ctx, federationServiceClient)
 
 	// 策略装载(位置约束):必须晚于 apiService 构造——apiService.init 启动期
 	// 同步 sys_apis(空库首次),core 侧随之收敛模板权限端点绑定;此时装载才能
@@ -179,6 +181,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		authenticationService,
 		loginPolicyService,
 		sessionService,
+		federationBffService,
 		dictTypeService,
 		dictEntryService,
 		languageService,

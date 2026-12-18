@@ -328,3 +328,12 @@ func NewTaskServiceClient(ctx *bootstrap.Context, r registry.Discovery) taskV1.T
 
 	return taskV1.NewTaskServiceClient(cli)
 }
+
+func NewFederationServiceClient(ctx *bootstrap.Context, r registry.Discovery) identityV1.FederationServiceClient {
+	cli, err := rpc.CreateGrpcClient(ctx.Context(), r, serviceid.NewDiscoveryName(serviceid.CoreService), ctx.GetConfig())
+	if err != nil {
+		return nil
+	}
+
+	return identityV1.NewFederationServiceClient(cli)
+}

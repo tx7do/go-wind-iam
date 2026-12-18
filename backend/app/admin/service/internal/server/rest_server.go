@@ -52,6 +52,11 @@ func NewRestMiddleware(
 		adminV1.OperationAuthenticationServiceCapabilities,
 		adminV1.OperationAuthenticationServiceSsoAuthorize,
 		adminV1.OperationAuthenticationServiceSsoCallback,
+		// 身份联邦:登录页列身份源与发起跳转(公开)
+		adminV1.OperationFederationServiceListEnabledProviders,
+		adminV1.OperationFederationServiceAuthorize,
+		adminV1.OperationFederationServiceCallback,
+		adminV1.OperationFederationServiceCallbackGet,
 	)
 
 	ms = append(ms, applogging.Server(
@@ -106,6 +111,7 @@ func NewRestServer(
 	authenticationService *service.AuthenticationService,
 	loginPolicyService *service.LoginPolicyService,
 	sessionService *service.SessionService,
+	federationService *service.FederationService,
 
 	dictTypeService *service.DictTypeService,
 	dictEntryService *service.DictEntryService,
@@ -149,6 +155,7 @@ func NewRestServer(
 	adminV1.RegisterAuthenticationServiceHTTPServer(srv, authenticationService)
 	adminV1.RegisterLoginPolicyServiceHTTPServer(srv, loginPolicyService)
 	adminV1.RegisterSessionServiceHTTPServer(srv, sessionService)
+	adminV1.RegisterFederationServiceHTTPServer(srv, federationService)
 
 	adminV1.RegisterUserProfileServiceHTTPServer(srv, userProfileService)
 	adminV1.RegisterUserServiceHTTPServer(srv, userService)

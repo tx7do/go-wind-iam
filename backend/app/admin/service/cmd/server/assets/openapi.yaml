@@ -1160,6 +1160,215 @@ paths:
                 "200":
                     description: OK
                     content: {}
+    /admin/v1/federation/authorize:
+        post:
+            tags:
+                - FederationService
+            description: 发起联邦登录:返回 IdP 跳转地址(公开)
+            operationId: FederationService_Authorize
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/AuthorizeFederationRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/AuthorizeFederationResponse'
+            security:
+                - {}
+    /admin/v1/federation/callback/{provider}:
+        get:
+            tags:
+                - FederationService
+            description: 联邦登录回调(GET 版:OIDC/OAuth2 授权码流用查询参数回跳)
+            operationId: FederationService_CallbackGet
+            parameters:
+                - name: provider
+                  in: path
+                  description: 身份源 name(路径参数)
+                  required: true
+                  schema:
+                    type: string
+                - name: redirectUri
+                  in: query
+                  description: 登录完成后前端回跳地址(可选)
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/FederationCallbackResponse'
+            security:
+                - {}
+        post:
+            tags:
+                - FederationService
+            description: 联邦登录回调:校验 state、链接账号并签发平台令牌(公开)
+            operationId: FederationService_Callback
+            parameters:
+                - name: provider
+                  in: path
+                  description: 身份源 name(路径参数)
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/FederationCallbackRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/FederationCallbackResponse'
+            security:
+                - {}
+    /admin/v1/federation/my-identities:
+        get:
+            tags:
+                - FederationService
+            description: 我的外部身份绑定(个人中心)
+            operationId: FederationService_ListMyIdentities
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListUserIdentitiesResponse'
+    /admin/v1/federation/my-identities/{id}:
+        delete:
+            tags:
+                - FederationService
+            description: 解除我的外部身份绑定
+            operationId: FederationService_UnlinkMyIdentity
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /admin/v1/federation/providers:
+        get:
+            tags:
+                - FederationService
+            description: 身份源管理:列表
+            operationId: FederationService_ListProviders
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListProvidersResponse'
+        post:
+            tags:
+                - FederationService
+            description: 身份源管理:创建
+            operationId: FederationService_CreateProvider
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateProviderRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/IdentityProvider'
+    /admin/v1/federation/providers/enabled:
+        get:
+            tags:
+                - FederationService
+            description: 启用的身份源列表(登录页用,公开)
+            operationId: FederationService_ListEnabledProviders
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListProvidersResponse'
+            security:
+                - {}
+    /admin/v1/federation/providers/{id}:
+        put:
+            tags:
+                - FederationService
+            description: 身份源管理:更新
+            operationId: FederationService_UpdateProvider
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateProviderRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/IdentityProvider'
+        delete:
+            tags:
+                - FederationService
+            description: 身份源管理:删除
+            operationId: FederationService_DeleteProvider
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /admin/v1/federation/providers/{id}/identities:
+        get:
+            tags:
+                - FederationService
+            description: 身份源管理:某身份源下的账号链接
+            operationId: FederationService_ListProviderIdentities
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListUserIdentitiesResponse'
     /admin/v1/initial-context:
         get:
             tags:
@@ -5337,6 +5546,28 @@ components:
                     description: 删除时间
                     format: date-time
             description: 接入应用：第三方系统接入 IAM 单点登录的 OIDC client 注册记录。
+        AuthorizeFederationRequest:
+            required:
+                - provider
+            type: object
+            properties:
+                provider:
+                    type: string
+                    description: 身份源 name(登录页按钮对应)
+                redirectUri:
+                    type: string
+                    description: 登录完成后前端回跳地址(可选)
+            description: 发起联邦登录 - 请求
+        AuthorizeFederationResponse:
+            type: object
+            properties:
+                authorizeUrl:
+                    type: string
+                    description: IdP 授权地址,前端直接跳转
+                state:
+                    type: string
+                    description: 防 CSRF 状态码,回调时原样带回
+            description: 发起联邦登录 - 回应
         BatchCreateLanguagesRequest:
             type: object
             properties:
@@ -5559,6 +5790,28 @@ components:
                 data:
                     $ref: '#/components/schemas/Position'
             description: 创建职位 - 请求
+        CreateProviderRequest:
+            required:
+                - name
+                - type
+            type: object
+            properties:
+                name:
+                    type: string
+                type:
+                    type: string
+                displayName:
+                    type: string
+                iconUrl:
+                    type: string
+                config:
+                    type: string
+                enabled:
+                    type: boolean
+                sortOrder:
+                    type: integer
+                    format: int32
+            description: 创建身份源 - 请求
         CreateRoleRequest:
             type: object
             properties:
@@ -6007,6 +6260,55 @@ components:
                 lastUsedAt:
                     type: string
                     format: date-time
+        FederationCallbackRequest:
+            required:
+                - provider
+            type: object
+            properties:
+                provider:
+                    type: string
+                    description: 身份源 name(路径参数)
+                params:
+                    type: object
+                    additionalProperties:
+                        type: string
+                    description: '回调查询/表单参数(OIDC: code + state; SAML: SAMLResponse + RelayState)'
+                redirectUri:
+                    type: string
+                    description: 登录完成后前端回跳地址(可选)
+            description: 联邦登录回调 - 请求
+        FederationCallbackResponse:
+            type: object
+            properties:
+                accessToken:
+                    type: string
+                    description: 平台令牌
+                refreshToken:
+                    type: string
+                tokenType:
+                    type: string
+                expiresIn:
+                    type: string
+                refreshExpiresIn:
+                    type: string
+                sessionId:
+                    type: string
+                userId:
+                    type: string
+                username:
+                    type: string
+                mfaRequired:
+                    type: boolean
+                    description: 是否需要 MFA 二次验证
+                mfaOperationId:
+                    type: string
+                redirectUri:
+                    type: string
+                    description: 登录完成后前端回跳地址
+                userCreated:
+                    type: boolean
+                    description: 是否本次自动创建了平台账号
+            description: 联邦登录回调 - 回应
         GenerateBackupCodesRequest:
             type: object
             properties:
@@ -6088,6 +6390,40 @@ components:
                         - MFA_REQUIRED
                     type: string
                     format: enum
+        IdentityProvider:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                    description: 登录入口标识(租户内唯一)
+                type:
+                    type: string
+                    description: '类型: oidc / oauth2 / saml'
+                displayName:
+                    type: string
+                    description: 展示名称
+                iconUrl:
+                    type: string
+                    description: 图标 URL
+                config:
+                    type: string
+                    description: 类型专属配置 JSON
+                enabled:
+                    type: boolean
+                    description: 是否启用
+                sortOrder:
+                    type: integer
+                    description: 排序(升序)
+                    format: int32
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+            description: 身份源
         InitialContextResponse:
             type: object
             properties:
@@ -6624,6 +6960,16 @@ components:
                 total:
                     type: string
             description: 获取职位列表 - 答复
+        ListProvidersResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/IdentityProvider'
+                total:
+                    type: string
+            description: 身份源列表 - 回应
         ListRoleResponse:
             type: object
             properties:
@@ -6678,6 +7024,16 @@ components:
                 total:
                     type: string
             description: 租户列表 - 答复
+        ListUserIdentitiesResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/UserIdentity'
+                total:
+                    type: string
+            description: 账号链接列表 - 回应
         ListUserInboxResponse:
             type: object
             properties:
@@ -8921,6 +9277,25 @@ components:
                     type: boolean
                     description: 如果设置为true的时候，资源不存在则会新增(插入)，并且在这种情况下`updateMask`字段将会被忽略。
             description: 更新职位 - 请求
+        UpdateProviderRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+                displayName:
+                    type: string
+                iconUrl:
+                    type: string
+                config:
+                    type: string
+                enabled:
+                    type: boolean
+                sortOrder:
+                    type: integer
+                    format: int32
+            description: 更新身份源 - 请求
         UpdateRoleRequest:
             type: object
             properties:
@@ -9158,6 +9533,33 @@ components:
                 exist:
                     type: boolean
             description: 用户是否存在 - 答复
+        UserIdentity:
+            type: object
+            properties:
+                id:
+                    type: string
+                userId:
+                    type: string
+                providerId:
+                    type: string
+                externalId:
+                    type: string
+                    description: 身份源内的稳定唯一标识
+                email:
+                    type: string
+                username:
+                    type: string
+                displayName:
+                    type: string
+                avatar:
+                    type: string
+                linkedAt:
+                    type: string
+                    format: date-time
+                lastLoginAt:
+                    type: string
+                    format: date-time
+            description: 账号链接
         VerifyContactRequest:
             type: object
             properties:
@@ -9252,6 +9654,12 @@ tags:
       description: 数据字典条目管理服务
     - name: DictTypeService
       description: 数据字典分类管理服务
+    - name: FederationService
+      description: |-
+        身份联邦(外部身份源登录)服务。
+
+         支持 OIDC / OAuth2 社交登录 / SAML 2.0 SP 三类身份源;
+         用户经 IdP 登录后按 (provider, external_id) 链接到平台账号。
     - name: InternalMessageCategoryService
       description: 站内信消息分类管理服务
     - name: InternalMessageRecipientService

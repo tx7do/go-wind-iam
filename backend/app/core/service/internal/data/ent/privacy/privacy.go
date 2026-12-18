@@ -591,6 +591,30 @@ func (f NotificationTemplateMutationRuleFunc) EvalMutation(ctx context.Context, 
 	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.NotificationTemplateMutation", m)
 }
 
+// The OAuthConsentQueryRuleFunc type is an adapter to allow the use of ordinary
+// functions as a query rule.
+type OAuthConsentQueryRuleFunc func(context.Context, *ent.OAuthConsentQuery) error
+
+// EvalQuery return f(ctx, q).
+func (f OAuthConsentQueryRuleFunc) EvalQuery(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.OAuthConsentQuery); ok {
+		return f(ctx, q)
+	}
+	return Denyf("ent/privacy: unexpected query type %T, expect *ent.OAuthConsentQuery", q)
+}
+
+// The OAuthConsentMutationRuleFunc type is an adapter to allow the use of ordinary
+// functions as a mutation rule.
+type OAuthConsentMutationRuleFunc func(context.Context, *ent.OAuthConsentMutation) error
+
+// EvalMutation calls f(ctx, m).
+func (f OAuthConsentMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutation) error {
+	if m, ok := m.(*ent.OAuthConsentMutation); ok {
+		return f(ctx, m)
+	}
+	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.OAuthConsentMutation", m)
+}
+
 // The OperationAuditLogQueryRuleFunc type is an adapter to allow the use of ordinary
 // functions as a query rule.
 type OperationAuditLogQueryRuleFunc func(context.Context, *ent.OperationAuditLogQuery) error
@@ -1218,6 +1242,8 @@ func queryFilter(q ent.Query) (Filter, error) {
 		return q.Filter(), nil
 	case *ent.NotificationTemplateQuery:
 		return q.Filter(), nil
+	case *ent.OAuthConsentQuery:
+		return q.Filter(), nil
 	case *ent.OperationAuditLogQuery:
 		return q.Filter(), nil
 	case *ent.OrgUnitQuery:
@@ -1310,6 +1336,8 @@ func mutationFilter(m ent.Mutation) (Filter, error) {
 	case *ent.NotificationRuleMutation:
 		return m.Filter(), nil
 	case *ent.NotificationTemplateMutation:
+		return m.Filter(), nil
+	case *ent.OAuthConsentMutation:
 		return m.Filter(), nil
 	case *ent.OperationAuditLogMutation:
 		return m.Filter(), nil

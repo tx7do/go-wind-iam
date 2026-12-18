@@ -26,6 +26,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/notificationpreference"
 	"go-wind-iam/app/core/service/internal/data/ent/notificationrule"
 	"go-wind-iam/app/core/service/internal/data/ent/notificationtemplate"
+	"go-wind-iam/app/core/service/internal/data/ent/oauthconsent"
 	"go-wind-iam/app/core/service/internal/data/ent/operationauditlog"
 	"go-wind-iam/app/core/service/internal/data/ent/orgunit"
 	"go-wind-iam/app/core/service/internal/data/ent/permission"
@@ -135,6 +136,7 @@ func checkColumn(t, c string) error {
 			notificationpreference.Table:   notificationpreference.ValidColumn,
 			notificationrule.Table:         notificationrule.ValidColumn,
 			notificationtemplate.Table:     notificationtemplate.ValidColumn,
+			oauthconsent.Table:             oauthconsent.ValidColumn,
 			operationauditlog.Table:        operationauditlog.ValidColumn,
 			orgunit.Table:                  orgunit.ValidColumn,
 			permission.Table:               permission.ValidColumn,

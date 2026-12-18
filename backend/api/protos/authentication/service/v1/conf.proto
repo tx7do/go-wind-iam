@@ -20,6 +20,19 @@ message AuthenticatorOption {
 
   // WebAuthn/Passkey 依赖方配置
   WebAuthn webauthn = 3;
+
+  // 登录失败锁定策略
+  Lockout lockout = 4;
+}
+
+// 登录失败锁定策略（按账号 + IP 双维度计数）。
+message Lockout {
+  // 连续失败多少次后锁定，0 表示关闭锁定
+  uint32 max_failures = 1;
+  // 锁定持续时长
+  optional google.protobuf.Duration duration = 2;
+  // 失败计数窗口（超过窗口未再失败则重新计数）
+  optional google.protobuf.Duration window = 3;
 }
 
 // WebAuthn 依赖方（Relying Party）配置。

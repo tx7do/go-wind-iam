@@ -69,6 +69,23 @@ func NewAuthenticatorConfig(ctx *bootstrap.Context) *authenticationV1.Authentica
 	return cfg.Authenticator
 }
 
+// LockoutPolicy 从认证配置读取登录失败锁定策略。
+// 未配置 lockout 时返回关闭策略（MaxFailures=0），保持既有登录行为不变。
+func (a *Authenticator) LockoutPolicy() LockoutPolicy {
+	if a == nil || a.cfg == nil {
+		return LockoutPolicy{}
+	}
+	l := a.cfg.GetLockout()
+	if l == nil {
+		return LockoutPolicy{}
+	}
+	return LockoutPolicy{
+		MaxFailures: l.GetMaxFailures(),
+		Duration:    l.GetDuration().AsDuration(),
+		Window:      l.GetWindow().AsDuration(),
+	}
+}
+
 type Authenticator struct {
 	log *log.Helper
 

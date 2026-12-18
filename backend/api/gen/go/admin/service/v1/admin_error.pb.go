@@ -80,6 +80,8 @@ const (
 	// 422
 	AdminErrorReason_UNPROCESSABLE_ENTITY AdminErrorReason = 1100 // 不可处理的实体
 	// 423
+	// 登录失败锁定。用 429 而非 423：423 不在 kratos 的 HTTP↔gRPC 状态码映射表里，
+	// 经 gRPC 传输后会退化成 500；429 能完整往返，语义也贴合「失败过多被限流」。
 	AdminErrorReason_LOCKED AdminErrorReason = 1110 // 已锁定
 	// 424
 	AdminErrorReason_FAILED_DEPENDENCY AdminErrorReason = 1120 // 依赖失败
@@ -302,7 +304,7 @@ const file_admin_service_v1_admin_error_proto_rawDesc = "" +
 	"\vIM_A_TEAPOT\x10\xb8\b\x1a\x04\xa8E\xa2\x03\x12\x1e\n" +
 	"\x13MISDIRECTED_REQUEST\x10\xc2\b\x1a\x04\xa8E\xa5\x03\x12\x1f\n" +
 	"\x14UNPROCESSABLE_ENTITY\x10\xcc\b\x1a\x04\xa8E\xa6\x03\x12\x11\n" +
-	"\x06LOCKED\x10\xd6\b\x1a\x04\xa8E\xa7\x03\x12\x1c\n" +
+	"\x06LOCKED\x10\xd6\b\x1a\x04\xa8E\xad\x03\x12\x1c\n" +
 	"\x11FAILED_DEPENDENCY\x10\xe0\b\x1a\x04\xa8E\xa8\x03\x12\x14\n" +
 	"\tTOO_EARLY\x10\xea\b\x1a\x04\xa8E\xa9\x03\x12\x1b\n" +
 	"\x10UPGRADE_REQUIRED\x10\xf4\b\x1a\x04\xa8E\xaa\x03\x12 \n" +

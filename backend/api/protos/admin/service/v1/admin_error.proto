@@ -83,7 +83,9 @@ enum AdminErrorReason {
     UNPROCESSABLE_ENTITY = 1100 [(errors.code) = 422];       // 不可处理的实体
 
     // 423
-    LOCKED = 1110 [(errors.code) = 423];                     // 已锁定
+    // 登录失败锁定。用 429 而非 423：423 不在 kratos 的 HTTP↔gRPC 状态码映射表里，
+    // 经 gRPC 传输后会退化成 500；429 能完整往返，语义也贴合「失败过多被限流」。
+    LOCKED = 1110 [(errors.code) = 429];                     // 已锁定
 
     // 424
     FAILED_DEPENDENCY = 1120 [(errors.code) = 424];          // 依赖失败

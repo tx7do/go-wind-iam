@@ -132,6 +132,8 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	permissionGroupRepo := data.NewPermissionGroupRepo(ctx, entClient)
 	applicationRepo := data.NewApplicationRepo(ctx, entClient)
 	mfaChallengeCache := data.NewMfaChallengeCache(ctx, redisClient)
+	loginLockoutCache := data.NewLoginLockoutCache(ctx, redisClient)
+	oauthConsentRepo := data.NewOAuthConsentRepo(ctx, entClient)
 	mfaFactorRepo := data.NewUserMfaFactorRepo(ctx, entClient)
 	backupCodeRepo := data.NewUserBackupCodeRepo(ctx, entClient)
 	webauthnCredRepo := data.NewUserWebauthnCredentialRepo(ctx, entClient)
@@ -191,13 +193,13 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	notificationService.RegisterTaskEnqueuer(taskService)
 
 	oidcService := service.NewOidcService(ctx,
-		applicationRepo, authCodeRepo,
+		applicationRepo, authCodeRepo, oauthConsentRepo,
 		userRepo, userCredentialRepo, roleRepo, permissionRepo, mfaFactorRepo,
 		redisClient, entClient,
 		issuer, tokener)
 
 	// authenticationService 依赖 oidcService(会话管理面读会话域),故置于其后
-	authenticationService := service.NewAuthenticationService(ctx, authenticator, userCredentialRepo, userRepo, roleRepo, mfaChallengeCache, mfaFactorRepo, tenantRepo, permissionRepo, oidcService)
+	authenticationService := service.NewAuthenticationService(ctx, authenticator, userCredentialRepo, userRepo, roleRepo, mfaChallengeCache, loginLockoutCache, mfaFactorRepo, tenantRepo, permissionRepo, oidcService)
 	// WebAuthn 未配置时返回 (nil, nil)：MfaService 对 nil 守卫并回明确错误，
 	// 不因缺这段配置挡住整个服务启动
 	webauthnService, waErr := service.NewWebauthnService(ctx, mfaChallengeCache, webauthnCredRepo, userRepo, webauthnConfig(authenticatorOption))

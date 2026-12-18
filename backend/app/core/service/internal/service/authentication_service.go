@@ -24,6 +24,7 @@ import (
 	"go-wind-iam/pkg/constants"
 	"go-wind-iam/pkg/metadata"
 	"go-wind-iam/pkg/middleware/auth"
+	"go-wind-iam/pkg/netutil"
 )
 
 type AuthenticationService struct {
@@ -31,6 +32,7 @@ type AuthenticationService struct {
 
 	userRepo          data.UserRepo
 	mfaChallengeCache *data.MfaChallengeCache
+	loginLockoutCache *data.LoginLockoutCache
 	mfaFactorRepo     *data.UserMfaFactorRepo
 	roleRepo          *data.RoleRepo
 	tenantRepo        *data.TenantRepo
@@ -54,6 +56,7 @@ func NewAuthenticationService(
 	userRepo data.UserRepo,
 	roleRepo *data.RoleRepo,
 	mfaChallengeCache *data.MfaChallengeCache,
+	loginLockoutCache *data.LoginLockoutCache,
 	mfaFactorRepo *data.UserMfaFactorRepo,
 	tenantRepo *data.TenantRepo,
 	permissionRepo *data.PermissionRepo,
@@ -69,6 +72,7 @@ func NewAuthenticationService(
 		permissionRepo:     permissionRepo,
 		authenticator:      authenticator,
 		mfaChallengeCache:  mfaChallengeCache,
+		loginLockoutCache:  loginLockoutCache,
 		mfaFactorRepo:      mfaFactorRepo,
 		oidcService:        oidcService,
 	}
@@ -226,24 +230,46 @@ func (s *AuthenticationService) issueMfaChallenge(
 
 // doGrantTypePassword 处理授权类型 - 密码
 func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *authenticationV1.LoginRequest) (*authenticationV1.LoginResponse, error) {
+	username := req.GetUsername()
+	clientIP := netutil.ClientIPFromContext(ctx)
+	policy := s.authenticator.LockoutPolicy()
+
+	// 账号维度按用户名计数，登录名不区分租户（登录请求不带租户），故用 tenantID=0。
+	const lockoutTenantID int64 = 0
+
+	// 先查锁定，被锁时不再校验密码——否则锁定期间仍可通过响应快慢探测密码正确性
+	if remain, locked := s.loginLockoutCache.Locked(ctx, lockoutTenantID, username, clientIP); locked {
+		// 向上取整到分钟，避免「请 901 秒后再试」这类难读的提示
+		minutes := int((remain + time.Minute - 1) / time.Minute)
+		if minutes < 1 {
+			minutes = 1
+		}
+		return nil, authenticationV1.ErrorLocked("账号已被临时锁定，请约 %d 分钟后再试", minutes)
+	}
+
 	var err error
 	if _, err = s.userCredentialRepo.VerifyCredential(ctx, &authenticationV1.VerifyCredentialRequest{
 		IdentityType: authenticationV1.UserCredential_USERNAME,
-		Identifier:   req.GetUsername(),
+		Identifier:   username,
 		Credential:   req.GetPassword(),
 		NeedDecrypt:  true,
 	}); err != nil {
+		// 密码错误才计数；账号不存在等其它错误不计数，避免被用来探测用户名是否存在
+		s.loginLockoutCache.RecordFailure(ctx, lockoutTenantID, username, clientIP, policy)
 		return nil, err
 	}
 
 	// 获取用户信息
 	var user *identityV1.User
 	user, err = s.userRepo.Get(ctx, &identityV1.GetUserRequest{
-		QueryBy: &identityV1.GetUserRequest_Username{Username: req.GetUsername()},
+		QueryBy: &identityV1.GetUserRequest_Username{Username: username},
 	})
 	if err != nil {
 		return nil, err
 	}
+
+	// 密码正确：清空账号维度的失败计数（MFA 阶段失败不计入密码锁定）
+	s.loginLockoutCache.Reset(ctx, lockoutTenantID, username)
 
 	return s.issueTokensForUser(ctx, user, req.GetClientType(), req.ClientId, req.DeviceId)
 }
@@ -636,6 +662,94 @@ func (s *AuthenticationService) RevokeOidcUserSessions(ctx context.Context, req 
 	}
 	n := s.oidcService.RevokeAllSessions(ctx, tenantID, req.GetUserId(), req.GetKeepSessionId())
 	return &authenticationV1.RevokeOidcUserSessionsResponse{Revoked: int32(n)}, nil
+}
+
+// ────────────────────────── OIDC 授权同意(consent) ──────────────────────────
+
+// ListOAuthConsents 列出用户已授权的应用。
+// client_name 通过 application 表补齐展示名，取不到回退 client_id。
+func (s *AuthenticationService) ListOAuthConsents(ctx context.Context, req *authenticationV1.ListOAuthConsentsRequest) (*authenticationV1.ListOAuthConsentsResponse, error) {
+	if s.oidcService == nil {
+		return &authenticationV1.ListOAuthConsentsResponse{}, nil
+	}
+	tenantID, err := s.tenantOfUser(ctx, req.GetUserId())
+	if err != nil {
+		return nil, err
+	}
+
+	recs, err := s.oidcService.ListConsents(ctx, tenantID, req.GetUserId())
+	if err != nil {
+		return nil, authenticationV1.ErrorInternalServerError("list consents failed")
+	}
+
+	items := make([]*authenticationV1.OAuthConsentItem, 0, len(recs))
+	for _, rec := range recs {
+		item := &authenticationV1.OAuthConsentItem{
+			ClientId:   rec.ClientID,
+			ClientName: s.oidcService.ClientDisplayName(ctx, rec.ClientID),
+			Scope:      rec.Scope,
+		}
+		if !rec.GrantedAt.IsZero() {
+			item.GrantedAt = timestamppb.New(rec.GrantedAt)
+		}
+		items = append(items, item)
+	}
+	return &authenticationV1.ListOAuthConsentsResponse{Items: items}, nil
+}
+
+// RevokeOAuthConsent 撤销用户对某应用的授权。
+func (s *AuthenticationService) RevokeOAuthConsent(ctx context.Context, req *authenticationV1.RevokeOAuthConsentRequest) (*emptypb.Empty, error) {
+	if s.oidcService == nil {
+		return &emptypb.Empty{}, nil
+	}
+	if req.GetClientId() == "" {
+		return nil, authenticationV1.ErrorBadRequest("client_id is required")
+	}
+	tenantID, err := s.tenantOfUser(ctx, req.GetUserId())
+	if err != nil {
+		return nil, err
+	}
+
+	if _, err = s.oidcService.RevokeConsent(ctx, tenantID, req.GetUserId(), req.GetClientId()); err != nil {
+		return nil, authenticationV1.ErrorInternalServerError("revoke consent failed")
+	}
+	return &emptypb.Empty{}, nil
+}
+
+// ────────────────────────── 登录失败锁定 ──────────────────────────
+
+// GetLoginLockout 查询账号（及可选 IP）是否被锁定，附带窗口内失败次数。
+func (s *AuthenticationService) GetLoginLockout(ctx context.Context, req *authenticationV1.GetLoginLockoutRequest) (*authenticationV1.GetLoginLockoutResponse, error) {
+	username := req.GetUsername()
+	if username == "" {
+		return nil, authenticationV1.ErrorBadRequest("username is required")
+	}
+
+	const lockoutTenantID int64 = 0
+	remain, locked := s.loginLockoutCache.Locked(ctx, lockoutTenantID, username, req.GetIp())
+	resp := &authenticationV1.GetLoginLockoutResponse{
+		Locked:   locked,
+		FailureCount: int32(s.loginLockoutCache.FailureCount(ctx, lockoutTenantID, username)),
+	}
+	if locked {
+		resp.RemainingSeconds = int32(remain.Seconds()) + 1
+	}
+	return resp, nil
+}
+
+// UnlockLoginLockout 解除账号（及可选 IP）的登录失败锁定。
+func (s *AuthenticationService) UnlockLoginLockout(ctx context.Context, req *authenticationV1.UnlockLoginLockoutRequest) (*emptypb.Empty, error) {
+	username := req.GetUsername()
+	if username == "" {
+		return nil, authenticationV1.ErrorBadRequest("username is required")
+	}
+
+	const lockoutTenantID int64 = 0
+	s.loginLockoutCache.Unlock(ctx, lockoutTenantID, username)
+	if req.GetIp() != "" {
+		s.loginLockoutCache.UnlockIP(ctx, req.GetIp())
+	}
+	return &emptypb.Empty{}, nil
 }
 
 // tenantOfUser 取用户所属租户(会话索引键含 tenant 维度)。

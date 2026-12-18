@@ -28,7 +28,9 @@ type AuthenticatorOption struct {
 	Admin  *AuthenticatorOption_Auth `protobuf:"bytes,1,opt,name=admin,proto3" json:"admin,omitempty"`   // admin client config
 	Client *AuthenticatorOption_Auth `protobuf:"bytes,2,opt,name=client,proto3" json:"client,omitempty"` // client app config
 	// WebAuthn/Passkey 依赖方配置
-	Webauthn      *WebAuthn `protobuf:"bytes,3,opt,name=webauthn,proto3" json:"webauthn,omitempty"`
+	Webauthn *WebAuthn `protobuf:"bytes,3,opt,name=webauthn,proto3" json:"webauthn,omitempty"`
+	// 登录失败锁定策略
+	Lockout       *Lockout `protobuf:"bytes,4,opt,name=lockout,proto3" json:"lockout,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -84,6 +86,77 @@ func (x *AuthenticatorOption) GetWebauthn() *WebAuthn {
 	return nil
 }
 
+func (x *AuthenticatorOption) GetLockout() *Lockout {
+	if x != nil {
+		return x.Lockout
+	}
+	return nil
+}
+
+// 登录失败锁定策略（按账号 + IP 双维度计数）。
+type Lockout struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 连续失败多少次后锁定，0 表示关闭锁定
+	MaxFailures uint32 `protobuf:"varint,1,opt,name=max_failures,json=maxFailures,proto3" json:"max_failures,omitempty"`
+	// 锁定持续时长
+	Duration *durationpb.Duration `protobuf:"bytes,2,opt,name=duration,proto3,oneof" json:"duration,omitempty"`
+	// 失败计数窗口（超过窗口未再失败则重新计数）
+	Window        *durationpb.Duration `protobuf:"bytes,3,opt,name=window,proto3,oneof" json:"window,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Lockout) Reset() {
+	*x = Lockout{}
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Lockout) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Lockout) ProtoMessage() {}
+
+func (x *Lockout) ProtoReflect() protoreflect.Message {
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Lockout.ProtoReflect.Descriptor instead.
+func (*Lockout) Descriptor() ([]byte, []int) {
+	return file_authentication_service_v1_conf_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *Lockout) GetMaxFailures() uint32 {
+	if x != nil {
+		return x.MaxFailures
+	}
+	return 0
+}
+
+func (x *Lockout) GetDuration() *durationpb.Duration {
+	if x != nil {
+		return x.Duration
+	}
+	return nil
+}
+
+func (x *Lockout) GetWindow() *durationpb.Duration {
+	if x != nil {
+		return x.Window
+	}
+	return nil
+}
+
 // WebAuthn 依赖方（Relying Party）配置。
 // RP ID 必须是前端页面所在域名的可注册后缀，浏览器据此绑定凭据；
 // 换域名等于换 RP，已注册凭据全部失效。
@@ -98,7 +171,7 @@ type WebAuthn struct {
 
 func (x *WebAuthn) Reset() {
 	*x = WebAuthn{}
-	mi := &file_authentication_service_v1_conf_proto_msgTypes[1]
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -110,7 +183,7 @@ func (x *WebAuthn) String() string {
 func (*WebAuthn) ProtoMessage() {}
 
 func (x *WebAuthn) ProtoReflect() protoreflect.Message {
-	mi := &file_authentication_service_v1_conf_proto_msgTypes[1]
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -123,7 +196,7 @@ func (x *WebAuthn) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WebAuthn.ProtoReflect.Descriptor instead.
 func (*WebAuthn) Descriptor() ([]byte, []int) {
-	return file_authentication_service_v1_conf_proto_rawDescGZIP(), []int{1}
+	return file_authentication_service_v1_conf_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *WebAuthn) GetRpId() string {
@@ -156,7 +229,7 @@ type AuthenticatorOptionWrapper struct {
 
 func (x *AuthenticatorOptionWrapper) Reset() {
 	*x = AuthenticatorOptionWrapper{}
-	mi := &file_authentication_service_v1_conf_proto_msgTypes[2]
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -168,7 +241,7 @@ func (x *AuthenticatorOptionWrapper) String() string {
 func (*AuthenticatorOptionWrapper) ProtoMessage() {}
 
 func (x *AuthenticatorOptionWrapper) ProtoReflect() protoreflect.Message {
-	mi := &file_authentication_service_v1_conf_proto_msgTypes[2]
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -181,7 +254,7 @@ func (x *AuthenticatorOptionWrapper) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuthenticatorOptionWrapper.ProtoReflect.Descriptor instead.
 func (*AuthenticatorOptionWrapper) Descriptor() ([]byte, []int) {
-	return file_authentication_service_v1_conf_proto_rawDescGZIP(), []int{2}
+	return file_authentication_service_v1_conf_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *AuthenticatorOptionWrapper) GetAuthenticator() *AuthenticatorOption {
@@ -204,7 +277,7 @@ type AuthenticatorOption_Auth struct {
 
 func (x *AuthenticatorOption_Auth) Reset() {
 	*x = AuthenticatorOption_Auth{}
-	mi := &file_authentication_service_v1_conf_proto_msgTypes[3]
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -216,7 +289,7 @@ func (x *AuthenticatorOption_Auth) String() string {
 func (*AuthenticatorOption_Auth) ProtoMessage() {}
 
 func (x *AuthenticatorOption_Auth) ProtoReflect() protoreflect.Message {
-	mi := &file_authentication_service_v1_conf_proto_msgTypes[3]
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -271,11 +344,12 @@ var File_authentication_service_v1_conf_proto protoreflect.FileDescriptor
 
 const file_authentication_service_v1_conf_proto_rawDesc = "" +
 	"\n" +
-	"$authentication/service/v1/conf.proto\x12\x19authentication.service.v1\x1a\x1egoogle/protobuf/duration.proto\"\xa4\x04\n" +
+	"$authentication/service/v1/conf.proto\x12\x19authentication.service.v1\x1a\x1egoogle/protobuf/duration.proto\"\xe2\x04\n" +
 	"\x13AuthenticatorOption\x12I\n" +
 	"\x05admin\x18\x01 \x01(\v23.authentication.service.v1.AuthenticatorOption.AuthR\x05admin\x12K\n" +
 	"\x06client\x18\x02 \x01(\v23.authentication.service.v1.AuthenticatorOption.AuthR\x06client\x12?\n" +
-	"\bwebauthn\x18\x03 \x01(\v2#.authentication.service.v1.WebAuthnR\bwebauthn\x1a\xb3\x02\n" +
+	"\bwebauthn\x18\x03 \x01(\v2#.authentication.service.v1.WebAuthnR\bwebauthn\x12<\n" +
+	"\alockout\x18\x04 \x01(\v2\".authentication.service.v1.LockoutR\alockout\x1a\xb3\x02\n" +
 	"\x04Auth\x12\x16\n" +
 	"\x06method\x18\x01 \x01(\tR\x06method\x12\x10\n" +
 	"\x03key\x18\x02 \x01(\tR\x03key\x12P\n" +
@@ -285,7 +359,13 @@ const file_authentication_service_v1_conf_proto_rawDesc = "" +
 	"\x15_access_token_expiresB\x18\n" +
 	"\x16_refresh_token_expiresB\n" +
 	"\n" +
-	"\b_aes_key\"a\n" +
+	"\b_aes_key\"\xb8\x01\n" +
+	"\aLockout\x12!\n" +
+	"\fmax_failures\x18\x01 \x01(\rR\vmaxFailures\x12:\n" +
+	"\bduration\x18\x02 \x01(\v2\x19.google.protobuf.DurationH\x00R\bduration\x88\x01\x01\x126\n" +
+	"\x06window\x18\x03 \x01(\v2\x19.google.protobuf.DurationH\x01R\x06window\x88\x01\x01B\v\n" +
+	"\t_durationB\t\n" +
+	"\a_window\"a\n" +
 	"\bWebAuthn\x12\x13\n" +
 	"\x05rp_id\x18\x01 \x01(\tR\x04rpId\x12&\n" +
 	"\x0frp_display_name\x18\x02 \x01(\tR\rrpDisplayName\x12\x18\n" +
@@ -306,26 +386,30 @@ func file_authentication_service_v1_conf_proto_rawDescGZIP() []byte {
 	return file_authentication_service_v1_conf_proto_rawDescData
 }
 
-var file_authentication_service_v1_conf_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_authentication_service_v1_conf_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_authentication_service_v1_conf_proto_goTypes = []any{
 	(*AuthenticatorOption)(nil),        // 0: authentication.service.v1.AuthenticatorOption
-	(*WebAuthn)(nil),                   // 1: authentication.service.v1.WebAuthn
-	(*AuthenticatorOptionWrapper)(nil), // 2: authentication.service.v1.AuthenticatorOptionWrapper
-	(*AuthenticatorOption_Auth)(nil),   // 3: authentication.service.v1.AuthenticatorOption.Auth
-	(*durationpb.Duration)(nil),        // 4: google.protobuf.Duration
+	(*Lockout)(nil),                    // 1: authentication.service.v1.Lockout
+	(*WebAuthn)(nil),                   // 2: authentication.service.v1.WebAuthn
+	(*AuthenticatorOptionWrapper)(nil), // 3: authentication.service.v1.AuthenticatorOptionWrapper
+	(*AuthenticatorOption_Auth)(nil),   // 4: authentication.service.v1.AuthenticatorOption.Auth
+	(*durationpb.Duration)(nil),        // 5: google.protobuf.Duration
 }
 var file_authentication_service_v1_conf_proto_depIdxs = []int32{
-	3, // 0: authentication.service.v1.AuthenticatorOption.admin:type_name -> authentication.service.v1.AuthenticatorOption.Auth
-	3, // 1: authentication.service.v1.AuthenticatorOption.client:type_name -> authentication.service.v1.AuthenticatorOption.Auth
-	1, // 2: authentication.service.v1.AuthenticatorOption.webauthn:type_name -> authentication.service.v1.WebAuthn
-	0, // 3: authentication.service.v1.AuthenticatorOptionWrapper.authenticator:type_name -> authentication.service.v1.AuthenticatorOption
-	4, // 4: authentication.service.v1.AuthenticatorOption.Auth.access_token_expires:type_name -> google.protobuf.Duration
-	4, // 5: authentication.service.v1.AuthenticatorOption.Auth.refresh_token_expires:type_name -> google.protobuf.Duration
-	6, // [6:6] is the sub-list for method output_type
-	6, // [6:6] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	4, // 0: authentication.service.v1.AuthenticatorOption.admin:type_name -> authentication.service.v1.AuthenticatorOption.Auth
+	4, // 1: authentication.service.v1.AuthenticatorOption.client:type_name -> authentication.service.v1.AuthenticatorOption.Auth
+	2, // 2: authentication.service.v1.AuthenticatorOption.webauthn:type_name -> authentication.service.v1.WebAuthn
+	1, // 3: authentication.service.v1.AuthenticatorOption.lockout:type_name -> authentication.service.v1.Lockout
+	5, // 4: authentication.service.v1.Lockout.duration:type_name -> google.protobuf.Duration
+	5, // 5: authentication.service.v1.Lockout.window:type_name -> google.protobuf.Duration
+	0, // 6: authentication.service.v1.AuthenticatorOptionWrapper.authenticator:type_name -> authentication.service.v1.AuthenticatorOption
+	5, // 7: authentication.service.v1.AuthenticatorOption.Auth.access_token_expires:type_name -> google.protobuf.Duration
+	5, // 8: authentication.service.v1.AuthenticatorOption.Auth.refresh_token_expires:type_name -> google.protobuf.Duration
+	9, // [9:9] is the sub-list for method output_type
+	9, // [9:9] is the sub-list for method input_type
+	9, // [9:9] is the sub-list for extension type_name
+	9, // [9:9] is the sub-list for extension extendee
+	0, // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_authentication_service_v1_conf_proto_init() }
@@ -333,14 +417,15 @@ func file_authentication_service_v1_conf_proto_init() {
 	if File_authentication_service_v1_conf_proto != nil {
 		return
 	}
-	file_authentication_service_v1_conf_proto_msgTypes[3].OneofWrappers = []any{}
+	file_authentication_service_v1_conf_proto_msgTypes[1].OneofWrappers = []any{}
+	file_authentication_service_v1_conf_proto_msgTypes[4].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_authentication_service_v1_conf_proto_rawDesc), len(file_authentication_service_v1_conf_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

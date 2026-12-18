@@ -1123,6 +1123,38 @@ var (
 			},
 		},
 	}
+	// SysOauthConsentsColumns holds the columns for the "sys_oauth_consents" table.
+	SysOauthConsentsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
+		{Name: "created_at", Type: field.TypeTime, Nullable: true, Comment: "创建时间"},
+		{Name: "updated_at", Type: field.TypeTime, Nullable: true, Comment: "更新时间"},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
+		{Name: "tenant_id", Type: field.TypeInt64, Nullable: true, Comment: "租户ID", Default: 0},
+		{Name: "user_id", Type: field.TypeInt64, Comment: "关联主表的用户ID"},
+		{Name: "client_id", Type: field.TypeString, Size: 64, Comment: "授权客户端 ID（application.client_id）"},
+		{Name: "scope", Type: field.TypeString, Nullable: true, Size: 512, Comment: "已同意的 scope（空格分隔）"},
+		{Name: "granted_at", Type: field.TypeTime, Nullable: true, Comment: "最近一次同意的时间"},
+		{Name: "revoked_at", Type: field.TypeTime, Nullable: true, Comment: "撤销时间；为空表示仍有效"},
+	}
+	// SysOauthConsentsTable holds the schema information for the "sys_oauth_consents" table.
+	SysOauthConsentsTable = &schema.Table{
+		Name:       "sys_oauth_consents",
+		Comment:    "OIDC 用户授权同意记录表",
+		Columns:    SysOauthConsentsColumns,
+		PrimaryKey: []*schema.Column{SysOauthConsentsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "idx_sys_oauth_consent_uid_cid",
+				Unique:  true,
+				Columns: []*schema.Column{SysOauthConsentsColumns[4], SysOauthConsentsColumns[5], SysOauthConsentsColumns[6]},
+			},
+			{
+				Name:    "idx_sys_oauth_consent_uid",
+				Unique:  false,
+				Columns: []*schema.Column{SysOauthConsentsColumns[4], SysOauthConsentsColumns[5]},
+			},
+		},
+	}
 	// SysOperationAuditLogsColumns holds the columns for the "sys_operation_audit_logs" table.
 	SysOperationAuditLogsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
@@ -2735,6 +2767,7 @@ var (
 		NotificationPreferencesTable,
 		SysNotificationRulesTable,
 		NotificationTemplatesTable,
+		SysOauthConsentsTable,
 		SysOperationAuditLogsTable,
 		SysOrgUnitsTable,
 		SysPermissionsTable,
@@ -2862,6 +2895,11 @@ func init() {
 	}
 	NotificationTemplatesTable.Annotation = &entsql.Annotation{
 		Table:     "notification_templates",
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	SysOauthConsentsTable.Annotation = &entsql.Annotation{
+		Table:     "sys_oauth_consents",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

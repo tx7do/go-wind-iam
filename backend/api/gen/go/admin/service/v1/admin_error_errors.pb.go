@@ -460,17 +460,21 @@ func ErrorUnprocessableEntity(format string, args ...interface{}) *errors.Error 
 }
 
 // 423
+// 登录失败锁定。用 429 而非 423：423 不在 kratos 的 HTTP↔gRPC 状态码映射表里，
+// 经 gRPC 传输后会退化成 500；429 能完整往返，语义也贴合「失败过多被限流」。
 func IsLocked(err error) bool {
 	if err == nil {
 		return false
 	}
 	e := errors.FromError(err)
-	return e.Reason == AdminErrorReason_LOCKED.String() && e.Code == 423
+	return e.Reason == AdminErrorReason_LOCKED.String() && e.Code == 429
 }
 
 // 423
+// 登录失败锁定。用 429 而非 423：423 不在 kratos 的 HTTP↔gRPC 状态码映射表里，
+// 经 gRPC 传输后会退化成 500；429 能完整往返，语义也贴合「失败过多被限流」。
 func ErrorLocked(format string, args ...interface{}) *errors.Error {
-	return errors.New(423, AdminErrorReason_LOCKED.String(), fmt.Sprintf(format, args...))
+	return errors.New(429, AdminErrorReason_LOCKED.String(), fmt.Sprintf(format, args...))
 }
 
 // 424

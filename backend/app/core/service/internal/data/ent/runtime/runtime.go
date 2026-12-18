@@ -25,6 +25,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/notificationpreference"
 	"go-wind-iam/app/core/service/internal/data/ent/notificationrule"
 	"go-wind-iam/app/core/service/internal/data/ent/notificationtemplate"
+	"go-wind-iam/app/core/service/internal/data/ent/oauthconsent"
 	"go-wind-iam/app/core/service/internal/data/ent/operationauditlog"
 	"go-wind-iam/app/core/service/internal/data/ent/orgunit"
 	"go-wind-iam/app/core/service/internal/data/ent/permission"
@@ -596,6 +597,56 @@ func init() {
 	notificationtemplateDescID := notificationtemplateMixinFields0[0].Descriptor()
 	// notificationtemplate.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	notificationtemplate.IDValidator = notificationtemplateDescID.Validators[0].(func(int64) error)
+	oauthconsentMixin := schema.OAuthConsent{}.Mixin()
+	oauthconsent.Policy = privacy.NewPolicies(oauthconsentMixin[2], schema.OAuthConsent{})
+	oauthconsent.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := oauthconsent.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	oauthconsentMixinFields1 := oauthconsentMixin[1].Fields()
+	_ = oauthconsentMixinFields1
+	oauthconsentMixinFields2 := oauthconsentMixin[2].Fields()
+	_ = oauthconsentMixinFields2
+	oauthconsentFields := schema.OAuthConsent{}.Fields()
+	_ = oauthconsentFields
+	// oauthconsentDescTenantID is the schema descriptor for tenant_id field.
+	oauthconsentDescTenantID := oauthconsentMixinFields2[0].Descriptor()
+	// oauthconsent.DefaultTenantID holds the default value on creation for the tenant_id field.
+	oauthconsent.DefaultTenantID = oauthconsentDescTenantID.Default.(int64)
+	// oauthconsentDescUserID is the schema descriptor for user_id field.
+	oauthconsentDescUserID := oauthconsentFields[0].Descriptor()
+	// oauthconsent.UserIDValidator is a validator for the "user_id" field. It is called by the builders before save.
+	oauthconsent.UserIDValidator = oauthconsentDescUserID.Validators[0].(func(int64) error)
+	// oauthconsentDescClientID is the schema descriptor for client_id field.
+	oauthconsentDescClientID := oauthconsentFields[1].Descriptor()
+	// oauthconsent.ClientIDValidator is a validator for the "client_id" field. It is called by the builders before save.
+	oauthconsent.ClientIDValidator = func() func(string) error {
+		validators := oauthconsentDescClientID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(client_id string) error {
+			for _, fn := range fns {
+				if err := fn(client_id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// oauthconsentDescScope is the schema descriptor for scope field.
+	oauthconsentDescScope := oauthconsentFields[2].Descriptor()
+	// oauthconsent.ScopeValidator is a validator for the "scope" field. It is called by the builders before save.
+	oauthconsent.ScopeValidator = oauthconsentDescScope.Validators[0].(func(string) error)
+	// oauthconsentDescID is the schema descriptor for id field.
+	oauthconsentDescID := oauthconsentMixinFields1[0].Descriptor()
+	// oauthconsent.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	oauthconsent.IDValidator = oauthconsentDescID.Validators[0].(func(int64) error)
 	operationauditlogMixin := schema.OperationAuditLog{}.Mixin()
 	operationauditlog.Policy = privacy.NewPolicies(operationauditlogMixin[2], schema.OperationAuditLog{})
 	operationauditlog.Hooks[0] = func(next ent.Mutator) ent.Mutator {

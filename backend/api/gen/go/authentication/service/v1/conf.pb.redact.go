@@ -33,6 +33,22 @@ func (x *AuthenticatorOption) Redact() string {
 	// Safe field: Client
 
 	// Safe field: Webauthn
+
+	// Safe field: Lockout
+	return x.String()
+}
+
+// Redact method implementation for Lockout
+func (x *Lockout) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: MaxFailures
+
+	// Safe field: Duration
+
+	// Safe field: Window
 	return x.String()
 }
 

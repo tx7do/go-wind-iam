@@ -134,6 +134,7 @@ func NewRestServer(
 	sessionService *service.SessionService,
 	federationService *service.FederationService,
 	scimService *service.ScimService,
+	directorySyncService *service.DirectorySyncService,
 
 	dictTypeService *service.DictTypeService,
 	dictEntryService *service.DictEntryService,
@@ -183,6 +184,7 @@ func NewRestServer(
 	scimService.RegisterScimRoutes(srv)
 	// SCIM 令牌管理端点（/admin/v1/scim/tokens，走平台 JWT + OPA）
 	adminV1.RegisterScimTokenServiceHTTPServer(srv, scimService)
+	adminV1.RegisterDirectorySyncServiceHTTPServer(srv, directorySyncService)
 
 	adminV1.RegisterUserProfileServiceHTTPServer(srv, userProfileService)
 	adminV1.RegisterUserServiceHTTPServer(srv, userService)

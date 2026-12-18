@@ -255,7 +255,7 @@ proto 已声明 `BACKUP_CODE`/`WEBAUTHN`，只有 TOTP 落地。
 解锁后恢复（400 表示需 MFA）；首次授权出同意页 → 同意后发码 → 再次授权免询问 → `prompt=consent`
 强制重问 → 拒绝回跳 `access_denied` → 撤销 consent 后必须重新授权。
 
-### P16 — 企业目录同步（B）— 🟡 进行中（SCIM 服务端已完成）
+### P16 — 企业目录同步（B）— ✅ 已完成
 
 **已完成：SCIM 2.0 服务端（Okta / Azure AD / Entra ID 接入）**
 
@@ -279,8 +279,47 @@ proto 已声明 `BACKUP_CODE`/`WEBAUTHN`，只有 TOTP 落地。
 PATCH 改 displayName + `active=false` → GET 单条 → `DELETE` 204 → 再 GET 404；
 Group 创建带成员 → 读回成员 → PATCH 缩减成员 → DELETE 204；发现端点三个均 200。
 
-**待做**：出向推送（Outbound Provisioning，SCIM 客户端推给下游应用）、LDAP/AD 联邦按需惰性导入
-（基于 `pkg/directory` 接缝）。
+**已完成：LDAP / AD 惰性导入（`pkg/directory` 接缝）**
+
+- `pkg/directory/ldap.go`：内置 LDAP/AD 连接器（实现 `Connector.Pull(ctx, since)` 快照拉取）。
+  `LDAPConfig`（json）作为身份源 `config` 保存：`url` / `bind_dn` / `bind_password` / `base_dn` /
+  `user_filter`（默认 `(objectClass=person)`）/ `group_filter`（默认 `(objectClass=groupOfNames)`）/
+  `user_attributes` / `group_attributes` / `start_tls` / `insecure_skip_verify` / `timeout_seconds`。
+  支持 `ldap://` 与 `ldaps://`（TLS 1.2+）、StartTLS、连接超时；`entryUUID`/`objectGUID` 作 externalId 兜底取 DN；
+  `memberOf` DN 的 `cn`/`ou` 映射到 `RemoteUser.OrgUnitExternalIDs`；`userAccountControl` 判禁用。
+- core `DirectorySyncService`（proto `identity/service/v1/directory.proto`）：
+  `ListDirectoryConnectors`（已注册连接器名，诊断）、`SyncDirectory`（按 `provider_id` 拉快照对账）。
+  对账语义（幂等，重复同步不重复建号/建部门）：
+  - `RemoteOrgUnit` → `sys_org_units`（按 `external_id` 对账；名称变更则更新）
+  - `RemoteUser` → `sys_users`（按 `user_identities.external_id` → 邮箱/用户名认领 → 新建三级匹配）
+    + `sys_user_identities` 建账号链接（`links_created`）
+  - 成员关系按 `memberOf` 落 `sys_user_org_units`
+  - 返回 `org_units_created/updated`、`users_created/updated/disabled`、`links_created`、`errors`
+- 身份源新增 `ldap` 类型（`federation.TypeLDAP`；不参与联邦登录跳转，仅目录同步用）。
+- admin BFF `admin.service.v1.DirectorySyncService`（proto `i_directory.proto`，平台 JWT + OPA）：
+  `GET /admin/v1/directory/connectors`、`POST /admin/v1/directory/sync`。
+- E2E：mock LDAP（`tools/mockldap`，:1389）→ 建 `ldap` 身份源 → 首次同步建 2 用户 + 2 组 + 2 链接 →
+  再同步幂等（全 0 新建、用户被更新）→ 落库校验（用户/组织单元/成员关系/账号链接全部正确）。
+
+**已完成：出向推送（Outbound Provisioning）**
+
+- `pkg/scim/client.go`：SCIM 2.0 客户端（出向推送用）：按 `userName` / `displayName` 查下游（对账）、
+  `POST/PUT/DELETE` Users 与 Groups；Bearer Token 鉴权；404 语义化返回 nil。
+- 数据模型 `sys_scim_provision_targets`：下游 SCIM 端点（`name` / `base_url` / `token` / `enabled` /
+  `org_unit_id` 推送范围 / `last_synced_at` / `last_error`，租户唯一 name）。
+- core `ScimService` 出向推送 RPC：`CreateProvisionTarget` / `ListProvisionTargets` /
+  `DeleteProvisionTarget` / `SetProvisionTargetEnabled` / `PushUserToTargets` / `PushGroupToTargets` /
+  `PushAllToTarget`（全量对账推送）。推送按下游 `userName` / `displayName` 对账：存在则 PUT、否则 POST（幂等）。
+- admin BFF `ScimTokenService` 新增出向推送端点（平台 JWT + OPA）：
+  `POST/GET /admin/v1/scim/provision-targets`、`DELETE /admin/v1/scim/provision-targets/{id}`、
+  `PUT /admin/v1/scim/provision-targets/{id}/enabled`、
+  `POST /admin/v1/scim/provision-targets/push-user`、`.../push-group`、
+  `POST /admin/v1/scim/provision-targets/{id}/push-all`。
+- E2E：mock 下游 SCIM 服务端（`tools/mockscimtarget`，:18200）→ 建目标 → 推用户 200（pushed=1）→
+  再推幂等（下游仍 1 条）→ 推组 200 → 全量推送 200（pushed=9 = 7 用户 + 2 组）→
+  下游实收 7 用户 + 2 组、`last_synced_at` 已更新、`last_error` 空。
+
+**剩余（可选）**：前端 SCIM 令牌管理页 / 出向推送目标管理页（当前仅有 API）。
 
 ### P17 — 生命周期与治理（B）
 

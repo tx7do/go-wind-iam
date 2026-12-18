@@ -24,6 +24,8 @@ const (
 	TypeOIDC   ProviderType = "oidc"
 	TypeOAuth2 ProviderType = "oauth2"
 	TypeSAML   ProviderType = "saml"
+	// TypeLDAP LDAP / Active Directory（目录同步用，不参与联邦登录跳转）
+	TypeLDAP ProviderType = "ldap"
 )
 
 // ExternalIdentity 从外部 IdP 拿到的已验证身份。

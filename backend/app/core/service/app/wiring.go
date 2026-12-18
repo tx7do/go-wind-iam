@@ -215,7 +215,9 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	}
 	mfaService := service.NewMfaService(ctx, mfaFactorRepo, mfaChallengeCache, authenticator, nil, userRepo, oidcService, backupCodeRepo, webauthnService, webauthnCredRepo)
 	federationService := service.NewFederationService(identityProviderRepo, userIdentityRepo, federationStateCache, userRepo, roleRepo, authenticationService, ctx.NewLoggerHelper("federation/service").Logger())
-	scimService := service.NewScimService(scimTokenRepo, scimExternalIDRepo, userRepo, orgUnitRepo, userOrgUnitRepo, ctx.NewLoggerHelper("scim/service").Logger())
+	scimProvisionTargetRepo := data.NewScimProvisionTargetRepo(ctx, entClient)
+	scimService := service.NewScimService(scimTokenRepo, scimExternalIDRepo, userRepo, orgUnitRepo, userOrgUnitRepo, scimProvisionTargetRepo, ctx.NewLoggerHelper("scim/service").Logger())
+	directorySyncService := service.NewDirectorySyncService(identityProviderRepo, userIdentityRepo, userRepo, orgUnitRepo, roleRepo, ctx.NewLoggerHelper("directory-sync/service").Logger())
 
 	// ── register:service ── 新模块服务在此行后注册(make register 工具锚点,勿删)
 
@@ -237,6 +239,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		authenticationService,
 		federationService,
 		scimService,
+		directorySyncService,
 		loginPolicyService,
 		userCredentialService,
 		taskService,

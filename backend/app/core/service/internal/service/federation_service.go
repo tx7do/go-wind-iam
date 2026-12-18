@@ -385,7 +385,7 @@ func (s *FederationService) CreateProvider(ctx context.Context, req *identityV1.
 
 	// 校验类型合法
 	switch federation.ProviderType(req.GetType()) {
-	case federation.TypeOIDC, federation.TypeOAuth2, federation.TypeSAML:
+	case federation.TypeOIDC, federation.TypeOAuth2, federation.TypeSAML, federation.TypeLDAP:
 	default:
 		return nil, identityV1.ErrorBadRequest("unsupported provider type: %s", req.GetType())
 	}

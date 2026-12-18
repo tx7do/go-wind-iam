@@ -37,6 +37,9 @@ type ScimService struct {
 	orgUnitRepo     *data.OrgUnitRepo
 	userOrgUnitRepo *data.UserOrgUnitRepo
 
+	// provisionTargetRepo 出向推送目标仓储（可为 nil：未装配则出向推送不可用）
+	provisionTargetRepo *data.ScimProvisionTargetRepo
+
 	log *log.Helper
 }
 
@@ -46,15 +49,17 @@ func NewScimService(
 	userRepo data.UserRepo,
 	orgUnitRepo *data.OrgUnitRepo,
 	userOrgUnitRepo *data.UserOrgUnitRepo,
+	provisionTargetRepo *data.ScimProvisionTargetRepo,
 	logger log.Logger,
 ) *ScimService {
 	return &ScimService{
-		tokenRepo:       tokenRepo,
-		externalIDRepo:  externalIDRepo,
-		userRepo:        userRepo,
-		orgUnitRepo:     orgUnitRepo,
-		userOrgUnitRepo: userOrgUnitRepo,
-		log:             log.NewHelper(logger),
+		tokenRepo:           tokenRepo,
+		externalIDRepo:      externalIDRepo,
+		userRepo:            userRepo,
+		orgUnitRepo:         orgUnitRepo,
+		userOrgUnitRepo:     userOrgUnitRepo,
+		provisionTargetRepo: provisionTargetRepo,
+		log:                 log.NewHelper(logger),
 	}
 }
 

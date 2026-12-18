@@ -4581,6 +4581,53 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/ListRouteResponse'
+    /admin/v1/scim/tokens:
+        get:
+            tags:
+                - ScimTokenService
+            description: 列出 SCIM 令牌
+            operationId: ScimTokenService_ListScimTokens
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListScimTokensResponse'
+        post:
+            tags:
+                - ScimTokenService
+            description: 创建 SCIM 令牌（明文只返回一次）
+            operationId: ScimTokenService_CreateScimToken
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateScimTokenRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CreateScimTokenResponse'
+    /admin/v1/scim/tokens/{id}:
+        delete:
+            tags:
+                - ScimTokenService
+            description: 删除 SCIM 令牌
+            operationId: ScimTokenService_DeleteScimToken
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
     /admin/v1/sessions:
         get:
             tags:
@@ -5955,6 +6002,22 @@ components:
                 data:
                     $ref: '#/components/schemas/Role'
             description: 创建角色 - 请求
+        CreateScimTokenRequest:
+            type: object
+            properties:
+                name:
+                    type: string
+                expiresAt:
+                    type: string
+                    format: date-time
+        CreateScimTokenResponse:
+            type: object
+            properties:
+                token:
+                    $ref: '#/components/schemas/ScimToken'
+                plainToken:
+                    type: string
+                    description: 明文令牌，只在此处返回一次
         CreateTaskRequest:
             type: object
             properties:
@@ -7137,6 +7200,13 @@ components:
                     items:
                         $ref: '#/components/schemas/MenuRouteItem'
             description: 查询路由列表 - 回应
+        ListScimTokensResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ScimToken'
         ListSessionsResponse:
             type: object
             properties:
@@ -8761,6 +8831,26 @@ components:
                     type: string
                 code:
                     type: string
+        ScimToken:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                tokenPrefix:
+                    type: string
+                enabled:
+                    type: boolean
+                lastUsedAt:
+                    type: string
+                    format: date-time
+                expiresAt:
+                    type: string
+                    format: date-time
+                createdAt:
+                    type: string
+                    format: date-time
         SendEmailBindCodeRequest:
             type: object
             properties:
@@ -9919,6 +10009,13 @@ tags:
       description: 职位管理服务
     - name: RoleService
       description: 角色管理服务
+    - name: ScimTokenService
+      description: |-
+        SCIM 令牌管理服务（企业目录同步：Okta / Azure AD / Entra ID）。
+
+         SCIM 协议端点本身（/scim/v2/Users、/scim/v2/Groups）用 SCIM Token 鉴权、
+         由 admin 手写路由承载；这里只负责「管理员给 SCIM 客户端发令牌」的管理面，
+         走平台 JWT + OPA。
     - name: SessionService
       description: |-
         会话管理服务(设备可见性:用户自助 + 管理员代管)。

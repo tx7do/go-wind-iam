@@ -62,6 +62,22 @@ func NewRestMiddleware(
 		adminV1.OperationFederationServiceAuthorize,
 		adminV1.OperationFederationServiceCallback,
 		adminV1.OperationFederationServiceCallbackGet,
+		// SCIM 2.0 目录同步端点（用 SCIM Token 自校验，不走平台 JWT）
+		service.OperationScimUsersList,
+		service.OperationScimUsersCreate,
+		service.OperationScimUsersGet,
+		service.OperationScimUsersUpdate,
+		service.OperationScimUsersPatch,
+		service.OperationScimUsersDelete,
+		service.OperationScimGroupsList,
+		service.OperationScimGroupsCreate,
+		service.OperationScimGroupsGet,
+		service.OperationScimGroupsUpdate,
+		service.OperationScimGroupsPatch,
+		service.OperationScimGroupsDelete,
+		service.OperationScimServiceProviderConfig,
+		service.OperationScimResourceTypes,
+		service.OperationScimSchemas,
 	)
 
 	ms = append(ms, applogging.Server(
@@ -117,6 +133,7 @@ func NewRestServer(
 	loginPolicyService *service.LoginPolicyService,
 	sessionService *service.SessionService,
 	federationService *service.FederationService,
+	scimService *service.ScimService,
 
 	dictTypeService *service.DictTypeService,
 	dictEntryService *service.DictEntryService,
@@ -161,6 +178,11 @@ func NewRestServer(
 	adminV1.RegisterLoginPolicyServiceHTTPServer(srv, loginPolicyService)
 	adminV1.RegisterSessionServiceHTTPServer(srv, sessionService)
 	adminV1.RegisterFederationServiceHTTPServer(srv, federationService)
+
+	// SCIM 2.0 目录同步端点（/scim/v2/*，用 SCIM Token 鉴权，不走平台 JWT）
+	scimService.RegisterScimRoutes(srv)
+	// SCIM 令牌管理端点（/admin/v1/scim/tokens，走平台 JWT + OPA）
+	adminV1.RegisterScimTokenServiceHTTPServer(srv, scimService)
 
 	adminV1.RegisterUserProfileServiceHTTPServer(srv, userProfileService)
 	adminV1.RegisterUserServiceHTTPServer(srv, userService)

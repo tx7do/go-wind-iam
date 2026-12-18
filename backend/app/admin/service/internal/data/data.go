@@ -337,3 +337,12 @@ func NewFederationServiceClient(ctx *bootstrap.Context, r registry.Discovery) id
 
 	return identityV1.NewFederationServiceClient(cli)
 }
+
+func NewScimServiceClient(ctx *bootstrap.Context, r registry.Discovery) identityV1.ScimServiceClient {
+	cli, err := rpc.CreateGrpcClient(ctx.Context(), r, serviceid.NewDiscoveryName(serviceid.CoreService), ctx.GetConfig())
+	if err != nil {
+		return nil
+	}
+
+	return identityV1.NewScimServiceClient(cli)
+}

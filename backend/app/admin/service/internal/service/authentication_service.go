@@ -255,3 +255,35 @@ func (s *AuthenticationService) WhoAmI(ctx context.Context, _ *emptypb.Empty) (*
 		Username: operator.GetUsername(),
 	}, nil
 }
+
+// ────────────────────────── P12 自助注册与找回闭环 ──────────────────────────
+
+// SendRegisterCode 发送注册验证码（公开）。
+func (s *AuthenticationService) SendRegisterCode(ctx context.Context, req *authenticationV1.SendVerificationCodeRequest) (*emptypb.Empty, error) {
+	return s.authenticationServiceClient.SendRegisterCode(ctx, req)
+}
+
+// RegisterByCode 凭验证码自助注册（公开）。
+func (s *AuthenticationService) RegisterByCode(ctx context.Context, req *authenticationV1.RegisterByCodeRequest) (*authenticationV1.RegisterUserResponse, error) {
+	return s.authenticationServiceClient.RegisterByCode(ctx, req)
+}
+
+// SendPasswordResetCode 发送找回密码验证码（公开）。
+func (s *AuthenticationService) SendPasswordResetCode(ctx context.Context, req *authenticationV1.SendVerificationCodeRequest) (*emptypb.Empty, error) {
+	return s.authenticationServiceClient.SendPasswordResetCode(ctx, req)
+}
+
+// ResetPasswordByCode 凭验证码重置密码（公开）。
+func (s *AuthenticationService) ResetPasswordByCode(ctx context.Context, req *authenticationV1.ResetPasswordByCodeRequest) (*emptypb.Empty, error) {
+	return s.authenticationServiceClient.ResetPasswordByCode(ctx, req)
+}
+
+// SendEmailBindCode 发送邮箱换绑验证码（需登录）。
+func (s *AuthenticationService) SendEmailBindCode(ctx context.Context, req *authenticationV1.SendEmailBindCodeRequest) (*emptypb.Empty, error) {
+	return s.authenticationServiceClient.SendEmailBindCode(ctx, req)
+}
+
+// ConfirmEmailBind 确认邮箱换绑（需登录）。
+func (s *AuthenticationService) ConfirmEmailBind(ctx context.Context, req *authenticationV1.ConfirmEmailBindRequest) (*emptypb.Empty, error) {
+	return s.authenticationServiceClient.ConfirmEmailBind(ctx, req)
+}

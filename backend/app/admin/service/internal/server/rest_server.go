@@ -52,6 +52,11 @@ func NewRestMiddleware(
 		adminV1.OperationAuthenticationServiceCapabilities,
 		adminV1.OperationAuthenticationServiceSsoAuthorize,
 		adminV1.OperationAuthenticationServiceSsoCallback,
+		// 自助注册与找回密码(公开:登录页/注册页调用)
+		adminV1.OperationAuthenticationServiceSendRegisterCode,
+		adminV1.OperationAuthenticationServiceRegisterByCode,
+		adminV1.OperationAuthenticationServiceSendPasswordResetCode,
+		adminV1.OperationAuthenticationServiceResetPasswordByCode,
 		// 身份联邦:登录页列身份源与发起跳转(公开)
 		adminV1.OperationFederationServiceListEnabledProviders,
 		adminV1.OperationFederationServiceAuthorize,

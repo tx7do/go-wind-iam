@@ -34,6 +34,10 @@ const (
 	AuthenticationService_ListOidcSessions_FullMethodName       = "/authentication.service.v1.AuthenticationService/ListOidcSessions"
 	AuthenticationService_RevokeOidcSession_FullMethodName      = "/authentication.service.v1.AuthenticationService/RevokeOidcSession"
 	AuthenticationService_RevokeOidcUserSessions_FullMethodName = "/authentication.service.v1.AuthenticationService/RevokeOidcUserSessions"
+	AuthenticationService_ListOAuthConsents_FullMethodName      = "/authentication.service.v1.AuthenticationService/ListOAuthConsents"
+	AuthenticationService_RevokeOAuthConsent_FullMethodName     = "/authentication.service.v1.AuthenticationService/RevokeOAuthConsent"
+	AuthenticationService_GetLoginLockout_FullMethodName        = "/authentication.service.v1.AuthenticationService/GetLoginLockout"
+	AuthenticationService_UnlockLoginLockout_FullMethodName     = "/authentication.service.v1.AuthenticationService/UnlockLoginLockout"
 )
 
 // AuthenticationServiceClient is the client API for AuthenticationService service.
@@ -71,6 +75,14 @@ type AuthenticationServiceClient interface {
 	RevokeOidcSession(ctx context.Context, in *RevokeOidcSessionRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 踢出用户全部会话(keep_session_id 非空则保留该条)
 	RevokeOidcUserSessions(ctx context.Context, in *RevokeOidcUserSessionsRequest, opts ...grpc.CallOption) (*RevokeOidcUserSessionsResponse, error)
+	// 列出用户已授权的应用
+	ListOAuthConsents(ctx context.Context, in *ListOAuthConsentsRequest, opts ...grpc.CallOption) (*ListOAuthConsentsResponse, error)
+	// 撤销对某应用的授权(下次授权重新询问)
+	RevokeOAuthConsent(ctx context.Context, in *RevokeOAuthConsentRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// 查询账号是否被锁定（自助查看用）
+	GetLoginLockout(ctx context.Context, in *GetLoginLockoutRequest, opts ...grpc.CallOption) (*GetLoginLockoutResponse, error)
+	// 解除账号登录锁定（管理员或用户自助解锁）
+	UnlockLoginLockout(ctx context.Context, in *UnlockLoginLockoutRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type authenticationServiceClient struct {
@@ -221,6 +233,46 @@ func (c *authenticationServiceClient) RevokeOidcUserSessions(ctx context.Context
 	return out, nil
 }
 
+func (c *authenticationServiceClient) ListOAuthConsents(ctx context.Context, in *ListOAuthConsentsRequest, opts ...grpc.CallOption) (*ListOAuthConsentsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListOAuthConsentsResponse)
+	err := c.cc.Invoke(ctx, AuthenticationService_ListOAuthConsents_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authenticationServiceClient) RevokeOAuthConsent(ctx context.Context, in *RevokeOAuthConsentRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, AuthenticationService_RevokeOAuthConsent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authenticationServiceClient) GetLoginLockout(ctx context.Context, in *GetLoginLockoutRequest, opts ...grpc.CallOption) (*GetLoginLockoutResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetLoginLockoutResponse)
+	err := c.cc.Invoke(ctx, AuthenticationService_GetLoginLockout_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authenticationServiceClient) UnlockLoginLockout(ctx context.Context, in *UnlockLoginLockoutRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, AuthenticationService_UnlockLoginLockout_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AuthenticationServiceServer is the server API for AuthenticationService service.
 // All implementations must embed UnimplementedAuthenticationServiceServer
 // for forward compatibility.
@@ -256,6 +308,14 @@ type AuthenticationServiceServer interface {
 	RevokeOidcSession(context.Context, *RevokeOidcSessionRequest) (*emptypb.Empty, error)
 	// 踢出用户全部会话(keep_session_id 非空则保留该条)
 	RevokeOidcUserSessions(context.Context, *RevokeOidcUserSessionsRequest) (*RevokeOidcUserSessionsResponse, error)
+	// 列出用户已授权的应用
+	ListOAuthConsents(context.Context, *ListOAuthConsentsRequest) (*ListOAuthConsentsResponse, error)
+	// 撤销对某应用的授权(下次授权重新询问)
+	RevokeOAuthConsent(context.Context, *RevokeOAuthConsentRequest) (*emptypb.Empty, error)
+	// 查询账号是否被锁定（自助查看用）
+	GetLoginLockout(context.Context, *GetLoginLockoutRequest) (*GetLoginLockoutResponse, error)
+	// 解除账号登录锁定（管理员或用户自助解锁）
+	UnlockLoginLockout(context.Context, *UnlockLoginLockoutRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedAuthenticationServiceServer()
 }
 
@@ -307,6 +367,18 @@ func (UnimplementedAuthenticationServiceServer) RevokeOidcSession(context.Contex
 }
 func (UnimplementedAuthenticationServiceServer) RevokeOidcUserSessions(context.Context, *RevokeOidcUserSessionsRequest) (*RevokeOidcUserSessionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RevokeOidcUserSessions not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) ListOAuthConsents(context.Context, *ListOAuthConsentsRequest) (*ListOAuthConsentsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListOAuthConsents not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) RevokeOAuthConsent(context.Context, *RevokeOAuthConsentRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method RevokeOAuthConsent not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) GetLoginLockout(context.Context, *GetLoginLockoutRequest) (*GetLoginLockoutResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetLoginLockout not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) UnlockLoginLockout(context.Context, *UnlockLoginLockoutRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method UnlockLoginLockout not implemented")
 }
 func (UnimplementedAuthenticationServiceServer) mustEmbedUnimplementedAuthenticationServiceServer() {}
 func (UnimplementedAuthenticationServiceServer) testEmbeddedByValue()                               {}
@@ -581,6 +653,78 @@ func _AuthenticationService_RevokeOidcUserSessions_Handler(srv interface{}, ctx 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuthenticationService_ListOAuthConsents_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListOAuthConsentsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).ListOAuthConsents(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_ListOAuthConsents_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).ListOAuthConsents(ctx, req.(*ListOAuthConsentsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthenticationService_RevokeOAuthConsent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RevokeOAuthConsentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).RevokeOAuthConsent(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_RevokeOAuthConsent_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).RevokeOAuthConsent(ctx, req.(*RevokeOAuthConsentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthenticationService_GetLoginLockout_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetLoginLockoutRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).GetLoginLockout(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_GetLoginLockout_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).GetLoginLockout(ctx, req.(*GetLoginLockoutRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthenticationService_UnlockLoginLockout_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UnlockLoginLockoutRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).UnlockLoginLockout(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_UnlockLoginLockout_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).UnlockLoginLockout(ctx, req.(*UnlockLoginLockoutRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AuthenticationService_ServiceDesc is the grpc.ServiceDesc for AuthenticationService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -643,6 +787,22 @@ var AuthenticationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RevokeOidcUserSessions",
 			Handler:    _AuthenticationService_RevokeOidcUserSessions_Handler,
+		},
+		{
+			MethodName: "ListOAuthConsents",
+			Handler:    _AuthenticationService_ListOAuthConsents_Handler,
+		},
+		{
+			MethodName: "RevokeOAuthConsent",
+			Handler:    _AuthenticationService_RevokeOAuthConsent_Handler,
+		},
+		{
+			MethodName: "GetLoginLockout",
+			Handler:    _AuthenticationService_GetLoginLockout_Handler,
+		},
+		{
+			MethodName: "UnlockLoginLockout",
+			Handler:    _AuthenticationService_UnlockLoginLockout_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

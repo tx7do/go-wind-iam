@@ -79,6 +79,14 @@ func NewProtocolServer(
 		return handleLogin(ctx, oidcService)
 	})
 
+	// ── 授权同意页(非协议端点;GET 展示,POST 处理)──
+	r.GET(strings.TrimPrefix(oidcLib.PathConsent, "/"), func(ctx kratoshttp.Context) error {
+		return handleConsentPage(ctx, oidcService)
+	})
+	r.POST(strings.TrimPrefix(oidcLib.PathConsent, "/"), func(ctx kratoshttp.Context) error {
+		return handleConsentSubmit(ctx, oidcService)
+	})
+
 	// ── token(后端直连,表单)──
 	r.POST(strings.TrimPrefix(oidcLib.PathToken, "/"), func(ctx kratoshttp.Context) error {
 		req := &service.TokenRequest{
@@ -206,6 +214,21 @@ func handleAuthorize(ctx kratoshttp.Context, oidcService *service.OidcService) e
 	// 会话活跃度打点(会话管理面按最后活跃排序)
 	oidcService.TouchSession(ctx, sess, sessID)
 
+	// 同意判定:首次授权 / scope 扩大 / prompt=consent 时先问用户
+	prompt := ctx.Query().Get("prompt")
+	if needed, cerr := oidcService.ConsentRequired(ctx, sess.TenantID, sess.UserID, req, prompt); cerr != nil {
+		oidcLib.WriteError(ctx.Response(), oidcLib.NewProtocolError(oidcLib.ErrServerError, "check consent failed", nethttp.StatusInternalServerError))
+		return nil
+	} else if needed {
+		if strings.Contains(prompt, "none") {
+			// prompt=none 表示调用方不允许任何交互,需要同意时按规范回 interaction_required
+			return redirectToClient(ctx, req, oidcLib.NewProtocolError(oidcLib.ErrInteractionRequired, "consent required", nethttp.StatusBadRequest))
+		}
+		ctx.Response().Header().Set("Location", oidcLib.PathConsent+"?"+ctx.Request().URL.RawQuery)
+		ctx.Response().WriteHeader(nethttp.StatusFound)
+		return nil
+	}
+
 	code, err := oidcService.IssueAuthorizationCode(ctx, req, sess.UserID, sessID)
 	if err != nil {
 		oidcLib.WriteError(ctx.Response(), oidcLib.NewProtocolError(oidcLib.ErrServerError, "issue code failed", nethttp.StatusInternalServerError))
@@ -286,6 +309,17 @@ func handleLogin(ctx kratoshttp.Context, oidcService *service.OidcService) error
 		Secure:   cookieSecure(),
 		SameSite: nethttp.SameSiteLaxMode,
 	})
+
+	// 同意判定：首次登录后可能仍需同意授权。会话已种（cookie 已下发），
+	// 跳同意页后用户同意会回到 authorize 端点重入，那时会话已在，直接发码。
+	if needed, cerr := oidcService.ConsentRequired(ctx, 0, userID, req, ctx.Form().Get("prompt")); cerr != nil {
+		oidcLib.WriteError(ctx.Response(), oidcLib.NewProtocolError(oidcLib.ErrServerError, "check consent failed", nethttp.StatusInternalServerError))
+		return nil
+	} else if needed {
+		ctx.Response().Header().Set("Location", oidcLib.PathConsent+"?"+ctx.Request().URL.RawQuery)
+		ctx.Response().WriteHeader(nethttp.StatusFound)
+		return nil
+	}
 
 	code, err := oidcService.IssueAuthorizationCode(ctx, req, userID, sid)
 	if err != nil {
@@ -468,6 +502,163 @@ func renderLoginPage(ctx kratoshttp.Context, query, errMsg string) error {
 	_, _ = ctx.Response().Write([]byte(html))
 	return nil
 }
+
+
+// handleConsentPage 授权同意页：展示客户端名称与申请权限，用户点「同意」或「拒绝」。
+// 拒绝时按 RFC 6749 回跳 error=access_denied。
+func handleConsentPage(ctx kratoshttp.Context, oidcService *service.OidcService) error {
+	req := authorizeRequestFromQuery(ctx.Request().URL.Query())
+	if _, perr := oidcService.ValidateAuthorize(ctx, req); perr != nil {
+		oidcLib.WriteError(ctx.Response(), perr)
+		return nil
+	}
+
+	// 无会话：先回登录页，登录后再回到授权流（consent 判定会再次触发）
+	var sess *service.OidcSession
+	if c, err := ctx.Request().Cookie(sessionCookieName); err == nil {
+		sess = oidcService.GetSession(ctx, c.Value)
+	}
+	if sess == nil {
+		ctx.Response().Header().Set("Location", oidcLib.PathLogin+"?"+ctx.Request().URL.RawQuery)
+		ctx.Response().WriteHeader(nethttp.StatusFound)
+		return nil
+	}
+
+	clientName := oidcService.ClientDisplayName(ctx, req.ClientID)
+	scopeItems := renderScopeItems(req.Scope)
+
+	html := fmt.Sprintf(consentPageTemplate,
+		htmlEscape(clientName),
+		scopeItems,
+		htmlEscape("?"+ctx.Request().URL.RawQuery),
+	)
+	ctx.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
+	ctx.Response().Header().Set("Cache-Control", "no-store")
+	ctx.Response().WriteHeader(nethttp.StatusOK)
+	_, _ = ctx.Response().Write([]byte(html))
+	return nil
+}
+
+// handleConsentSubmit 处理同意页提交：记录同意后继续发码；拒绝则回跳 access_denied。
+func handleConsentSubmit(ctx kratoshttp.Context, oidcService *service.OidcService) error {
+	q := ctx.Request().URL.Query()
+	req := authorizeRequestFromQuery(q)
+	if _, perr := oidcService.ValidateAuthorize(ctx, req); perr != nil {
+		oidcLib.WriteError(ctx.Response(), perr)
+		return nil
+	}
+
+	var sess *service.OidcSession
+	var sessID string
+	if c, err := ctx.Request().Cookie(sessionCookieName); err == nil {
+		sessID = c.Value
+		sess = oidcService.GetSession(ctx, sessID)
+	}
+	if sess == nil {
+		ctx.Response().Header().Set("Location", oidcLib.PathLogin+"?"+ctx.Request().URL.RawQuery)
+		ctx.Response().WriteHeader(nethttp.StatusFound)
+		return nil
+	}
+
+	// 用户点了「拒绝」：回跳 access_denied（不再询问）
+	if ctx.Form().Get("decision") == "deny" {
+		return redirectToClient(ctx, req, oidcLib.NewProtocolError(oidcLib.ErrAccessDenied, "user denied consent", nethttp.StatusBadRequest))
+	}
+
+	// 记录同意（含本次请求的全部 scope），随后继续原有发码流程
+	if err := oidcService.GrantConsent(ctx, sess.TenantID, sess.UserID, req.ClientID, req.Scope); err != nil {
+		oidcLib.WriteError(ctx.Response(), oidcLib.NewProtocolError(oidcLib.ErrServerError, "grant consent failed", nethttp.StatusInternalServerError))
+		return nil
+	}
+
+	// 同意后从授权端点重入：此时 ConsentRequired 为假，直接发码。
+	// 这样发码逻辑只在一处，避免与 handleAuthorize 漂移。
+	ctx.Response().Header().Set("Location", oidcLib.PathAuthorize+"?"+ctx.Request().URL.RawQuery)
+	ctx.Response().WriteHeader(nethttp.StatusFound)
+	return nil
+}
+
+// authorizeRequestFromQuery 从查询串构造 AuthorizeRequest。
+func authorizeRequestFromQuery(q url.Values) *service.AuthorizeRequest {
+	return &service.AuthorizeRequest{
+		ClientID:            q.Get("client_id"),
+		RedirectURI:         q.Get("redirect_uri"),
+		ResponseType:        q.Get("response_type"),
+		Scope:               q.Get("scope"),
+		State:               q.Get("state"),
+		Nonce:               q.Get("nonce"),
+		CodeChallenge:       q.Get("code_challenge"),
+		CodeChallengeMethod: q.Get("code_challenge_method"),
+	}
+}
+
+// scopeLabels scope 到中文说明的映射（同意页展示用，未命中的原样展示）。
+var scopeLabels = map[string]string{
+	oidcLib.ScopeOpenID:        "确认你的身份",
+	oidcLib.ScopeProfile:       "读取你的基本资料（昵称、头像等）",
+	oidcLib.ScopeEmail:         "读取你的邮箱地址",
+	oidcLib.ScopeOfflineAccess: "在你离线时保持访问（刷新令牌）",
+}
+
+// renderScopeItems 把 scope 串渲染成同意页的权限条目。
+func renderScopeItems(scope string) string {
+	var b strings.Builder
+	for _, f := range strings.Fields(scope) {
+		label := f
+		if l, ok := scopeLabels[f]; ok {
+			label = l
+		}
+		b.WriteString(`<li><span class="scope-name">`)
+		b.WriteString(htmlEscape(f))
+		b.WriteString(`</span><span class="scope-desc">`)
+		b.WriteString(htmlEscape(label))
+		b.WriteString(`</span></li>`)
+	}
+	return b.String()
+}
+
+// consentPageTemplate 授权同意页。
+// 拒绝按钮用表单提交 decision=deny，同意则走正常 POST。
+const consentPageTemplate = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoWind IAM - 授权确认</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+         background: #f0f2f5; display: flex; align-items: center; justify-content: center;
+         min-height: 100vh; margin: 0; }
+  .card { background: #fff; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,.08);
+          padding: 36px 32px; width: 380px; }
+  h1 { font-size: 18px; margin: 0 0 8px; color: #1f2329; }
+  p.sub { font-size: 13px; color: #86909c; margin: 0 0 20px; line-height: 1.6; }
+  p.sub b { color: #1f2329; }
+  ul { list-style: none; padding: 0; margin: 0 0 24px; }
+  li { padding: 10px 12px; background: #f7f8fa; border-radius: 6px; margin-bottom: 8px; }
+  .scope-name { display: block; font-size: 13px; color: #1f2329; font-family: monospace; }
+  .scope-desc { display: block; font-size: 12px; color: #86909c; margin-top: 2px; }
+  button { width: 100%%; padding: 10px; border: none; border-radius: 6px;
+           font-size: 14px; cursor: pointer; }
+  .primary { background: #165dff; color: #fff; }
+  .primary:hover { background: #0e42d2; }
+  .ghost { background: #f2f3f5; color: #4e5969; margin-top: 10px; }
+  .ghost:hover { background: #e5e6eb; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>授权确认</h1>
+  <p class="sub"><b>%s</b> 申请访问你的账号，将获得以下权限：</p>
+  <ul>%s</ul>
+  <form method="post" action="%s">
+    <button class="primary" type="submit" name="decision" value="allow">同意授权</button>
+    <button class="ghost" type="submit" name="decision" value="deny">拒绝</button>
+  </form>
+</div>
+</body>
+</html>
+`
 
 // htmlEscape 最小 HTML 转义(仅登录页回填用,不引模板引擎)。
 func htmlEscape(s string) string {

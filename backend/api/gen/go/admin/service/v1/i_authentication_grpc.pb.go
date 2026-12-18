@@ -21,12 +21,14 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AuthenticationService_Login_FullMethodName        = "/admin.service.v1.AuthenticationService/Login"
-	AuthenticationService_Logout_FullMethodName       = "/admin.service.v1.AuthenticationService/Logout"
-	AuthenticationService_RefreshToken_FullMethodName = "/admin.service.v1.AuthenticationService/RefreshToken"
-	AuthenticationService_Capabilities_FullMethodName = "/admin.service.v1.AuthenticationService/Capabilities"
-	AuthenticationService_SsoAuthorize_FullMethodName = "/admin.service.v1.AuthenticationService/SsoAuthorize"
-	AuthenticationService_SsoCallback_FullMethodName  = "/admin.service.v1.AuthenticationService/SsoCallback"
+	AuthenticationService_Login_FullMethodName              = "/admin.service.v1.AuthenticationService/Login"
+	AuthenticationService_Logout_FullMethodName             = "/admin.service.v1.AuthenticationService/Logout"
+	AuthenticationService_RefreshToken_FullMethodName       = "/admin.service.v1.AuthenticationService/RefreshToken"
+	AuthenticationService_Capabilities_FullMethodName       = "/admin.service.v1.AuthenticationService/Capabilities"
+	AuthenticationService_GetLoginLockout_FullMethodName    = "/admin.service.v1.AuthenticationService/GetLoginLockout"
+	AuthenticationService_UnlockLoginLockout_FullMethodName = "/admin.service.v1.AuthenticationService/UnlockLoginLockout"
+	AuthenticationService_SsoAuthorize_FullMethodName       = "/admin.service.v1.AuthenticationService/SsoAuthorize"
+	AuthenticationService_SsoCallback_FullMethodName        = "/admin.service.v1.AuthenticationService/SsoCallback"
 )
 
 // AuthenticationServiceClient is the client API for AuthenticationService service.
@@ -43,6 +45,10 @@ type AuthenticationServiceClient interface {
 	RefreshToken(ctx context.Context, in *v1.LoginRequest, opts ...grpc.CallOption) (*v1.LoginResponse, error)
 	// 查询平台已授权的能力清单(公开;开源构建恒为空,企业构建按 license 返回)
 	Capabilities(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*CapabilitiesResponse, error)
+	// 查询账号登录失败锁定状态(公开;登录页在失败后提示剩余时间)
+	GetLoginLockout(ctx context.Context, in *v1.GetLoginLockoutRequest, opts ...grpc.CallOption) (*v1.GetLoginLockoutResponse, error)
+	// 解除账号登录锁定(管理员解锁被锁定的用户)
+	UnlockLoginLockout(ctx context.Context, in *v1.UnlockLoginLockoutRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 企业单点登录:生成 IdP 授权地址与 state(公开)
 	SsoAuthorize(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*SsoAuthorizeResponse, error)
 	// 企业单点登录:授权码换平台令牌(公开)
@@ -97,6 +103,26 @@ func (c *authenticationServiceClient) Capabilities(ctx context.Context, in *empt
 	return out, nil
 }
 
+func (c *authenticationServiceClient) GetLoginLockout(ctx context.Context, in *v1.GetLoginLockoutRequest, opts ...grpc.CallOption) (*v1.GetLoginLockoutResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.GetLoginLockoutResponse)
+	err := c.cc.Invoke(ctx, AuthenticationService_GetLoginLockout_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authenticationServiceClient) UnlockLoginLockout(ctx context.Context, in *v1.UnlockLoginLockoutRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, AuthenticationService_UnlockLoginLockout_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *authenticationServiceClient) SsoAuthorize(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*SsoAuthorizeResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SsoAuthorizeResponse)
@@ -131,6 +157,10 @@ type AuthenticationServiceServer interface {
 	RefreshToken(context.Context, *v1.LoginRequest) (*v1.LoginResponse, error)
 	// 查询平台已授权的能力清单(公开;开源构建恒为空,企业构建按 license 返回)
 	Capabilities(context.Context, *emptypb.Empty) (*CapabilitiesResponse, error)
+	// 查询账号登录失败锁定状态(公开;登录页在失败后提示剩余时间)
+	GetLoginLockout(context.Context, *v1.GetLoginLockoutRequest) (*v1.GetLoginLockoutResponse, error)
+	// 解除账号登录锁定(管理员解锁被锁定的用户)
+	UnlockLoginLockout(context.Context, *v1.UnlockLoginLockoutRequest) (*emptypb.Empty, error)
 	// 企业单点登录:生成 IdP 授权地址与 state(公开)
 	SsoAuthorize(context.Context, *emptypb.Empty) (*SsoAuthorizeResponse, error)
 	// 企业单点登录:授权码换平台令牌(公开)
@@ -156,6 +186,12 @@ func (UnimplementedAuthenticationServiceServer) RefreshToken(context.Context, *v
 }
 func (UnimplementedAuthenticationServiceServer) Capabilities(context.Context, *emptypb.Empty) (*CapabilitiesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Capabilities not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) GetLoginLockout(context.Context, *v1.GetLoginLockoutRequest) (*v1.GetLoginLockoutResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetLoginLockout not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) UnlockLoginLockout(context.Context, *v1.UnlockLoginLockoutRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method UnlockLoginLockout not implemented")
 }
 func (UnimplementedAuthenticationServiceServer) SsoAuthorize(context.Context, *emptypb.Empty) (*SsoAuthorizeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SsoAuthorize not implemented")
@@ -256,6 +292,42 @@ func _AuthenticationService_Capabilities_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuthenticationService_GetLoginLockout_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v1.GetLoginLockoutRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).GetLoginLockout(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_GetLoginLockout_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).GetLoginLockout(ctx, req.(*v1.GetLoginLockoutRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthenticationService_UnlockLoginLockout_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v1.UnlockLoginLockoutRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).UnlockLoginLockout(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_UnlockLoginLockout_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).UnlockLoginLockout(ctx, req.(*v1.UnlockLoginLockoutRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AuthenticationService_SsoAuthorize_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(emptypb.Empty)
 	if err := dec(in); err != nil {
@@ -314,6 +386,14 @@ var AuthenticationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Capabilities",
 			Handler:    _AuthenticationService_Capabilities_Handler,
+		},
+		{
+			MethodName: "GetLoginLockout",
+			Handler:    _AuthenticationService_GetLoginLockout_Handler,
+		},
+		{
+			MethodName: "UnlockLoginLockout",
+			Handler:    _AuthenticationService_UnlockLoginLockout_Handler,
 		},
 		{
 			MethodName: "SsoAuthorize",

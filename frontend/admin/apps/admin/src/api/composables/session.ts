@@ -1,4 +1,4 @@
-import type { Session } from '#/generated/api/admin/service/v1';
+import type { Consent, Session } from '#/generated/api/admin/service/v1';
 
 import { apiClient } from '#/api/client';
 
@@ -40,4 +40,15 @@ export async function revokeUserSessionsApi(
     keepSessionId,
   });
   return resp.revoked ?? 0;
+}
+
+/** 我的已授权应用（OIDC consent） */
+export async function listMyConsentsApi(): Promise<Consent[]> {
+  const resp = await apiClient.sessionService.ListMyConsents({});
+  return resp.items ?? [];
+}
+
+/** 撤销我的某应用授权（下次授权重新询问） */
+export function revokeMyConsentApi(clientId: string) {
+  return apiClient.sessionService.RevokeMyConsent({ id: clientId });
 }

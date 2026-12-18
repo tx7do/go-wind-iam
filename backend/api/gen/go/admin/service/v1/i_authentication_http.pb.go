@@ -22,15 +22,19 @@ var _ = binding.EncodeURL
 const _ = http.SupportPackageIsVersion1
 
 const OperationAuthenticationServiceCapabilities = "/admin.service.v1.AuthenticationService/Capabilities"
+const OperationAuthenticationServiceGetLoginLockout = "/admin.service.v1.AuthenticationService/GetLoginLockout"
 const OperationAuthenticationServiceLogin = "/admin.service.v1.AuthenticationService/Login"
 const OperationAuthenticationServiceLogout = "/admin.service.v1.AuthenticationService/Logout"
 const OperationAuthenticationServiceRefreshToken = "/admin.service.v1.AuthenticationService/RefreshToken"
 const OperationAuthenticationServiceSsoAuthorize = "/admin.service.v1.AuthenticationService/SsoAuthorize"
 const OperationAuthenticationServiceSsoCallback = "/admin.service.v1.AuthenticationService/SsoCallback"
+const OperationAuthenticationServiceUnlockLoginLockout = "/admin.service.v1.AuthenticationService/UnlockLoginLockout"
 
 type AuthenticationServiceHTTPServer interface {
 	// Capabilities 查询平台已授权的能力清单(公开;开源构建恒为空,企业构建按 license 返回)
 	Capabilities(context.Context, *emptypb.Empty) (*CapabilitiesResponse, error)
+	// GetLoginLockout 查询账号登录失败锁定状态(公开;登录页在失败后提示剩余时间)
+	GetLoginLockout(context.Context, *v1.GetLoginLockoutRequest) (*v1.GetLoginLockoutResponse, error)
 	// Login 登录
 	Login(context.Context, *v1.LoginRequest) (*v1.LoginResponse, error)
 	// Logout 登出
@@ -41,6 +45,8 @@ type AuthenticationServiceHTTPServer interface {
 	SsoAuthorize(context.Context, *emptypb.Empty) (*SsoAuthorizeResponse, error)
 	// SsoCallback 企业单点登录:授权码换平台令牌(公开)
 	SsoCallback(context.Context, *SsoCallbackRequest) (*v1.LoginResponse, error)
+	// UnlockLoginLockout 解除账号登录锁定(管理员解锁被锁定的用户)
+	UnlockLoginLockout(context.Context, *v1.UnlockLoginLockoutRequest) (*emptypb.Empty, error)
 }
 
 func RegisterAuthenticationServiceHTTPServer(s *http.Server, srv AuthenticationServiceHTTPServer) {
@@ -49,6 +55,8 @@ func RegisterAuthenticationServiceHTTPServer(s *http.Server, srv AuthenticationS
 	r.POST("/admin/v1/logout", _AuthenticationService_Logout0_HTTP_Handler(srv))
 	r.POST("/admin/v1/refresh-token", _AuthenticationService_RefreshToken0_HTTP_Handler(srv))
 	r.GET("/admin/v1/capabilities", _AuthenticationService_Capabilities0_HTTP_Handler(srv))
+	r.POST("/admin/v1/login/lockout/query", _AuthenticationService_GetLoginLockout0_HTTP_Handler(srv))
+	r.POST("/admin/v1/login/lockout/unlock", _AuthenticationService_UnlockLoginLockout0_HTTP_Handler(srv))
 	r.GET("/admin/v1/sso/authorize", _AuthenticationService_SsoAuthorize0_HTTP_Handler(srv))
 	r.GET("/admin/v1/sso/callback", _AuthenticationService_SsoCallback0_HTTP_Handler(srv))
 }
@@ -138,6 +146,50 @@ func _AuthenticationService_Capabilities0_HTTP_Handler(srv AuthenticationService
 	}
 }
 
+func _AuthenticationService_GetLoginLockout0_HTTP_Handler(srv AuthenticationServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in v1.GetLoginLockoutRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAuthenticationServiceGetLoginLockout)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.GetLoginLockout(ctx, req.(*v1.GetLoginLockoutRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*v1.GetLoginLockoutResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AuthenticationService_UnlockLoginLockout0_HTTP_Handler(srv AuthenticationServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in v1.UnlockLoginLockoutRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAuthenticationServiceUnlockLoginLockout)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.UnlockLoginLockout(ctx, req.(*v1.UnlockLoginLockoutRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*emptypb.Empty)
+		return ctx.Result(200, reply)
+	}
+}
+
 func _AuthenticationService_SsoAuthorize0_HTTP_Handler(srv AuthenticationServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in emptypb.Empty
@@ -179,6 +231,8 @@ func _AuthenticationService_SsoCallback0_HTTP_Handler(srv AuthenticationServiceH
 type AuthenticationServiceHTTPClient interface {
 	// Capabilities 查询平台已授权的能力清单(公开;开源构建恒为空,企业构建按 license 返回)
 	Capabilities(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *CapabilitiesResponse, err error)
+	// GetLoginLockout 查询账号登录失败锁定状态(公开;登录页在失败后提示剩余时间)
+	GetLoginLockout(ctx context.Context, req *v1.GetLoginLockoutRequest, opts ...http.CallOption) (rsp *v1.GetLoginLockoutResponse, err error)
 	// Login 登录
 	Login(ctx context.Context, req *v1.LoginRequest, opts ...http.CallOption) (rsp *v1.LoginResponse, err error)
 	// Logout 登出
@@ -189,6 +243,8 @@ type AuthenticationServiceHTTPClient interface {
 	SsoAuthorize(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *SsoAuthorizeResponse, err error)
 	// SsoCallback 企业单点登录:授权码换平台令牌(公开)
 	SsoCallback(ctx context.Context, req *SsoCallbackRequest, opts ...http.CallOption) (rsp *v1.LoginResponse, err error)
+	// UnlockLoginLockout 解除账号登录锁定(管理员解锁被锁定的用户)
+	UnlockLoginLockout(ctx context.Context, req *v1.UnlockLoginLockoutRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 }
 
 type AuthenticationServiceHTTPClientImpl struct {
@@ -207,6 +263,20 @@ func (c *AuthenticationServiceHTTPClientImpl) Capabilities(ctx context.Context, 
 	opts = append(opts, http.Operation(OperationAuthenticationServiceCapabilities))
 	opts = append(opts, http.PathTemplate(pattern))
 	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GetLoginLockout 查询账号登录失败锁定状态(公开;登录页在失败后提示剩余时间)
+func (c *AuthenticationServiceHTTPClientImpl) GetLoginLockout(ctx context.Context, in *v1.GetLoginLockoutRequest, opts ...http.CallOption) (*v1.GetLoginLockoutResponse, error) {
+	var out v1.GetLoginLockoutResponse
+	pattern := "/admin/v1/login/lockout/query"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationAuthenticationServiceGetLoginLockout))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -277,6 +347,20 @@ func (c *AuthenticationServiceHTTPClientImpl) SsoCallback(ctx context.Context, i
 	opts = append(opts, http.Operation(OperationAuthenticationServiceSsoCallback))
 	opts = append(opts, http.PathTemplate(pattern))
 	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// UnlockLoginLockout 解除账号登录锁定(管理员解锁被锁定的用户)
+func (c *AuthenticationServiceHTTPClientImpl) UnlockLoginLockout(ctx context.Context, in *v1.UnlockLoginLockoutRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
+	var out emptypb.Empty
+	pattern := "/admin/v1/login/lockout/unlock"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationAuthenticationServiceUnlockLoginLockout))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
 	if err != nil {
 		return nil, err
 	}

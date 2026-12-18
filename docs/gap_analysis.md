@@ -186,14 +186,39 @@ proto 已声明 `BACKUP_CODE`/`WEBAUTHN`，只有 TOTP 落地。
 
 **验收**：GitHub/GitLab 真实登录；SAML IdP 用 `saml.test` 或 Keycloak 对测。
 
-### P15 — 同意管理 + 失败锁定（A，合规与抗爆破）
+### P15 — 同意管理 + 失败锁定（A，合规与抗爆破） ✅ 已完成
 
-- consent 记录表（client / scope / 时间 / 可撤销），首次授权出同意页，`prompt=consent` 强制重问
-- 已授权应用列表（用户可自助撤销）
-- 失败锁定：按账号 + IP 双维度计数，阈值/时长可配，锁定事件进审计
-- 解锁入口（自助 + 管理员）
+**consent（同意管理）**
+- 表 `sys_oauth_consents`（user_id / client_id / scope / granted_at，tenant+user+client 唯一），
+  `OAuthConsentRepo`：`Get`/`Grant`（存在则更新 scope+granted_at）/`Revoke`（删行）/`ListByUser`。
+- `ScopeCovered(granted, requested)` 做增量授权判定：已同意的 scope 覆盖本次请求即免询问。
+- `OidcService.ConsentRequired(tenant, user, req, prompt)`：`prompt` 含 `consent` 强制重问；
+  无记录或 scope 未覆盖 → 需要同意。`prompt=none` 且需交互时回跳 `interaction_required`
+  （`pkg/oidc/errors.go` 新增 `ErrInteractionRequired`）。
+- 协议端点 `GET/POST /oauth2/v2/consent`（`PathConsent`）：同意页展示客户端名与 scope 中文说明，
+  「同意」→ `GrantConsent` 后 302 回 `/authorize` 重入发码（发码逻辑只在一处，避免与 `handleAuthorize` 漂移）；
+  「拒绝」→ 回跳 `error=access_denied`。`handleLogin` 登录后同样过一次 consent 判定。
+- 管理面：core `ListOAuthConsents`/`RevokeOAuthConsent` → admin BFF `GET /admin/v1/consents`、
+  `DELETE /admin/v1/consents/{id}`（`id` 即 client_id）；安全设置页「已授权应用」卡片可逐条撤销。
 
-**验收**：连续错密达阈值后锁定并出提示；撤销 consent 后该应用下次必须重新授权。
+**失败锁定**
+- `LoginLockoutCache`（Redis）：`login:fail:acct:<tenant>:<username>` / `login:fail:ip:<ip>` 计数，
+  `login:lock:acct:...` / `login:lock:ip:...` 锁标记；账号 + IP 双维度，任一达阈值即锁。
+  计数窗口每次失败续期；达阈值写锁并清计数（解锁后从 0 重新计）。
+- 策略来自 `AuthenticatorOption.lockout`（`max_failures`/`duration`/`window`，`max_failures=0` 关闭），
+  `authenticator.yaml` 配 5 次 / 15 分钟 / 15 分钟窗口。
+- `doGrantTypePassword`：先查 `Locked()` 再校验密码（锁定期间不再比对密码，防响应快慢探测）；
+  密码错才 `RecordFailure`（账号不存在不计数，防探测用户名）；密码正确 `Reset` 账号维度
+  （IP 维度不重置）。被锁返回 `ErrorLocked`（**HTTP 429**，见下）。
+- **`LOCKED` 的 HTTP 码用 429 而非 423**：423 不在 kratos 的 HTTP↔gRPC 状态码映射表里，
+  经 core→admin 的 gRPC 传输后退化成 500；429 能完整往返，语义也贴合「失败过多被限流」。
+- 解锁入口：`GetLoginLockout`（公开 `POST /admin/v1/login/lockout/query`，登录页提示剩余时间）、
+  `UnlockLoginLockout`（`POST /admin/v1/login/lockout/unlock`，管理员解锁）。
+- 前端登录失败经 `reportLoginFailure` 直接展示后端 message（如「账号已被临时锁定，请约 10 分钟后再试」）。
+
+**验收**：连续错密 5 次 → 锁定（`{"locked":true,"remainingSeconds":901}`）；正确密码登录被拒 429；
+解锁后恢复（400 表示需 MFA）；首次授权出同意页 → 同意后发码 → 再次授权免询问 → `prompt=consent`
+强制重问 → 拒绝回跳 `access_denied` → 撤销 consent 后必须重新授权。
 
 ### P16 — 企业目录同步（B）
 

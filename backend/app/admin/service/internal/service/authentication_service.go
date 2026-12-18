@@ -131,6 +131,25 @@ func (s *AuthenticationService) Capabilities(ctx context.Context, _ *emptypb.Emp
 	}, nil
 }
 
+// GetLoginLockout 查询账号登录失败锁定状态（公开；登录页在失败后提示剩余时间）。
+// 只查询账号维度，IP 维度不对外暴露（避免被用来探测内网/客户端信息）。
+func (s *AuthenticationService) GetLoginLockout(ctx context.Context, req *authenticationV1.GetLoginLockoutRequest) (*authenticationV1.GetLoginLockoutResponse, error) {
+	if req.GetUsername() == "" {
+		return nil, adminV1.ErrorBadRequest("username is required")
+	}
+	return s.authenticationServiceClient.GetLoginLockout(ctx, &authenticationV1.GetLoginLockoutRequest{
+		Username: req.GetUsername(),
+	})
+}
+
+// UnlockLoginLockout 解除账号登录锁定（管理员解锁被锁定的用户）。
+func (s *AuthenticationService) UnlockLoginLockout(ctx context.Context, req *authenticationV1.UnlockLoginLockoutRequest) (*emptypb.Empty, error) {
+	if req.GetUsername() == "" {
+		return nil, adminV1.ErrorBadRequest("username is required")
+	}
+	return s.authenticationServiceClient.UnlockLoginLockout(ctx, req)
+}
+
 // ssoUnavailable 单点登录不可用的统一报错:
 // 开源构建未配置校验器,或企业构建未启用 sso 能力(校验器仅在能力开启时装配)。
 func ssoUnavailable() error {

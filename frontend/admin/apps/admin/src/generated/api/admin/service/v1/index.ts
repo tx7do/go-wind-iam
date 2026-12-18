@@ -6436,6 +6436,23 @@ export type RevokeUserSessionsRequest = {
   keepSessionId: string | undefined;
 };
 
+// 已授权应用条目
+export type Consent = {
+  clientId: string | undefined;
+  clientName: string | undefined;
+  grantedAt: undefined | wellKnownTimestamp;
+  scope: string | undefined;
+};
+
+export type ListConsentsResponse = {
+  items: Consent[] | undefined;
+};
+
+export type RevokeConsentRequest = {
+  // 路径参数，即 client_id
+  id: string | undefined;
+};
+
 // 会话管理服务(设备可见性:用户自助 + 管理员代管)。
 //
 // 会话事实源是 core 的 Redis(OIDC 浏览器会话),admin 经 gRPC 代理。
@@ -6462,6 +6479,14 @@ export interface SessionService {
   RevokeUserSessions(
     request: RevokeUserSessionsRequest,
   ): Promise<RevokeSessionsResponse>;
+  // 我的已授权应用(OIDC consent)
+  ListMyConsents(
+    request: wellKnownEmpty,
+  ): Promise<ListConsentsResponse>;
+  // 撤销我的某应用授权(下次授权重新询问)
+  RevokeMyConsent(
+    request: RevokeConsentRequest,
+  ): Promise<wellKnownEmpty>;
 }
 
 export function createSessionServiceClient(
@@ -6518,6 +6543,25 @@ export function createSessionServiceClient(
         service: 'SessionService',
         method: 'RevokeUserSessions',
       }) as Promise<RevokeSessionsResponse>;
+    },
+    ListMyConsents(_request) {
+      const path = `/admin/v1/consents`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'SessionService',
+        method: 'ListMyConsents',
+      }) as Promise<ListConsentsResponse>;
+    },
+    RevokeMyConsent(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/consents/${request.id}`;
+      const body = null;
+      return transport.unary(path, 'DELETE', body, {
+        service: 'SessionService',
+        method: 'RevokeMyConsent',
+      }) as Promise<wellKnownEmpty>;
     },
   };
 }

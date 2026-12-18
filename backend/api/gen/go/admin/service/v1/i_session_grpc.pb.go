@@ -25,6 +25,8 @@ const (
 	SessionService_RevokeOtherSessions_FullMethodName = "/admin.service.v1.SessionService/RevokeOtherSessions"
 	SessionService_ListUserSessions_FullMethodName    = "/admin.service.v1.SessionService/ListUserSessions"
 	SessionService_RevokeUserSessions_FullMethodName  = "/admin.service.v1.SessionService/RevokeUserSessions"
+	SessionService_ListMyConsents_FullMethodName      = "/admin.service.v1.SessionService/ListMyConsents"
+	SessionService_RevokeMyConsent_FullMethodName     = "/admin.service.v1.SessionService/RevokeMyConsent"
 )
 
 // SessionServiceClient is the client API for SessionService service.
@@ -47,6 +49,10 @@ type SessionServiceClient interface {
 	ListUserSessions(ctx context.Context, in *ListUserSessionsRequest, opts ...grpc.CallOption) (*ListSessionsResponse, error)
 	// 踢出某用户的全部会话(管理员代管,含强制下线)
 	RevokeUserSessions(ctx context.Context, in *RevokeUserSessionsRequest, opts ...grpc.CallOption) (*RevokeSessionsResponse, error)
+	// 我的已授权应用(OIDC consent)
+	ListMyConsents(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*ListConsentsResponse, error)
+	// 撤销我的某应用授权(下次授权重新询问)
+	RevokeMyConsent(ctx context.Context, in *RevokeConsentRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type sessionServiceClient struct {
@@ -107,6 +113,26 @@ func (c *sessionServiceClient) RevokeUserSessions(ctx context.Context, in *Revok
 	return out, nil
 }
 
+func (c *sessionServiceClient) ListMyConsents(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*ListConsentsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListConsentsResponse)
+	err := c.cc.Invoke(ctx, SessionService_ListMyConsents_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionServiceClient) RevokeMyConsent(ctx context.Context, in *RevokeConsentRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, SessionService_RevokeMyConsent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SessionServiceServer is the server API for SessionService service.
 // All implementations must embed UnimplementedSessionServiceServer
 // for forward compatibility.
@@ -127,6 +153,10 @@ type SessionServiceServer interface {
 	ListUserSessions(context.Context, *ListUserSessionsRequest) (*ListSessionsResponse, error)
 	// 踢出某用户的全部会话(管理员代管,含强制下线)
 	RevokeUserSessions(context.Context, *RevokeUserSessionsRequest) (*RevokeSessionsResponse, error)
+	// 我的已授权应用(OIDC consent)
+	ListMyConsents(context.Context, *emptypb.Empty) (*ListConsentsResponse, error)
+	// 撤销我的某应用授权(下次授权重新询问)
+	RevokeMyConsent(context.Context, *RevokeConsentRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedSessionServiceServer()
 }
 
@@ -151,6 +181,12 @@ func (UnimplementedSessionServiceServer) ListUserSessions(context.Context, *List
 }
 func (UnimplementedSessionServiceServer) RevokeUserSessions(context.Context, *RevokeUserSessionsRequest) (*RevokeSessionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RevokeUserSessions not implemented")
+}
+func (UnimplementedSessionServiceServer) ListMyConsents(context.Context, *emptypb.Empty) (*ListConsentsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListMyConsents not implemented")
+}
+func (UnimplementedSessionServiceServer) RevokeMyConsent(context.Context, *RevokeConsentRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method RevokeMyConsent not implemented")
 }
 func (UnimplementedSessionServiceServer) mustEmbedUnimplementedSessionServiceServer() {}
 func (UnimplementedSessionServiceServer) testEmbeddedByValue()                        {}
@@ -263,6 +299,42 @@ func _SessionService_RevokeUserSessions_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SessionService_ListMyConsents_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).ListMyConsents(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_ListMyConsents_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).ListMyConsents(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SessionService_RevokeMyConsent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RevokeConsentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).RevokeMyConsent(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_RevokeMyConsent_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).RevokeMyConsent(ctx, req.(*RevokeConsentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // SessionService_ServiceDesc is the grpc.ServiceDesc for SessionService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -289,6 +361,14 @@ var SessionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RevokeUserSessions",
 			Handler:    _SessionService_RevokeUserSessions_Handler,
+		},
+		{
+			MethodName: "ListMyConsents",
+			Handler:    _SessionService_ListMyConsents_Handler,
+		},
+		{
+			MethodName: "RevokeMyConsent",
+			Handler:    _SessionService_RevokeMyConsent_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

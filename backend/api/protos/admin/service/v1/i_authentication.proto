@@ -50,6 +50,26 @@ service AuthenticationService {
     };
   }
 
+  // 查询账号登录失败锁定状态(公开;登录页在失败后提示剩余时间)
+  rpc GetLoginLockout (authentication.service.v1.GetLoginLockoutRequest) returns (authentication.service.v1.GetLoginLockoutResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/login/lockout/query"
+      body: "*"
+    };
+
+    option(gnostic.openapi.v3.operation) = {
+      security: {}
+    };
+  }
+
+  // 解除账号登录锁定(管理员解锁被锁定的用户)
+  rpc UnlockLoginLockout (authentication.service.v1.UnlockLoginLockoutRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/admin/v1/login/lockout/unlock"
+      body: "*"
+    };
+  }
+
   // 企业单点登录:生成 IdP 授权地址与 state(公开)
   rpc SsoAuthorize (google.protobuf.Empty) returns (SsoAuthorizeResponse) {
     option (google.api.http) = {

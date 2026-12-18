@@ -35,6 +35,807 @@ var (
 	_ = sort.Sort
 )
 
+// Validate checks the field values on GetLoginLockoutRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetLoginLockoutRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetLoginLockoutRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GetLoginLockoutRequestMultiError, or nil if none found.
+func (m *GetLoginLockoutRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetLoginLockoutRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Username
+
+	// no validation rules for Ip
+
+	if len(errors) > 0 {
+		return GetLoginLockoutRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetLoginLockoutRequestMultiError is an error wrapping multiple validation
+// errors returned by GetLoginLockoutRequest.ValidateAll() if the designated
+// constraints aren't met.
+type GetLoginLockoutRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetLoginLockoutRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetLoginLockoutRequestMultiError) AllErrors() []error { return m }
+
+// GetLoginLockoutRequestValidationError is the validation error returned by
+// GetLoginLockoutRequest.Validate if the designated constraints aren't met.
+type GetLoginLockoutRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetLoginLockoutRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetLoginLockoutRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetLoginLockoutRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetLoginLockoutRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetLoginLockoutRequestValidationError) ErrorName() string {
+	return "GetLoginLockoutRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetLoginLockoutRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetLoginLockoutRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetLoginLockoutRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetLoginLockoutRequestValidationError{}
+
+// Validate checks the field values on GetLoginLockoutResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetLoginLockoutResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetLoginLockoutResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GetLoginLockoutResponseMultiError, or nil if none found.
+func (m *GetLoginLockoutResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetLoginLockoutResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Locked
+
+	// no validation rules for RemainingSeconds
+
+	// no validation rules for FailureCount
+
+	if len(errors) > 0 {
+		return GetLoginLockoutResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetLoginLockoutResponseMultiError is an error wrapping multiple validation
+// errors returned by GetLoginLockoutResponse.ValidateAll() if the designated
+// constraints aren't met.
+type GetLoginLockoutResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetLoginLockoutResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetLoginLockoutResponseMultiError) AllErrors() []error { return m }
+
+// GetLoginLockoutResponseValidationError is the validation error returned by
+// GetLoginLockoutResponse.Validate if the designated constraints aren't met.
+type GetLoginLockoutResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetLoginLockoutResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetLoginLockoutResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetLoginLockoutResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetLoginLockoutResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetLoginLockoutResponseValidationError) ErrorName() string {
+	return "GetLoginLockoutResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetLoginLockoutResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetLoginLockoutResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetLoginLockoutResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetLoginLockoutResponseValidationError{}
+
+// Validate checks the field values on UnlockLoginLockoutRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *UnlockLoginLockoutRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on UnlockLoginLockoutRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// UnlockLoginLockoutRequestMultiError, or nil if none found.
+func (m *UnlockLoginLockoutRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *UnlockLoginLockoutRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Username
+
+	// no validation rules for Ip
+
+	if len(errors) > 0 {
+		return UnlockLoginLockoutRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// UnlockLoginLockoutRequestMultiError is an error wrapping multiple validation
+// errors returned by UnlockLoginLockoutRequest.ValidateAll() if the
+// designated constraints aren't met.
+type UnlockLoginLockoutRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m UnlockLoginLockoutRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m UnlockLoginLockoutRequestMultiError) AllErrors() []error { return m }
+
+// UnlockLoginLockoutRequestValidationError is the validation error returned by
+// UnlockLoginLockoutRequest.Validate if the designated constraints aren't met.
+type UnlockLoginLockoutRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e UnlockLoginLockoutRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e UnlockLoginLockoutRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e UnlockLoginLockoutRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e UnlockLoginLockoutRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e UnlockLoginLockoutRequestValidationError) ErrorName() string {
+	return "UnlockLoginLockoutRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e UnlockLoginLockoutRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sUnlockLoginLockoutRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = UnlockLoginLockoutRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = UnlockLoginLockoutRequestValidationError{}
+
+// Validate checks the field values on OAuthConsentItem with the rules defined
+// in the proto definition for this message. If any rules are violated, the
+// first error encountered is returned, or nil if there are no violations.
+func (m *OAuthConsentItem) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on OAuthConsentItem with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// OAuthConsentItemMultiError, or nil if none found.
+func (m *OAuthConsentItem) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *OAuthConsentItem) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for ClientId
+
+	// no validation rules for ClientName
+
+	// no validation rules for Scope
+
+	if all {
+		switch v := interface{}(m.GetGrantedAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, OAuthConsentItemValidationError{
+					field:  "GrantedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, OAuthConsentItemValidationError{
+					field:  "GrantedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetGrantedAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return OAuthConsentItemValidationError{
+				field:  "GrantedAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return OAuthConsentItemMultiError(errors)
+	}
+
+	return nil
+}
+
+// OAuthConsentItemMultiError is an error wrapping multiple validation errors
+// returned by OAuthConsentItem.ValidateAll() if the designated constraints
+// aren't met.
+type OAuthConsentItemMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m OAuthConsentItemMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m OAuthConsentItemMultiError) AllErrors() []error { return m }
+
+// OAuthConsentItemValidationError is the validation error returned by
+// OAuthConsentItem.Validate if the designated constraints aren't met.
+type OAuthConsentItemValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e OAuthConsentItemValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e OAuthConsentItemValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e OAuthConsentItemValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e OAuthConsentItemValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e OAuthConsentItemValidationError) ErrorName() string { return "OAuthConsentItemValidationError" }
+
+// Error satisfies the builtin error interface
+func (e OAuthConsentItemValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sOAuthConsentItem.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = OAuthConsentItemValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = OAuthConsentItemValidationError{}
+
+// Validate checks the field values on ListOAuthConsentsRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ListOAuthConsentsRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListOAuthConsentsRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ListOAuthConsentsRequestMultiError, or nil if none found.
+func (m *ListOAuthConsentsRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListOAuthConsentsRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for UserId
+
+	if len(errors) > 0 {
+		return ListOAuthConsentsRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListOAuthConsentsRequestMultiError is an error wrapping multiple validation
+// errors returned by ListOAuthConsentsRequest.ValidateAll() if the designated
+// constraints aren't met.
+type ListOAuthConsentsRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListOAuthConsentsRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListOAuthConsentsRequestMultiError) AllErrors() []error { return m }
+
+// ListOAuthConsentsRequestValidationError is the validation error returned by
+// ListOAuthConsentsRequest.Validate if the designated constraints aren't met.
+type ListOAuthConsentsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListOAuthConsentsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListOAuthConsentsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListOAuthConsentsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListOAuthConsentsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListOAuthConsentsRequestValidationError) ErrorName() string {
+	return "ListOAuthConsentsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListOAuthConsentsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListOAuthConsentsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListOAuthConsentsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListOAuthConsentsRequestValidationError{}
+
+// Validate checks the field values on ListOAuthConsentsResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ListOAuthConsentsResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListOAuthConsentsResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ListOAuthConsentsResponseMultiError, or nil if none found.
+func (m *ListOAuthConsentsResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListOAuthConsentsResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetItems() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, ListOAuthConsentsResponseValidationError{
+						field:  fmt.Sprintf("Items[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, ListOAuthConsentsResponseValidationError{
+						field:  fmt.Sprintf("Items[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListOAuthConsentsResponseValidationError{
+					field:  fmt.Sprintf("Items[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return ListOAuthConsentsResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListOAuthConsentsResponseMultiError is an error wrapping multiple validation
+// errors returned by ListOAuthConsentsResponse.ValidateAll() if the
+// designated constraints aren't met.
+type ListOAuthConsentsResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListOAuthConsentsResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListOAuthConsentsResponseMultiError) AllErrors() []error { return m }
+
+// ListOAuthConsentsResponseValidationError is the validation error returned by
+// ListOAuthConsentsResponse.Validate if the designated constraints aren't met.
+type ListOAuthConsentsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListOAuthConsentsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListOAuthConsentsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListOAuthConsentsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListOAuthConsentsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListOAuthConsentsResponseValidationError) ErrorName() string {
+	return "ListOAuthConsentsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListOAuthConsentsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListOAuthConsentsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListOAuthConsentsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListOAuthConsentsResponseValidationError{}
+
+// Validate checks the field values on RevokeOAuthConsentRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *RevokeOAuthConsentRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on RevokeOAuthConsentRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// RevokeOAuthConsentRequestMultiError, or nil if none found.
+func (m *RevokeOAuthConsentRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *RevokeOAuthConsentRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for UserId
+
+	// no validation rules for ClientId
+
+	if len(errors) > 0 {
+		return RevokeOAuthConsentRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// RevokeOAuthConsentRequestMultiError is an error wrapping multiple validation
+// errors returned by RevokeOAuthConsentRequest.ValidateAll() if the
+// designated constraints aren't met.
+type RevokeOAuthConsentRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m RevokeOAuthConsentRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m RevokeOAuthConsentRequestMultiError) AllErrors() []error { return m }
+
+// RevokeOAuthConsentRequestValidationError is the validation error returned by
+// RevokeOAuthConsentRequest.Validate if the designated constraints aren't met.
+type RevokeOAuthConsentRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e RevokeOAuthConsentRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e RevokeOAuthConsentRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e RevokeOAuthConsentRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e RevokeOAuthConsentRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e RevokeOAuthConsentRequestValidationError) ErrorName() string {
+	return "RevokeOAuthConsentRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e RevokeOAuthConsentRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sRevokeOAuthConsentRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = RevokeOAuthConsentRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = RevokeOAuthConsentRequestValidationError{}
+
 // Validate checks the field values on OidcSessionItem with the rules defined
 // in the proto definition for this message. If any rules are violated, the
 // first error encountered is returned, or nil if there are no violations.

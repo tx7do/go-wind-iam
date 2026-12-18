@@ -22,7 +22,7 @@ var (
 	_ status.Status
 	_ emptypb.Empty
 	_ authenticationpb.GetMFAStatusRequest
-	_ authenticationpb.OidcSessionItem
+	_ authenticationpb.GetLoginLockoutRequest
 )
 
 // RegisterRedactedMfaServiceServer wraps the MfaServiceServer with the redacted server and registers the service in GRPC

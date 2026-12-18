@@ -517,6 +517,36 @@ paths:
                                 $ref: '#/components/schemas/CapabilitiesResponse'
             security:
                 - {}
+    /admin/v1/consents:
+        get:
+            tags:
+                - SessionService
+            description: 我的已授权应用(OIDC consent)
+            operationId: SessionService_ListMyConsents
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListConsentsResponse'
+    /admin/v1/consents/{id}:
+        delete:
+            tags:
+                - SessionService
+            description: 撤销我的某应用授权(下次授权重新询问)
+            operationId: SessionService_RevokeMyConsent
+            parameters:
+                - name: id
+                  in: path
+                  description: 路径参数，即 client_id
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
     /admin/v1/data-access-audit-logs:
         get:
             tags:
@@ -1851,6 +1881,43 @@ paths:
                   required: true
                   schema:
                     type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /admin/v1/login/lockout/query:
+        post:
+            tags:
+                - AuthenticationService
+            description: 查询账号登录失败锁定状态(公开;登录页在失败后提示剩余时间)
+            operationId: AuthenticationService_GetLoginLockout
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/GetLoginLockoutRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetLoginLockoutResponse'
+            security:
+                - {}
+    /admin/v1/login/lockout/unlock:
+        post:
+            tags:
+                - AuthenticationService
+            description: 解除账号登录锁定(管理员解锁被锁定的用户)
+            operationId: AuthenticationService_UnlockLoginLockout
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UnlockLoginLockoutRequest'
+                required: true
             responses:
                 "200":
                     description: OK
@@ -5357,6 +5424,19 @@ components:
                     type: boolean
                 credentialId:
                     type: string
+        Consent:
+            type: object
+            properties:
+                clientId:
+                    type: string
+                clientName:
+                    type: string
+                scope:
+                    type: string
+                grantedAt:
+                    type: string
+                    format: date-time
+            description: 已授权应用条目
         ControlTaskRequest:
             type: object
             properties:
@@ -5971,6 +6051,27 @@ components:
                     type: string
                     description: 经度（微度）
             description: 地理位置
+        GetLoginLockoutRequest:
+            type: object
+            properties:
+                username:
+                    type: string
+                ip:
+                    type: string
+                    description: 客户端 IP（可选；传入则同时查询 IP 维度的锁定）
+        GetLoginLockoutResponse:
+            type: object
+            properties:
+                locked:
+                    type: boolean
+                remainingSeconds:
+                    type: integer
+                    description: 剩余锁定秒数（未锁定为 0）
+                    format: int32
+                failureCount:
+                    type: integer
+                    description: 窗口内已失败次数（未锁定时可提示用户还剩几次机会）
+                    format: int32
         GetMFAStatusResponse:
             type: object
             properties:
@@ -6287,6 +6388,13 @@ components:
                 generatedAt:
                     type: string
                     format: date-time
+        ListConsentsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Consent'
         ListDataAccessAuditLogResponse:
             type: object
             properties:
@@ -8540,6 +8648,14 @@ components:
                     description: 投递结果
                     format: enum
             description: 测试投递 - 回应。台账行号一并回传：报错时拿它去投递记录页查这一条。
+        UnlockLoginLockoutRequest:
+            type: object
+            properties:
+                username:
+                    type: string
+                ip:
+                    type: string
+                    description: 传入则同时解除 IP 维度锁定
         UpdateApiRequest:
             type: object
             properties:

@@ -23,7 +23,7 @@ var (
 	_ status.Status
 	_ annotations.FieldBehavior
 	_ emptypb.Empty
-	_ authenticationpb.OidcSessionItem
+	_ authenticationpb.GetLoginLockoutRequest
 )
 
 // RegisterRedactedAuthenticationServiceServer wraps the AuthenticationServiceServer with the redacted server and registers the service in GRPC
@@ -81,6 +81,28 @@ func (s *redactedAuthenticationServiceServer) RefreshToken(ctx context.Context, 
 // Unary RPC
 func (s *redactedAuthenticationServiceServer) Capabilities(ctx context.Context, in *emptypb.Empty) (*CapabilitiesResponse, error) {
 	res, err := s.srv.Capabilities(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// GetLoginLockout is the redacted wrapper for the actual AuthenticationServiceServer.GetLoginLockout method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) GetLoginLockout(ctx context.Context, in *authenticationpb.GetLoginLockoutRequest) (*authenticationpb.GetLoginLockoutResponse, error) {
+	res, err := s.srv.GetLoginLockout(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// UnlockLoginLockout is the redacted wrapper for the actual AuthenticationServiceServer.UnlockLoginLockout method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) UnlockLoginLockout(ctx context.Context, in *authenticationpb.UnlockLoginLockoutRequest) (*emptypb.Empty, error) {
+	res, err := s.srv.UnlockLoginLockout(ctx, in)
 	if !s.bypass.CheckInternal(ctx) {
 		// Apply redaction to the response
 		redact.Apply(res)

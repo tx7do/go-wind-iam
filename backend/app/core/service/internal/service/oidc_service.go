@@ -45,6 +45,7 @@ type OidcService struct {
 
 	applicationRepo *data.ApplicationRepo
 	authCodeRepo    *data.AuthorizationCodeRepo
+	consentRepo     *data.OAuthConsentRepo
 	userRepo        data.UserRepo
 	userCredRepo    *data.UserCredentialRepo
 	roleRepo        *data.RoleRepo
@@ -62,6 +63,7 @@ func NewOidcService(
 	ctx *bootstrap.Context,
 	applicationRepo *data.ApplicationRepo,
 	authCodeRepo *data.AuthorizationCodeRepo,
+	consentRepo *data.OAuthConsentRepo,
 	userRepo data.UserRepo,
 	userCredRepo *data.UserCredentialRepo,
 	roleRepo *data.RoleRepo,
@@ -76,6 +78,7 @@ func NewOidcService(
 		log:             ctx.NewLoggerHelper("oidc/service/core-service"),
 		applicationRepo: applicationRepo,
 		authCodeRepo:    authCodeRepo,
+		consentRepo:     consentRepo,
 		userRepo:        userRepo,
 		userCredRepo:    userCredRepo,
 		roleRepo:        roleRepo,
@@ -106,6 +109,68 @@ type AuthorizeRequest struct {
 	Nonce               string
 	CodeChallenge       string
 	CodeChallengeMethod string
+}
+
+// ConsentPrompt 授权同意判定结果。
+type ConsentPrompt struct {
+	// Needed 是否需要弹出同意页
+	Needed bool
+	// ClientName 展示给用户的客户端名称
+	ClientName string
+	// Scope 本次请求的 scope（规整后，同意页据此列出申请项）
+	Scope string
+}
+
+// ConsentRequired 判断授权端点是否需要弹出同意页。
+//
+// 三种情况需要同意：
+//   - 该用户从未同意过这个客户端（首次授权）；
+//   - 本次请求的 scope 超出此前同意的范围（增量授权）；
+//   - 请求带 prompt=consent（强制重新同意）。
+//
+// prompt=none 且需要同意时按 OIDC Core 返回 interaction_required，
+// 由调用方决定如何回跳——这里只给出判定，不抛协议错误。
+func (s *OidcService) ConsentRequired(ctx context.Context, tenantID, userID int64, req *AuthorizeRequest, prompt string) (bool, error) {
+	if strings.Contains(prompt, "consent") {
+		return true, nil
+	}
+
+	rec, err := s.consentRepo.Get(ctx, tenantID, userID, req.ClientID)
+	if err != nil {
+		return false, err
+	}
+	if rec == nil {
+		return true, nil
+	}
+	return !data.ScopeCovered(rec.Scope, req.Scope), nil
+}
+
+// ClientDisplayName 取客户端展示名（同意页标题用）；取不到回退 client_id。
+func (s *OidcService) ClientDisplayName(ctx context.Context, clientID string) string {
+	ctx = appViewer.NewSystemViewerContext(ctx)
+	app, err := s.applicationRepo.GetByClientID(ctx, clientID)
+	if err != nil || app == nil {
+		return clientID
+	}
+	if app.Name != "" {
+		return app.Name
+	}
+	return clientID
+}
+
+// GrantConsent 记录用户同意（授权页点「同意」后调用）。
+func (s *OidcService) GrantConsent(ctx context.Context, tenantID, userID int64, clientID, scope string) error {
+	return s.consentRepo.Grant(ctx, tenantID, userID, clientID, scope)
+}
+
+// ListConsents 列出用户的已授权应用（用户自助撤销用）。
+func (s *OidcService) ListConsents(ctx context.Context, tenantID, userID int64) ([]*data.OAuthConsent, error) {
+	return s.consentRepo.ListByUser(ctx, tenantID, userID)
+}
+
+// RevokeConsent 撤销用户对某应用的授权（删同意记录，下次授权重新询问）。
+func (s *OidcService) RevokeConsent(ctx context.Context, tenantID, userID int64, clientID string) (bool, error) {
+	return s.consentRepo.Revoke(ctx, tenantID, userID, clientID)
 }
 
 // ValidateAuthorize 校验授权请求(RFC 6749 §4.1.1 + OIDC Core §3.1.2.1)。

@@ -28,6 +28,7 @@ const (
 	PathUserinfo  = "/userinfo"
 	PathLogin     = "/oauth2/v2/login"  // 内置登录页表单提交端点(非协议端点)
 	PathLogout    = "/oauth2/v2/logout" // RP 发起的单点登出(front-channel 简化版)
+	PathConsent   = "/oauth2/v2/consent" // 授权同意页(非协议端点)
 )
 
 // StandardEndpointPrefix issuer 前缀下的标准端点相对路径。

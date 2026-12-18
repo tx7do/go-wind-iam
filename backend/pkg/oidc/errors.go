@@ -16,6 +16,8 @@ const (
 	ErrUnsupportedRespType = "unsupported_response_type"
 	ErrAccessDenied        = "access_denied"
 	ErrServerError         = "server_error"
+	// ErrInteractionRequired prompt=none 但需要用户交互（如同意授权）时返回
+	ErrInteractionRequired = "interaction_required"
 )
 
 // ProtocolError 可写回 HTTP 的协议错误。

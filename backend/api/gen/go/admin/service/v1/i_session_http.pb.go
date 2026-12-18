@@ -20,17 +20,23 @@ var _ = binding.EncodeURL
 
 const _ = http.SupportPackageIsVersion1
 
+const OperationSessionServiceListMyConsents = "/admin.service.v1.SessionService/ListMyConsents"
 const OperationSessionServiceListMySessions = "/admin.service.v1.SessionService/ListMySessions"
 const OperationSessionServiceListUserSessions = "/admin.service.v1.SessionService/ListUserSessions"
+const OperationSessionServiceRevokeMyConsent = "/admin.service.v1.SessionService/RevokeMyConsent"
 const OperationSessionServiceRevokeMySession = "/admin.service.v1.SessionService/RevokeMySession"
 const OperationSessionServiceRevokeOtherSessions = "/admin.service.v1.SessionService/RevokeOtherSessions"
 const OperationSessionServiceRevokeUserSessions = "/admin.service.v1.SessionService/RevokeUserSessions"
 
 type SessionServiceHTTPServer interface {
+	// ListMyConsents 我的已授权应用(OIDC consent)
+	ListMyConsents(context.Context, *emptypb.Empty) (*ListConsentsResponse, error)
 	// ListMySessions 我的登录设备(最近活跃在前)
 	ListMySessions(context.Context, *emptypb.Empty) (*ListSessionsResponse, error)
 	// ListUserSessions 某用户的会话(管理员代管)
 	ListUserSessions(context.Context, *ListUserSessionsRequest) (*ListSessionsResponse, error)
+	// RevokeMyConsent 撤销我的某应用授权(下次授权重新询问)
+	RevokeMyConsent(context.Context, *RevokeConsentRequest) (*emptypb.Empty, error)
 	// RevokeMySession 踢出指定会话(自己的)
 	RevokeMySession(context.Context, *RevokeSessionRequest) (*emptypb.Empty, error)
 	// RevokeOtherSessions 踢出我的其他全部会话(保留当前这台)
@@ -46,6 +52,8 @@ func RegisterSessionServiceHTTPServer(s *http.Server, srv SessionServiceHTTPServ
 	r.POST("/admin/v1/sessions/revoke-others", _SessionService_RevokeOtherSessions0_HTTP_Handler(srv))
 	r.GET("/admin/v1/users/{id}/sessions", _SessionService_ListUserSessions0_HTTP_Handler(srv))
 	r.POST("/admin/v1/users/{id}/sessions/revoke", _SessionService_RevokeUserSessions0_HTTP_Handler(srv))
+	r.GET("/admin/v1/consents", _SessionService_ListMyConsents0_HTTP_Handler(srv))
+	r.DELETE("/admin/v1/consents/{id}", _SessionService_RevokeMyConsent0_HTTP_Handler(srv))
 }
 
 func _SessionService_ListMySessions0_HTTP_Handler(srv SessionServiceHTTPServer) func(ctx http.Context) error {
@@ -158,11 +166,56 @@ func _SessionService_RevokeUserSessions0_HTTP_Handler(srv SessionServiceHTTPServ
 	}
 }
 
+func _SessionService_ListMyConsents0_HTTP_Handler(srv SessionServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in emptypb.Empty
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationSessionServiceListMyConsents)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.ListMyConsents(ctx, req.(*emptypb.Empty))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*ListConsentsResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _SessionService_RevokeMyConsent0_HTTP_Handler(srv SessionServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in RevokeConsentRequest
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindVars(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationSessionServiceRevokeMyConsent)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.RevokeMyConsent(ctx, req.(*RevokeConsentRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*emptypb.Empty)
+		return ctx.Result(200, reply)
+	}
+}
+
 type SessionServiceHTTPClient interface {
+	// ListMyConsents 我的已授权应用(OIDC consent)
+	ListMyConsents(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *ListConsentsResponse, err error)
 	// ListMySessions 我的登录设备(最近活跃在前)
 	ListMySessions(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *ListSessionsResponse, err error)
 	// ListUserSessions 某用户的会话(管理员代管)
 	ListUserSessions(ctx context.Context, req *ListUserSessionsRequest, opts ...http.CallOption) (rsp *ListSessionsResponse, err error)
+	// RevokeMyConsent 撤销我的某应用授权(下次授权重新询问)
+	RevokeMyConsent(ctx context.Context, req *RevokeConsentRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// RevokeMySession 踢出指定会话(自己的)
 	RevokeMySession(ctx context.Context, req *RevokeSessionRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// RevokeOtherSessions 踢出我的其他全部会话(保留当前这台)
@@ -177,6 +230,20 @@ type SessionServiceHTTPClientImpl struct {
 
 func NewSessionServiceHTTPClient(client *http.Client) SessionServiceHTTPClient {
 	return &SessionServiceHTTPClientImpl{client}
+}
+
+// ListMyConsents 我的已授权应用(OIDC consent)
+func (c *SessionServiceHTTPClientImpl) ListMyConsents(ctx context.Context, in *emptypb.Empty, opts ...http.CallOption) (*ListConsentsResponse, error) {
+	var out ListConsentsResponse
+	pattern := "/admin/v1/consents"
+	path := binding.EncodeURL(pattern, in, true)
+	opts = append(opts, http.Operation(OperationSessionServiceListMyConsents))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
 // ListMySessions 我的登录设备(最近活跃在前)
@@ -201,6 +268,20 @@ func (c *SessionServiceHTTPClientImpl) ListUserSessions(ctx context.Context, in 
 	opts = append(opts, http.Operation(OperationSessionServiceListUserSessions))
 	opts = append(opts, http.PathTemplate(pattern))
 	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// RevokeMyConsent 撤销我的某应用授权(下次授权重新询问)
+func (c *SessionServiceHTTPClientImpl) RevokeMyConsent(ctx context.Context, in *RevokeConsentRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
+	var out emptypb.Empty
+	pattern := "/admin/v1/consents/{id}"
+	path := binding.EncodeURL(pattern, in, true)
+	opts = append(opts, http.Operation(OperationSessionServiceRevokeMyConsent))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "DELETE", path, nil, &out, opts...)
 	if err != nil {
 		return nil, err
 	}

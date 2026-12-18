@@ -203,6 +203,136 @@ func (s *redactedAuthenticationServiceServer) RevokeOidcUserSessions(ctx context
 	return res, err
 }
 
+// ListOAuthConsents is the redacted wrapper for the actual AuthenticationServiceServer.ListOAuthConsents method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) ListOAuthConsents(ctx context.Context, in *ListOAuthConsentsRequest) (*ListOAuthConsentsResponse, error) {
+	res, err := s.srv.ListOAuthConsents(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// RevokeOAuthConsent is the redacted wrapper for the actual AuthenticationServiceServer.RevokeOAuthConsent method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) RevokeOAuthConsent(ctx context.Context, in *RevokeOAuthConsentRequest) (*emptypb.Empty, error) {
+	res, err := s.srv.RevokeOAuthConsent(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// GetLoginLockout is the redacted wrapper for the actual AuthenticationServiceServer.GetLoginLockout method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) GetLoginLockout(ctx context.Context, in *GetLoginLockoutRequest) (*GetLoginLockoutResponse, error) {
+	res, err := s.srv.GetLoginLockout(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// UnlockLoginLockout is the redacted wrapper for the actual AuthenticationServiceServer.UnlockLoginLockout method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) UnlockLoginLockout(ctx context.Context, in *UnlockLoginLockoutRequest) (*emptypb.Empty, error) {
+	res, err := s.srv.UnlockLoginLockout(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// Redact method implementation for GetLoginLockoutRequest
+func (x *GetLoginLockoutRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Username
+
+	// Safe field: Ip
+	return x.String()
+}
+
+// Redact method implementation for GetLoginLockoutResponse
+func (x *GetLoginLockoutResponse) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Locked
+
+	// Safe field: RemainingSeconds
+
+	// Safe field: FailureCount
+	return x.String()
+}
+
+// Redact method implementation for UnlockLoginLockoutRequest
+func (x *UnlockLoginLockoutRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Username
+
+	// Safe field: Ip
+	return x.String()
+}
+
+// Redact method implementation for OAuthConsentItem
+func (x *OAuthConsentItem) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: ClientId
+
+	// Safe field: ClientName
+
+	// Safe field: Scope
+
+	// Safe field: GrantedAt
+	return x.String()
+}
+
+// Redact method implementation for ListOAuthConsentsRequest
+func (x *ListOAuthConsentsRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: UserId
+	return x.String()
+}
+
+// Redact method implementation for ListOAuthConsentsResponse
+func (x *ListOAuthConsentsResponse) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Items
+	return x.String()
+}
+
+// Redact method implementation for RevokeOAuthConsentRequest
+func (x *RevokeOAuthConsentRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: UserId
+
+	// Safe field: ClientId
+	return x.String()
+}
+
 // Redact method implementation for OidcSessionItem
 func (x *OidcSessionItem) Redact() string {
 	if x == nil {

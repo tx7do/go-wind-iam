@@ -99,6 +99,28 @@ func (s *redactedSessionServiceServer) RevokeUserSessions(ctx context.Context, i
 	return res, err
 }
 
+// ListMyConsents is the redacted wrapper for the actual SessionServiceServer.ListMyConsents method
+// Unary RPC
+func (s *redactedSessionServiceServer) ListMyConsents(ctx context.Context, in *emptypb.Empty) (*ListConsentsResponse, error) {
+	res, err := s.srv.ListMyConsents(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// RevokeMyConsent is the redacted wrapper for the actual SessionServiceServer.RevokeMyConsent method
+// Unary RPC
+func (s *redactedSessionServiceServer) RevokeMyConsent(ctx context.Context, in *RevokeConsentRequest) (*emptypb.Empty, error) {
+	res, err := s.srv.RevokeMyConsent(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
 // Redact method implementation for Session
 func (x *Session) Redact() string {
 	if x == nil {
@@ -176,5 +198,41 @@ func (x *RevokeUserSessionsRequest) Redact() string {
 	// Safe field: Id
 
 	// Safe field: KeepSessionId
+	return x.String()
+}
+
+// Redact method implementation for Consent
+func (x *Consent) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: ClientId
+
+	// Safe field: ClientName
+
+	// Safe field: Scope
+
+	// Safe field: GrantedAt
+	return x.String()
+}
+
+// Redact method implementation for ListConsentsResponse
+func (x *ListConsentsResponse) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Items
+	return x.String()
+}
+
+// Redact method implementation for RevokeConsentRequest
+func (x *RevokeConsentRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Id
 	return x.String()
 }

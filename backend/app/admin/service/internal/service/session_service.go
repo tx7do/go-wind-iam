@@ -135,6 +135,51 @@ func (s *SessionService) RevokeUserSessions(ctx context.Context, req *adminV1.Re
 	return &adminV1.RevokeSessionsResponse{Revoked: resp.GetRevoked()}, nil
 }
 
+// ListMyConsents 我的已授权应用（OIDC consent）。
+func (s *SessionService) ListMyConsents(ctx context.Context, _ *emptypb.Empty) (*adminV1.ListConsentsResponse, error) {
+	operator, err := auth.FromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := s.authenticationServiceClient.ListOAuthConsents(ctx, &authenticationV1.ListOAuthConsentsRequest{
+		UserId: operator.GetUserId(),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	items := make([]*adminV1.Consent, 0, len(resp.GetItems()))
+	for _, it := range resp.GetItems() {
+		items = append(items, &adminV1.Consent{
+			ClientId:   it.GetClientId(),
+			ClientName: it.GetClientName(),
+			Scope:      it.GetScope(),
+			GrantedAt:  it.GetGrantedAt(),
+		})
+	}
+	return &adminV1.ListConsentsResponse{Items: items}, nil
+}
+
+// RevokeMyConsent 撤销我的某应用授权（下次授权重新询问）。
+func (s *SessionService) RevokeMyConsent(ctx context.Context, req *adminV1.RevokeConsentRequest) (*emptypb.Empty, error) {
+	operator, err := auth.FromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if req.GetId() == "" {
+		return nil, adminV1.ErrorBadRequest("client_id is required")
+	}
+
+	if _, err = s.authenticationServiceClient.RevokeOAuthConsent(ctx, &authenticationV1.RevokeOAuthConsentRequest{
+		UserId:   operator.GetUserId(),
+		ClientId: req.GetId(),
+	}); err != nil {
+		return nil, err
+	}
+	return &emptypb.Empty{}, nil
+}
+
 // currentSessionID 读前端带上的当前会话标识(请求头 X-Session-Id)。
 // 缺失时返回空,即不标记"当前设备"——宁可少标也不错标。
 func currentSessionID(ctx context.Context) string {

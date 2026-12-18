@@ -374,6 +374,164 @@ func (x *RevokeUserSessionsRequest) GetKeepSessionId() string {
 	return ""
 }
 
+// 已授权应用条目
+type Consent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ClientId      string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
+	ClientName    string                 `protobuf:"bytes,2,opt,name=client_name,json=clientName,proto3" json:"client_name,omitempty"`
+	Scope         string                 `protobuf:"bytes,3,opt,name=scope,proto3" json:"scope,omitempty"`
+	GrantedAt     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=granted_at,json=grantedAt,proto3" json:"granted_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Consent) Reset() {
+	*x = Consent{}
+	mi := &file_admin_service_v1_i_session_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Consent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Consent) ProtoMessage() {}
+
+func (x *Consent) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_service_v1_i_session_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Consent.ProtoReflect.Descriptor instead.
+func (*Consent) Descriptor() ([]byte, []int) {
+	return file_admin_service_v1_i_session_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *Consent) GetClientId() string {
+	if x != nil {
+		return x.ClientId
+	}
+	return ""
+}
+
+func (x *Consent) GetClientName() string {
+	if x != nil {
+		return x.ClientName
+	}
+	return ""
+}
+
+func (x *Consent) GetScope() string {
+	if x != nil {
+		return x.Scope
+	}
+	return ""
+}
+
+func (x *Consent) GetGrantedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.GrantedAt
+	}
+	return nil
+}
+
+type ListConsentsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*Consent             `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListConsentsResponse) Reset() {
+	*x = ListConsentsResponse{}
+	mi := &file_admin_service_v1_i_session_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListConsentsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListConsentsResponse) ProtoMessage() {}
+
+func (x *ListConsentsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_service_v1_i_session_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListConsentsResponse.ProtoReflect.Descriptor instead.
+func (*ListConsentsResponse) Descriptor() ([]byte, []int) {
+	return file_admin_service_v1_i_session_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ListConsentsResponse) GetItems() []*Consent {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+type RevokeConsentRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 路径参数，即 client_id
+	Id            string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RevokeConsentRequest) Reset() {
+	*x = RevokeConsentRequest{}
+	mi := &file_admin_service_v1_i_session_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeConsentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeConsentRequest) ProtoMessage() {}
+
+func (x *RevokeConsentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_service_v1_i_session_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeConsentRequest.ProtoReflect.Descriptor instead.
+func (*RevokeConsentRequest) Descriptor() ([]byte, []int) {
+	return file_admin_service_v1_i_session_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *RevokeConsentRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
 var File_admin_service_v1_i_session_proto protoreflect.FileDescriptor
 
 const file_admin_service_v1_i_session_proto_rawDesc = "" +
@@ -406,13 +564,26 @@ const file_admin_service_v1_i_session_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\"S\n" +
 	"\x19RevokeUserSessionsRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12&\n" +
-	"\x0fkeep_session_id\x18\x02 \x01(\tR\rkeepSessionId2\xa7\x05\n" +
+	"\x0fkeep_session_id\x18\x02 \x01(\tR\rkeepSessionId\"\x98\x01\n" +
+	"\aConsent\x12\x1b\n" +
+	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12\x1f\n" +
+	"\vclient_name\x18\x02 \x01(\tR\n" +
+	"clientName\x12\x14\n" +
+	"\x05scope\x18\x03 \x01(\tR\x05scope\x129\n" +
+	"\n" +
+	"granted_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tgrantedAt\"G\n" +
+	"\x14ListConsentsResponse\x12/\n" +
+	"\x05items\x18\x01 \x03(\v2\x19.admin.service.v1.ConsentR\x05items\"&\n" +
+	"\x14RevokeConsentRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id2\x89\a\n" +
 	"\x0eSessionService\x12l\n" +
 	"\x0eListMySessions\x12\x16.google.protobuf.Empty\x1a&.admin.service.v1.ListSessionsResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/admin/v1/sessions\x12r\n" +
 	"\x0fRevokeMySession\x12&.admin.service.v1.RevokeSessionRequest\x1a\x16.google.protobuf.Empty\"\x1f\x82\xd3\xe4\x93\x02\x19*\x17/admin/v1/sessions/{id}\x12\x84\x01\n" +
 	"\x13RevokeOtherSessions\x12\x16.google.protobuf.Empty\x1a(.admin.service.v1.RevokeSessionsResponse\"+\x82\xd3\xe4\x93\x02%:\x01*\" /admin/v1/sessions/revoke-others\x12\x8c\x01\n" +
 	"\x10ListUserSessions\x12).admin.service.v1.ListUserSessionsRequest\x1a&.admin.service.v1.ListSessionsResponse\"%\x82\xd3\xe4\x93\x02\x1f\x12\x1d/admin/v1/users/{id}/sessions\x12\x9c\x01\n" +
-	"\x12RevokeUserSessions\x12+.admin.service.v1.RevokeUserSessionsRequest\x1a(.admin.service.v1.RevokeSessionsResponse\"/\x82\xd3\xe4\x93\x02):\x01*\"$/admin/v1/users/{id}/sessions/revokeB\xb8\x01\n" +
+	"\x12RevokeUserSessions\x12+.admin.service.v1.RevokeUserSessionsRequest\x1a(.admin.service.v1.RevokeSessionsResponse\"/\x82\xd3\xe4\x93\x02):\x01*\"$/admin/v1/users/{id}/sessions/revoke\x12l\n" +
+	"\x0eListMyConsents\x12\x16.google.protobuf.Empty\x1a&.admin.service.v1.ListConsentsResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/admin/v1/consents\x12r\n" +
+	"\x0fRevokeMyConsent\x12&.admin.service.v1.RevokeConsentRequest\x1a\x16.google.protobuf.Empty\"\x1f\x82\xd3\xe4\x93\x02\x19*\x17/admin/v1/consents/{id}B\xb8\x01\n" +
 	"\x14com.admin.service.v1B\rISessionProtoP\x01Z/go-wind-iam/api/gen/go/admin/service/v1;adminpb\xa2\x02\x03ASX\xaa\x02\x10Admin.Service.V1\xca\x02\x10Admin\\Service\\V1\xe2\x02\x1cAdmin\\Service\\V1\\GPBMetadata\xea\x02\x12Admin::Service::V1b\x06proto3"
 
 var (
@@ -427,7 +598,7 @@ func file_admin_service_v1_i_session_proto_rawDescGZIP() []byte {
 	return file_admin_service_v1_i_session_proto_rawDescData
 }
 
-var file_admin_service_v1_i_session_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_admin_service_v1_i_session_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_admin_service_v1_i_session_proto_goTypes = []any{
 	(*Session)(nil),                   // 0: admin.service.v1.Session
 	(*ListSessionsResponse)(nil),      // 1: admin.service.v1.ListSessionsResponse
@@ -435,28 +606,37 @@ var file_admin_service_v1_i_session_proto_goTypes = []any{
 	(*RevokeSessionsResponse)(nil),    // 3: admin.service.v1.RevokeSessionsResponse
 	(*ListUserSessionsRequest)(nil),   // 4: admin.service.v1.ListUserSessionsRequest
 	(*RevokeUserSessionsRequest)(nil), // 5: admin.service.v1.RevokeUserSessionsRequest
-	(*timestamppb.Timestamp)(nil),     // 6: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),             // 7: google.protobuf.Empty
+	(*Consent)(nil),                   // 6: admin.service.v1.Consent
+	(*ListConsentsResponse)(nil),      // 7: admin.service.v1.ListConsentsResponse
+	(*RevokeConsentRequest)(nil),      // 8: admin.service.v1.RevokeConsentRequest
+	(*timestamppb.Timestamp)(nil),     // 9: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),             // 10: google.protobuf.Empty
 }
 var file_admin_service_v1_i_session_proto_depIdxs = []int32{
-	6, // 0: admin.service.v1.Session.created_at:type_name -> google.protobuf.Timestamp
-	6, // 1: admin.service.v1.Session.last_seen:type_name -> google.protobuf.Timestamp
-	0, // 2: admin.service.v1.ListSessionsResponse.items:type_name -> admin.service.v1.Session
-	7, // 3: admin.service.v1.SessionService.ListMySessions:input_type -> google.protobuf.Empty
-	2, // 4: admin.service.v1.SessionService.RevokeMySession:input_type -> admin.service.v1.RevokeSessionRequest
-	7, // 5: admin.service.v1.SessionService.RevokeOtherSessions:input_type -> google.protobuf.Empty
-	4, // 6: admin.service.v1.SessionService.ListUserSessions:input_type -> admin.service.v1.ListUserSessionsRequest
-	5, // 7: admin.service.v1.SessionService.RevokeUserSessions:input_type -> admin.service.v1.RevokeUserSessionsRequest
-	1, // 8: admin.service.v1.SessionService.ListMySessions:output_type -> admin.service.v1.ListSessionsResponse
-	7, // 9: admin.service.v1.SessionService.RevokeMySession:output_type -> google.protobuf.Empty
-	3, // 10: admin.service.v1.SessionService.RevokeOtherSessions:output_type -> admin.service.v1.RevokeSessionsResponse
-	1, // 11: admin.service.v1.SessionService.ListUserSessions:output_type -> admin.service.v1.ListSessionsResponse
-	3, // 12: admin.service.v1.SessionService.RevokeUserSessions:output_type -> admin.service.v1.RevokeSessionsResponse
-	8, // [8:13] is the sub-list for method output_type
-	3, // [3:8] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	9,  // 0: admin.service.v1.Session.created_at:type_name -> google.protobuf.Timestamp
+	9,  // 1: admin.service.v1.Session.last_seen:type_name -> google.protobuf.Timestamp
+	0,  // 2: admin.service.v1.ListSessionsResponse.items:type_name -> admin.service.v1.Session
+	9,  // 3: admin.service.v1.Consent.granted_at:type_name -> google.protobuf.Timestamp
+	6,  // 4: admin.service.v1.ListConsentsResponse.items:type_name -> admin.service.v1.Consent
+	10, // 5: admin.service.v1.SessionService.ListMySessions:input_type -> google.protobuf.Empty
+	2,  // 6: admin.service.v1.SessionService.RevokeMySession:input_type -> admin.service.v1.RevokeSessionRequest
+	10, // 7: admin.service.v1.SessionService.RevokeOtherSessions:input_type -> google.protobuf.Empty
+	4,  // 8: admin.service.v1.SessionService.ListUserSessions:input_type -> admin.service.v1.ListUserSessionsRequest
+	5,  // 9: admin.service.v1.SessionService.RevokeUserSessions:input_type -> admin.service.v1.RevokeUserSessionsRequest
+	10, // 10: admin.service.v1.SessionService.ListMyConsents:input_type -> google.protobuf.Empty
+	8,  // 11: admin.service.v1.SessionService.RevokeMyConsent:input_type -> admin.service.v1.RevokeConsentRequest
+	1,  // 12: admin.service.v1.SessionService.ListMySessions:output_type -> admin.service.v1.ListSessionsResponse
+	10, // 13: admin.service.v1.SessionService.RevokeMySession:output_type -> google.protobuf.Empty
+	3,  // 14: admin.service.v1.SessionService.RevokeOtherSessions:output_type -> admin.service.v1.RevokeSessionsResponse
+	1,  // 15: admin.service.v1.SessionService.ListUserSessions:output_type -> admin.service.v1.ListSessionsResponse
+	3,  // 16: admin.service.v1.SessionService.RevokeUserSessions:output_type -> admin.service.v1.RevokeSessionsResponse
+	7,  // 17: admin.service.v1.SessionService.ListMyConsents:output_type -> admin.service.v1.ListConsentsResponse
+	10, // 18: admin.service.v1.SessionService.RevokeMyConsent:output_type -> google.protobuf.Empty
+	12, // [12:19] is the sub-list for method output_type
+	5,  // [5:12] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_admin_service_v1_i_session_proto_init() }
@@ -470,7 +650,7 @@ func file_admin_service_v1_i_session_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_admin_service_v1_i_session_proto_rawDesc), len(file_admin_service_v1_i_session_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

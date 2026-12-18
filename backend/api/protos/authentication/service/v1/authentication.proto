@@ -65,6 +65,65 @@ service AuthenticationService {
 
   // 踢出用户全部会话(keep_session_id 非空则保留该条)
   rpc RevokeOidcUserSessions (RevokeOidcUserSessionsRequest) returns (RevokeOidcUserSessionsResponse) {}
+
+  // ── OIDC 授权同意(consent) ──
+
+  // 列出用户已授权的应用
+  rpc ListOAuthConsents (ListOAuthConsentsRequest) returns (ListOAuthConsentsResponse) {}
+
+  // 撤销对某应用的授权(下次授权重新询问)
+  rpc RevokeOAuthConsent (RevokeOAuthConsentRequest) returns (google.protobuf.Empty) {}
+
+  // ── 登录失败锁定 ──
+
+  // 查询账号是否被锁定（自助查看用）
+  rpc GetLoginLockout (GetLoginLockoutRequest) returns (GetLoginLockoutResponse) {}
+
+  // 解除账号登录锁定（管理员或用户自助解锁）
+  rpc UnlockLoginLockout (UnlockLoginLockoutRequest) returns (google.protobuf.Empty) {}
+}
+
+message GetLoginLockoutRequest {
+  string username = 1 [json_name = "username"];
+  // 客户端 IP（可选；传入则同时查询 IP 维度的锁定）
+  string ip = 2 [json_name = "ip"];
+}
+
+message GetLoginLockoutResponse {
+  bool locked = 1 [json_name = "locked"];
+  // 剩余锁定秒数（未锁定为 0）
+  int32 remaining_seconds = 2 [json_name = "remainingSeconds"];
+  // 窗口内已失败次数（未锁定时可提示用户还剩几次机会）
+  int32 failure_count = 3 [json_name = "failureCount"];
+}
+
+message UnlockLoginLockoutRequest {
+  string username = 1 [json_name = "username"];
+  // 传入则同时解除 IP 维度锁定
+  string ip = 2 [json_name = "ip"];
+}
+
+// 已授权应用条目
+message OAuthConsentItem {
+  string client_id = 1 [json_name = "clientId"];
+  // 客户端展示名（取不到回退 client_id）
+  string client_name = 2 [json_name = "clientName"];
+  // 已同意的 scope（空格分隔）
+  string scope = 3 [json_name = "scope"];
+  google.protobuf.Timestamp granted_at = 4 [json_name = "grantedAt"];
+}
+
+message ListOAuthConsentsRequest {
+  int64 user_id = 1 [json_name = "userId"];
+}
+
+message ListOAuthConsentsResponse {
+  repeated OAuthConsentItem items = 1 [json_name = "items"];
+}
+
+message RevokeOAuthConsentRequest {
+  int64 user_id = 1 [json_name = "userId"];
+  string client_id = 2 [json_name = "clientId"];
 }
 
 // 会话条目(OIDC 浏览器会话;字段来自 core 的 Redis 会话元数据)

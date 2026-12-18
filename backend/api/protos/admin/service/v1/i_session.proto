@@ -50,6 +50,20 @@ service SessionService {
       body: "*"
     };
   }
+
+  // 我的已授权应用(OIDC consent)
+  rpc ListMyConsents (google.protobuf.Empty) returns (ListConsentsResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/consents"
+    };
+  }
+
+  // 撤销我的某应用授权(下次授权重新询问)
+  rpc RevokeMyConsent (RevokeConsentRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/admin/v1/consents/{id}"
+    };
+  }
 }
 
 // 会话条目
@@ -89,4 +103,21 @@ message RevokeUserSessionsRequest {
   int64 id = 1 [json_name = "id"];
   // 保留该会话(可选;为空则全踢)
   string keep_session_id = 2 [json_name = "keepSessionId"];
+}
+
+// 已授权应用条目
+message Consent {
+  string client_id = 1 [json_name = "clientId"];
+  string client_name = 2 [json_name = "clientName"];
+  string scope = 3 [json_name = "scope"];
+  google.protobuf.Timestamp granted_at = 4 [json_name = "grantedAt"];
+}
+
+message ListConsentsResponse {
+  repeated Consent items = 1 [json_name = "items"];
+}
+
+message RevokeConsentRequest {
+  // 路径参数，即 client_id
+  string id = 1 [json_name = "id"];
 }

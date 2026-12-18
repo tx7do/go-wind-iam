@@ -758,3 +758,376 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = RevokeUserSessionsRequestValidationError{}
+
+// Validate checks the field values on Consent with the rules defined in the
+// proto definition for this message. If any rules are violated, the first
+// error encountered is returned, or nil if there are no violations.
+func (m *Consent) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on Consent with the rules defined in the
+// proto definition for this message. If any rules are violated, the result is
+// a list of violation errors wrapped in ConsentMultiError, or nil if none found.
+func (m *Consent) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *Consent) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for ClientId
+
+	// no validation rules for ClientName
+
+	// no validation rules for Scope
+
+	if all {
+		switch v := interface{}(m.GetGrantedAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, ConsentValidationError{
+					field:  "GrantedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, ConsentValidationError{
+					field:  "GrantedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetGrantedAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ConsentValidationError{
+				field:  "GrantedAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return ConsentMultiError(errors)
+	}
+
+	return nil
+}
+
+// ConsentMultiError is an error wrapping multiple validation errors returned
+// by Consent.ValidateAll() if the designated constraints aren't met.
+type ConsentMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ConsentMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ConsentMultiError) AllErrors() []error { return m }
+
+// ConsentValidationError is the validation error returned by Consent.Validate
+// if the designated constraints aren't met.
+type ConsentValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ConsentValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ConsentValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ConsentValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ConsentValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ConsentValidationError) ErrorName() string { return "ConsentValidationError" }
+
+// Error satisfies the builtin error interface
+func (e ConsentValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sConsent.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ConsentValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ConsentValidationError{}
+
+// Validate checks the field values on ListConsentsResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ListConsentsResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListConsentsResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ListConsentsResponseMultiError, or nil if none found.
+func (m *ListConsentsResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListConsentsResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetItems() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, ListConsentsResponseValidationError{
+						field:  fmt.Sprintf("Items[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, ListConsentsResponseValidationError{
+						field:  fmt.Sprintf("Items[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListConsentsResponseValidationError{
+					field:  fmt.Sprintf("Items[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return ListConsentsResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListConsentsResponseMultiError is an error wrapping multiple validation
+// errors returned by ListConsentsResponse.ValidateAll() if the designated
+// constraints aren't met.
+type ListConsentsResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListConsentsResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListConsentsResponseMultiError) AllErrors() []error { return m }
+
+// ListConsentsResponseValidationError is the validation error returned by
+// ListConsentsResponse.Validate if the designated constraints aren't met.
+type ListConsentsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListConsentsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListConsentsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListConsentsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListConsentsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListConsentsResponseValidationError) ErrorName() string {
+	return "ListConsentsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListConsentsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListConsentsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListConsentsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListConsentsResponseValidationError{}
+
+// Validate checks the field values on RevokeConsentRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *RevokeConsentRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on RevokeConsentRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// RevokeConsentRequestMultiError, or nil if none found.
+func (m *RevokeConsentRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *RevokeConsentRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Id
+
+	if len(errors) > 0 {
+		return RevokeConsentRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// RevokeConsentRequestMultiError is an error wrapping multiple validation
+// errors returned by RevokeConsentRequest.ValidateAll() if the designated
+// constraints aren't met.
+type RevokeConsentRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m RevokeConsentRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m RevokeConsentRequestMultiError) AllErrors() []error { return m }
+
+// RevokeConsentRequestValidationError is the validation error returned by
+// RevokeConsentRequest.Validate if the designated constraints aren't met.
+type RevokeConsentRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e RevokeConsentRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e RevokeConsentRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e RevokeConsentRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e RevokeConsentRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e RevokeConsentRequestValidationError) ErrorName() string {
+	return "RevokeConsentRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e RevokeConsentRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sRevokeConsentRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = RevokeConsentRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = RevokeConsentRequestValidationError{}

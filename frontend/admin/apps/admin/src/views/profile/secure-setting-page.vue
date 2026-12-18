@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import type { Consent } from '#/api';
+
 import { onMounted, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
@@ -13,6 +15,10 @@ import {
   revokeMfaDevice,
   startEnrollWebauthn,
 } from '#/api/composables/mfa';
+import {
+  listMyConsentsApi,
+  revokeMyConsentApi,
+} from '#/api/composables/session';
 import { createCredential, isWebAuthnSupported } from '#/utils/webauthn';
 
 const ListItem = List.Item;
@@ -61,6 +67,9 @@ const generating = ref(false);
 const passkeyCount = ref(0);
 const passkeyBusy = ref(false);
 const passkeySupported = isWebAuthnSupported();
+/** 已授权应用（OIDC consent），可逐条撤销 */
+const consents = ref<Consent[]>([]);
+const consentsLoading = ref(false);
 
 /** 备份码是明文的最后机会：弹窗让用户抄走，关掉后无法再查 */
 function openCodes(codes: string[]) {
@@ -171,9 +180,41 @@ function onRemovePasskeys() {
   });
 }
 
+async function loadConsents() {
+  consentsLoading.value = true;
+  try {
+    consents.value = await listMyConsentsApi();
+  } catch {
+    consents.value = [];
+  } finally {
+    consentsLoading.value = false;
+  }
+}
+
+/** 撤销后该应用下次授权必须重新征求同意 */
+function onRevokeConsent(clientId: string, clientName: string) {
+  Modal.confirm({
+    content: `撤销后，${clientName} 下次访问将重新征求你的授权。`,
+    okText: '撤销授权',
+    onOk: async () => {
+      await revokeMyConsentApi(clientId);
+      await loadConsents();
+      message.success('已撤销授权');
+    },
+    title: '撤销授权',
+  });
+}
+
+/** scope 串转成可读文案（与后端同意页保持同口径） */
+function scopeText(scope?: string): string {
+  if (!scope) return '-';
+  return scope.split(/\s+/).filter(Boolean).join(' · ');
+}
+
 onMounted(() => {
   loadStatus();
   loadPasskeys();
+  loadConsents();
 });
 </script>
 
@@ -243,6 +284,48 @@ onMounted(() => {
           全部解绑
         </Button>
       </div>
+    </Card>
+
+    <!-- 已授权应用：用户可自助撤销，撤销后下次授权重新询问 -->
+    <Card class="mt-4" size="small" title="已授权应用">
+      <Spin :spinning="consentsLoading">
+        <p class="text-muted-foreground text-sm">
+          以下应用已获你授权访问账号信息。撤销后，该应用下次登录会重新征求同意。
+        </p>
+        <div
+          v-if="consents.length === 0"
+          class="text-muted-foreground mt-3 text-sm"
+        >
+          暂无已授权应用。
+        </div>
+        <div
+          v-for="c in consents"
+          :key="c.clientId"
+          class="border-border mt-3 flex items-center justify-between gap-3 border-t pt-3"
+        >
+          <div class="min-w-0">
+            <div class="truncate text-sm font-medium">{{ c.clientName }}</div>
+            <div class="text-muted-foreground truncate text-xs">
+              授权范围：{{ scopeText(c.scope) }}
+            </div>
+            <div v-if="c.grantedAt" class="text-muted-foreground text-xs">
+              授权于 {{ new Date(c.grantedAt).toLocaleString() }}
+            </div>
+          </div>
+          <Button
+            danger
+            size="small"
+            @click="
+              onRevokeConsent(
+                c.clientId ?? '',
+                c.clientName ?? c.clientId ?? '',
+              )
+            "
+          >
+            撤销授权
+          </Button>
+        </div>
+      </Spin>
     </Card>
 
     <Modal

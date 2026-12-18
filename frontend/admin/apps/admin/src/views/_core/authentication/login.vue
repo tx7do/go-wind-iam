@@ -242,7 +242,7 @@ const formSchema = computed((): VbenFormSchema[] => {
         :form-schema="formSchema"
         :loading="authStore.loginLoading"
         :show-code-login="false"
-        :show-forget-password="false"
+        :show-forget-password="true"
         :show-qrcode-login="false"
         :show-register="true"
         :show-third-party-login="false"

@@ -1,14 +1,28 @@
 <script lang="ts" setup>
 import type { UserIdentity } from '#/generated/api/admin/service/v1';
 
-import { onMounted, ref } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
 
-import { Button, List, message, Popconfirm, Spin, Tag } from 'ant-design-vue';
+import {
+  Button,
+  Card,
+  Input,
+  List,
+  message,
+  Popconfirm,
+  Spin,
+  Tag,
+} from 'ant-design-vue';
 
-import { listMyIdentitiesApi, unlinkMyIdentityApi } from '#/api/composables';
+import {
+  confirmEmailBind,
+  listMyIdentitiesApi,
+  sendEmailBindCode,
+  unlinkMyIdentityApi,
+} from '#/api/composables';
 
 defineOptions({ name: 'AccountBindPage' });
 const ListItem = List.Item;
@@ -33,6 +47,62 @@ async function onUnlink(id: string) {
   message.success('已解除绑定');
   await loadIdentities();
 }
+
+// ── 邮箱换绑（双向确认：先发验证码到新邮箱，再确认） ──
+const bindEmail = ref('');
+const bindCode = ref('');
+const bindSending = ref(false);
+const bindSubmitting = ref(false);
+const bindCountdown = ref(0);
+let bindTimer: ReturnType<typeof setInterval> | undefined;
+
+/** 向新邮箱发送换绑验证码（60s 倒计时）。 */
+async function onSendBindCode() {
+  if (bindSending.value || bindCountdown.value > 0) return;
+  const email = bindEmail.value.trim();
+  if (!/^[^\s@]+@[^\s@.]+\.[^\s@]+$/.test(email)) {
+    message.warning('请输入有效的邮箱地址');
+    return;
+  }
+  bindSending.value = true;
+  try {
+    await sendEmailBindCode(email);
+    message.success('验证码已发送，请查收新邮箱');
+    bindCountdown.value = 60;
+    bindTimer = setInterval(() => {
+      bindCountdown.value -= 1;
+      if (bindCountdown.value <= 0) {
+        clearInterval(bindTimer);
+        bindTimer = undefined;
+      }
+    }, 1000);
+  } finally {
+    bindSending.value = false;
+  }
+}
+
+/** 确认换绑：服务端校验验证码后更新当前用户邮箱。 */
+async function onConfirmBind() {
+  const email = bindEmail.value.trim();
+  const code = bindCode.value.trim();
+  if (!email || !code) {
+    message.warning('请输入新邮箱与验证码');
+    return;
+  }
+  bindSubmitting.value = true;
+  try {
+    await confirmEmailBind(email, code);
+    message.success('邮箱换绑成功');
+    bindEmail.value = '';
+    bindCode.value = '';
+  } finally {
+    bindSubmitting.value = false;
+  }
+}
+
+onUnmounted(() => {
+  if (bindTimer) clearInterval(bindTimer);
+});
 
 onMounted(loadIdentities);
 </script>
@@ -76,6 +146,38 @@ onMounted(loadIdentities);
         暂无外部身份绑定，可通过登录页的身份源按钮登录自动绑定
       </div>
     </Spin>
+
+    <Card class="mt-4" size="small" title="邮箱换绑">
+      <div class="flex flex-wrap items-center gap-2">
+        <Input
+          v-model:value="bindEmail"
+          class="min-w-60"
+          placeholder="新邮箱地址"
+          @press-enter="onSendBindCode"
+        />
+        <Button
+          :disabled="bindCountdown > 0"
+          :loading="bindSending"
+          @click="onSendBindCode"
+        >
+          {{ bindCountdown > 0 ? `${bindCountdown}s` : '发送验证码' }}
+        </Button>
+        <Input
+          v-model:value="bindCode"
+          class="w-40"
+          :maxlength="6"
+          placeholder="6 位验证码"
+          @press-enter="onConfirmBind"
+        />
+        <Button :loading="bindSubmitting" type="primary" @click="onConfirmBind">
+          确认换绑
+        </Button>
+      </div>
+      <p class="text-muted-foreground mt-2 text-xs">
+        验证码将发送至新邮箱，10
+        分钟内有效；确认后当前账号的登录邮箱将更新为新邮箱。
+      </p>
+    </Card>
   </Page>
 </template>
 

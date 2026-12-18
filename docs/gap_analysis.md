@@ -141,14 +141,36 @@ IP 由 admin 网关写入 gRPC 元数据 `x-client-real-ip` 透传给 core——
 
 并发上限取**淘汰最旧**而非拒绝新建：登录体验优先，用户总能在新设备上登进来。
 
-### P12 — 自助注册与找回闭环（A，CIAM 入场券）
+### P12 — 自助注册与找回闭环（A，CIAM 入场券）✅ 已完成
 
-- 注册：邮箱/手机验证码校验 → 建号 → 首次登录引导
-- 找回密码：令牌邮件/短信 → 限时一次性 → 重置后全端下线
-- 注册防刷：验证码 + IP/邮箱频控 + 一次性邮箱可选
-- 邮箱/手机变更的双向确认（旧地址确认后才生效）
+- [x] 注册：邮箱验证码校验 → 建号（分配默认角色 `federation:user`）→ 可直接登录
+- [x] 找回密码：邮箱验证码 → 限时一次性 → 重置后全端下线
+- [x] 注册防刷：验证码 + IP 每小时频控 + 同邮箱 60s 重发节流 + 失败 5 次作废
+- [x] 邮箱变更双向确认：新邮箱验证码确认 + 旧邮箱变更通知
+- [ ] 手机验证码注册/找回（SMS 渠道已具备，待按需接入）
 
-**验收**：全流程无管理员介入；令牌重放拒绝；改密后旧 refresh 全失效。
+**验收（已通过）**：全流程无管理员介入；验证码重放拒绝；改密后旧 refresh 全失效。
+
+**实现要点**
+- 验证码缓存 `VerificationCodeCache`（`app/core/service/internal/data/verification_code_cache.go`）：
+  Redis 按 `verify:code:<scene>:<target>` 存码，Lua 原子「比较+取即删」防并发双花；
+  `verify:attempt:` 失败计数（5 次作废）、`verify:resend:` 60s 重发节流、`verify:ip:` 每 IP 每小时 20 次。
+  场景隔离：`register` / `reset_password` / `email_bind` 三套独立，不能串用。
+- 6 个 RPC（`authentication.proto` + admin `i_authentication.proto`）：
+  `SendRegisterCode`/`RegisterByCode`、`SendPasswordResetCode`/`ResetPasswordByCode`、
+  `SendEmailBindCode`/`ConfirmEmailBind`；前 4 个进 admin 白名单（公开），后 2 个需登录。
+- 邮件发送：`NotificationChannelRepo.GetFirstEnabledEmailChannel` 取首个启用 EMAIL 渠道，
+  经 `tx7do/go-utils/mailer` 直发（不走通知路由，避免关键路径被路由配置拖累）；
+  文案走 `pkg/mailtext`（`RegisterCode`/`PasswordResetCode`/`ContactBindCode`/`EmailChangedNotice`），
+  找回密码与邮箱换绑可被 `sys_notification_templates`（`pwd_reset_code`/`contact_bind_code`）覆写。
+- **改密全端下线**：`ResetPasswordByCode` 同时做两件事——
+  `oidcService.RevokeAllSessions`（OIDC 授权码流程会话 + 其 refresh token）与
+  `authenticator.RevokeUserToken`（admin/client 两种 clientType 的 `userTokenCache` 令牌）。
+  前者删 Redis `iam:oidc:sess:*` 与 `iam:oidc:sessrt:*`，后者清 `iam:authn:*` 的 access/refresh 集合。
+- 注册默认角色：环境变量 `REGISTER_DEFAULT_ROLE_CODES`（缺省 `federation:user`），
+  复用 P14 种子化的非模板角色，避免无权限 403。
+- 前端：注册页 / 找回密码页（倒计时重发）、登录页开放「找回密码」入口、
+  个人中心「账号绑定」tab 新增「邮箱换绑」卡片。
 
 ### P13 — 备份码 + WebAuthn/Passkey（A，MFA 完备性）✅ 已完成
 

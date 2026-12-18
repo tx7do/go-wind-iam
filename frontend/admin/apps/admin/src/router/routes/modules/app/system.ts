@@ -257,6 +257,18 @@ const system: RouteRecordRaw[] = [
             component: () =>
               import('#/views/app/system/login_policy/index.vue'),
           },
+          {
+            path: '/system/identity-providers',
+            name: 'IdentityProviderManagement',
+            meta: {
+              order: 4,
+              icon: 'lucide:key-round',
+              title: '身份源管理',
+              authority: AUTH,
+            },
+            component: () =>
+              import('#/views/app/system/identity_provider/index.vue'),
+          },
         ],
       },
       {

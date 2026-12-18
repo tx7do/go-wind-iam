@@ -57,6 +57,15 @@ const coreRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        name: 'FederationCallback',
+        path: 'federation-callback',
+        component: () =>
+          import('#/views/_core/authentication/federation-callback.vue'),
+        meta: {
+          title: $t('page.auth.ssoCallback'),
+        },
+      },
+      {
         name: 'CodeLogin',
         path: 'code-login',
         component: () => import('#/views/_core/authentication/code-login.vue'),

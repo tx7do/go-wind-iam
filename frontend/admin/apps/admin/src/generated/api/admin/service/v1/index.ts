@@ -68,6 +68,8 @@ export type AdminErrorReason =
   // 411
   | 'LENGTH_REQUIRED'
   // 423
+  // 登录失败锁定。用 429 而非 423：423 不在 kratos 的 HTTP↔gRPC 状态码映射表里，
+  // 经 gRPC 传输后会退化成 500；429 能完整往返，语义也贴合「失败过多被限流」。
   | 'LOCKED'
   // 508
   | 'LOOP_DETECTED'
@@ -1205,6 +1207,14 @@ export interface AuthenticationService {
   Capabilities(
     request: wellKnownEmpty,
   ): Promise<CapabilitiesResponse>;
+  // 查询账号登录失败锁定状态(公开;登录页在失败后提示剩余时间)
+  GetLoginLockout(
+    request: authenticationservicev1_GetLoginLockoutRequest,
+  ): Promise<authenticationservicev1_GetLoginLockoutResponse>;
+  // 解除账号登录锁定(管理员解锁被锁定的用户)
+  UnlockLoginLockout(
+    request: authenticationservicev1_UnlockLoginLockoutRequest,
+  ): Promise<wellKnownEmpty>;
   // 企业单点登录:生成 IdP 授权地址与 state(公开)
   SsoAuthorize(
     request: wellKnownEmpty,
@@ -1250,6 +1260,22 @@ export function createAuthenticationServiceClient(
         service: 'AuthenticationService',
         method: 'Capabilities',
       }) as Promise<CapabilitiesResponse>;
+    },
+    GetLoginLockout(request) {
+      const path = `/admin/v1/login/lockout/query`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'AuthenticationService',
+        method: 'GetLoginLockout',
+      }) as Promise<authenticationservicev1_GetLoginLockoutResponse>;
+    },
+    UnlockLoginLockout(request) {
+      const path = `/admin/v1/login/lockout/unlock`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'AuthenticationService',
+        method: 'UnlockLoginLockout',
+      }) as Promise<wellKnownEmpty>;
     },
     SsoAuthorize(_request) {
       const path = `/admin/v1/sso/authorize`;
@@ -1344,6 +1370,26 @@ export type authenticationservicev1_LoginResponse = {
 export type authenticationservicev1_TokenType =
   | 'bearer'
   | 'mac';
+export type authenticationservicev1_GetLoginLockoutRequest = {
+  // 客户端 IP（可选；传入则同时查询 IP 维度的锁定）
+  ip: string | undefined;
+  username: string | undefined;
+};
+
+export type authenticationservicev1_GetLoginLockoutResponse = {
+  // 窗口内已失败次数（未锁定时可提示用户还剩几次机会）
+  failureCount: number | undefined;
+  locked: boolean | undefined;
+  // 剩余锁定秒数（未锁定为 0）
+  remainingSeconds: number | undefined;
+};
+
+export type authenticationservicev1_UnlockLoginLockoutRequest = {
+  // 传入则同时解除 IP 维度锁定
+  ip: string | undefined;
+  username: string | undefined;
+};
+
 // 数据访问审计日志管理服务
 export interface DataAccessAuditLogService {
   // 查询数据访问审计日志列表
@@ -1988,6 +2034,364 @@ export type dictservicev1_DeleteDictTypeRequest = {
   ids: string[] | undefined;
 };
 
+// 联邦登录回调 - 请求
+export type FederationCallbackRequest = {
+  // 授权码(OIDC/OAuth2 回调,GET query 绑定)
+  code: string | undefined;
+  // 回调查询/表单参数(OIDC: code + state; SAML: SAMLResponse + RelayState)
+  params: { [key: string]: string } | undefined;
+  // 身份源 name(路径参数)
+  //
+  // Behaviors: REQUIRED
+  provider: string | undefined;
+  // 登录完成后前端回跳地址(可选)
+  redirectUri: string | undefined;
+  // SAML 中继状态(POST 表单绑定)
+  relayState: string | undefined;
+  // SAML 断言(POST 表单绑定)
+  samlResponse: string | undefined;
+  // 防 CSRF 状态码(OIDC/OAuth2 回调,GET query 绑定)
+  state: string | undefined;
+};
+
+// 联邦登录回调 - 回应
+export type FederationCallbackResponse = {
+  // 平台令牌
+  accessToken: string | undefined;
+  expiresIn: string | undefined;
+  mfaOperationId: string | undefined;
+  // 是否需要 MFA 二次验证
+  mfaRequired: boolean | undefined;
+  // 登录完成后前端回跳地址
+  redirectUri: string | undefined;
+  refreshExpiresIn: string | undefined;
+  refreshToken: string | undefined;
+  sessionId: string | undefined;
+  tokenType: string | undefined;
+  // 是否本次自动创建了平台账号
+  userCreated: boolean | undefined;
+  userId: string | undefined;
+  username: string | undefined;
+};
+
+// 身份源
+export type IdentityProvider = {
+  // 类型专属配置 JSON
+  config: string | undefined;
+  createdAt: undefined | wellKnownTimestamp;
+  // 展示名称
+  displayName: string | undefined;
+  // 是否启用
+  enabled: boolean | undefined;
+  // 图标 URL
+  iconUrl: string | undefined;
+  id: string | undefined;
+  // 登录入口标识(租户内唯一)
+  name: string | undefined;
+  // 排序(升序)
+  sortOrder: number | undefined;
+  // 类型: oidc / oauth2 / saml
+  type: string | undefined;
+  updatedAt: undefined | wellKnownTimestamp;
+};
+
+// 账号链接
+export type UserIdentity = {
+  avatar: string | undefined;
+  displayName: string | undefined;
+  email: string | undefined;
+  // 身份源内的稳定唯一标识
+  externalId: string | undefined;
+  id: string | undefined;
+  lastLoginAt: undefined | wellKnownTimestamp;
+  linkedAt: undefined | wellKnownTimestamp;
+  providerId: string | undefined;
+  userId: string | undefined;
+  username: string | undefined;
+};
+
+// 身份源列表 - 回应
+export type ListProvidersResponse = {
+  items: IdentityProvider[] | undefined;
+  total: string | undefined;
+};
+
+// 发起联邦登录 - 请求
+export type AuthorizeFederationRequest = {
+  // 身份源 name(登录页按钮对应)
+  //
+  // Behaviors: REQUIRED
+  provider: string | undefined;
+  // 登录完成后前端回跳地址(可选)
+  redirectUri: string | undefined;
+};
+
+// 发起联邦登录 - 回应
+export type AuthorizeFederationResponse = {
+  // IdP 授权地址,前端直接跳转
+  authorizeUrl: string | undefined;
+  // 防 CSRF 状态码,回调时原样带回
+  state: string | undefined;
+};
+
+// 创建身份源 - 请求
+export type CreateProviderRequest = {
+  config: string | undefined;
+  displayName: string | undefined;
+  enabled: boolean | undefined;
+  iconUrl: string | undefined;
+  //
+  // Behaviors: REQUIRED
+  name: string | undefined;
+  sortOrder: number | undefined;
+  //
+  // Behaviors: REQUIRED
+  type: string | undefined;
+};
+
+// 更新身份源 - 请求
+export type UpdateProviderRequest = {
+  config: string | undefined;
+  displayName: string | undefined;
+  enabled: boolean | undefined;
+  iconUrl: string | undefined;
+  //
+  // Behaviors: REQUIRED
+  id: string | undefined;
+  sortOrder: number | undefined;
+};
+
+// 删除身份源 - 请求
+export type DeleteProviderRequest = {
+  //
+  // Behaviors: REQUIRED
+  id: string | undefined;
+};
+
+// 某身份源下的账号链接 - 请求
+export type ListProviderIdentitiesRequest = {
+  //
+  // Behaviors: REQUIRED
+  id: string | undefined;
+};
+
+// 账号链接列表 - 回应
+export type ListUserIdentitiesResponse = {
+  items: undefined | UserIdentity[];
+  total: string | undefined;
+};
+
+// 解除外部身份绑定 - 请求
+export type UnlinkIdentityRequest = {
+  //
+  // Behaviors: REQUIRED
+  id: string | undefined;
+};
+
+// 身份联邦(外部身份源登录)服务。
+//
+// 支持 OIDC / OAuth2 社交登录 / SAML 2.0 SP 三类身份源;
+// 用户经 IdP 登录后按 (provider, external_id) 链接到平台账号。
+export interface FederationService {
+  // 启用的身份源列表(登录页用,公开)
+  ListEnabledProviders(
+    request: wellKnownEmpty,
+  ): Promise<ListProvidersResponse>;
+  // 发起联邦登录:返回 IdP 跳转地址(公开)
+  Authorize(
+    request: AuthorizeFederationRequest,
+  ): Promise<AuthorizeFederationResponse>;
+  // 联邦登录回调:校验 state、链接账号并签发平台令牌(公开)
+  Callback(
+    request: FederationCallbackRequest,
+  ): Promise<FederationCallbackResponse>;
+  // 联邦登录回调(GET 版:OIDC/OAuth2 授权码流用查询参数回跳)
+  CallbackGet(
+    request: FederationCallbackRequest,
+  ): Promise<FederationCallbackResponse>;
+  // 身份源管理:列表
+  ListProviders(
+    request: wellKnownEmpty,
+  ): Promise<ListProvidersResponse>;
+  // 身份源管理:创建
+  CreateProvider(
+    request: CreateProviderRequest,
+  ): Promise<IdentityProvider>;
+  // 身份源管理:更新
+  UpdateProvider(
+    request: UpdateProviderRequest,
+  ): Promise<IdentityProvider>;
+  // 身份源管理:删除
+  DeleteProvider(
+    request: DeleteProviderRequest,
+  ): Promise<wellKnownEmpty>;
+  // 身份源管理:某身份源下的账号链接
+  ListProviderIdentities(
+    request: ListProviderIdentitiesRequest,
+  ): Promise<ListUserIdentitiesResponse>;
+  // 我的外部身份绑定(个人中心)
+  ListMyIdentities(
+    request: wellKnownEmpty,
+  ): Promise<ListUserIdentitiesResponse>;
+  // 解除我的外部身份绑定
+  UnlinkMyIdentity(
+    request: UnlinkIdentityRequest,
+  ): Promise<wellKnownEmpty>;
+}
+
+export function createFederationServiceClient(
+  transport: ClientTransport,
+): FederationService {
+  return {
+    ListEnabledProviders(_request) {
+      const path = `/admin/v1/federation/providers/enabled`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'FederationService',
+        method: 'ListEnabledProviders',
+      }) as Promise<ListProvidersResponse>;
+    },
+    Authorize(request) {
+      const path = `/admin/v1/federation/authorize`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'FederationService',
+        method: 'Authorize',
+      }) as Promise<AuthorizeFederationResponse>;
+    },
+    Callback(request) {
+      if (request.provider === undefined || request.provider === null) {
+        throw new Error('missing required field request.provider');
+      }
+      const path = `/admin/v1/federation/callback/${request.provider}`;
+      const bodyMap = { ...request } as Record<string, unknown>;
+      delete bodyMap["provider"];
+      const body = JSON.stringify(bodyMap);
+      return transport.unary(path, 'POST', body, {
+        service: 'FederationService',
+        method: 'Callback',
+      }) as Promise<FederationCallbackResponse>;
+    },
+    CallbackGet(request) {
+      if (request.provider === undefined || request.provider === null) {
+        throw new Error('missing required field request.provider');
+      }
+      const path = `/admin/v1/federation/callback/${request.provider}`;
+      const body = null;
+      const queryParams: string[] = [];
+      if (request.params) {
+        Object.entries(request.params).forEach(([key, value]) => {
+          queryParams.push(
+            `params[key]=${encodeURIComponent(value.toString())}`,
+          );
+        });
+      }
+      if (request.code) {
+        queryParams.push(
+          `code=${encodeURIComponent(request.code.toString())}`,
+        );
+      }
+      if (request.state) {
+        queryParams.push(
+          `state=${encodeURIComponent(request.state.toString())}`,
+        );
+      }
+      if (request.samlResponse) {
+        queryParams.push(
+          `samlResponse=${encodeURIComponent(request.samlResponse.toString())}`,
+        );
+      }
+      if (request.relayState) {
+        queryParams.push(
+          `relayState=${encodeURIComponent(request.relayState.toString())}`,
+        );
+      }
+      if (request.redirectUri) {
+        queryParams.push(
+          `redirectUri=${encodeURIComponent(request.redirectUri.toString())}`,
+        );
+      }
+      let uri = path;
+      if (queryParams.length > 0) {
+        uri += `?${queryParams.join('&')}`;
+      }
+      return transport.unary(uri, 'GET', body, {
+        service: 'FederationService',
+        method: 'CallbackGet',
+      }) as Promise<FederationCallbackResponse>;
+    },
+    ListProviders(_request) {
+      const path = `/admin/v1/federation/providers`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'FederationService',
+        method: 'ListProviders',
+      }) as Promise<ListProvidersResponse>;
+    },
+    CreateProvider(request) {
+      const path = `/admin/v1/federation/providers`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'FederationService',
+        method: 'CreateProvider',
+      }) as Promise<IdentityProvider>;
+    },
+    UpdateProvider(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/federation/providers/${request.id}`;
+      const bodyMap = { ...request } as Record<string, unknown>;
+      delete bodyMap["id"];
+      const body = JSON.stringify(bodyMap);
+      return transport.unary(path, 'PUT', body, {
+        service: 'FederationService',
+        method: 'UpdateProvider',
+      }) as Promise<IdentityProvider>;
+    },
+    DeleteProvider(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/federation/providers/${request.id}`;
+      const body = null;
+      return transport.unary(path, 'DELETE', body, {
+        service: 'FederationService',
+        method: 'DeleteProvider',
+      }) as Promise<wellKnownEmpty>;
+    },
+    ListProviderIdentities(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/federation/providers/${request.id}/identities`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'FederationService',
+        method: 'ListProviderIdentities',
+      }) as Promise<ListUserIdentitiesResponse>;
+    },
+    ListMyIdentities(_request) {
+      const path = `/admin/v1/federation/my-identities`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'FederationService',
+        method: 'ListMyIdentities',
+      }) as Promise<ListUserIdentitiesResponse>;
+    },
+    UnlinkMyIdentity(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/federation/my-identities/${request.id}`;
+      const body = null;
+      return transport.unary(path, 'DELETE', body, {
+        service: 'FederationService',
+        method: 'UnlinkMyIdentity',
+      }) as Promise<wellKnownEmpty>;
+    },
+  };
+}
 // 站内信消息管理服务
 export interface InternalMessageService {
   // 查询站内信消息列表
@@ -7805,6 +8209,7 @@ export class ApiClient {
   private _dataAccessAuditLogService?: DataAccessAuditLogService;
   private _dictEntryService?: DictEntryService;
   private _dictTypeService?: DictTypeService;
+  private _federationService?: FederationService;
   private _internalMessageCategoryService?: InternalMessageCategoryService;
   private _internalMessageRecipientService?: InternalMessageRecipientService;
   private _internalMessageService?: InternalMessageService;
@@ -7867,6 +8272,10 @@ export class ApiClient {
 
   get dictTypeService(): DictTypeService {
     return this._dictTypeService ??= createDictTypeServiceClient(this._transport);
+  }
+
+  get federationService(): FederationService {
+    return this._federationService ??= createFederationServiceClient(this._transport);
   }
 
   get internalMessageCategoryService(): InternalMessageCategoryService {

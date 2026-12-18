@@ -3,6 +3,7 @@ import type { VbenFormSchema } from '@vben/common-ui';
 import type { Recordable } from '@vben/types';
 
 import { computed, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
 
 import { AuthenticationLogin, VbenButton, z } from '@vben/common-ui';
 import { $t } from '@vben/locales';
@@ -10,7 +11,9 @@ import { $t } from '@vben/locales';
 import { Input } from 'ant-design-vue';
 
 import {
+  federationAuthorizeApi,
   fetchCapabilities,
+  listEnabledProvidersApi,
   ssoAuthorize,
   startMfaChallenge,
   verifyMfaWebauthn,
@@ -21,10 +24,18 @@ import { getAssertion, isWebAuthnSupported } from '#/utils/webauthn';
 defineOptions({ name: 'Login' });
 
 const authStore = useAuthStore();
+const route = useRoute();
 
 /** 企业单点登录是否可用(仅企业构建且 license 授权 sso 能力时为真)。 */
 const ssoEnabled = ref(false);
 const ssoJumping = ref(false);
+
+/** 身份联邦：登录页展示的外部身份源(社交/OIDC/SAML)。 */
+const federationProviders = ref<
+  { displayName?: string; iconUrl?: string; name?: string; type?: string }[]
+>([]);
+/** 正在跳转的身份源 name(防重复点击)。 */
+const federationJumping = ref('');
 
 /** MFA 二段式:密码通过后服务端返回 mfa_operation_id,本页切到动态码步骤。 */
 const mfaOperationId = ref('');
@@ -35,11 +46,21 @@ const mfaCode = ref('');
 const mfaError = ref('');
 
 onMounted(async () => {
+  // 联邦登录要求二次验证时，回调页会带 mfa_operation_id 回到本页
+  const mfaOp = route.query.mfa_operation_id as string | undefined;
+  if (mfaOp) {
+    mfaOperationId.value = mfaOp;
+  }
   try {
     const capabilities = await fetchCapabilities();
     ssoEnabled.value = capabilities.includes('sso');
   } catch {
     ssoEnabled.value = false;
+  }
+  try {
+    federationProviders.value = await listEnabledProvidersApi();
+  } catch {
+    federationProviders.value = [];
   }
 });
 
@@ -107,6 +128,24 @@ function backToPassword() {
   mfaOperationId.value = '';
   mfaCode.value = '';
   mfaError.value = '';
+}
+
+/**
+ * 身份联邦登录：取 IdP 授权地址后整页跳转。
+ * 回跳地址指向前端回调页(由后端在 state 里记住，处理完 302 回来)。
+ */
+async function onFederationLogin(provider: string) {
+  if (federationJumping.value) return;
+  federationJumping.value = provider;
+  try {
+    const redirectUri = `${window.location.origin}/#/auth/federation-callback`;
+    const resp = await federationAuthorizeApi(provider, redirectUri);
+    if (resp?.authorizeUrl) {
+      window.location.href = resp.authorizeUrl;
+    }
+  } finally {
+    federationJumping.value = '';
+  }
 }
 
 async function onSsoLogin() {
@@ -218,6 +257,22 @@ const formSchema = computed((): VbenFormSchema[] => {
       >
         {{ $t('authentication.ssoLogin') }}
       </VbenButton>
+      <div
+        v-if="federationProviders.length > 0"
+        class="mt-3 flex flex-col gap-2"
+      >
+        <VbenButton
+          v-for="p in federationProviders"
+          :key="p.name"
+          :loading="federationJumping === p.name"
+          class="w-full"
+          variant="outline"
+          @click="onFederationLogin(p.name ?? '')"
+        >
+          <img v-if="p.iconUrl" :src="p.iconUrl" alt="" class="mr-2 h-4 w-4" />
+          {{ p.displayName || p.name }}
+        </VbenButton>
+      </div>
     </template>
   </div>
 </template>

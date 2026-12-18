@@ -295,6 +295,44 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
+   * 联邦登录回调:外部身份源(社交/OIDC/SAML)回调换平台令牌后进入后台。
+   * 回调响应为 camelCase,这里整形为与密码登录同构的令牌结构再落会话。
+   */
+  async function federationLogin(
+    params: Recordable<any>,
+    onSuccess?: () => Promise<void> | void,
+  ): Promise<{ mfaOperationId?: string; userInfo: null | UserInfo } | null> {
+    let userInfo: null | UserInfo = null;
+    try {
+      loginLoading.value = true;
+
+      // 需要二次验证时服务端不签发令牌，只回 mfa_operation_id
+      const mfaOperationId = params?.mfaOperationId || undefined;
+      if (mfaOperationId) {
+        return { mfaOperationId, userInfo };
+      }
+
+      ({ userInfo } = await applyLoginSession(
+        {
+          access_token: params?.accessToken,
+          expires_in: params?.expiresIn,
+          refresh_expires_in: params?.refreshExpiresIn,
+          refresh_token: params?.refreshToken,
+          session_id: params?.sessionId,
+          token_type: params?.tokenType,
+        },
+        onSuccess,
+      ));
+    } catch (error) {
+      return await reportLoginFailure(error);
+    } finally {
+      loginLoading.value = false;
+    }
+
+    return { userInfo };
+  }
+
+  /**
    * 用户登出
    * @param redirect 是否重定向到登录页
    */
@@ -609,6 +647,7 @@ export const useAuthStore = defineStore('auth', () => {
     mfaLogin,
     mfaLoginWithAssertion,
     ssoLogin,
+    federationLogin,
     refreshToken,
     reauthenticate,
     startRefreshTimer,

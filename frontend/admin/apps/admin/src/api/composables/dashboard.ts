@@ -21,7 +21,8 @@ import { fetchListUsers } from './user';
 //
 // 后端暂无专用的统计聚合接口，这里用现有的契约 List 接口在前端做一次
 // 轻量聚合：资源总数走 pageSize=1 的列表 total；登录趋势与状态分布取近 7 天
-// 登录审计（最多 500 条，按时间倒序）在本地分桶；风控事件取最近 5 条。
+// 登录审计（分页拉取近 7 天，最多 1000 条，按时间倒序）在本地分桶；风控事件取最近 5 条。
+// 后端分页器 pageSize 上限为 100，因此按 page 逐页拉取直到窗口取满或达到上限。
 // 所有计数都受核心数据层的租户隔离约束，平台管理员看全局、租户管理员看本租户。
 // ==============================
 
@@ -66,7 +67,8 @@ export interface DashboardRiskEvents {
   total: number;
 }
 
-const LOGIN_HISTORY_LIMIT = 500;
+const LOGIN_HISTORY_PAGE_SIZE = 100;
+const LOGIN_HISTORY_MAX_PAGES = 10; // 最多拉 1000 条（后端单页上限 100）
 
 function countQuery() {
   return new PaginationQuery({ paging: { page: 1, pageSize: 1 } });
@@ -150,17 +152,29 @@ export async function fetchDashboardLoginStats(
   const start = dayjs()
     .subtract(days - 1, 'day')
     .startOf('day');
-  const resp = await fetchListLoginAuditLogs(
-    new PaginationQuery({
-      paging: { page: 1, pageSize: LOGIN_HISTORY_LIMIT },
-      formValues: {
-        created_at__gte: start.format('YYYY-MM-DD HH:mm:ss'),
-      },
-      orderBy: ['-created_at'],
-    }),
-  );
+  const startText = start.format('YYYY-MM-DD HH:mm:ss');
 
-  const rows = resp.items ?? [];
+  const rows: auditservicev1_LoginAuditLog[] = [];
+  let fetchedTotal = 0;
+  for (let page = 1; page <= LOGIN_HISTORY_MAX_PAGES; page++) {
+    const resp = await fetchListLoginAuditLogs(
+      new PaginationQuery({
+        paging: { page, pageSize: LOGIN_HISTORY_PAGE_SIZE },
+        formValues: { created_at__gte: startText },
+        orderBy: ['-created_at'],
+      }),
+    );
+    const items = resp.items ?? [];
+    fetchedTotal = Number(resp.total ?? 0);
+    rows.push(...items);
+    if (items.length < LOGIN_HISTORY_PAGE_SIZE || rows.length >= fetchedTotal) {
+      break;
+    }
+    // 按时间倒序：本页最后一条已早于窗口起点，后续页只会更旧
+    const oldest = items.at(-1)?.createdAt;
+    if (oldest && dayjs(oldest).isBefore(start)) break;
+  }
+
   const loginRows = rows.filter((row) => isLoginAction(row));
   const todayKey = dayjs().format('YYYY-MM-DD');
 

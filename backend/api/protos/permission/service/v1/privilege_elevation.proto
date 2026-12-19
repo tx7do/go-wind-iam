@@ -1,0 +1,251 @@
+syntax = "proto3";
+
+package permission.service.v1;
+
+import "gnostic/openapi/v3/annotations.proto";
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "pagination/v1/pagination.proto";
+
+// 特权激活服务（JIT / PIM 式：Just-In-Time 特权激活）
+//
+// 用户平时只有基础角色，需要时才「临时申请」一个高权限角色，
+// 经审批（可选）后在限定时间窗内生效，到期自动回收。
+// 激活结果以「带有效期的角色绑定」形式落库（source = JIT，start_at/end_at 限定窗口），
+// 因此无需改动现有鉴权链路：到期后该角色自然失效。
+service PrivilegeElevationService {
+  // 查询特权激活申请列表
+  rpc List (pagination.PagingRequest) returns (ListPrivilegeElevationResponse) {}
+
+  // 查询特权激活申请详情
+  rpc Get (GetPrivilegeElevationRequest) returns (PrivilegeElevation) {}
+
+  // 提交特权激活申请（可同时批准，无需审批时直接生效）
+  rpc Create (CreatePrivilegeElevationRequest) returns (PrivilegeElevation) {}
+
+  // 审批：批准或驳回
+  rpc Approve (ApprovePrivilegeElevationRequest) returns (google.protobuf.Empty) {}
+
+  // 提前撤销（结束激活，立即回收角色）
+  rpc Revoke (RevokePrivilegeElevationRequest) returns (google.protobuf.Empty) {}
+
+  // 查询某用户当前生效中的特权激活
+  rpc ListActiveForUser (ListActivePrivilegeElevationsRequest) returns (ListPrivilegeElevationResponse) {}
+
+  // 扫描并回收已到期的激活（把状态置为 EXPIRED 并删除对应的临时角色绑定）
+  rpc Expire (ExpirePrivilegeElevationsRequest) returns (ExpirePrivilegeElevationsResponse) {}
+
+  // 临时角色下发/回收（供内部在批准、到期、撤销时调用）
+  rpc SyncTemporaryRole (SyncTemporaryRoleRequest) returns (google.protobuf.Empty) {}
+}
+
+// 特权激活申请
+message PrivilegeElevation {
+  // 激活状态
+  enum Status {
+    STATUS_UNSPECIFIED = 0; // 未指定
+
+    PENDING = 1;   // 待审批
+    APPROVED = 2;  // 已批准（生效中，至 expires_at）
+    REJECTED = 3;  // 已驳回
+    REVOKED = 4;   // 已撤销
+    EXPIRED = 5;   // 已到期
+  }
+
+  optional int64 id = 1 [
+    json_name = "id",
+    (gnostic.openapi.v3.property) = { description: "激活ID" }
+  ];
+
+  optional int64 tenant_id = 2 [
+    json_name = "tenantId",
+    (gnostic.openapi.v3.property) = { description: "租户ID" }
+  ];
+
+  optional int64 user_id = 3 [
+    json_name = "userId",
+    (gnostic.openapi.v3.property) = { description: "申请人用户ID" }
+  ];
+
+  optional int64 role_id = 4 [
+    json_name = "roleId",
+    (gnostic.openapi.v3.property) = { description: "临时激活的角色ID" }
+  ];
+
+  // 激活状态（PENDING / APPROVED / REJECTED / REVOKED / EXPIRED）
+  optional Status status = 5 [
+    json_name = "status",
+    (gnostic.openapi.v3.property) = { description: "激活状态" }
+  ];
+
+  // 申请理由
+  optional string reason = 6 [
+    json_name = "reason",
+    (gnostic.openapi.v3.property) = { description: "申请理由" }
+  ];
+
+  // 审批意见
+  optional string approve_comment = 7 [
+    json_name = "approveComment",
+    (gnostic.openapi.v3.property) = { description: "审批意见" }
+  ];
+
+  // 审批人
+  optional int64 approver_id = 8 [
+    json_name = "approverId",
+    (gnostic.openapi.v3.property) = { description: "审批人用户ID" }
+  ];
+
+  optional google.protobuf.Timestamp approved_at = 9 [
+    json_name = "approvedAt",
+    (gnostic.openapi.v3.property) = { description: "审批时间（UTC）" }
+  ];
+
+  // 生效/到期时间（approve 时按 duration_minutes 计算）
+  optional google.protobuf.Timestamp start_at = 10 [
+    json_name = "startAt",
+    (gnostic.openapi.v3.property) = { description: "生效时间（UTC）" }
+  ];
+
+  optional google.protobuf.Timestamp expires_at = 11 [
+    json_name = "expiresAt",
+    (gnostic.openapi.v3.property) = { description: "到期时间（UTC）" }
+  ];
+
+  // 申请的最长激活时长（分钟）
+  optional int32 duration_minutes = 12 [
+    json_name = "durationMinutes",
+    (gnostic.openapi.v3.property) = { description: "申请的最长激活时长（分钟）" }
+  ];
+
+  // 是否需要在审批后才生效（false = 申请即生效）
+  optional bool require_approval = 13 [
+    json_name = "requireApproval",
+    (gnostic.openapi.v3.property) = { description: "是否需要审批" }
+  ];
+
+  optional int64 created_by = 100 [json_name = "createdBy"];
+  optional int64 updated_by = 101 [json_name = "updatedBy"];
+
+  optional google.protobuf.Timestamp created_at = 200 [json_name = "createdAt"];
+  optional google.protobuf.Timestamp updated_at = 201 [json_name = "updatedAt"];
+}
+
+message ListPrivilegeElevationResponse {
+  repeated PrivilegeElevation items = 1;
+  uint32 total = 2;
+}
+
+message GetPrivilegeElevationRequest {
+  int64 id = 1 [
+    json_name = "id",
+    (gnostic.openapi.v3.property) = { description: "激活ID" }
+  ];
+}
+
+message CreatePrivilegeElevationRequest {
+  PrivilegeElevation data = 1;
+}
+
+message ApprovePrivilegeElevationRequest {
+  int64 id = 1 [
+    json_name = "id",
+    (gnostic.openapi.v3.property) = { description: "激活ID" }
+  ];
+
+  // true=批准，false=驳回
+  bool approved = 2 [
+    json_name = "approved",
+    (gnostic.openapi.v3.property) = { description: "是否批准" }
+  ];
+
+  string comment = 3 [
+    json_name = "comment",
+    (gnostic.openapi.v3.property) = { description: "审批意见" }
+  ];
+
+  // 批准后的激活时长（分钟），0 时用申请里的 duration_minutes
+  int32 duration_minutes = 4 [
+    json_name = "durationMinutes",
+    (gnostic.openapi.v3.property) = { description: "批准后的激活时长（分钟）" }
+  ];
+}
+
+message RevokePrivilegeElevationRequest {
+  int64 id = 1 [
+    json_name = "id",
+    (gnostic.openapi.v3.property) = { description: "激活ID" }
+  ];
+
+  string comment = 2 [
+    json_name = "comment",
+    (gnostic.openapi.v3.property) = { description: "撤销说明" }
+  ];
+}
+
+message ListActivePrivilegeElevationsRequest {
+  int64 user_id = 1 [
+    json_name = "userId",
+    (gnostic.openapi.v3.property) = { description: "用户ID" }
+  ];
+}
+
+message ExpirePrivilegeElevationsRequest {
+  // 只扫描指定用户（0=全部）
+  int64 user_id = 1 [
+    json_name = "userId",
+    (gnostic.openapi.v3.property) = { description: "用户ID（0=全部）" }
+  ];
+}
+
+message ExpirePrivilegeElevationsResponse {
+  int32 expired = 1 [
+    json_name = "expired",
+    (gnostic.openapi.v3.property) = { description: "本次到期回收的激活数" }
+  ];
+
+  repeated int64 elevation_ids = 2 [
+    json_name = "elevationIds",
+    (gnostic.openapi.v3.property) = { description: "到期的激活ID列表" }
+  ];
+}
+
+message SyncTemporaryRoleRequest {
+  int64 user_id = 1 [
+    json_name = "userId",
+    (gnostic.openapi.v3.property) = { description: "用户ID" }
+  ];
+
+  int64 tenant_id = 2 [
+    json_name = "tenantId",
+    (gnostic.openapi.v3.property) = { description: "租户ID" }
+  ];
+
+  int64 role_id = 3 [
+    json_name = "roleId",
+    (gnostic.openapi.v3.property) = { description: "角色ID" }
+  ];
+
+  // grant=true 下发临时角色绑定；false 回收
+  bool grant = 4 [
+    json_name = "grant",
+    (gnostic.openapi.v3.property) = { description: "true=下发，false=回收" }
+  ];
+
+  // 有效期（grant=true 时必填）
+  google.protobuf.Timestamp start_at = 5 [
+    json_name = "startAt",
+    (gnostic.openapi.v3.property) = { description: "生效时间（UTC）" }
+  ];
+
+  google.protobuf.Timestamp expires_at = 6 [
+    json_name = "expiresAt",
+    (gnostic.openapi.v3.property) = { description: "到期时间（UTC）" }
+  ];
+
+  int64 operator_id = 7 [
+    json_name = "operatorId",
+    (gnostic.openapi.v3.property) = { description: "操作者ID" }
+  ];
+}

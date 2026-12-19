@@ -60,4 +60,12 @@ service UserProfileService {
       body: "*"
     };
   }
+
+  // 注销当前账号（状态置为 CLOSED，吊销令牌与会话）
+  rpc CloseAccount(identity.service.v1.CloseAccountRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/admin/v1/me/close"
+      body: "*"
+    };
+  }
 }

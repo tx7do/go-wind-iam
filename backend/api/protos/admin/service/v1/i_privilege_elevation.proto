@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package admin.service.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+
+import "pagination/v1/pagination.proto";
+
+import "permission/service/v1/privilege_elevation.proto";
+
+// 特权激活服务（JIT / PIM 式）
+service PrivilegeElevationService {
+  // 查询特权激活申请列表
+  rpc List (pagination.PagingRequest) returns (permission.service.v1.ListPrivilegeElevationResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/privilege-elevations"
+    };
+  }
+
+  // 查询特权激活申请详情
+  rpc Get (permission.service.v1.GetPrivilegeElevationRequest) returns (permission.service.v1.PrivilegeElevation) {
+    option (google.api.http) = {
+      get: "/admin/v1/privilege-elevations/{id}"
+    };
+  }
+
+  // 提交特权激活申请
+  rpc Create (permission.service.v1.CreatePrivilegeElevationRequest) returns (permission.service.v1.PrivilegeElevation) {
+    option (google.api.http) = {
+      post: "/admin/v1/privilege-elevations"
+      body: "*"
+    };
+  }
+
+  // 审批（批准 / 驳回）
+  rpc Approve (permission.service.v1.ApprovePrivilegeElevationRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/admin/v1/privilege-elevations/{id}/approve"
+      body: "*"
+    };
+  }
+
+  // 提前撤销（回收临时角色）
+  rpc Revoke (permission.service.v1.RevokePrivilegeElevationRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/admin/v1/privilege-elevations/{id}/revoke"
+      body: "*"
+    };
+  }
+
+  // 查询某用户当前生效中的特权激活
+  rpc ListActiveForUser (permission.service.v1.ListActivePrivilegeElevationsRequest) returns (permission.service.v1.ListPrivilegeElevationResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/privilege-elevations/user/{user_id}/active"
+    };
+  }
+
+  // 扫描并回收已到期的激活
+  rpc Expire (permission.service.v1.ExpirePrivilegeElevationsRequest) returns (permission.service.v1.ExpirePrivilegeElevationsResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/privilege-elevations/expire"
+      body: "*"
+    };
+  }
+}

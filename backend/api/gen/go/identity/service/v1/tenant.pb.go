@@ -193,32 +193,35 @@ func (Tenant_AuditStatus) EnumDescriptor() ([]byte, []int) {
 
 // 租户
 type Tenant struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	Id               *int64                 `protobuf:"varint,1,opt,name=id,proto3,oneof" json:"id,omitempty"`                                                                                   // 租户ID
-	Name             *string                `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`                                                                                // 租户名称
-	Code             *string                `protobuf:"bytes,3,opt,name=code,proto3,oneof" json:"code,omitempty"`                                                                                // 租户编码
-	Domain           *string                `protobuf:"bytes,4,opt,name=domain,proto3,oneof" json:"domain,omitempty"`                                                                            // 租户专属域名
-	LogoUrl          *string                `protobuf:"bytes,5,opt,name=logo_url,json=logoUrl,proto3,oneof" json:"logo_url,omitempty"`                                                           // 租户logo地址
-	Industry         *string                `protobuf:"bytes,6,opt,name=industry,proto3,oneof" json:"industry,omitempty"`                                                                        // 所属行业
-	Type             *Tenant_Type           `protobuf:"varint,7,opt,name=type,proto3,enum=identity.service.v1.Tenant_Type,oneof" json:"type,omitempty"`                                          // 租户类型
-	Remark           *string                `protobuf:"bytes,8,opt,name=remark,proto3,oneof" json:"remark,omitempty"`                                                                            // 备注
-	AdminUserId      *int64                 `protobuf:"varint,10,opt,name=admin_user_id,json=adminUserId,proto3,oneof" json:"admin_user_id,omitempty"`                                           // 管理员用户ID
-	AdminUserName    *string                `protobuf:"bytes,11,opt,name=admin_user_name,json=adminUserName,proto3,oneof" json:"admin_user_name,omitempty"`                                      // 管理员用户名
-	SubscriptionAt   *timestamppb.Timestamp `protobuf:"bytes,20,opt,name=subscription_at,json=subscriptionAt,proto3,oneof" json:"subscription_at,omitempty"`                                     // 订阅时间（首次订阅/续费时间，NULL表示未订阅）
-	UnsubscribeAt    *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=unsubscribe_at,json=unsubscribeAt,proto3,oneof" json:"unsubscribe_at,omitempty"`                                        // 取消订阅时间（NULL表示未取消）
-	ExpiredAt        *timestamppb.Timestamp `protobuf:"bytes,22,opt,name=expired_at,json=expiredAt,proto3,oneof" json:"expired_at,omitempty"`                                                    // 租户有效期（NULL表示永久，过期后状态自动改为“过期”）
-	SubscriptionPlan *string                `protobuf:"bytes,23,opt,name=subscription_plan,json=subscriptionPlan,proto3,oneof" json:"subscription_plan,omitempty"`                               // 订阅套餐（如“企业版1年”“基础版3个月”）
-	MemberCount      *int32                 `protobuf:"varint,30,opt,name=member_count,json=memberCount,proto3,oneof" json:"member_count,omitempty"`                                             // 成员数量
-	Status           *Tenant_Status         `protobuf:"varint,31,opt,name=status,proto3,enum=identity.service.v1.Tenant_Status,oneof" json:"status,omitempty"`                                   // 租户状态
-	AuditStatus      *Tenant_AuditStatus    `protobuf:"varint,32,opt,name=audit_status,json=auditStatus,proto3,enum=identity.service.v1.Tenant_AuditStatus,oneof" json:"audit_status,omitempty"` // 审核状态
-	CreatedBy        *int64                 `protobuf:"varint,100,opt,name=created_by,json=createdBy,proto3,oneof" json:"created_by,omitempty"`                                                  // 创建者用户ID
-	UpdatedBy        *int64                 `protobuf:"varint,101,opt,name=updated_by,json=updatedBy,proto3,oneof" json:"updated_by,omitempty"`                                                  // 更新者用户ID
-	DeletedBy        *int64                 `protobuf:"varint,102,opt,name=deleted_by,json=deletedBy,proto3,oneof" json:"deleted_by,omitempty"`                                                  // 删除者用户ID
-	CreatedAt        *timestamppb.Timestamp `protobuf:"bytes,200,opt,name=created_at,json=createdAt,proto3,oneof" json:"created_at,omitempty"`                                                   // 创建时间
-	UpdatedAt        *timestamppb.Timestamp `protobuf:"bytes,201,opt,name=updated_at,json=updatedAt,proto3,oneof" json:"updated_at,omitempty"`                                                   // 更新时间
-	DeletedAt        *timestamppb.Timestamp `protobuf:"bytes,202,opt,name=deleted_at,json=deletedAt,proto3,oneof" json:"deleted_at,omitempty"`                                                   // 删除时间
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	Id                *int64                 `protobuf:"varint,1,opt,name=id,proto3,oneof" json:"id,omitempty"`                                                                                   // 租户ID
+	Name              *string                `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`                                                                                // 租户名称
+	Code              *string                `protobuf:"bytes,3,opt,name=code,proto3,oneof" json:"code,omitempty"`                                                                                // 租户编码
+	Domain            *string                `protobuf:"bytes,4,opt,name=domain,proto3,oneof" json:"domain,omitempty"`                                                                            // 租户专属域名
+	LogoUrl           *string                `protobuf:"bytes,5,opt,name=logo_url,json=logoUrl,proto3,oneof" json:"logo_url,omitempty"`                                                           // 租户logo地址
+	Industry          *string                `protobuf:"bytes,6,opt,name=industry,proto3,oneof" json:"industry,omitempty"`                                                                        // 所属行业
+	Type              *Tenant_Type           `protobuf:"varint,7,opt,name=type,proto3,enum=identity.service.v1.Tenant_Type,oneof" json:"type,omitempty"`                                          // 租户类型
+	Remark            *string                `protobuf:"bytes,8,opt,name=remark,proto3,oneof" json:"remark,omitempty"`                                                                            // 备注
+	AdminUserId       *int64                 `protobuf:"varint,10,opt,name=admin_user_id,json=adminUserId,proto3,oneof" json:"admin_user_id,omitempty"`                                           // 管理员用户ID
+	AdminUserName     *string                `protobuf:"bytes,11,opt,name=admin_user_name,json=adminUserName,proto3,oneof" json:"admin_user_name,omitempty"`                                      // 管理员用户名
+	BrandDisplayName  *string                `protobuf:"bytes,15,opt,name=brand_display_name,json=brandDisplayName,proto3,oneof" json:"brand_display_name,omitempty"`                             // 登录页展示名（白标）
+	BrandPrimaryColor *string                `protobuf:"bytes,16,opt,name=brand_primary_color,json=brandPrimaryColor,proto3,oneof" json:"brand_primary_color,omitempty"`                          // 登录页主色（白标）
+	BrandLoginDomain  *string                `protobuf:"bytes,17,opt,name=brand_login_domain,json=brandLoginDomain,proto3,oneof" json:"brand_login_domain,omitempty"`                             // 独立登录域名（白标）
+	SubscriptionAt    *timestamppb.Timestamp `protobuf:"bytes,20,opt,name=subscription_at,json=subscriptionAt,proto3,oneof" json:"subscription_at,omitempty"`                                     // 订阅时间（首次订阅/续费时间，NULL表示未订阅）
+	UnsubscribeAt     *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=unsubscribe_at,json=unsubscribeAt,proto3,oneof" json:"unsubscribe_at,omitempty"`                                        // 取消订阅时间（NULL表示未取消）
+	ExpiredAt         *timestamppb.Timestamp `protobuf:"bytes,22,opt,name=expired_at,json=expiredAt,proto3,oneof" json:"expired_at,omitempty"`                                                    // 租户有效期（NULL表示永久，过期后状态自动改为“过期”）
+	SubscriptionPlan  *string                `protobuf:"bytes,23,opt,name=subscription_plan,json=subscriptionPlan,proto3,oneof" json:"subscription_plan,omitempty"`                               // 订阅套餐（如“企业版1年”“基础版3个月”）
+	MemberCount       *int32                 `protobuf:"varint,30,opt,name=member_count,json=memberCount,proto3,oneof" json:"member_count,omitempty"`                                             // 成员数量
+	Status            *Tenant_Status         `protobuf:"varint,31,opt,name=status,proto3,enum=identity.service.v1.Tenant_Status,oneof" json:"status,omitempty"`                                   // 租户状态
+	AuditStatus       *Tenant_AuditStatus    `protobuf:"varint,32,opt,name=audit_status,json=auditStatus,proto3,enum=identity.service.v1.Tenant_AuditStatus,oneof" json:"audit_status,omitempty"` // 审核状态
+	CreatedBy         *int64                 `protobuf:"varint,100,opt,name=created_by,json=createdBy,proto3,oneof" json:"created_by,omitempty"`                                                  // 创建者用户ID
+	UpdatedBy         *int64                 `protobuf:"varint,101,opt,name=updated_by,json=updatedBy,proto3,oneof" json:"updated_by,omitempty"`                                                  // 更新者用户ID
+	DeletedBy         *int64                 `protobuf:"varint,102,opt,name=deleted_by,json=deletedBy,proto3,oneof" json:"deleted_by,omitempty"`                                                  // 删除者用户ID
+	CreatedAt         *timestamppb.Timestamp `protobuf:"bytes,200,opt,name=created_at,json=createdAt,proto3,oneof" json:"created_at,omitempty"`                                                   // 创建时间
+	UpdatedAt         *timestamppb.Timestamp `protobuf:"bytes,201,opt,name=updated_at,json=updatedAt,proto3,oneof" json:"updated_at,omitempty"`                                                   // 更新时间
+	DeletedAt         *timestamppb.Timestamp `protobuf:"bytes,202,opt,name=deleted_at,json=deletedAt,proto3,oneof" json:"deleted_at,omitempty"`                                                   // 删除时间
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *Tenant) Reset() {
@@ -317,6 +320,27 @@ func (x *Tenant) GetAdminUserId() int64 {
 func (x *Tenant) GetAdminUserName() string {
 	if x != nil && x.AdminUserName != nil {
 		return *x.AdminUserName
+	}
+	return ""
+}
+
+func (x *Tenant) GetBrandDisplayName() string {
+	if x != nil && x.BrandDisplayName != nil {
+		return *x.BrandDisplayName
+	}
+	return ""
+}
+
+func (x *Tenant) GetBrandPrimaryColor() string {
+	if x != nil && x.BrandPrimaryColor != nil {
+		return *x.BrandPrimaryColor
+	}
+	return ""
+}
+
+func (x *Tenant) GetBrandLoginDomain() string {
+	if x != nil && x.BrandLoginDomain != nil {
+		return *x.BrandLoginDomain
 	}
 	return ""
 }
@@ -1124,7 +1148,7 @@ var File_identity_service_v1_tenant_proto protoreflect.FileDescriptor
 
 const file_identity_service_v1_tenant_proto_rawDesc = "" +
 	"\n" +
-	" identity/service/v1/tenant.proto\x12\x13identity.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1epagination/v1/pagination.proto\x1a\x1eidentity/service/v1/user.proto\"\xcd\x12\n" +
+	" identity/service/v1/tenant.proto\x12\x13identity.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1epagination/v1/pagination.proto\x1a\x1eidentity/service/v1/user.proto\"\xc6\x15\n" +
 	"\x06Tenant\x12#\n" +
 	"\x02id\x18\x01 \x01(\x03B\x0e\xbaG\v\x92\x02\b租户IDH\x00R\x02id\x88\x01\x01\x12+\n" +
 	"\x04name\x18\x02 \x01(\tB\x12\xbaG\x0f\x92\x02\f租户名称H\x01R\x04name\x88\x01\x01\x12+\n" +
@@ -1136,28 +1160,31 @@ const file_identity_service_v1_tenant_proto_rawDesc = "" +
 	"\x06remark\x18\b \x01(\tB\f\xbaG\t\x92\x02\x06备注H\aR\x06remark\x88\x01\x01\x12@\n" +
 	"\radmin_user_id\x18\n" +
 	" \x01(\x03B\x17\xbaG\x14\x92\x02\x11管理员用户IDH\bR\vadminUserId\x88\x01\x01\x12E\n" +
-	"\x0fadmin_user_name\x18\v \x01(\tB\x18\xbaG\x15\x92\x02\x12管理员用户名H\tR\radminUserName\x88\x01\x01\x12\x91\x01\n" +
-	"\x0fsubscription_at\x18\x14 \x01(\v2\x1a.google.protobuf.TimestampBG\xbaGD\x92\x02A订阅时间（首次订阅/续费时间，NULL表示未订阅）H\n" +
-	"R\x0esubscriptionAt\x88\x01\x01\x12`\n" +
-	"\x0eunsubscribe_at\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampB\x18\xbaG\x15\x92\x02\x12取消订阅时间H\vR\runsubscribeAt\x88\x01\x01\x12\x95\x01\n" +
+	"\x0fadmin_user_name\x18\v \x01(\tB\x18\xbaG\x15\x92\x02\x12管理员用户名H\tR\radminUserName\x88\x01\x01\x12r\n" +
+	"\x12brand_display_name\x18\x0f \x01(\tB?\xbaG<\x92\x029登录页展示名（白标，空则回退租户名称）H\n" +
+	"R\x10brandDisplayName\x88\x01\x01\x12d\n" +
+	"\x13brand_primary_color\x18\x10 \x01(\tB/\xbaG,\x92\x02)登录页主色（白标，如 #1677ff）H\vR\x11brandPrimaryColor\x88\x01\x01\x12W\n" +
+	"\x12brand_login_domain\x18\x11 \x01(\tB$\xbaG!\x92\x02\x1e独立登录域名（白标）H\fR\x10brandLoginDomain\x88\x01\x01\x12\x91\x01\n" +
+	"\x0fsubscription_at\x18\x14 \x01(\v2\x1a.google.protobuf.TimestampBG\xbaGD\x92\x02A订阅时间（首次订阅/续费时间，NULL表示未订阅）H\rR\x0esubscriptionAt\x88\x01\x01\x12`\n" +
+	"\x0eunsubscribe_at\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampB\x18\xbaG\x15\x92\x02\x12取消订阅时间H\x0eR\runsubscribeAt\x88\x01\x01\x12\x95\x01\n" +
 	"\n" +
-	"expired_at\x18\x16 \x01(\v2\x1a.google.protobuf.TimestampBU\xbaGR\x92\x02O租户有效期（NULL表示永久，过期后状态自动改为“过期”）H\fR\texpiredAt\x88\x01\x01\x12v\n" +
-	"\x11subscription_plan\x18\x17 \x01(\tBD\xbaGA\x92\x02>订阅套餐（如“企业版1年”“基础版3个月”）H\rR\x10subscriptionPlan\x88\x01\x01\x12:\n" +
-	"\fmember_count\x18\x1e \x01(\x05B\x12\xbaG\x0f\x92\x02\f成员数量H\x0eR\vmemberCount\x88\x01\x01\x12S\n" +
-	"\x06status\x18\x1f \x01(\x0e2\".identity.service.v1.Tenant.StatusB\x12\xbaG\x0f\x92\x02\f租户状态H\x0fR\x06status\x88\x01\x01\x12c\n" +
-	"\faudit_status\x18  \x01(\x0e2'.identity.service.v1.Tenant.AuditStatusB\x12\xbaG\x0f\x92\x02\f审核状态H\x10R\vauditStatus\x88\x01\x01\x12;\n" +
+	"expired_at\x18\x16 \x01(\v2\x1a.google.protobuf.TimestampBU\xbaGR\x92\x02O租户有效期（NULL表示永久，过期后状态自动改为“过期”）H\x0fR\texpiredAt\x88\x01\x01\x12v\n" +
+	"\x11subscription_plan\x18\x17 \x01(\tBD\xbaGA\x92\x02>订阅套餐（如“企业版1年”“基础版3个月”）H\x10R\x10subscriptionPlan\x88\x01\x01\x12:\n" +
+	"\fmember_count\x18\x1e \x01(\x05B\x12\xbaG\x0f\x92\x02\f成员数量H\x11R\vmemberCount\x88\x01\x01\x12S\n" +
+	"\x06status\x18\x1f \x01(\x0e2\".identity.service.v1.Tenant.StatusB\x12\xbaG\x0f\x92\x02\f租户状态H\x12R\x06status\x88\x01\x01\x12c\n" +
+	"\faudit_status\x18  \x01(\x0e2'.identity.service.v1.Tenant.AuditStatusB\x12\xbaG\x0f\x92\x02\f审核状态H\x13R\vauditStatus\x88\x01\x01\x12;\n" +
 	"\n" +
-	"created_by\x18d \x01(\x03B\x17\xbaG\x14\x92\x02\x11创建者用户IDH\x11R\tcreatedBy\x88\x01\x01\x12;\n" +
+	"created_by\x18d \x01(\x03B\x17\xbaG\x14\x92\x02\x11创建者用户IDH\x14R\tcreatedBy\x88\x01\x01\x12;\n" +
 	"\n" +
-	"updated_by\x18e \x01(\x03B\x17\xbaG\x14\x92\x02\x11更新者用户IDH\x12R\tupdatedBy\x88\x01\x01\x12;\n" +
+	"updated_by\x18e \x01(\x03B\x17\xbaG\x14\x92\x02\x11更新者用户IDH\x15R\tupdatedBy\x88\x01\x01\x12;\n" +
 	"\n" +
-	"deleted_by\x18f \x01(\x03B\x17\xbaG\x14\x92\x02\x11删除者用户IDH\x13R\tdeletedBy\x88\x01\x01\x12S\n" +
+	"deleted_by\x18f \x01(\x03B\x17\xbaG\x14\x92\x02\x11删除者用户IDH\x16R\tdeletedBy\x88\x01\x01\x12S\n" +
 	"\n" +
-	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\x14R\tcreatedAt\x88\x01\x01\x12S\n" +
+	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\x17R\tcreatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\x15R\tupdatedAt\x88\x01\x01\x12S\n" +
+	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\x18R\tupdatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x16R\tdeletedAt\x88\x01\x01\"2\n" +
+	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x19R\tdeletedAt\x88\x01\x01\"2\n" +
 	"\x06Status\x12\a\n" +
 	"\x03OFF\x10\x00\x12\x06\n" +
 	"\x02ON\x10\x01\x12\v\n" +
@@ -1186,7 +1213,10 @@ const file_identity_service_v1_tenant_proto_rawDesc = "" +
 	"\x05_typeB\t\n" +
 	"\a_remarkB\x10\n" +
 	"\x0e_admin_user_idB\x12\n" +
-	"\x10_admin_user_nameB\x12\n" +
+	"\x10_admin_user_nameB\x15\n" +
+	"\x13_brand_display_nameB\x16\n" +
+	"\x14_brand_primary_colorB\x15\n" +
+	"\x13_brand_login_domainB\x12\n" +
 	"\x10_subscription_atB\x11\n" +
 	"\x0f_unsubscribe_atB\r\n" +
 	"\v_expired_atB\x14\n" +

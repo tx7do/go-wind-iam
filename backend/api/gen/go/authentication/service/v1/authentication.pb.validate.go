@@ -1598,6 +1598,14 @@ func (m *SsoLoginRequest) validate(all bool) error {
 
 	// no validation rules for DeviceId
 
+	if m.DpopJkt != nil {
+		// no validation rules for DpopJkt
+	}
+
+	if m.MtlsX5TS256 != nil {
+		// no validation rules for MtlsX5TS256
+	}
+
 	if len(errors) > 0 {
 		return SsoLoginRequestMultiError(errors)
 	}
@@ -1785,6 +1793,22 @@ func (m *LoginRequest) validate(all bool) error {
 		// no validation rules for Jti
 	}
 
+	if m.DpopJkt != nil {
+		// no validation rules for DpopJkt
+	}
+
+	if m.MtlsX5TS256 != nil {
+		// no validation rules for MtlsX5TS256
+	}
+
+	if m.RememberDevice != nil {
+		// no validation rules for RememberDevice
+	}
+
+	if m.DeviceToken != nil {
+		// no validation rules for DeviceToken
+	}
+
 	if len(errors) > 0 {
 		return LoginRequestMultiError(errors)
 	}
@@ -1912,6 +1936,18 @@ func (m *LoginResponse) validate(all bool) error {
 
 	if m.SessionId != nil {
 		// no validation rules for SessionId
+	}
+
+	if m.DeviceToken != nil {
+		// no validation rules for DeviceToken
+	}
+
+	if m.DpopJkt != nil {
+		// no validation rules for DpopJkt
+	}
+
+	if m.MtlsX5TS256 != nil {
+		// no validation rules for MtlsX5TS256
 	}
 
 	if len(errors) > 0 {
@@ -2134,6 +2170,22 @@ func (m *ValidateTokenRequest) validate(all bool) error {
 
 	if m.SkipBlacklist != nil {
 		// no validation rules for SkipBlacklist
+	}
+
+	if m.DpopProof != nil {
+		// no validation rules for DpopProof
+	}
+
+	if m.DpopHtm != nil {
+		// no validation rules for DpopHtm
+	}
+
+	if m.DpopHtu != nil {
+		// no validation rules for DpopHtu
+	}
+
+	if m.MtlsX5TS256 != nil {
+		// no validation rules for MtlsX5TS256
 	}
 
 	if len(errors) > 0 {
@@ -3015,6 +3067,114 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = SendEmailBindCodeRequestValidationError{}
+
+// Validate checks the field values on SendInvitationMailRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *SendInvitationMailRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SendInvitationMailRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// SendInvitationMailRequestMultiError, or nil if none found.
+func (m *SendInvitationMailRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SendInvitationMailRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Email
+
+	// no validation rules for InviterName
+
+	// no validation rules for InviteUrl
+
+	if len(errors) > 0 {
+		return SendInvitationMailRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// SendInvitationMailRequestMultiError is an error wrapping multiple validation
+// errors returned by SendInvitationMailRequest.ValidateAll() if the
+// designated constraints aren't met.
+type SendInvitationMailRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SendInvitationMailRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SendInvitationMailRequestMultiError) AllErrors() []error { return m }
+
+// SendInvitationMailRequestValidationError is the validation error returned by
+// SendInvitationMailRequest.Validate if the designated constraints aren't met.
+type SendInvitationMailRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SendInvitationMailRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SendInvitationMailRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SendInvitationMailRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SendInvitationMailRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SendInvitationMailRequestValidationError) ErrorName() string {
+	return "SendInvitationMailRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e SendInvitationMailRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSendInvitationMailRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SendInvitationMailRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SendInvitationMailRequestValidationError{}
 
 // Validate checks the field values on ConfirmEmailBindRequest with the rules
 // defined in the proto definition for this message. If any rules are

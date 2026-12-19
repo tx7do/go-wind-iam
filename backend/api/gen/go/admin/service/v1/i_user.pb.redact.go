@@ -107,6 +107,17 @@ func (s *redactedUserServiceServer) UserExists(ctx context.Context, in *identity
 	return res, err
 }
 
+// BatchCreate is the redacted wrapper for the actual UserServiceServer.BatchCreate method
+// Unary RPC
+func (s *redactedUserServiceServer) BatchCreate(ctx context.Context, in *identitypb.BatchCreateUsersRequest) (*identitypb.BatchCreateUsersResponse, error) {
+	res, err := s.srv.BatchCreate(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
 // EditUserPassword is the redacted wrapper for the actual UserServiceServer.EditUserPassword method
 // Unary RPC
 func (s *redactedUserServiceServer) EditUserPassword(ctx context.Context, in *identitypb.EditUserPasswordRequest) (*emptypb.Empty, error) {

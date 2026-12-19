@@ -29,6 +29,7 @@ const (
 	UserService_Update_FullMethodName                   = "/identity.service.v1.UserService/Update"
 	UserService_Delete_FullMethodName                   = "/identity.service.v1.UserService/Delete"
 	UserService_UserExists_FullMethodName               = "/identity.service.v1.UserService/UserExists"
+	UserService_CloseAccount_FullMethodName             = "/identity.service.v1.UserService/CloseAccount"
 	UserService_ListUserOrgUintIDs_FullMethodName       = "/identity.service.v1.UserService/ListUserOrgUintIDs"
 	UserService_ListUserIDsByOrgUnitIDs_FullMethodName  = "/identity.service.v1.UserService/ListUserIDsByOrgUnitIDs"
 	UserService_ListUserPositionIDs_FullMethodName      = "/identity.service.v1.UserService/ListUserPositionIDs"
@@ -57,6 +58,8 @@ type UserServiceClient interface {
 	Delete(ctx context.Context, in *DeleteUserRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 用户是否存在
 	UserExists(ctx context.Context, in *UserExistsRequest, opts ...grpc.CallOption) (*UserExistsResponse, error)
+	// 注销账号（状态置为 CLOSED 并吊销令牌/会话）
+	CloseAccount(ctx context.Context, in *CloseAccountRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 列出用户的组织ID列表
 	ListUserOrgUintIDs(ctx context.Context, in *GetUserRequest, opts ...grpc.CallOption) (*ListUserOrgUintIDsResponse, error)
 	// 根据组织ID列表获取用户ID列表
@@ -155,6 +158,16 @@ func (c *userServiceClient) UserExists(ctx context.Context, in *UserExistsReques
 	return out, nil
 }
 
+func (c *userServiceClient) CloseAccount(ctx context.Context, in *CloseAccountRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, UserService_CloseAccount_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *userServiceClient) ListUserOrgUintIDs(ctx context.Context, in *GetUserRequest, opts ...grpc.CallOption) (*ListUserOrgUintIDsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListUserOrgUintIDsResponse)
@@ -217,6 +230,8 @@ type UserServiceServer interface {
 	Delete(context.Context, *DeleteUserRequest) (*emptypb.Empty, error)
 	// 用户是否存在
 	UserExists(context.Context, *UserExistsRequest) (*UserExistsResponse, error)
+	// 注销账号（状态置为 CLOSED 并吊销令牌/会话）
+	CloseAccount(context.Context, *CloseAccountRequest) (*emptypb.Empty, error)
 	// 列出用户的组织ID列表
 	ListUserOrgUintIDs(context.Context, *GetUserRequest) (*ListUserOrgUintIDsResponse, error)
 	// 根据组织ID列表获取用户ID列表
@@ -258,6 +273,9 @@ func (UnimplementedUserServiceServer) Delete(context.Context, *DeleteUserRequest
 }
 func (UnimplementedUserServiceServer) UserExists(context.Context, *UserExistsRequest) (*UserExistsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UserExists not implemented")
+}
+func (UnimplementedUserServiceServer) CloseAccount(context.Context, *CloseAccountRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method CloseAccount not implemented")
 }
 func (UnimplementedUserServiceServer) ListUserOrgUintIDs(context.Context, *GetUserRequest) (*ListUserOrgUintIDsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListUserOrgUintIDs not implemented")
@@ -436,6 +454,24 @@ func _UserService_UserExists_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
+func _UserService_CloseAccount_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CloseAccountRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserServiceServer).CloseAccount(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UserService_CloseAccount_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserServiceServer).CloseAccount(ctx, req.(*CloseAccountRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _UserService_ListUserOrgUintIDs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetUserRequest)
 	if err := dec(in); err != nil {
@@ -546,6 +582,10 @@ var UserService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UserExists",
 			Handler:    _UserService_UserExists_Handler,
+		},
+		{
+			MethodName: "CloseAccount",
+			Handler:    _UserService_CloseAccount_Handler,
 		},
 		{
 			MethodName: "ListUserOrgUintIDs",

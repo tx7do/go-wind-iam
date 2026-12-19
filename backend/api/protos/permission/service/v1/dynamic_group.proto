@@ -1,0 +1,223 @@
+syntax = "proto3";
+
+package permission.service.v1;
+
+import "gnostic/openapi/v3/annotations.proto";
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "pagination/v1/pagination.proto";
+
+// 动态组成员服务（基于属性的组成员规则求值）
+//
+// 动态组 = 一组「属性谓词」的与/或组合，命中的用户自动成为该组（角色）成员，
+// 无需手工分配。求值结果以「角色绑定」形式落库（source = DYNAMIC），
+// 用户属性（部门/岗位/状态/邮箱域...）变化后按需重算即可。
+service DynamicGroupService {
+  // 查询动态组列表
+  rpc List (pagination.PagingRequest) returns (ListDynamicGroupResponse) {}
+
+  // 查询动态组详情
+  rpc Get (GetDynamicGroupRequest) returns (DynamicGroup) {}
+
+  // 创建动态组
+  rpc Create (CreateDynamicGroupRequest) returns (google.protobuf.Empty) {}
+
+  // 更新动态组
+  rpc Update (UpdateDynamicGroupRequest) returns (google.protobuf.Empty) {}
+
+  // 删除动态组
+  rpc Delete (DeleteDynamicGroupRequest) returns (google.protobuf.Empty) {}
+
+  // 按当前用户属性重算一个动态组的成员（写回角色绑定）
+  rpc Reconcile (ReconcileDynamicGroupRequest) returns (ReconcileDynamicGroupResponse) {}
+
+  // 重算全部启用的动态组
+  rpc ReconcileAll (ReconcileAllDynamicGroupsRequest) returns (ReconcileAllDynamicGroupsResponse) {}
+
+  // 预演：给定规则返回命中的用户（不落库）
+  rpc Preview (PreviewDynamicGroupRequest) returns (PreviewDynamicGroupResponse) {}
+
+  // 查询某用户的动态组成员身份（命中的动态组）
+  rpc ListGroupsForUser (ListDynamicGroupsForUserRequest) returns (ListDynamicGroupsForUserResponse) {}
+
+  // 用户属性变化后按规则实时重算其动态绑定（用户增删改、组织变更时调用）
+  rpc ReconcileUser (ReconcileDynamicGroupUserRequest) returns (ReconcileDynamicGroupUserResponse) {}
+}
+
+// 动态组
+message DynamicGroup {
+  // 状态
+  enum Status {
+    DISABLED = 0; // 禁用
+    ENABLED = 1;  // 启用
+  }
+
+  optional int64 id = 1 [
+    json_name = "id",
+    (gnostic.openapi.v3.property) = { description: "动态组ID" }
+  ];
+
+  optional string name = 2 [
+    json_name = "name",
+    (gnostic.openapi.v3.property) = { description: "动态组名称" }
+  ];
+
+  optional string code = 3 [
+    json_name = "code",
+    (gnostic.openapi.v3.property) = { description: "动态组编码（唯一）" }
+  ];
+
+  optional string description = 4 [
+    json_name = "description",
+    (gnostic.openapi.v3.property) = { description: "描述" }
+  ];
+
+  // 成员规则（JSON）：{"match":"all"|"any","conditions":[{"field":"...","op":"eq","value":"..."}]}
+  optional string rule = 5 [
+    json_name = "rule",
+    (gnostic.openapi.v3.property) = { description: "成员规则（JSON）：{\"match\":\"all|any\",\"conditions\":[{\"field\",\"op\",\"value\"}]}" }
+  ];
+
+  // 命中的用户自动绑定到的角色（重算时必须指定，否则无法落库）
+  optional int64 role_id = 6 [
+    json_name = "roleId",
+    (gnostic.openapi.v3.property) = { description: "命中后自动绑定的角色ID" }
+  ];
+
+  optional Status status = 7 [
+    json_name = "status",
+    (gnostic.openapi.v3.property) = { description: "状态" }
+  ];
+
+  optional int64 tenant_id = 8 [
+    json_name = "tenantId",
+    (gnostic.openapi.v3.property) = { description: "租户ID（0=平台级）" }
+  ];
+
+  // 上次重算时间与命中人数（便于管理面观测）
+  optional google.protobuf.Timestamp last_reconciled_at = 9 [
+    json_name = "lastReconciledAt",
+    (gnostic.openapi.v3.property) = { description: "上次重算时间（UTC）" }
+  ];
+
+  optional int32 member_count = 10 [
+    json_name = "memberCount",
+    (gnostic.openapi.v3.property) = { description: "上次重算命中的成员数" }
+  ];
+
+  optional int64 created_by = 100 [json_name = "createdBy"];
+  optional int64 updated_by = 101 [json_name = "updatedBy"];
+
+  optional google.protobuf.Timestamp created_at = 200 [json_name = "createdAt"];
+  optional google.protobuf.Timestamp updated_at = 201 [json_name = "updatedAt"];
+}
+
+message ListDynamicGroupResponse {
+  repeated DynamicGroup items = 1;
+  uint32 total = 2;
+}
+
+message GetDynamicGroupRequest {
+  oneof query_by {
+    int64 id = 1;
+    string code = 2;
+  }
+}
+
+message CreateDynamicGroupRequest {
+  DynamicGroup data = 1;
+}
+
+message UpdateDynamicGroupRequest {
+  DynamicGroup data = 1;
+}
+
+message DeleteDynamicGroupRequest {
+  int64 id = 1;
+}
+
+// 重算单个动态组
+message ReconcileDynamicGroupRequest {
+  int64 id = 1;
+  // 是否清理已不满足规则的动态绑定（默认 true）
+  optional bool prune = 2 [
+    json_name = "prune",
+    (gnostic.openapi.v3.property) = { description: "是否清理已不满足规则的动态成员" }
+  ];
+}
+
+message ReconcileDynamicGroupResponse {
+  int64 group_id = 1 [
+    json_name = "groupId",
+    (gnostic.openapi.v3.property) = { description: "动态组ID" }
+  ];
+  int32 matched = 2 [
+    json_name = "matched",
+    (gnostic.openapi.v3.property) = { description: "命中的成员数" }
+  ];
+  int32 added = 3 [
+    json_name = "added",
+    (gnostic.openapi.v3.property) = { description: "新增绑定数" }
+  ];
+  int32 removed = 4 [
+    json_name = "removed",
+    (gnostic.openapi.v3.property) = { description: "移除绑定数" }
+  ];
+  repeated int64 user_ids = 5 [
+    json_name = "userIds",
+    (gnostic.openapi.v3.property) = { description: "命中的用户ID列表" }
+  ];
+}
+
+message ReconcileAllDynamicGroupsRequest {
+  optional bool prune = 1 [
+    json_name = "prune",
+    (gnostic.openapi.v3.property) = { description: "是否清理已不满足规则的动态成员" }
+  ];
+}
+
+message ReconcileAllDynamicGroupsResponse {
+  repeated ReconcileDynamicGroupResponse results = 1;
+}
+
+// 预演：不落库，返回命中用户
+message PreviewDynamicGroupRequest {
+  string rule = 1 [
+    json_name = "rule",
+    (gnostic.openapi.v3.property) = { description: "成员规则（JSON）" }
+  ];
+  optional int64 tenant_id = 2 [
+    json_name = "tenantId",
+    (gnostic.openapi.v3.property) = { description: "租户ID（限定求值范围）" }
+  ];
+}
+
+message PreviewDynamicGroupResponse {
+  repeated int64 user_ids = 1 [json_name = "userIds"];
+  uint32 total = 2 [json_name = "total"];
+}
+
+message ListDynamicGroupsForUserRequest {
+  int64 user_id = 1 [
+    json_name = "userId",
+    (gnostic.openapi.v3.property) = { description: "用户ID" }
+  ];
+}
+
+message ListDynamicGroupsForUserResponse {
+  repeated DynamicGroup items = 1;
+  uint32 total = 2;
+}
+
+message ReconcileDynamicGroupUserRequest {
+  int64 user_id = 1 [
+    json_name = "userId",
+    (gnostic.openapi.v3.property) = { description: "用户ID" }
+  ];
+}
+
+message ReconcileDynamicGroupUserResponse {
+  repeated int64 added_group_ids = 1 [json_name = "addedGroupIds"];
+  repeated int64 removed_group_ids = 2 [json_name = "removedGroupIds"];
+}

@@ -90,6 +90,8 @@ type TokenType int32
 const (
 	TokenType_bearer TokenType = 0 // Bearer
 	TokenType_mac    TokenType = 1 // MAC
+	TokenType_dpop   TokenType = 2 // DPoP（RFC 9449：持有者绑定令牌）
+	TokenType_mtls   TokenType = 3 // mTLS（RFC 8705：证书绑定令牌）
 )
 
 // Enum value maps for TokenType.
@@ -97,10 +99,14 @@ var (
 	TokenType_name = map[int32]string{
 		0: "bearer",
 		1: "mac",
+		2: "dpop",
+		3: "mtls",
 	}
 	TokenType_value = map[string]int32{
 		"bearer": 0,
 		"mac":    1,
+		"dpop":   2,
+		"mtls":   3,
 	}
 )
 
@@ -955,13 +961,17 @@ func (x *RevokeOidcUserSessionsResponse) GetRevoked() int32 {
 
 // 单点登录换取令牌 - 请求
 type SsoLoginRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Provider      string                 `protobuf:"bytes,1,opt,name=provider,proto3" json:"provider,omitempty"`                                                  // 外部身份提供方标识
-	IdentityType  string                 `protobuf:"bytes,2,opt,name=identity_type,proto3" json:"identity_type,omitempty"`                                        // 身份标识类型
-	Identifier    string                 `protobuf:"bytes,3,opt,name=identifier,proto3" json:"identifier,omitempty"`                                              // 已验证的身份标识
-	ClientType    ClientType             `protobuf:"varint,4,opt,name=client_type,proto3,enum=authentication.service.v1.ClientType" json:"client_type,omitempty"` // 客户端类型
-	ClientId      string                 `protobuf:"bytes,5,opt,name=client_id,proto3" json:"client_id,omitempty"`                                                // 客户端标识
-	DeviceId      string                 `protobuf:"bytes,6,opt,name=device_id,proto3" json:"device_id,omitempty"`                                                // 设备标识
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	Provider     string                 `protobuf:"bytes,1,opt,name=provider,proto3" json:"provider,omitempty"`                                                  // 外部身份提供方标识
+	IdentityType string                 `protobuf:"bytes,2,opt,name=identity_type,proto3" json:"identity_type,omitempty"`                                        // 身份标识类型
+	Identifier   string                 `protobuf:"bytes,3,opt,name=identifier,proto3" json:"identifier,omitempty"`                                              // 已验证的身份标识
+	ClientType   ClientType             `protobuf:"varint,4,opt,name=client_type,proto3,enum=authentication.service.v1.ClientType" json:"client_type,omitempty"` // 客户端类型
+	ClientId     string                 `protobuf:"bytes,5,opt,name=client_id,proto3" json:"client_id,omitempty"`                                                // 客户端标识
+	DeviceId     string                 `protobuf:"bytes,6,opt,name=device_id,proto3" json:"device_id,omitempty"`                                                // 设备标识
+	// DPoP 公钥指纹（RFC 9449 §10）：非空时把令牌绑定到该公钥。
+	DpopJkt *string `protobuf:"bytes,7,opt,name=dpop_jkt,proto3,oneof" json:"dpop_jkt,omitempty"`
+	// mTLS 客户端证书指纹（RFC 8705 §3.1，x5t#S256）：非空时把令牌绑定到该证书。
+	MtlsX5TS256   *string `protobuf:"bytes,8,opt,name=mtls_x5t_s256,proto3,oneof" json:"mtls_x5t_s256,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1038,6 +1048,20 @@ func (x *SsoLoginRequest) GetDeviceId() string {
 	return ""
 }
 
+func (x *SsoLoginRequest) GetDpopJkt() string {
+	if x != nil && x.DpopJkt != nil {
+		return *x.DpopJkt
+	}
+	return ""
+}
+
+func (x *SsoLoginRequest) GetMtlsX5TS256() string {
+	if x != nil && x.MtlsX5TS256 != nil {
+		return *x.MtlsX5TS256
+	}
+	return ""
+}
+
 // 用户登录 - 请求
 type LoginRequest struct {
 	state        protoimpl.MessageState `protogen:"open.v1"`
@@ -1054,13 +1078,24 @@ type LoginRequest struct {
 	//	*LoginRequest_Username
 	//	*LoginRequest_Email
 	//	*LoginRequest_Mobile
-	Identifier    isLoginRequest_Identifier `protobuf_oneof:"identifier"`
-	Password      *string                   `protobuf:"bytes,19,opt,name=password,proto3,oneof" json:"password,omitempty"`                                                  // 用户的密码，必选项。
-	RefreshToken  *string                   `protobuf:"bytes,20,opt,name=refresh_token,proto3,oneof" json:"refresh_token,omitempty"`                                        // 更新令牌，用来获取下一次的访问令牌，必选项。
-	Code          *string                   `protobuf:"bytes,30,opt,name=code,proto3,oneof" json:"code,omitempty"`                                                          // 授权请求中收到的一次性验证/认证码。(当使用授权码模式时)
-	ClientType    *ClientType               `protobuf:"varint,40,opt,name=client_type,proto3,enum=authentication.service.v1.ClientType,oneof" json:"client_type,omitempty"` // 客户端类型
-	DeviceId      *string                   `protobuf:"bytes,50,opt,name=device_id,proto3,oneof" json:"device_id,omitempty"`
-	Jti           *string                   `protobuf:"bytes,60,opt,name=jti,proto3,oneof" json:"jti,omitempty"`
+	Identifier   isLoginRequest_Identifier `protobuf_oneof:"identifier"`
+	Password     *string                   `protobuf:"bytes,19,opt,name=password,proto3,oneof" json:"password,omitempty"`                                                  // 用户的密码，必选项。
+	RefreshToken *string                   `protobuf:"bytes,20,opt,name=refresh_token,proto3,oneof" json:"refresh_token,omitempty"`                                        // 更新令牌，用来获取下一次的访问令牌，必选项。
+	Code         *string                   `protobuf:"bytes,30,opt,name=code,proto3,oneof" json:"code,omitempty"`                                                          // 授权请求中收到的一次性验证/认证码。(当使用授权码模式时)
+	ClientType   *ClientType               `protobuf:"varint,40,opt,name=client_type,proto3,enum=authentication.service.v1.ClientType,oneof" json:"client_type,omitempty"` // 客户端类型
+	DeviceId     *string                   `protobuf:"bytes,50,opt,name=device_id,proto3,oneof" json:"device_id,omitempty"`
+	Jti          *string                   `protobuf:"bytes,60,opt,name=jti,proto3,oneof" json:"jti,omitempty"`
+	// DPoP 公钥指纹（RFC 9449 §10）：客户端把 DPoP 证明公钥的 JWK thumbprint 放在这里，
+	// 服务端签发时把 cnf.jkt 绑定到令牌；非空时后续用该令牌必须携带匹配的 DPoP 证明。
+	DpopJkt *string `protobuf:"bytes,61,opt,name=dpop_jkt,proto3,oneof" json:"dpop_jkt,omitempty"`
+	// mTLS 客户端证书指纹（RFC 8705 §3.1，x5t#S256）：非空时把令牌绑定到该证书，
+	// 后续使用该令牌必须携带同一证书（经网关转发头提供）。
+	MtlsX5TS256 *string `protobuf:"bytes,62,opt,name=mtls_x5t_s256,proto3,oneof" json:"mtls_x5t_s256,omitempty"`
+	// 记住本设备（信任设备）：为 true 且登录成功时签发设备令牌，
+	// 后续同一设备登录可凭设备令牌跳过 MFA 挑战。
+	RememberDevice *bool `protobuf:"varint,63,opt,name=remember_device,proto3,oneof" json:"remember_device,omitempty"`
+	// 设备令牌：已信任设备再次登录时携带，命中且未过期则跳过 MFA 挑战。
+	DeviceToken   *string `protobuf:"bytes,64,opt,name=device_token,proto3,oneof" json:"device_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1213,6 +1248,34 @@ func (x *LoginRequest) GetJti() string {
 	return ""
 }
 
+func (x *LoginRequest) GetDpopJkt() string {
+	if x != nil && x.DpopJkt != nil {
+		return *x.DpopJkt
+	}
+	return ""
+}
+
+func (x *LoginRequest) GetMtlsX5TS256() string {
+	if x != nil && x.MtlsX5TS256 != nil {
+		return *x.MtlsX5TS256
+	}
+	return ""
+}
+
+func (x *LoginRequest) GetRememberDevice() bool {
+	if x != nil && x.RememberDevice != nil {
+		return *x.RememberDevice
+	}
+	return false
+}
+
+func (x *LoginRequest) GetDeviceToken() string {
+	if x != nil && x.DeviceToken != nil {
+		return *x.DeviceToken
+	}
+	return ""
+}
+
 type isLoginRequest_Identifier interface {
 	isLoginRequest_Identifier()
 }
@@ -1252,7 +1315,14 @@ type LoginResponse struct {
 	MfaOperationId *string `protobuf:"bytes,8,opt,name=mfa_operation_id,proto3,oneof" json:"mfa_operation_id,omitempty"`
 	// 本次登录对应的设备会话标识。控制台登录也会落会话，「我的登录设备」据此
 	// 把当前这台标出来；空值表示服务端未启用会话（不影响登录）。
-	SessionId     *string `protobuf:"bytes,9,opt,name=session_id,json=sessionId,proto3,oneof" json:"session_id,omitempty"`
+	SessionId *string `protobuf:"bytes,9,opt,name=session_id,json=sessionId,proto3,oneof" json:"session_id,omitempty"`
+	// 信任设备令牌：仅当请求带 remember_device=true 且登录成功时返回；
+	// 客户端保存后，下次登录在 device_token 里带上即可跳过 MFA 挑战。
+	DeviceToken *string `protobuf:"bytes,12,opt,name=device_token,proto3,oneof" json:"device_token,omitempty"`
+	// 令牌绑定到的 DPoP 公钥指纹（请求未带 dpop_jkt 时为空）。
+	DpopJkt *string `protobuf:"bytes,10,opt,name=dpop_jkt,proto3,oneof" json:"dpop_jkt,omitempty"`
+	// 令牌绑定到的 mTLS 证书指纹（未绑定时为空）。
+	MtlsX5TS256   *string `protobuf:"bytes,11,opt,name=mtls_x5t_s256,proto3,oneof" json:"mtls_x5t_s256,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1350,6 +1420,27 @@ func (x *LoginResponse) GetSessionId() string {
 	return ""
 }
 
+func (x *LoginResponse) GetDeviceToken() string {
+	if x != nil && x.DeviceToken != nil {
+		return *x.DeviceToken
+	}
+	return ""
+}
+
+func (x *LoginResponse) GetDpopJkt() string {
+	if x != nil && x.DpopJkt != nil {
+		return *x.DpopJkt
+	}
+	return ""
+}
+
+func (x *LoginResponse) GetMtlsX5TS256() string {
+	if x != nil && x.MtlsX5TS256 != nil {
+		return *x.MtlsX5TS256
+	}
+	return ""
+}
+
 // 用户登出 - 请求
 type LogoutRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1412,6 +1503,13 @@ type ValidateTokenRequest struct {
 	UserId        *int64                 `protobuf:"varint,4,opt,name=user_id,json=userId,proto3,oneof" json:"user_id,omitempty"` // 用户ID
 	SkipRedis     *bool                  `protobuf:"varint,5,opt,name=skip_redis,json=skipRedis,proto3,oneof" json:"skip_redis,omitempty"`
 	SkipBlacklist *bool                  `protobuf:"varint,6,opt,name=skip_blacklist,json=skipBlacklist,proto3,oneof" json:"skip_blacklist,omitempty"`
+	// 待校验的 DPoP 证明 JWT（RFC 9449 §4.3）。令牌绑定 cnf.jkt 时必填。
+	DpopProof *string `protobuf:"bytes,8,opt,name=dpop_proof,proto3,oneof" json:"dpop_proof,omitempty"`
+	// DPoP 证明绑定的请求方法与 URI（校验 htm/htu 用）。
+	DpopHtm *string `protobuf:"bytes,9,opt,name=dpop_htm,proto3,oneof" json:"dpop_htm,omitempty"`
+	DpopHtu *string `protobuf:"bytes,10,opt,name=dpop_htu,proto3,oneof" json:"dpop_htu,omitempty"`
+	// 请求携带的 mTLS 客户端证书指纹（x5t#S256），令牌绑定 mTLS 时必填。
+	MtlsX5TS256   *string `protobuf:"bytes,11,opt,name=mtls_x5t_s256,proto3,oneof" json:"mtls_x5t_s256,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1486,6 +1584,34 @@ func (x *ValidateTokenRequest) GetSkipBlacklist() bool {
 		return *x.SkipBlacklist
 	}
 	return false
+}
+
+func (x *ValidateTokenRequest) GetDpopProof() string {
+	if x != nil && x.DpopProof != nil {
+		return *x.DpopProof
+	}
+	return ""
+}
+
+func (x *ValidateTokenRequest) GetDpopHtm() string {
+	if x != nil && x.DpopHtm != nil {
+		return *x.DpopHtm
+	}
+	return ""
+}
+
+func (x *ValidateTokenRequest) GetDpopHtu() string {
+	if x != nil && x.DpopHtu != nil {
+		return *x.DpopHtu
+	}
+	return ""
+}
+
+func (x *ValidateTokenRequest) GetMtlsX5TS256() string {
+	if x != nil && x.MtlsX5TS256 != nil {
+		return *x.MtlsX5TS256
+	}
+	return ""
 }
 
 // 验证令牌 - 回应
@@ -1925,6 +2051,70 @@ func (x *SendEmailBindCodeRequest) GetEmail() string {
 	return ""
 }
 
+// 发送成员邀请邮件请求
+type SendInvitationMailRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 受邀人邮箱
+	Email string `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
+	// 邀请人展示名
+	InviterName string `protobuf:"bytes,2,opt,name=inviter_name,json=inviterName,proto3" json:"inviter_name,omitempty"`
+	// 接受邀请的完整链接
+	InviteUrl     string `protobuf:"bytes,3,opt,name=invite_url,json=inviteUrl,proto3" json:"invite_url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendInvitationMailRequest) Reset() {
+	*x = SendInvitationMailRequest{}
+	mi := &file_authentication_service_v1_authentication_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendInvitationMailRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendInvitationMailRequest) ProtoMessage() {}
+
+func (x *SendInvitationMailRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_authentication_service_v1_authentication_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendInvitationMailRequest.ProtoReflect.Descriptor instead.
+func (*SendInvitationMailRequest) Descriptor() ([]byte, []int) {
+	return file_authentication_service_v1_authentication_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *SendInvitationMailRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *SendInvitationMailRequest) GetInviterName() string {
+	if x != nil {
+		return x.InviterName
+	}
+	return ""
+}
+
+func (x *SendInvitationMailRequest) GetInviteUrl() string {
+	if x != nil {
+		return x.InviteUrl
+	}
+	return ""
+}
+
 // 确认邮箱换绑请求
 type ConfirmEmailBindRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1938,7 +2128,7 @@ type ConfirmEmailBindRequest struct {
 
 func (x *ConfirmEmailBindRequest) Reset() {
 	*x = ConfirmEmailBindRequest{}
-	mi := &file_authentication_service_v1_authentication_proto_msgTypes[25]
+	mi := &file_authentication_service_v1_authentication_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1950,7 +2140,7 @@ func (x *ConfirmEmailBindRequest) String() string {
 func (*ConfirmEmailBindRequest) ProtoMessage() {}
 
 func (x *ConfirmEmailBindRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_authentication_service_v1_authentication_proto_msgTypes[25]
+	mi := &file_authentication_service_v1_authentication_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1963,7 +2153,7 @@ func (x *ConfirmEmailBindRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfirmEmailBindRequest.ProtoReflect.Descriptor instead.
 func (*ConfirmEmailBindRequest) Descriptor() ([]byte, []int) {
-	return file_authentication_service_v1_authentication_proto_rawDescGZIP(), []int{25}
+	return file_authentication_service_v1_authentication_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ConfirmEmailBindRequest) GetEmail() string {
@@ -1991,7 +2181,7 @@ type WhoAmIResponse struct {
 
 func (x *WhoAmIResponse) Reset() {
 	*x = WhoAmIResponse{}
-	mi := &file_authentication_service_v1_authentication_proto_msgTypes[26]
+	mi := &file_authentication_service_v1_authentication_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2003,7 +2193,7 @@ func (x *WhoAmIResponse) String() string {
 func (*WhoAmIResponse) ProtoMessage() {}
 
 func (x *WhoAmIResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_authentication_service_v1_authentication_proto_msgTypes[26]
+	mi := &file_authentication_service_v1_authentication_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2016,7 +2206,7 @@ func (x *WhoAmIResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WhoAmIResponse.ProtoReflect.Descriptor instead.
 func (*WhoAmIResponse) Descriptor() ([]byte, []int) {
-	return file_authentication_service_v1_authentication_proto_rawDescGZIP(), []int{26}
+	return file_authentication_service_v1_authentication_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *WhoAmIResponse) GetUserId() int64 {
@@ -2043,7 +2233,7 @@ type GetAccessTokensRequest struct {
 
 func (x *GetAccessTokensRequest) Reset() {
 	*x = GetAccessTokensRequest{}
-	mi := &file_authentication_service_v1_authentication_proto_msgTypes[27]
+	mi := &file_authentication_service_v1_authentication_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2055,7 +2245,7 @@ func (x *GetAccessTokensRequest) String() string {
 func (*GetAccessTokensRequest) ProtoMessage() {}
 
 func (x *GetAccessTokensRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_authentication_service_v1_authentication_proto_msgTypes[27]
+	mi := &file_authentication_service_v1_authentication_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2068,7 +2258,7 @@ func (x *GetAccessTokensRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAccessTokensRequest.ProtoReflect.Descriptor instead.
 func (*GetAccessTokensRequest) Descriptor() ([]byte, []int) {
-	return file_authentication_service_v1_authentication_proto_rawDescGZIP(), []int{27}
+	return file_authentication_service_v1_authentication_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *GetAccessTokensRequest) GetUserId() int64 {
@@ -2094,7 +2284,7 @@ type GetAccessTokensResponse struct {
 
 func (x *GetAccessTokensResponse) Reset() {
 	*x = GetAccessTokensResponse{}
-	mi := &file_authentication_service_v1_authentication_proto_msgTypes[28]
+	mi := &file_authentication_service_v1_authentication_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2106,7 +2296,7 @@ func (x *GetAccessTokensResponse) String() string {
 func (*GetAccessTokensResponse) ProtoMessage() {}
 
 func (x *GetAccessTokensResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_authentication_service_v1_authentication_proto_msgTypes[28]
+	mi := &file_authentication_service_v1_authentication_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2119,7 +2309,7 @@ func (x *GetAccessTokensResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAccessTokensResponse.ProtoReflect.Descriptor instead.
 func (*GetAccessTokensResponse) Descriptor() ([]byte, []int) {
-	return file_authentication_service_v1_authentication_proto_rawDescGZIP(), []int{28}
+	return file_authentication_service_v1_authentication_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *GetAccessTokensResponse) GetAccessTokens() []string {
@@ -2147,7 +2337,7 @@ type BlockTokenRequest struct {
 
 func (x *BlockTokenRequest) Reset() {
 	*x = BlockTokenRequest{}
-	mi := &file_authentication_service_v1_authentication_proto_msgTypes[29]
+	mi := &file_authentication_service_v1_authentication_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2159,7 +2349,7 @@ func (x *BlockTokenRequest) String() string {
 func (*BlockTokenRequest) ProtoMessage() {}
 
 func (x *BlockTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_authentication_service_v1_authentication_proto_msgTypes[29]
+	mi := &file_authentication_service_v1_authentication_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2172,7 +2362,7 @@ func (x *BlockTokenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BlockTokenRequest.ProtoReflect.Descriptor instead.
 func (*BlockTokenRequest) Descriptor() ([]byte, []int) {
-	return file_authentication_service_v1_authentication_proto_rawDescGZIP(), []int{29}
+	return file_authentication_service_v1_authentication_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *BlockTokenRequest) GetUserId() int64 {
@@ -2259,7 +2449,7 @@ type UnblockTokenRequest struct {
 
 func (x *UnblockTokenRequest) Reset() {
 	*x = UnblockTokenRequest{}
-	mi := &file_authentication_service_v1_authentication_proto_msgTypes[30]
+	mi := &file_authentication_service_v1_authentication_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2271,7 +2461,7 @@ func (x *UnblockTokenRequest) String() string {
 func (*UnblockTokenRequest) ProtoMessage() {}
 
 func (x *UnblockTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_authentication_service_v1_authentication_proto_msgTypes[30]
+	mi := &file_authentication_service_v1_authentication_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2284,7 +2474,7 @@ func (x *UnblockTokenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnblockTokenRequest.ProtoReflect.Descriptor instead.
 func (*UnblockTokenRequest) Descriptor() ([]byte, []int) {
-	return file_authentication_service_v1_authentication_proto_rawDescGZIP(), []int{30}
+	return file_authentication_service_v1_authentication_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *UnblockTokenRequest) GetUserId() int64 {
@@ -2351,7 +2541,7 @@ type BlockTokenResponse struct {
 
 func (x *BlockTokenResponse) Reset() {
 	*x = BlockTokenResponse{}
-	mi := &file_authentication_service_v1_authentication_proto_msgTypes[31]
+	mi := &file_authentication_service_v1_authentication_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2363,7 +2553,7 @@ func (x *BlockTokenResponse) String() string {
 func (*BlockTokenResponse) ProtoMessage() {}
 
 func (x *BlockTokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_authentication_service_v1_authentication_proto_msgTypes[31]
+	mi := &file_authentication_service_v1_authentication_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2376,7 +2566,7 @@ func (x *BlockTokenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BlockTokenResponse.ProtoReflect.Descriptor instead.
 func (*BlockTokenResponse) Descriptor() ([]byte, []int) {
-	return file_authentication_service_v1_authentication_proto_rawDescGZIP(), []int{31}
+	return file_authentication_service_v1_authentication_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *BlockTokenResponse) GetBlockedUntil() *timestamppb.Timestamp {
@@ -2399,7 +2589,7 @@ type RevokeTokenByIdRequest struct {
 
 func (x *RevokeTokenByIdRequest) Reset() {
 	*x = RevokeTokenByIdRequest{}
-	mi := &file_authentication_service_v1_authentication_proto_msgTypes[32]
+	mi := &file_authentication_service_v1_authentication_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2411,7 +2601,7 @@ func (x *RevokeTokenByIdRequest) String() string {
 func (*RevokeTokenByIdRequest) ProtoMessage() {}
 
 func (x *RevokeTokenByIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_authentication_service_v1_authentication_proto_msgTypes[32]
+	mi := &file_authentication_service_v1_authentication_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2424,7 +2614,7 @@ func (x *RevokeTokenByIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeTokenByIdRequest.ProtoReflect.Descriptor instead.
 func (*RevokeTokenByIdRequest) Descriptor() ([]byte, []int) {
-	return file_authentication_service_v1_authentication_proto_rawDescGZIP(), []int{32}
+	return file_authentication_service_v1_authentication_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *RevokeTokenByIdRequest) GetJti() string {
@@ -2511,7 +2701,7 @@ const file_authentication_service_v1_authentication_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12&\n" +
 	"\x0fkeep_session_id\x18\x02 \x01(\tR\rkeepSessionId\":\n" +
 	"\x1eRevokeOidcUserSessionsResponse\x12\x18\n" +
-	"\arevoked\x18\x01 \x01(\x05R\arevoked\"\x86\x03\n" +
+	"\arevoked\x18\x01 \x01(\x05R\arevoked\"\xc6\x04\n" +
 	"\x0fSsoLoginRequest\x12M\n" +
 	"\bprovider\x18\x01 \x01(\tB1\xbaG.\x92\x02+外部身份提供方标识,如 oidc / ldapR\bprovider\x12Q\n" +
 	"\ridentity_type\x18\x02 \x01(\tB+\xbaG(\x92\x02%身份标识类型,当前支持 emailR\ridentity_type\x12L\n" +
@@ -2520,7 +2710,11 @@ const file_authentication_service_v1_authentication_proto_rawDesc = "" +
 	"identifier\x12G\n" +
 	"\vclient_type\x18\x04 \x01(\x0e2%.authentication.service.v1.ClientTypeR\vclient_type\x12\x1c\n" +
 	"\tclient_id\x18\x05 \x01(\tR\tclient_id\x12\x1c\n" +
-	"\tdevice_id\x18\x06 \x01(\tR\tdevice_id\"\xa6\r\n" +
+	"\tdevice_id\x18\x06 \x01(\tR\tdevice_id\x12H\n" +
+	"\bdpop_jkt\x18\a \x01(\tB'\xbaG$\x92\x02!DPoP 公钥指纹(JWK thumbprint)H\x00R\bdpop_jkt\x88\x01\x01\x12U\n" +
+	"\rmtls_x5t_s256\x18\b \x01(\tB*\xbaG'\x92\x02$mTLS 客户端证书指纹(x5t#S256)H\x01R\rmtls_x5t_s256\x88\x01\x01B\v\n" +
+	"\t_dpop_jktB\x10\n" +
+	"\x0e_mtls_x5t_s256\"\xa6\x10\n" +
 	"\fLoginRequest\x12\x99\x01\n" +
 	"\n" +
 	"grant_type\x18\x01 \x01(\x0e2$.authentication.service.v1.GrantTypeBS\xe0A\x02\xbaGM\x8a\x02\n" +
@@ -2541,7 +2735,11 @@ const file_authentication_service_v1_authentication_proto_rawDesc = "" +
 	"\vclient_type\x18( \x01(\x0e2%.authentication.service.v1.ClientTypeB\x15\xbaG\x12\x92\x02\x0f客户端类型H\tR\vclient_type\x88\x01\x01\x12q\n" +
 	"\tdevice_id\x182 \x01(\tBN\xbaGK\x92\x02H设备唯一标识（可选），用于设备绑定、推送、风控等H\n" +
 	"R\tdevice_id\x88\x01\x01\x12\x84\x01\n" +
-	"\x03jti\x18< \x01(\tBm\xbaGj\x92\x02g建议客户端生成并提供 jti（JWT ID）作为唯一标识，服务端可据此防止重放攻击H\vR\x03jti\x88\x01\x01B\f\n" +
+	"\x03jti\x18< \x01(\tBm\xbaGj\x92\x02g建议客户端生成并提供 jti（JWT ID）作为唯一标识，服务端可据此防止重放攻击H\vR\x03jti\x88\x01\x01\x12H\n" +
+	"\bdpop_jkt\x18= \x01(\tB'\xbaG$\x92\x02!DPoP 公钥指纹(JWK thumbprint)H\fR\bdpop_jkt\x88\x01\x01\x12U\n" +
+	"\rmtls_x5t_s256\x18> \x01(\tB*\xbaG'\x92\x02$mTLS 客户端证书指纹(x5t#S256)H\rR\rmtls_x5t_s256\x88\x01\x01\x12V\n" +
+	"\x0fremember_device\x18? \x01(\bB'\xbaG$\x92\x02!记住本设备（信任设备）H\x0eR\x0fremember_device\x88\x01\x01\x12A\n" +
+	"\fdevice_token\x18@ \x01(\tB\x18\xbaG\x15\x92\x02\x12信任设备令牌H\x0fR\fdevice_token\x88\x01\x01B\f\n" +
 	"\n" +
 	"identifierB\f\n" +
 	"\n" +
@@ -2557,7 +2755,11 @@ const file_authentication_service_v1_authentication_proto_rawDesc = "" +
 	"\f_client_typeB\f\n" +
 	"\n" +
 	"_device_idB\x06\n" +
-	"\x04_jti\"\xb5\v\n" +
+	"\x04_jtiB\v\n" +
+	"\t_dpop_jktB\x10\n" +
+	"\x0e_mtls_x5t_s256B\x12\n" +
+	"\x10_remember_deviceB\x0f\n" +
+	"\r_device_token\"\xc9\r\n" +
 	"\rLoginResponse\x12\xdb\x01\n" +
 	"\n" +
 	"token_type\x18\x01 \x01(\x0e2$.authentication.service.v1.TokenTypeB\x94\x01\xbaG\x90\x01\x8a\x02\b\x1a\x06Bearer\x92\x02\x81\x01令牌的类型，该值大小写不敏感，必选项，可以是bearer类型或mac类型，通常只是字符串“Bearer”。R\n" +
@@ -2572,17 +2774,24 @@ const file_authentication_service_v1_authentication_proto_rawDesc = "" +
 	"\bid_token\x18\a \x01(\tBD\xbaGA\x92\x02>ID 令牌，OpenID Connect 扩展中定义的 JWT 格式令牌H\x03R\bid_token\x88\x01\x01\x12\x91\x01\n" +
 	"\x10mfa_operation_id\x18\b \x01(\tB`\xbaG]\x92\x02ZMFA 挑战操作标识。非空表示登录需二次验证，此时 access_token 为空。H\x04R\x10mfa_operation_id\x88\x01\x01\x12o\n" +
 	"\n" +
-	"session_id\x18\t \x01(\tBK\xbaGH\x92\x02E登录设备会话标识（用于设备列表标记当前设备）。H\x05R\tsessionId\x88\x01\x01B\x10\n" +
+	"session_id\x18\t \x01(\tBK\xbaGH\x92\x02E登录设备会话标识（用于设备列表标记当前设备）。H\x05R\tsessionId\x88\x01\x01\x12A\n" +
+	"\fdevice_token\x18\f \x01(\tB\x18\xbaG\x15\x92\x02\x12信任设备令牌H\x06R\fdevice_token\x88\x01\x01\x12H\n" +
+	"\bdpop_jkt\x18\n" +
+	" \x01(\tB'\xbaG$\x92\x02!DPoP 公钥指纹(JWK thumbprint)H\aR\bdpop_jkt\x88\x01\x01\x12U\n" +
+	"\rmtls_x5t_s256\x18\v \x01(\tB*\xbaG'\x92\x02$mTLS 客户端证书指纹(x5t#S256)H\bR\rmtls_x5t_s256\x88\x01\x01B\x10\n" +
 	"\x0e_refresh_tokenB\b\n" +
 	"\x06_scopeB\x15\n" +
 	"\x13_refresh_expires_inB\v\n" +
 	"\t_id_tokenB\x13\n" +
 	"\x11_mfa_operation_idB\r\n" +
-	"\v_session_id\"\x97\x01\n" +
+	"\v_session_idB\x0f\n" +
+	"\r_device_tokenB\v\n" +
+	"\t_dpop_jktB\x10\n" +
+	"\x0e_mtls_x5t_s256\"\x97\x01\n" +
 	"\rLogoutRequest\x12'\n" +
 	"\auser_id\x18\x01 \x01(\x03B\x0e\xbaG\v\x92\x02\b用户IDR\x06userId\x12]\n" +
 	"\vclient_type\x18\x02 \x01(\x0e2%.authentication.service.v1.ClientTypeB\x15\xbaG\x12\x92\x02\x0f客户端类型R\n" +
-	"clientType\"\xec\x05\n" +
+	"clientType\"\xc9\b\n" +
 	"\x14ValidateTokenRequest\x12\"\n" +
 	"\x05token\x18\x01 \x01(\tB\f\xbaG\t\x92\x02\x06令牌R\x05token\x12]\n" +
 	"\vclient_type\x18\x02 \x01(\x0e2%.authentication.service.v1.ClientTypeB\x15\xbaG\x12\x92\x02\x0f客户端类型R\n" +
@@ -2591,11 +2800,22 @@ const file_authentication_service_v1_authentication_proto_rawDesc = "" +
 	"\auser_id\x18\x04 \x01(\x03B\x0e\xbaG\v\x92\x02\b用户IDH\x00R\x06userId\x88\x01\x01\x12\x80\x01\n" +
 	"\n" +
 	"skip_redis\x18\x05 \x01(\bB\\\xbaGY\x92\x02V可选：为 true 时跳过 Redis 在库校验；默认 false（进行 Redis 校验）H\x01R\tskipRedis\x88\x01\x01\x12\x86\x01\n" +
-	"\x0eskip_blacklist\x18\x06 \x01(\bBZ\xbaGW\x92\x02T可选：为 true 时跳过黑名单校验；默认 false（进行黑名单校验）H\x02R\rskipBlacklist\x88\x01\x01B\n" +
+	"\x0eskip_blacklist\x18\x06 \x01(\bBZ\xbaGW\x92\x02T可选：为 true 时跳过黑名单校验；默认 false（进行黑名单校验）H\x02R\rskipBlacklist\x88\x01\x01\x12:\n" +
+	"\n" +
+	"dpop_proof\x18\b \x01(\tB\x15\xbaG\x12\x92\x02\x0fDPoP 证明 JWTH\x03R\n" +
+	"dpop_proof\x88\x01\x01\x12G\n" +
+	"\bdpop_htm\x18\t \x01(\tB&\xbaG#\x92\x02 DPoP 证明绑定的 HTTP 方法H\x04R\bdpop_htm\x88\x01\x01\x12D\n" +
+	"\bdpop_htu\x18\n" +
+	" \x01(\tB#\xbaG \x92\x02\x1dDPoP 证明绑定的 HTTP URIH\x05R\bdpop_htu\x88\x01\x01\x12U\n" +
+	"\rmtls_x5t_s256\x18\v \x01(\tB*\xbaG'\x92\x02$mTLS 客户端证书指纹(x5t#S256)H\x06R\rmtls_x5t_s256\x88\x01\x01B\n" +
 	"\n" +
 	"\b_user_idB\r\n" +
 	"\v_skip_redisB\x11\n" +
-	"\x0f_skip_blacklist\"\x8a\x02\n" +
+	"\x0f_skip_blacklistB\r\n" +
+	"\v_dpop_proofB\v\n" +
+	"\t_dpop_htmB\v\n" +
+	"\t_dpop_htuB\x10\n" +
+	"\x0e_mtls_x5t_s256\"\x8a\x02\n" +
 	"\x15ValidateTokenResponse\x12d\n" +
 	"\apayload\x18\x01 \x01(\v2+.authentication.service.v1.UserTokenPayloadB\x18\xbaG\x15\x92\x02\x12用户令牌载体H\x00R\apayload\x88\x01\x01\x123\n" +
 	"\bis_valid\x18\x02 \x01(\bB\x18\xbaG\x15\x92\x02\x12令牌是否有效R\aisValid\x12J\n" +
@@ -2636,7 +2856,12 @@ const file_authentication_service_v1_authentication_proto_rawDesc = "" +
 	"tenantCode\x88\x01\x01B\x0e\n" +
 	"\f_tenant_code\"G\n" +
 	"\x18SendEmailBindCodeRequest\x12+\n" +
-	"\x05email\x18\x01 \x01(\tB\x15\xbaG\x12\x92\x02\x0f新邮箱地址R\x05email\"q\n" +
+	"\x05email\x18\x01 \x01(\tB\x15\xbaG\x12\x92\x02\x0f新邮箱地址R\x05email\"\xc7\x01\n" +
+	"\x19SendInvitationMailRequest\x12+\n" +
+	"\x05email\x18\x01 \x01(\tB\x15\xbaG\x12\x92\x02\x0f受邀人邮箱R\x05email\x12;\n" +
+	"\finviter_name\x18\x02 \x01(\tB\x18\xbaG\x15\x92\x02\x12邀请人展示名R\vinviterName\x12@\n" +
+	"\n" +
+	"invite_url\x18\x03 \x01(\tB!\xbaG\x1e\x92\x02\x1b接受邀请的完整链接R\tinviteUrl\"q\n" +
 	"\x17ConfirmEmailBindRequest\x12+\n" +
 	"\x05email\x18\x01 \x01(\tB\x15\xbaG\x12\x92\x02\x0f新邮箱地址R\x05email\x12)\n" +
 	"\x04code\x18\x02 \x01(\tB\x15\xbaG\x12\x92\x02\x0f邮箱验证码R\x04code\"r\n" +
@@ -2684,11 +2909,13 @@ const file_authentication_service_v1_authentication_proto_rawDesc = "" +
 	"\x12client_credentials\x10\x01\x12\x16\n" +
 	"\x12authorization_code\x10\x02\x12\x11\n" +
 	"\rrefresh_token\x10\x03\x12\f\n" +
-	"\bimplicit\x10\x04* \n" +
+	"\bimplicit\x10\x04*4\n" +
 	"\tTokenType\x12\n" +
 	"\n" +
 	"\x06bearer\x10\x00\x12\a\n" +
-	"\x03mac\x10\x01*#\n" +
+	"\x03mac\x10\x01\x12\b\n" +
+	"\x04dpop\x10\x02\x12\b\n" +
+	"\x04mtls\x10\x03*#\n" +
 	"\n" +
 	"ClientType\x12\t\n" +
 	"\x05admin\x10\x00\x12\n" +
@@ -2698,7 +2925,7 @@ const file_authentication_service_v1_authentication_proto_rawDesc = "" +
 	"\x1aTOKEN_CATEGORY_UNSPECIFIED\x10\x00\x12\n" +
 	"\n" +
 	"\x06ACCESS\x10\x01\x12\v\n" +
-	"\aREFRESH\x10\x022\x9d\x14\n" +
+	"\aREFRESH\x10\x022\x83\x15\n" +
 	"\x15AuthenticationService\x12\\\n" +
 	"\x05Login\x12'.authentication.service.v1.LoginRequest\x1a(.authentication.service.v1.LoginResponse\"\x00\x12b\n" +
 	"\bSsoLogin\x12*.authentication.service.v1.SsoLoginRequest\x1a(.authentication.service.v1.LoginResponse\"\x00\x12L\n" +
@@ -2709,7 +2936,8 @@ const file_authentication_service_v1_authentication_proto_rawDesc = "" +
 	"\x15SendPasswordResetCode\x126.authentication.service.v1.SendVerificationCodeRequest\x1a\x16.google.protobuf.Empty\"\x00\x12f\n" +
 	"\x13ResetPasswordByCode\x125.authentication.service.v1.ResetPasswordByCodeRequest\x1a\x16.google.protobuf.Empty\"\x00\x12b\n" +
 	"\x11SendEmailBindCode\x123.authentication.service.v1.SendEmailBindCodeRequest\x1a\x16.google.protobuf.Empty\"\x00\x12`\n" +
-	"\x10ConfirmEmailBind\x122.authentication.service.v1.ConfirmEmailBindRequest\x1a\x16.google.protobuf.Empty\"\x00\x12c\n" +
+	"\x10ConfirmEmailBind\x122.authentication.service.v1.ConfirmEmailBindRequest\x1a\x16.google.protobuf.Empty\"\x00\x12d\n" +
+	"\x12SendInvitationMail\x124.authentication.service.v1.SendInvitationMailRequest\x1a\x16.google.protobuf.Empty\"\x00\x12c\n" +
 	"\fRefreshToken\x12'.authentication.service.v1.LoginRequest\x1a(.authentication.service.v1.LoginResponse\"\x00\x12t\n" +
 	"\rValidateToken\x12/.authentication.service.v1.ValidateTokenRequest\x1a0.authentication.service.v1.ValidateTokenResponse\"\x00\x12z\n" +
 	"\x0fGetAccessTokens\x121.authentication.service.v1.GetAccessTokensRequest\x1a2.authentication.service.v1.GetAccessTokensResponse\"\x00\x12^\n" +
@@ -2740,7 +2968,7 @@ func file_authentication_service_v1_authentication_proto_rawDescGZIP() []byte {
 }
 
 var file_authentication_service_v1_authentication_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_authentication_service_v1_authentication_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
+var file_authentication_service_v1_authentication_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
 var file_authentication_service_v1_authentication_proto_goTypes = []any{
 	(GrantType)(0),                         // 0: authentication.service.v1.GrantType
 	(TokenType)(0),                         // 1: authentication.service.v1.TokenType
@@ -2771,24 +2999,25 @@ var file_authentication_service_v1_authentication_proto_goTypes = []any{
 	(*RegisterByCodeRequest)(nil),          // 26: authentication.service.v1.RegisterByCodeRequest
 	(*ResetPasswordByCodeRequest)(nil),     // 27: authentication.service.v1.ResetPasswordByCodeRequest
 	(*SendEmailBindCodeRequest)(nil),       // 28: authentication.service.v1.SendEmailBindCodeRequest
-	(*ConfirmEmailBindRequest)(nil),        // 29: authentication.service.v1.ConfirmEmailBindRequest
-	(*WhoAmIResponse)(nil),                 // 30: authentication.service.v1.WhoAmIResponse
-	(*GetAccessTokensRequest)(nil),         // 31: authentication.service.v1.GetAccessTokensRequest
-	(*GetAccessTokensResponse)(nil),        // 32: authentication.service.v1.GetAccessTokensResponse
-	(*BlockTokenRequest)(nil),              // 33: authentication.service.v1.BlockTokenRequest
-	(*UnblockTokenRequest)(nil),            // 34: authentication.service.v1.UnblockTokenRequest
-	(*BlockTokenResponse)(nil),             // 35: authentication.service.v1.BlockTokenResponse
-	(*RevokeTokenByIdRequest)(nil),         // 36: authentication.service.v1.RevokeTokenByIdRequest
-	(*timestamppb.Timestamp)(nil),          // 37: google.protobuf.Timestamp
-	(*UserTokenPayload)(nil),               // 38: authentication.service.v1.UserTokenPayload
-	(*durationpb.Duration)(nil),            // 39: google.protobuf.Duration
-	(*emptypb.Empty)(nil),                  // 40: google.protobuf.Empty
+	(*SendInvitationMailRequest)(nil),      // 29: authentication.service.v1.SendInvitationMailRequest
+	(*ConfirmEmailBindRequest)(nil),        // 30: authentication.service.v1.ConfirmEmailBindRequest
+	(*WhoAmIResponse)(nil),                 // 31: authentication.service.v1.WhoAmIResponse
+	(*GetAccessTokensRequest)(nil),         // 32: authentication.service.v1.GetAccessTokensRequest
+	(*GetAccessTokensResponse)(nil),        // 33: authentication.service.v1.GetAccessTokensResponse
+	(*BlockTokenRequest)(nil),              // 34: authentication.service.v1.BlockTokenRequest
+	(*UnblockTokenRequest)(nil),            // 35: authentication.service.v1.UnblockTokenRequest
+	(*BlockTokenResponse)(nil),             // 36: authentication.service.v1.BlockTokenResponse
+	(*RevokeTokenByIdRequest)(nil),         // 37: authentication.service.v1.RevokeTokenByIdRequest
+	(*timestamppb.Timestamp)(nil),          // 38: google.protobuf.Timestamp
+	(*UserTokenPayload)(nil),               // 39: authentication.service.v1.UserTokenPayload
+	(*durationpb.Duration)(nil),            // 40: google.protobuf.Duration
+	(*emptypb.Empty)(nil),                  // 41: google.protobuf.Empty
 }
 var file_authentication_service_v1_authentication_proto_depIdxs = []int32{
-	37, // 0: authentication.service.v1.OAuthConsentItem.granted_at:type_name -> google.protobuf.Timestamp
+	38, // 0: authentication.service.v1.OAuthConsentItem.granted_at:type_name -> google.protobuf.Timestamp
 	7,  // 1: authentication.service.v1.ListOAuthConsentsResponse.items:type_name -> authentication.service.v1.OAuthConsentItem
-	37, // 2: authentication.service.v1.OidcSessionItem.created_at:type_name -> google.protobuf.Timestamp
-	37, // 3: authentication.service.v1.OidcSessionItem.last_seen:type_name -> google.protobuf.Timestamp
+	38, // 2: authentication.service.v1.OidcSessionItem.created_at:type_name -> google.protobuf.Timestamp
+	38, // 3: authentication.service.v1.OidcSessionItem.last_seen:type_name -> google.protobuf.Timestamp
 	11, // 4: authentication.service.v1.ListOidcSessionsResponse.items:type_name -> authentication.service.v1.OidcSessionItem
 	2,  // 5: authentication.service.v1.SsoLoginRequest.client_type:type_name -> authentication.service.v1.ClientType
 	0,  // 6: authentication.service.v1.LoginRequest.grant_type:type_name -> authentication.service.v1.GrantType
@@ -2797,13 +3026,13 @@ var file_authentication_service_v1_authentication_proto_depIdxs = []int32{
 	2,  // 9: authentication.service.v1.LogoutRequest.client_type:type_name -> authentication.service.v1.ClientType
 	2,  // 10: authentication.service.v1.ValidateTokenRequest.client_type:type_name -> authentication.service.v1.ClientType
 	3,  // 11: authentication.service.v1.ValidateTokenRequest.token_category:type_name -> authentication.service.v1.TokenCategory
-	38, // 12: authentication.service.v1.ValidateTokenResponse.payload:type_name -> authentication.service.v1.UserTokenPayload
+	39, // 12: authentication.service.v1.ValidateTokenResponse.payload:type_name -> authentication.service.v1.UserTokenPayload
 	2,  // 13: authentication.service.v1.RegisterUserRequest.client_type:type_name -> authentication.service.v1.ClientType
 	2,  // 14: authentication.service.v1.GetAccessTokensRequest.client_type:type_name -> authentication.service.v1.ClientType
 	2,  // 15: authentication.service.v1.BlockTokenRequest.client_type:type_name -> authentication.service.v1.ClientType
-	39, // 16: authentication.service.v1.BlockTokenRequest.duration:type_name -> google.protobuf.Duration
+	40, // 16: authentication.service.v1.BlockTokenRequest.duration:type_name -> google.protobuf.Duration
 	2,  // 17: authentication.service.v1.UnblockTokenRequest.client_type:type_name -> authentication.service.v1.ClientType
-	37, // 18: authentication.service.v1.BlockTokenResponse.blocked_until:type_name -> google.protobuf.Timestamp
+	38, // 18: authentication.service.v1.BlockTokenResponse.blocked_until:type_name -> google.protobuf.Timestamp
 	2,  // 19: authentication.service.v1.RevokeTokenByIdRequest.client_type:type_name -> authentication.service.v1.ClientType
 	18, // 20: authentication.service.v1.AuthenticationService.Login:input_type -> authentication.service.v1.LoginRequest
 	17, // 21: authentication.service.v1.AuthenticationService.SsoLogin:input_type -> authentication.service.v1.SsoLoginRequest
@@ -2814,47 +3043,49 @@ var file_authentication_service_v1_authentication_proto_depIdxs = []int32{
 	25, // 26: authentication.service.v1.AuthenticationService.SendPasswordResetCode:input_type -> authentication.service.v1.SendVerificationCodeRequest
 	27, // 27: authentication.service.v1.AuthenticationService.ResetPasswordByCode:input_type -> authentication.service.v1.ResetPasswordByCodeRequest
 	28, // 28: authentication.service.v1.AuthenticationService.SendEmailBindCode:input_type -> authentication.service.v1.SendEmailBindCodeRequest
-	29, // 29: authentication.service.v1.AuthenticationService.ConfirmEmailBind:input_type -> authentication.service.v1.ConfirmEmailBindRequest
-	18, // 30: authentication.service.v1.AuthenticationService.RefreshToken:input_type -> authentication.service.v1.LoginRequest
-	21, // 31: authentication.service.v1.AuthenticationService.ValidateToken:input_type -> authentication.service.v1.ValidateTokenRequest
-	31, // 32: authentication.service.v1.AuthenticationService.GetAccessTokens:input_type -> authentication.service.v1.GetAccessTokensRequest
-	36, // 33: authentication.service.v1.AuthenticationService.RevokeTokenById:input_type -> authentication.service.v1.RevokeTokenByIdRequest
-	33, // 34: authentication.service.v1.AuthenticationService.BlockToken:input_type -> authentication.service.v1.BlockTokenRequest
-	34, // 35: authentication.service.v1.AuthenticationService.UnblockToken:input_type -> authentication.service.v1.UnblockTokenRequest
-	40, // 36: authentication.service.v1.AuthenticationService.WhoAmI:input_type -> google.protobuf.Empty
-	12, // 37: authentication.service.v1.AuthenticationService.ListOidcSessions:input_type -> authentication.service.v1.ListOidcSessionsRequest
-	14, // 38: authentication.service.v1.AuthenticationService.RevokeOidcSession:input_type -> authentication.service.v1.RevokeOidcSessionRequest
-	15, // 39: authentication.service.v1.AuthenticationService.RevokeOidcUserSessions:input_type -> authentication.service.v1.RevokeOidcUserSessionsRequest
-	8,  // 40: authentication.service.v1.AuthenticationService.ListOAuthConsents:input_type -> authentication.service.v1.ListOAuthConsentsRequest
-	10, // 41: authentication.service.v1.AuthenticationService.RevokeOAuthConsent:input_type -> authentication.service.v1.RevokeOAuthConsentRequest
-	4,  // 42: authentication.service.v1.AuthenticationService.GetLoginLockout:input_type -> authentication.service.v1.GetLoginLockoutRequest
-	6,  // 43: authentication.service.v1.AuthenticationService.UnlockLoginLockout:input_type -> authentication.service.v1.UnlockLoginLockoutRequest
-	19, // 44: authentication.service.v1.AuthenticationService.Login:output_type -> authentication.service.v1.LoginResponse
-	19, // 45: authentication.service.v1.AuthenticationService.SsoLogin:output_type -> authentication.service.v1.LoginResponse
-	40, // 46: authentication.service.v1.AuthenticationService.Logout:output_type -> google.protobuf.Empty
-	24, // 47: authentication.service.v1.AuthenticationService.RegisterUser:output_type -> authentication.service.v1.RegisterUserResponse
-	40, // 48: authentication.service.v1.AuthenticationService.SendRegisterCode:output_type -> google.protobuf.Empty
-	24, // 49: authentication.service.v1.AuthenticationService.RegisterByCode:output_type -> authentication.service.v1.RegisterUserResponse
-	40, // 50: authentication.service.v1.AuthenticationService.SendPasswordResetCode:output_type -> google.protobuf.Empty
-	40, // 51: authentication.service.v1.AuthenticationService.ResetPasswordByCode:output_type -> google.protobuf.Empty
-	40, // 52: authentication.service.v1.AuthenticationService.SendEmailBindCode:output_type -> google.protobuf.Empty
-	40, // 53: authentication.service.v1.AuthenticationService.ConfirmEmailBind:output_type -> google.protobuf.Empty
-	19, // 54: authentication.service.v1.AuthenticationService.RefreshToken:output_type -> authentication.service.v1.LoginResponse
-	22, // 55: authentication.service.v1.AuthenticationService.ValidateToken:output_type -> authentication.service.v1.ValidateTokenResponse
-	32, // 56: authentication.service.v1.AuthenticationService.GetAccessTokens:output_type -> authentication.service.v1.GetAccessTokensResponse
-	40, // 57: authentication.service.v1.AuthenticationService.RevokeTokenById:output_type -> google.protobuf.Empty
-	35, // 58: authentication.service.v1.AuthenticationService.BlockToken:output_type -> authentication.service.v1.BlockTokenResponse
-	40, // 59: authentication.service.v1.AuthenticationService.UnblockToken:output_type -> google.protobuf.Empty
-	30, // 60: authentication.service.v1.AuthenticationService.WhoAmI:output_type -> authentication.service.v1.WhoAmIResponse
-	13, // 61: authentication.service.v1.AuthenticationService.ListOidcSessions:output_type -> authentication.service.v1.ListOidcSessionsResponse
-	40, // 62: authentication.service.v1.AuthenticationService.RevokeOidcSession:output_type -> google.protobuf.Empty
-	16, // 63: authentication.service.v1.AuthenticationService.RevokeOidcUserSessions:output_type -> authentication.service.v1.RevokeOidcUserSessionsResponse
-	9,  // 64: authentication.service.v1.AuthenticationService.ListOAuthConsents:output_type -> authentication.service.v1.ListOAuthConsentsResponse
-	40, // 65: authentication.service.v1.AuthenticationService.RevokeOAuthConsent:output_type -> google.protobuf.Empty
-	5,  // 66: authentication.service.v1.AuthenticationService.GetLoginLockout:output_type -> authentication.service.v1.GetLoginLockoutResponse
-	40, // 67: authentication.service.v1.AuthenticationService.UnlockLoginLockout:output_type -> google.protobuf.Empty
-	44, // [44:68] is the sub-list for method output_type
-	20, // [20:44] is the sub-list for method input_type
+	30, // 29: authentication.service.v1.AuthenticationService.ConfirmEmailBind:input_type -> authentication.service.v1.ConfirmEmailBindRequest
+	29, // 30: authentication.service.v1.AuthenticationService.SendInvitationMail:input_type -> authentication.service.v1.SendInvitationMailRequest
+	18, // 31: authentication.service.v1.AuthenticationService.RefreshToken:input_type -> authentication.service.v1.LoginRequest
+	21, // 32: authentication.service.v1.AuthenticationService.ValidateToken:input_type -> authentication.service.v1.ValidateTokenRequest
+	32, // 33: authentication.service.v1.AuthenticationService.GetAccessTokens:input_type -> authentication.service.v1.GetAccessTokensRequest
+	37, // 34: authentication.service.v1.AuthenticationService.RevokeTokenById:input_type -> authentication.service.v1.RevokeTokenByIdRequest
+	34, // 35: authentication.service.v1.AuthenticationService.BlockToken:input_type -> authentication.service.v1.BlockTokenRequest
+	35, // 36: authentication.service.v1.AuthenticationService.UnblockToken:input_type -> authentication.service.v1.UnblockTokenRequest
+	41, // 37: authentication.service.v1.AuthenticationService.WhoAmI:input_type -> google.protobuf.Empty
+	12, // 38: authentication.service.v1.AuthenticationService.ListOidcSessions:input_type -> authentication.service.v1.ListOidcSessionsRequest
+	14, // 39: authentication.service.v1.AuthenticationService.RevokeOidcSession:input_type -> authentication.service.v1.RevokeOidcSessionRequest
+	15, // 40: authentication.service.v1.AuthenticationService.RevokeOidcUserSessions:input_type -> authentication.service.v1.RevokeOidcUserSessionsRequest
+	8,  // 41: authentication.service.v1.AuthenticationService.ListOAuthConsents:input_type -> authentication.service.v1.ListOAuthConsentsRequest
+	10, // 42: authentication.service.v1.AuthenticationService.RevokeOAuthConsent:input_type -> authentication.service.v1.RevokeOAuthConsentRequest
+	4,  // 43: authentication.service.v1.AuthenticationService.GetLoginLockout:input_type -> authentication.service.v1.GetLoginLockoutRequest
+	6,  // 44: authentication.service.v1.AuthenticationService.UnlockLoginLockout:input_type -> authentication.service.v1.UnlockLoginLockoutRequest
+	19, // 45: authentication.service.v1.AuthenticationService.Login:output_type -> authentication.service.v1.LoginResponse
+	19, // 46: authentication.service.v1.AuthenticationService.SsoLogin:output_type -> authentication.service.v1.LoginResponse
+	41, // 47: authentication.service.v1.AuthenticationService.Logout:output_type -> google.protobuf.Empty
+	24, // 48: authentication.service.v1.AuthenticationService.RegisterUser:output_type -> authentication.service.v1.RegisterUserResponse
+	41, // 49: authentication.service.v1.AuthenticationService.SendRegisterCode:output_type -> google.protobuf.Empty
+	24, // 50: authentication.service.v1.AuthenticationService.RegisterByCode:output_type -> authentication.service.v1.RegisterUserResponse
+	41, // 51: authentication.service.v1.AuthenticationService.SendPasswordResetCode:output_type -> google.protobuf.Empty
+	41, // 52: authentication.service.v1.AuthenticationService.ResetPasswordByCode:output_type -> google.protobuf.Empty
+	41, // 53: authentication.service.v1.AuthenticationService.SendEmailBindCode:output_type -> google.protobuf.Empty
+	41, // 54: authentication.service.v1.AuthenticationService.ConfirmEmailBind:output_type -> google.protobuf.Empty
+	41, // 55: authentication.service.v1.AuthenticationService.SendInvitationMail:output_type -> google.protobuf.Empty
+	19, // 56: authentication.service.v1.AuthenticationService.RefreshToken:output_type -> authentication.service.v1.LoginResponse
+	22, // 57: authentication.service.v1.AuthenticationService.ValidateToken:output_type -> authentication.service.v1.ValidateTokenResponse
+	33, // 58: authentication.service.v1.AuthenticationService.GetAccessTokens:output_type -> authentication.service.v1.GetAccessTokensResponse
+	41, // 59: authentication.service.v1.AuthenticationService.RevokeTokenById:output_type -> google.protobuf.Empty
+	36, // 60: authentication.service.v1.AuthenticationService.BlockToken:output_type -> authentication.service.v1.BlockTokenResponse
+	41, // 61: authentication.service.v1.AuthenticationService.UnblockToken:output_type -> google.protobuf.Empty
+	31, // 62: authentication.service.v1.AuthenticationService.WhoAmI:output_type -> authentication.service.v1.WhoAmIResponse
+	13, // 63: authentication.service.v1.AuthenticationService.ListOidcSessions:output_type -> authentication.service.v1.ListOidcSessionsResponse
+	41, // 64: authentication.service.v1.AuthenticationService.RevokeOidcSession:output_type -> google.protobuf.Empty
+	16, // 65: authentication.service.v1.AuthenticationService.RevokeOidcUserSessions:output_type -> authentication.service.v1.RevokeOidcUserSessionsResponse
+	9,  // 66: authentication.service.v1.AuthenticationService.ListOAuthConsents:output_type -> authentication.service.v1.ListOAuthConsentsResponse
+	41, // 67: authentication.service.v1.AuthenticationService.RevokeOAuthConsent:output_type -> google.protobuf.Empty
+	5,  // 68: authentication.service.v1.AuthenticationService.GetLoginLockout:output_type -> authentication.service.v1.GetLoginLockoutResponse
+	41, // 69: authentication.service.v1.AuthenticationService.UnlockLoginLockout:output_type -> google.protobuf.Empty
+	45, // [45:70] is the sub-list for method output_type
+	20, // [20:45] is the sub-list for method input_type
 	20, // [20:20] is the sub-list for extension type_name
 	20, // [20:20] is the sub-list for extension extendee
 	0,  // [0:20] is the sub-list for field type_name
@@ -2866,6 +3097,7 @@ func file_authentication_service_v1_authentication_proto_init() {
 		return
 	}
 	file_authentication_service_v1_user_token_proto_init()
+	file_authentication_service_v1_authentication_proto_msgTypes[13].OneofWrappers = []any{}
 	file_authentication_service_v1_authentication_proto_msgTypes[14].OneofWrappers = []any{
 		(*LoginRequest_Username)(nil),
 		(*LoginRequest_Email)(nil),
@@ -2878,22 +3110,22 @@ func file_authentication_service_v1_authentication_proto_init() {
 	file_authentication_service_v1_authentication_proto_msgTypes[21].OneofWrappers = []any{}
 	file_authentication_service_v1_authentication_proto_msgTypes[22].OneofWrappers = []any{}
 	file_authentication_service_v1_authentication_proto_msgTypes[23].OneofWrappers = []any{}
-	file_authentication_service_v1_authentication_proto_msgTypes[29].OneofWrappers = []any{
+	file_authentication_service_v1_authentication_proto_msgTypes[30].OneofWrappers = []any{
 		(*BlockTokenRequest_Token)(nil),
 		(*BlockTokenRequest_Jti)(nil),
 	}
-	file_authentication_service_v1_authentication_proto_msgTypes[30].OneofWrappers = []any{
+	file_authentication_service_v1_authentication_proto_msgTypes[31].OneofWrappers = []any{
 		(*UnblockTokenRequest_Token)(nil),
 		(*UnblockTokenRequest_Jti)(nil),
 	}
-	file_authentication_service_v1_authentication_proto_msgTypes[32].OneofWrappers = []any{}
+	file_authentication_service_v1_authentication_proto_msgTypes[33].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_authentication_service_v1_authentication_proto_rawDesc), len(file_authentication_service_v1_authentication_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   33,
+			NumMessages:   34,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

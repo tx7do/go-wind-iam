@@ -35,6 +35,58 @@ func (x *AuthenticatorOption) Redact() string {
 	// Safe field: Webauthn
 
 	// Safe field: Lockout
+
+	// Safe field: Risk
+
+	// Safe field: Hooks
+
+	// Safe field: Protocol
+
+	// Safe field: Cookie
+
+	// Safe field: EncryptionKey
+
+	// Safe field: Federation
+
+	// Safe field: Notification
+
+	// Safe field: StrictKeys
+	return x.String()
+}
+
+// Redact method implementation for Hooks
+func (x *Hooks) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: HooksJson
+
+	// Safe field: Enabled
+	return x.String()
+}
+
+// Redact method implementation for RiskPolicy
+func (x *RiskPolicy) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Enabled
+
+	// Safe field: ThresholdMfa
+
+	// Safe field: ThresholdDeny
+
+	// Safe field: FailWeight
+
+	// Safe field: FailCap
+
+	// Safe field: DistinctIpWeight
+
+	// Safe field: NewDeviceWeight
+
+	// Safe field: NewIpWeight
 	return x.String()
 }
 
@@ -63,6 +115,52 @@ func (x *WebAuthn) Redact() string {
 	// Safe field: RpDisplayName
 
 	// Safe field: Origins
+	return x.String()
+}
+
+// Redact method implementation for Protocol
+func (x *Protocol) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Issuer
+
+	// Safe field: SigningKeyFile
+	return x.String()
+}
+
+// Redact method implementation for Cookie
+func (x *Cookie) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Secure
+	return x.String()
+}
+
+// Redact method implementation for Federation
+func (x *Federation) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: CallbackBase
+
+	// Safe field: DefaultRoleCodes
+	return x.String()
+}
+
+// Redact method implementation for Notification
+func (x *Notification) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: DeliveryStaleMinutes
+
+	// Safe field: AllowPrivateWebhook
 	return x.String()
 }
 

@@ -29,6 +29,7 @@ const (
 	TenantService_Delete_FullMethodName                    = "/admin.service.v1.TenantService/Delete"
 	TenantService_CreateTenantWithAdminUser_FullMethodName = "/admin.service.v1.TenantService/CreateTenantWithAdminUser"
 	TenantService_TenantExists_FullMethodName              = "/admin.service.v1.TenantService/TenantExists"
+	TenantService_GetBranding_FullMethodName               = "/admin.service.v1.TenantService/GetBranding"
 )
 
 // TenantServiceClient is the client API for TenantService service.
@@ -51,6 +52,8 @@ type TenantServiceClient interface {
 	CreateTenantWithAdminUser(ctx context.Context, in *v11.CreateTenantWithAdminUserRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 租户是否存在
 	TenantExists(ctx context.Context, in *v11.TenantExistsRequest, opts ...grpc.CallOption) (*v11.TenantExistsResponse, error)
+	// 查询登录页品牌（白标主题；登录前公开可读）
+	GetBranding(ctx context.Context, in *GetBrandingRequest, opts ...grpc.CallOption) (*v11.Tenant, error)
 }
 
 type tenantServiceClient struct {
@@ -131,6 +134,16 @@ func (c *tenantServiceClient) TenantExists(ctx context.Context, in *v11.TenantEx
 	return out, nil
 }
 
+func (c *tenantServiceClient) GetBranding(ctx context.Context, in *GetBrandingRequest, opts ...grpc.CallOption) (*v11.Tenant, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v11.Tenant)
+	err := c.cc.Invoke(ctx, TenantService_GetBranding_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TenantServiceServer is the server API for TenantService service.
 // All implementations must embed UnimplementedTenantServiceServer
 // for forward compatibility.
@@ -151,6 +164,8 @@ type TenantServiceServer interface {
 	CreateTenantWithAdminUser(context.Context, *v11.CreateTenantWithAdminUserRequest) (*emptypb.Empty, error)
 	// 租户是否存在
 	TenantExists(context.Context, *v11.TenantExistsRequest) (*v11.TenantExistsResponse, error)
+	// 查询登录页品牌（白标主题；登录前公开可读）
+	GetBranding(context.Context, *GetBrandingRequest) (*v11.Tenant, error)
 	mustEmbedUnimplementedTenantServiceServer()
 }
 
@@ -181,6 +196,9 @@ func (UnimplementedTenantServiceServer) CreateTenantWithAdminUser(context.Contex
 }
 func (UnimplementedTenantServiceServer) TenantExists(context.Context, *v11.TenantExistsRequest) (*v11.TenantExistsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method TenantExists not implemented")
+}
+func (UnimplementedTenantServiceServer) GetBranding(context.Context, *GetBrandingRequest) (*v11.Tenant, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetBranding not implemented")
 }
 func (UnimplementedTenantServiceServer) mustEmbedUnimplementedTenantServiceServer() {}
 func (UnimplementedTenantServiceServer) testEmbeddedByValue()                       {}
@@ -329,6 +347,24 @@ func _TenantService_TenantExists_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TenantService_GetBranding_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetBrandingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TenantServiceServer).GetBranding(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TenantService_GetBranding_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TenantServiceServer).GetBranding(ctx, req.(*GetBrandingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TenantService_ServiceDesc is the grpc.ServiceDesc for TenantService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -363,6 +399,10 @@ var TenantService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "TenantExists",
 			Handler:    _TenantService_TenantExists_Handler,
+		},
+		{
+			MethodName: "GetBranding",
+			Handler:    _TenantService_GetBranding_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

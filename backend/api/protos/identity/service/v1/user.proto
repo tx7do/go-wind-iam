@@ -36,6 +36,9 @@ service UserService {
   // 用户是否存在
   rpc UserExists (UserExistsRequest) returns (UserExistsResponse) {}
 
+  // 注销账号（状态置为 CLOSED 并吊销令牌/会话）
+  rpc CloseAccount (CloseAccountRequest) returns (google.protobuf.Empty) {}
+
 
   // 列出用户的组织ID列表
   rpc ListUserOrgUintIDs(GetUserRequest) returns (ListUserOrgUintIDsResponse) {}
@@ -346,6 +349,160 @@ message BatchCreateUsersResponse {
 
 message GetUsersByIdsRequest {
   repeated int64 ids = 1;
+}
+
+// 账号注销 - 请求
+message CloseAccountRequest {
+  int64 user_id = 1 [
+    json_name = "userId",
+    (gnostic.openapi.v3.property) = {description: "要注销的用户ID"}
+  ];
+
+  // 注销时填写的备注（可选）
+  optional string remark = 2 [
+    json_name = "remark",
+    (gnostic.openapi.v3.property) = {description: "注销备注"}
+  ];
+}
+
+// 成员邀请事实（公开视图，不含任何敏感信息）
+message Invitation {
+  // 邀请令牌
+  string token = 1 [
+    json_name = "token",
+    (gnostic.openapi.v3.property) = {description: "邀请令牌"}
+  ];
+  // 目标租户ID
+  int64 tenant_id = 2 [
+    json_name = "tenantId",
+    (gnostic.openapi.v3.property) = {description: "目标租户ID"}
+  ];
+  // 租户名称（展示用）
+  string tenant_name = 3 [
+    json_name = "tenantName",
+    (gnostic.openapi.v3.property) = {description: "租户名称"}
+  ];
+  // 受邀人邮箱
+  string email = 4 [
+    json_name = "email",
+    (gnostic.openapi.v3.property) = {description: "受邀人邮箱"}
+  ];
+  // 邀请人展示名
+  string inviter_name = 5 [
+    json_name = "inviterName",
+    (gnostic.openapi.v3.property) = {description: "邀请人展示名"}
+  ];
+  // 过期时间
+  google.protobuf.Timestamp expires_at = 6 [
+    json_name = "expiresAt",
+    (gnostic.openapi.v3.property) = {description: "过期时间"}
+  ];
+}
+
+// 创建邀请 - 请求
+message CreateInvitationRequest {
+  // 目标租户ID（0 = 平台级）
+  int64 tenant_id = 1 [
+    json_name = "tenantId",
+    (gnostic.openapi.v3.property) = {description: "目标租户ID"}
+  ];
+  // 受邀人邮箱
+  string email = 2 [
+    json_name = "email",
+    (gnostic.openapi.v3.property) = {description: "受邀人邮箱"}
+  ];
+  // 受邀人加入后分配的角色
+  repeated int64 role_ids = 3 [
+    json_name = "roleIds",
+    (gnostic.openapi.v3.property) = {description: "角色ID列表"}
+  ];
+  // 受邀人加入后归属的组织
+  repeated int64 org_unit_ids = 4 [
+    json_name = "orgUnitIds",
+    (gnostic.openapi.v3.property) = {description: "组织ID列表"}
+  ];
+  // 是否发送邀请邮件
+  bool send_email = 5 [
+    json_name = "sendEmail",
+    (gnostic.openapi.v3.property) = {description: "是否发送邀请邮件"}
+  ];
+  // 邀请链接前缀（默认取站点地址）
+  string invite_base_url = 6 [
+    json_name = "inviteBaseUrl",
+    (gnostic.openapi.v3.property) = {description: "邀请链接前缀"}
+  ];
+}
+
+// 创建邀请 - 响应
+message CreateInvitationResponse {
+  // 邀请令牌
+  string token = 1 [
+    json_name = "token",
+    (gnostic.openapi.v3.property) = {description: "邀请令牌"}
+  ];
+  // 接受邀请的完整链接
+  string invite_url = 2 [
+    json_name = "inviteUrl",
+    (gnostic.openapi.v3.property) = {description: "接受邀请的完整链接"}
+  ];
+  // 过期时间
+  google.protobuf.Timestamp expires_at = 3 [
+    json_name = "expiresAt",
+    (gnostic.openapi.v3.property) = {description: "过期时间"}
+  ];
+}
+
+// 查看邀请 - 请求
+message GetInvitationRequest {
+  string token = 1 [
+    json_name = "token",
+    (gnostic.openapi.v3.property) = {description: "邀请令牌"}
+  ];
+}
+
+// 接受邀请 - 请求
+message AcceptInvitationRequest {
+  string token = 1 [
+    json_name = "token",
+    (gnostic.openapi.v3.property) = {description: "邀请令牌"}
+  ];
+  // 受邀人昵称
+  string nickname = 2 [
+    json_name = "nickname",
+    (gnostic.openapi.v3.property) = {description: "昵称"}
+  ];
+  // 受邀人密码
+  string password = 3 [
+    json_name = "password",
+    (gnostic.openapi.v3.property) = {description: "密码"}
+  ];
+  // 受邀人真实姓名
+  string realname = 4 [
+    json_name = "realname",
+    (gnostic.openapi.v3.property) = {description: "真实姓名"}
+  ];
+}
+
+// 接受邀请 - 响应
+message AcceptInvitationResponse {
+  // 新用户ID
+  int64 user_id = 1 [
+    json_name = "userId",
+    (gnostic.openapi.v3.property) = {description: "新用户ID"}
+  ];
+  // 加入的租户ID
+  int64 tenant_id = 2 [
+    json_name = "tenantId",
+    (gnostic.openapi.v3.property) = {description: "加入的租户ID"}
+  ];
+}
+
+// 撤销邀请 - 请求
+message RevokeInvitationRequest {
+  string token = 1 [
+    json_name = "token",
+    (gnostic.openapi.v3.property) = {description: "邀请令牌"}
+  ];
 }
 
 // 强制修改用户密码（不验证） - 请求

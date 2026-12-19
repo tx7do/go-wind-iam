@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package admin.service.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "pagination/v1/pagination.proto";
+import "permission/service/v1/permission_policy.proto";
+
+
+// 权限策略服务（ABAC 条件收窄）
+service PermissionPolicyService {
+  // 查询权限策略列表
+  rpc List (pagination.PagingRequest) returns (permission.service.v1.ListPermissionPolicyResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/permission-policies"
+    };
+  }
+
+  // 查询权限策略详情
+  rpc Get (permission.service.v1.GetPermissionPolicyRequest) returns (permission.service.v1.PermissionPolicy) {
+    option (google.api.http) = {
+      get: "/admin/v1/permission-policies/{id}"
+    };
+  }
+
+  // 创建权限策略
+  rpc Create (permission.service.v1.CreatePermissionPolicyRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/admin/v1/permission-policies"
+      body: "*"
+    };
+  }
+
+  // 更新权限策略
+  rpc Update (permission.service.v1.UpdatePermissionPolicyRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      put: "/admin/v1/permission-policies/{data.id}"
+      body: "*"
+    };
+  }
+
+  // 删除权限策略
+  rpc Delete (permission.service.v1.DeletePermissionPolicyRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/admin/v1/permission-policies/{id}"
+    };
+  }
+}

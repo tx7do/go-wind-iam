@@ -120,6 +120,21 @@ message Tenant {
     (gnostic.openapi.v3.property) = {description: "管理员用户名"}
   ];  // 管理员用户名
 
+  optional string brand_display_name = 15 [
+    json_name = "brandDisplayName",
+    (gnostic.openapi.v3.property) = {description: "登录页展示名（白标，空则回退租户名称）"}
+  ];  // 登录页展示名（白标）
+
+  optional string brand_primary_color = 16 [
+    json_name = "brandPrimaryColor",
+    (gnostic.openapi.v3.property) = {description: "登录页主色（白标，如 #1677ff）"}
+  ];  // 登录页主色（白标）
+
+  optional string brand_login_domain = 17 [
+    json_name = "brandLoginDomain",
+    (gnostic.openapi.v3.property) = {description: "独立登录域名（白标）"}
+  ];  // 独立登录域名（白标）
+
   optional google.protobuf.Timestamp subscription_at = 20 [
     json_name = "subscriptionAt",
     (gnostic.openapi.v3.property) = {description: "订阅时间（首次订阅/续费时间，NULL表示未订阅）"}

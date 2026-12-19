@@ -498,6 +498,8 @@ func (x *ListRoleCodesByIdsRequest) Redact() string {
 	}
 
 	// Safe field: RoleIds
+
+	// Safe field: ForUserId
 	return x.String()
 }
 
@@ -750,6 +752,8 @@ func (x *RoleApiEndpoint) Redact() string {
 	// Safe field: Path
 
 	// Safe field: Method
+
+	// Safe field: Condition
 	return x.String()
 }
 
@@ -774,6 +778,8 @@ func (x *ListRoleApiEndpointPoliciesResponse) Redact() string {
 	}
 
 	// Safe field: Items
+
+	// Safe field: RelationTuples
 	return x.String()
 }
 

@@ -50,6 +50,9 @@ service AuthenticationService {
   // 确认邮箱换绑(校验验证码 → 更新用户邮箱)
   rpc ConfirmEmailBind (ConfirmEmailBindRequest) returns (google.protobuf.Empty) {}
 
+  // 发送成员邀请邮件(发往受邀人邮箱,含接受邀请链接)
+  rpc SendInvitationMail (SendInvitationMailRequest) returns (google.protobuf.Empty) {}
+
 
   // 刷新认证令牌
   rpc RefreshToken (LoginRequest) returns (LoginResponse) {}
@@ -215,6 +218,22 @@ message SsoLoginRequest {
   string device_id = 6 [
     json_name = "device_id"
   ]; // 设备标识
+
+  // DPoP 公钥指纹（RFC 9449 §10）：非空时把令牌绑定到该公钥。
+  optional string dpop_jkt = 7 [
+    json_name = "dpop_jkt",
+    (gnostic.openapi.v3.property) = {
+      description: "DPoP 公钥指纹(JWK thumbprint)"
+    }
+  ];
+
+  // mTLS 客户端证书指纹（RFC 8705 §3.1，x5t#S256）：非空时把令牌绑定到该证书。
+  optional string mtls_x5t_s256 = 8 [
+    json_name = "mtls_x5t_s256",
+    (gnostic.openapi.v3.property) = {
+      description: "mTLS 客户端证书指纹(x5t#S256)"
+    }
+  ];
 }
 
 // 授权类型
@@ -230,6 +249,8 @@ enum GrantType {
 enum TokenType {
   bearer = 0; // Bearer
   mac = 1; // MAC
+  dpop = 2; // DPoP（RFC 9449：持有者绑定令牌）
+  mtls = 3; // mTLS（RFC 8705：证书绑定令牌）
 }
 
 // 客户端类型
@@ -345,6 +366,37 @@ message LoginRequest {
       description: "建议客户端生成并提供 jti（JWT ID）作为唯一标识，服务端可据此防止重放攻击"
     }
   ];
+  // DPoP 公钥指纹（RFC 9449 §10）：客户端把 DPoP 证明公钥的 JWK thumbprint 放在这里，
+  // 服务端签发时把 cnf.jkt 绑定到令牌；非空时后续用该令牌必须携带匹配的 DPoP 证明。
+  optional string dpop_jkt = 61 [
+    json_name = "dpop_jkt",
+    (gnostic.openapi.v3.property) = {
+      description: "DPoP 公钥指纹(JWK thumbprint)"
+    }
+  ];
+  // mTLS 客户端证书指纹（RFC 8705 §3.1，x5t#S256）：非空时把令牌绑定到该证书，
+  // 后续使用该令牌必须携带同一证书（经网关转发头提供）。
+  optional string mtls_x5t_s256 = 62 [
+    json_name = "mtls_x5t_s256",
+    (gnostic.openapi.v3.property) = {
+      description: "mTLS 客户端证书指纹(x5t#S256)"
+    }
+  ];
+  // 记住本设备（信任设备）：为 true 且登录成功时签发设备令牌，
+  // 后续同一设备登录可凭设备令牌跳过 MFA 挑战。
+  optional bool remember_device = 63 [
+    json_name = "remember_device",
+    (gnostic.openapi.v3.property) = {
+      description: "记住本设备（信任设备）"
+    }
+  ];
+  // 设备令牌：已信任设备再次登录时携带，命中且未过期则跳过 MFA 挑战。
+  optional string device_token = 64 [
+    json_name = "device_token",
+    (gnostic.openapi.v3.property) = {
+      description: "信任设备令牌"
+    }
+  ];
 }
 
 // 用户登录 - 回应
@@ -417,6 +469,28 @@ message LoginResponse {
       description: "登录设备会话标识（用于设备列表标记当前设备）。"
     }
   ];
+  // 信任设备令牌：仅当请求带 remember_device=true 且登录成功时返回；
+  // 客户端保存后，下次登录在 device_token 里带上即可跳过 MFA 挑战。
+  optional string device_token = 12 [
+    json_name = "device_token",
+    (gnostic.openapi.v3.property) = {
+      description: "信任设备令牌"
+    }
+  ];
+  // 令牌绑定到的 DPoP 公钥指纹（请求未带 dpop_jkt 时为空）。
+  optional string dpop_jkt = 10 [
+    json_name = "dpop_jkt",
+    (gnostic.openapi.v3.property) = {
+      description: "DPoP 公钥指纹(JWK thumbprint)"
+    }
+  ];
+  // 令牌绑定到的 mTLS 证书指纹（未绑定时为空）。
+  optional string mtls_x5t_s256 = 11 [
+    json_name = "mtls_x5t_s256",
+    (gnostic.openapi.v3.property) = {
+      description: "mTLS 客户端证书指纹(x5t#S256)"
+    }
+  ];
 }
 
 // 用户登出 - 请求
@@ -477,6 +551,34 @@ message ValidateTokenRequest {
     json_name = "skipBlacklist",
     (gnostic.openapi.v3.property) = {
       description: "可选：为 true 时跳过黑名单校验；默认 false（进行黑名单校验）"
+    }
+  ];
+  // 待校验的 DPoP 证明 JWT（RFC 9449 §4.3）。令牌绑定 cnf.jkt 时必填。
+  optional string dpop_proof = 8 [
+    json_name = "dpop_proof",
+    (gnostic.openapi.v3.property) = {
+      description: "DPoP 证明 JWT"
+    }
+  ];
+
+  // DPoP 证明绑定的请求方法与 URI（校验 htm/htu 用）。
+  optional string dpop_htm = 9 [
+    json_name = "dpop_htm",
+    (gnostic.openapi.v3.property) = {
+      description: "DPoP 证明绑定的 HTTP 方法"
+    }
+  ];
+  optional string dpop_htu = 10 [
+    json_name = "dpop_htu",
+    (gnostic.openapi.v3.property) = {
+      description: "DPoP 证明绑定的 HTTP URI"
+    }
+  ];
+  // 请求携带的 mTLS 客户端证书指纹（x5t#S256），令牌绑定 mTLS 时必填。
+  optional string mtls_x5t_s256 = 11 [
+    json_name = "mtls_x5t_s256",
+    (gnostic.openapi.v3.property) = {
+      description: "mTLS 客户端证书指纹(x5t#S256)"
     }
   ];
 }
@@ -631,6 +733,25 @@ message SendEmailBindCodeRequest {
   string email = 1 [
     json_name = "email",
     (gnostic.openapi.v3.property) = {description: "新邮箱地址"}
+  ];
+}
+
+// 发送成员邀请邮件请求
+message SendInvitationMailRequest {
+  // 受邀人邮箱
+  string email = 1 [
+    json_name = "email",
+    (gnostic.openapi.v3.property) = {description: "受邀人邮箱"}
+  ];
+  // 邀请人展示名
+  string inviter_name = 2 [
+    json_name = "inviterName",
+    (gnostic.openapi.v3.property) = {description: "邀请人展示名"}
+  ];
+  // 接受邀请的完整链接
+  string invite_url = 3 [
+    json_name = "inviteUrl",
+    (gnostic.openapi.v3.property) = {description: "接受邀请的完整链接"}
   ];
 }
 

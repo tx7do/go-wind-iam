@@ -95,6 +95,14 @@ func (m *UserTokenPayload) validate(all bool) error {
 		// no validation rules for IsTenantAdmin
 	}
 
+	if m.DpopJkt != nil {
+		// no validation rules for DpopJkt
+	}
+
+	if m.MtlsX5TS256 != nil {
+		// no validation rules for MtlsX5TS256
+	}
+
 	if m.Jti != nil {
 		// no validation rules for Jti
 	}

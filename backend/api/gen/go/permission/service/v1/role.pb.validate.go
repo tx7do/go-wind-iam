@@ -2357,6 +2357,8 @@ func (m *ListRoleCodesByIdsRequest) validate(all bool) error {
 
 	var errors []error
 
+	// no validation rules for ForUserId
+
 	if len(errors) > 0 {
 		return ListRoleCodesByIdsRequestMultiError(errors)
 	}
@@ -4573,6 +4575,10 @@ func (m *RoleApiEndpoint) validate(all bool) error {
 	// no validation rules for Path
 
 	// no validation rules for Method
+
+	if m.Condition != nil {
+		// no validation rules for Condition
+	}
 
 	if len(errors) > 0 {
 		return RoleApiEndpointMultiError(errors)

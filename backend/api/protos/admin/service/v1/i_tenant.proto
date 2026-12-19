@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package admin.service.v1;
 
+import "gnostic/openapi/v3/annotations.proto";
 import "google/api/annotations.proto";
 import "google/protobuf/empty.proto";
 import "pagination/v1/pagination.proto";
@@ -61,4 +62,23 @@ service TenantService {
       get: "/admin/v1/tenants:exists"
     };
   }
+
+  // 查询登录页品牌（白标主题；登录前公开可读）
+  rpc GetBranding (GetBrandingRequest) returns (identity.service.v1.Tenant) {
+    option (google.api.http) = {
+      get: "/admin/v1/branding"
+    };
+
+    option(gnostic.openapi.v3.operation) = {
+      security: {}
+    };
+  }
+}
+
+// 查询登录页品牌 - 请求
+message GetBrandingRequest {
+  string code = 1 [
+    (gnostic.openapi.v3.property) = {description: "租户编码"},
+    json_name = "code"
+  ]; // 租户编码
 }

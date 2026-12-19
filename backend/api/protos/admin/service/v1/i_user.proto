@@ -64,6 +64,14 @@ service UserService {
     };
   }
 
+  // 批量创建用户
+  rpc BatchCreate (identity.service.v1.BatchCreateUsersRequest) returns (identity.service.v1.BatchCreateUsersResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/users/batch"
+      body: "*"
+    };
+  }
+
   // 修改用户密码
   rpc EditUserPassword(identity.service.v1.EditUserPasswordRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {

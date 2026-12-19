@@ -182,6 +182,12 @@ func (x *Tenant) Redact() string {
 
 	// Safe field: AdminUserName
 
+	// Safe field: BrandDisplayName
+
+	// Safe field: BrandPrimaryColor
+
+	// Safe field: BrandLoginDomain
+
 	// Safe field: SubscriptionAt
 
 	// Safe field: UnsubscribeAt

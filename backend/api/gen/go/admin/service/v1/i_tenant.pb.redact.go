@@ -120,3 +120,24 @@ func (s *redactedTenantServiceServer) TenantExists(ctx context.Context, in *iden
 	}
 	return res, err
 }
+
+// GetBranding is the redacted wrapper for the actual TenantServiceServer.GetBranding method
+// Unary RPC
+func (s *redactedTenantServiceServer) GetBranding(ctx context.Context, in *GetBrandingRequest) (*identitypb.Tenant, error) {
+	res, err := s.srv.GetBranding(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// Redact method implementation for GetBrandingRequest
+func (x *GetBrandingRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Code
+	return x.String()
+}

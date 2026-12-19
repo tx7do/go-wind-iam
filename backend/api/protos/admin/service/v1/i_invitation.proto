@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package admin.service.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+
+import "identity/service/v1/user.proto";
+
+// 成员邀请服务
+service InvitationService {
+  // 创建邀请并发送邀请邮件
+  rpc CreateInvitation (identity.service.v1.CreateInvitationRequest) returns (identity.service.v1.CreateInvitationResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/invitations"
+      body: "*"
+    };
+  }
+
+  // 查看邀请详情（公开，用于邀请落地页展示）
+  rpc GetInvitation (identity.service.v1.GetInvitationRequest) returns (identity.service.v1.Invitation) {
+    option (google.api.http) = {
+      get: "/admin/v1/invitations/{token}"
+    };
+  }
+
+  // 接受邀请（公开，被邀请人自助完成注册并加入租户）
+  rpc AcceptInvitation (identity.service.v1.AcceptInvitationRequest) returns (identity.service.v1.AcceptInvitationResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/invitations/{token}/accept"
+      body: "*"
+    };
+  }
+
+  // 撤销邀请
+  rpc RevokeInvitation (identity.service.v1.RevokeInvitationRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/admin/v1/invitations/{token}"
+    };
+  }
+}

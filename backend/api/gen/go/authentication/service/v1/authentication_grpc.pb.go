@@ -30,6 +30,7 @@ const (
 	AuthenticationService_ResetPasswordByCode_FullMethodName    = "/authentication.service.v1.AuthenticationService/ResetPasswordByCode"
 	AuthenticationService_SendEmailBindCode_FullMethodName      = "/authentication.service.v1.AuthenticationService/SendEmailBindCode"
 	AuthenticationService_ConfirmEmailBind_FullMethodName       = "/authentication.service.v1.AuthenticationService/ConfirmEmailBind"
+	AuthenticationService_SendInvitationMail_FullMethodName     = "/authentication.service.v1.AuthenticationService/SendInvitationMail"
 	AuthenticationService_RefreshToken_FullMethodName           = "/authentication.service.v1.AuthenticationService/RefreshToken"
 	AuthenticationService_ValidateToken_FullMethodName          = "/authentication.service.v1.AuthenticationService/ValidateToken"
 	AuthenticationService_GetAccessTokens_FullMethodName        = "/authentication.service.v1.AuthenticationService/GetAccessTokens"
@@ -73,6 +74,8 @@ type AuthenticationServiceClient interface {
 	SendEmailBindCode(ctx context.Context, in *SendEmailBindCodeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 确认邮箱换绑(校验验证码 → 更新用户邮箱)
 	ConfirmEmailBind(ctx context.Context, in *ConfirmEmailBindRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// 发送成员邀请邮件(发往受邀人邮箱,含接受邀请链接)
+	SendInvitationMail(ctx context.Context, in *SendInvitationMailRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 刷新认证令牌
 	RefreshToken(ctx context.Context, in *LoginRequest, opts ...grpc.CallOption) (*LoginResponse, error)
 	// 验证令牌
@@ -205,6 +208,16 @@ func (c *authenticationServiceClient) ConfirmEmailBind(ctx context.Context, in *
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
 	err := c.cc.Invoke(ctx, AuthenticationService_ConfirmEmailBind_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authenticationServiceClient) SendInvitationMail(ctx context.Context, in *SendInvitationMailRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, AuthenticationService_SendInvitationMail_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -378,6 +391,8 @@ type AuthenticationServiceServer interface {
 	SendEmailBindCode(context.Context, *SendEmailBindCodeRequest) (*emptypb.Empty, error)
 	// 确认邮箱换绑(校验验证码 → 更新用户邮箱)
 	ConfirmEmailBind(context.Context, *ConfirmEmailBindRequest) (*emptypb.Empty, error)
+	// 发送成员邀请邮件(发往受邀人邮箱,含接受邀请链接)
+	SendInvitationMail(context.Context, *SendInvitationMailRequest) (*emptypb.Empty, error)
 	// 刷新认证令牌
 	RefreshToken(context.Context, *LoginRequest) (*LoginResponse, error)
 	// 验证令牌
@@ -445,6 +460,9 @@ func (UnimplementedAuthenticationServiceServer) SendEmailBindCode(context.Contex
 }
 func (UnimplementedAuthenticationServiceServer) ConfirmEmailBind(context.Context, *ConfirmEmailBindRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method ConfirmEmailBind not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) SendInvitationMail(context.Context, *SendInvitationMailRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method SendInvitationMail not implemented")
 }
 func (UnimplementedAuthenticationServiceServer) RefreshToken(context.Context, *LoginRequest) (*LoginResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RefreshToken not implemented")
@@ -685,6 +703,24 @@ func _AuthenticationService_ConfirmEmailBind_Handler(srv interface{}, ctx contex
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(AuthenticationServiceServer).ConfirmEmailBind(ctx, req.(*ConfirmEmailBindRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthenticationService_SendInvitationMail_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SendInvitationMailRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).SendInvitationMail(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_SendInvitationMail_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).SendInvitationMail(ctx, req.(*SendInvitationMailRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -987,6 +1023,10 @@ var AuthenticationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ConfirmEmailBind",
 			Handler:    _AuthenticationService_ConfirmEmailBind_Handler,
+		},
+		{
+			MethodName: "SendInvitationMail",
+			Handler:    _AuthenticationService_SendInvitationMail_Handler,
 		},
 		{
 			MethodName: "RefreshToken",

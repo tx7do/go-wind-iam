@@ -417,6 +417,10 @@ message CountRoleResponse {
 
 message ListRoleCodesByIdsRequest {
   repeated int64 role_ids = 1 [json_name = "roleIds", (gnostic.openapi.v3.property) = {description: "角色ID列表"}];
+
+  // 可选：传入用户ID 时只返回该用户当前「生效中」的角色（有效期内的绑定），
+  // 用于 JIT 临时角色到期后令牌不再携带该角色。
+  int64 for_user_id = 2 [json_name = "forUserId", (gnostic.openapi.v3.property) = {description: "按用户过滤（只返回生效中的角色）"}];
 }
 message ListRoleCodesByIdsResponse {
   repeated string role_codes = 1 [json_name = "roleCodes", (gnostic.openapi.v3.property) = {description: "角色值列表"}];
@@ -705,6 +709,10 @@ message RoleApiEndpoint {
     json_name = "method",
     (gnostic.openapi.v3.property) = {description: "HTTP 方法"}
   ]; // HTTP 方法
+  optional string condition = 3 [
+    json_name = "condition",
+    (gnostic.openapi.v3.property) = {description: "ABAC 条件收窄表达式（空 = 无附加条件）"}
+  ]; // ABAC 条件收窄表达式（空 = 无附加条件）
 }
 
 // 角色的 API 端点策略
@@ -726,4 +734,10 @@ message RoleApiEndpointPolicy {
 // 列出角色 API 端点策略快照 - 答复
 message ListRoleApiEndpointPoliciesResponse {
   repeated RoleApiEndpointPolicy items = 1;
+  // ReBAC 关系元组（Zanzibar 子集）：`object#relation@user` 形态，
+  // 供 zanzibar 引擎装载对象级关系。
+  repeated string relation_tuples = 2 [
+    json_name = "relationTuples",
+    (gnostic.openapi.v3.property) = {description: "关系元组列表"}
+  ];
 }

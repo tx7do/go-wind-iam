@@ -159,6 +159,17 @@ func (s *redactedAuthenticationServiceServer) ConfirmEmailBind(ctx context.Conte
 	return res, err
 }
 
+// SendInvitationMail is the redacted wrapper for the actual AuthenticationServiceServer.SendInvitationMail method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) SendInvitationMail(ctx context.Context, in *SendInvitationMailRequest) (*emptypb.Empty, error) {
+	res, err := s.srv.SendInvitationMail(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
 // RefreshToken is the redacted wrapper for the actual AuthenticationServiceServer.RefreshToken method
 // Unary RPC
 func (s *redactedAuthenticationServiceServer) RefreshToken(ctx context.Context, in *LoginRequest) (*LoginResponse, error) {
@@ -496,6 +507,10 @@ func (x *SsoLoginRequest) Redact() string {
 	// Safe field: ClientId
 
 	// Safe field: DeviceId
+
+	// Safe field: DpopJkt
+
+	// Safe field: MtlsX5TS256
 	return x.String()
 }
 
@@ -530,6 +545,14 @@ func (x *LoginRequest) Redact() string {
 	// Safe field: DeviceId
 
 	// Safe field: Jti
+
+	// Safe field: DpopJkt
+
+	// Safe field: MtlsX5TS256
+
+	// Safe field: RememberDevice
+
+	// Safe field: DeviceToken
 	return x.String()
 }
 
@@ -556,6 +579,12 @@ func (x *LoginResponse) Redact() string {
 	// Safe field: MfaOperationId
 
 	// Safe field: SessionId
+
+	// Safe field: DeviceToken
+
+	// Safe field: DpopJkt
+
+	// Safe field: MtlsX5TS256
 	return x.String()
 }
 
@@ -588,6 +617,14 @@ func (x *ValidateTokenRequest) Redact() string {
 	// Safe field: SkipRedis
 
 	// Safe field: SkipBlacklist
+
+	// Safe field: DpopProof
+
+	// Safe field: DpopHtm
+
+	// Safe field: DpopHtu
+
+	// Safe field: MtlsX5TS256
 	return x.String()
 }
 
@@ -686,6 +723,20 @@ func (x *SendEmailBindCodeRequest) Redact() string {
 	}
 
 	// Safe field: Email
+	return x.String()
+}
+
+// Redact method implementation for SendInvitationMailRequest
+func (x *SendInvitationMailRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Email
+
+	// Safe field: InviterName
+
+	// Safe field: InviteUrl
 	return x.String()
 }
 

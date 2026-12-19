@@ -78,6 +78,23 @@ message UserTokenPayload {
     }
   ]; // 是否租户管理员
 
+  // DPoP 公钥指纹（RFC 7638 JWK thumbprint，RFC 9449 §6）：
+  // 非空表示该令牌绑定到持有该私钥的客户端，校验时须核对 DPoP 证明的 jwk。
+  optional string dpop_jkt = 30 [
+    json_name = "dpop_jkt",
+    (gnostic.openapi.v3.property) = {
+      description: "DPoP 公钥指纹(JWK thumbprint)"
+    }
+  ]; // DPoP 公钥指纹
+
+  // mTLS 客户端证书指纹（RFC 8705 §3.1，x5t#S256）：非空表示令牌绑定到该证书。
+  optional string mtls_x5t_s256 = 31 [
+    json_name = "mtls_x5t_s256",
+    (gnostic.openapi.v3.property) = {
+      description: "mTLS 客户端证书指纹(x5t#S256)"
+    }
+  ]; // mTLS 客户端证书指纹
+
   optional string jti = 100 [
     json_name = "jti",
     (gnostic.openapi.v3.property) = {

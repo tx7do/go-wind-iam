@@ -23,6 +23,68 @@ message AuthenticatorOption {
 
   // 登录失败锁定策略
   Lockout lockout = 4;
+
+  // 自适应风控策略（社区版评分型评估器）
+  RiskPolicy risk = 5;
+
+  // 事件钩子（Hook / Action）配置
+  Hooks hooks = 6;
+
+  // 协议面（OIDC / OAuth2）配置
+  Protocol protocol = 7;
+
+  // 会话 Cookie 配置（授权端点登录态）
+  Cookie cookie = 8;
+
+  // 全局凭据加密密钥（AES-256-GCM，用于 SMTP 密码等落库加密）
+  string encryption_key = 9;
+
+  // 身份联邦（SAML / OIDC 联邦）配置
+  Federation federation = 10;
+
+  // 通知投递配置
+  Notification notification = 11;
+
+  // JWT 签名密钥严格校验：true 时示例密钥（some_api_key）仍在生效将拒绝启动
+  bool strict_keys = 12;
+}
+
+// 事件钩子配置。
+// hooks_json 为 JSON 数组，每项是一条钩子（事件类型 → HTTP 端点）：
+//
+//   [
+//     {"name":"notify-user","event":"user.created","url":"https://hooks.example.com/iam","secret":"s3cret"},
+//     {"name":"audit-login","event":"login.failed","url":"https://hooks.example.com/login","timeout_ms":3000}
+//   ]
+//
+// 用 JSON 字符串承载是为了让钩子条目可任意增删而无需改 proto 字段；
+// 解析见 pkg/hook/config.go 的 LoadConfigs。
+message Hooks {
+  // 钩子配置 JSON 数组文本（空表示不注册任何钩子）
+  string hooks_json = 1;
+  // 全局开关（false 表示临时停用全部钩子；缺省 true）
+  bool enabled = 2;
+}
+
+// 自适应风控策略（社区版评分型评估器，见 pkg/risk/scoring.go）。
+// 关闭时等同 AllowAll：所有登录尝试恒放行、不要求增强认证。
+message RiskPolicy {
+  // 是否启用自适应风控
+  bool enabled = 1;
+  // 总分达到该值即要求增强认证（MFA）
+  uint32 threshold_mfa = 2;
+  // 总分达到该值即直接拒绝登录
+  uint32 threshold_deny = 3;
+  // 每次失败尝试的分值
+  uint32 fail_weight = 4;
+  // 失败项最多计多少次（封顶）
+  uint32 fail_cap = 5;
+  // 每个「额外来源 IP」的分值
+  uint32 distinct_ip_weight = 6;
+  // 陌生设备（UserAgent 变化）的分值
+  uint32 new_device_weight = 7;
+  // 陌生 IP 的分值
+  uint32 new_ip_weight = 8;
 }
 
 // 登录失败锁定策略（按账号 + IP 双维度计数）。
@@ -42,6 +104,36 @@ message WebAuthn {
   string rp_id = 1; // 依赖方 ID，如 example.com
   string rp_display_name = 2; // 展示给用户的依赖方名称
   repeated string origins = 3; // 允许的 origin 白名单，如 https://example.com
+}
+
+// 协议面（OIDC / OAuth2）配置。
+message Protocol {
+  // OIDC issuer，生产用如 https://auth.example.com；缺省 http://localhost:7790
+  string issuer = 1;
+  // OIDC 签名私钥文件路径（PEM）；空表示用内置开发密钥（生产必须替换）
+  string signing_key_file = 2;
+}
+
+// 会话 Cookie 配置。
+message Cookie {
+  // 是否给 Cookie 打 Secure 标记（生产 HTTPS 必须 true；本地明文 HTTP 冒烟可 false）
+  bool secure = 1;
+}
+
+// 身份联邦（SAML / OIDC 联邦）配置。
+message Federation {
+  // 联邦回调基址（如 https://iam.example.com/admin/v1/federation/callback）
+  string callback_base = 1;
+  // 联邦用户默认角色 code 列表（逗号分隔），空则用 federation:user
+  string default_role_codes = 2;
+}
+
+// 通知投递配置。
+message Notification {
+  // 投递台账「超期」判定阈值（分钟）；0 表示用默认 15 分钟（下限 10）
+  uint32 delivery_stale_minutes = 1;
+  // Webhook 渠道是否允许向内网地址投递（关闭 SSRF 防线；默认 false）
+  bool allow_private_webhook = 2;
 }
 
 message AuthenticatorOptionWrapper {

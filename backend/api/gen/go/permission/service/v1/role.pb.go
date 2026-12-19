@@ -1359,8 +1359,11 @@ func (x *CountRoleResponse) GetCount() int64 {
 }
 
 type ListRoleCodesByIdsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RoleIds       []int64                `protobuf:"varint,1,rep,packed,name=role_ids,json=roleIds,proto3" json:"role_ids,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	RoleIds []int64                `protobuf:"varint,1,rep,packed,name=role_ids,json=roleIds,proto3" json:"role_ids,omitempty"`
+	// 可选：传入用户ID 时只返回该用户当前「生效中」的角色（有效期内的绑定），
+	// 用于 JIT 临时角色到期后令牌不再携带该角色。
+	ForUserId     int64 `protobuf:"varint,2,opt,name=for_user_id,json=forUserId,proto3" json:"for_user_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1400,6 +1403,13 @@ func (x *ListRoleCodesByIdsRequest) GetRoleIds() []int64 {
 		return x.RoleIds
 	}
 	return nil
+}
+
+func (x *ListRoleCodesByIdsRequest) GetForUserId() int64 {
+	if x != nil {
+		return x.ForUserId
+	}
+	return 0
 }
 
 type ListRoleCodesByIdsResponse struct {
@@ -2553,8 +2563,9 @@ func (*ListRoleApiEndpointPoliciesRequest) Descriptor() ([]byte, []int) {
 // 角色 API 端点快照（授权执行键）
 type RoleApiEndpoint struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Path          string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`     // 路由路径模板
-	Method        string                 `protobuf:"bytes,2,opt,name=method,proto3" json:"method,omitempty"` // HTTP 方法
+	Path          string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`                 // 路由路径模板
+	Method        string                 `protobuf:"bytes,2,opt,name=method,proto3" json:"method,omitempty"`             // HTTP 方法
+	Condition     *string                `protobuf:"bytes,3,opt,name=condition,proto3,oneof" json:"condition,omitempty"` // ABAC 条件收窄表达式（空 = 无附加条件）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2599,6 +2610,13 @@ func (x *RoleApiEndpoint) GetPath() string {
 func (x *RoleApiEndpoint) GetMethod() string {
 	if x != nil {
 		return x.Method
+	}
+	return ""
+}
+
+func (x *RoleApiEndpoint) GetCondition() string {
+	if x != nil && x.Condition != nil {
+		return *x.Condition
 	}
 	return ""
 }
@@ -2666,10 +2684,13 @@ func (x *RoleApiEndpointPolicy) GetEndpoints() []*RoleApiEndpoint {
 
 // 列出角色 API 端点策略快照 - 答复
 type ListRoleApiEndpointPoliciesResponse struct {
-	state         protoimpl.MessageState   `protogen:"open.v1"`
-	Items         []*RoleApiEndpointPolicy `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state protoimpl.MessageState   `protogen:"open.v1"`
+	Items []*RoleApiEndpointPolicy `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	// ReBAC 关系元组（Zanzibar 子集）：`object#relation@user` 形态，
+	// 供 zanzibar 引擎装载对象级关系。
+	RelationTuples []string `protobuf:"bytes,2,rep,name=relation_tuples,json=relationTuples,proto3" json:"relation_tuples,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ListRoleApiEndpointPoliciesResponse) Reset() {
@@ -2705,6 +2726,13 @@ func (*ListRoleApiEndpointPoliciesResponse) Descriptor() ([]byte, []int) {
 func (x *ListRoleApiEndpointPoliciesResponse) GetItems() []*RoleApiEndpointPolicy {
 	if x != nil {
 		return x.Items
+	}
+	return nil
+}
+
+func (x *ListRoleApiEndpointPoliciesResponse) GetRelationTuples() []string {
+	if x != nil {
+		return x.RelationTuples
 	}
 	return nil
 }
@@ -3003,9 +3031,10 @@ const file_permission_service_v1_role_proto_rawDesc = "" +
 	"\n" +
 	"_view_mask\")\n" +
 	"\x11CountRoleResponse\x12\x14\n" +
-	"\x05count\x18\x01 \x01(\x03R\x05count\"L\n" +
+	"\x05count\x18\x01 \x01(\x03R\x05count\"\xa4\x01\n" +
 	"\x19ListRoleCodesByIdsRequest\x12/\n" +
-	"\brole_ids\x18\x01 \x03(\x03B\x14\xbaG\x11\x92\x02\x0e角色ID列表R\aroleIds\"R\n" +
+	"\brole_ids\x18\x01 \x03(\x03B\x14\xbaG\x11\x92\x02\x0e角色ID列表R\aroleIds\x12V\n" +
+	"\vfor_user_id\x18\x02 \x01(\x03B6\xbaG3\x92\x020按用户过滤（只返回生效中的角色）R\tforUserId\"R\n" +
 	"\x1aListRoleCodesByIdsResponse\x124\n" +
 	"\n" +
 	"role_codes\x18\x01 \x03(\tB\x15\xbaG\x12\x92\x02\x0f角色值列表R\troleCodes\"Q\n" +
@@ -3091,18 +3120,22 @@ const file_permission_service_v1_role_proto_rawDesc = "" +
 	"\x1dUnassignUsersFromRoleResponse\x12b\n" +
 	"\x10removed_user_ids\x18\x01 \x03(\x03B8\xbaG5\x92\x022成功被移除的用户ID列表（可能为空）R\x0eremovedUserIds\x12\x88\x01\n" +
 	"\x12not_found_user_ids\x18\x02 \x03(\x03B[\xbaGX\x92\x02U部分失败时返回每个失败项的详细信息（如 DB 锁、权限不足等）R\x0fnotFoundUserIds\"$\n" +
-	"\"ListRoleApiEndpointPoliciesRequest\"j\n" +
+	"\"ListRoleApiEndpointPoliciesRequest\"\xd8\x01\n" +
 	"\x0fRoleApiEndpoint\x12,\n" +
 	"\x04path\x18\x01 \x01(\tB\x18\xbaG\x15\x92\x02\x12路由路径模板R\x04path\x12)\n" +
-	"\x06method\x18\x02 \x01(\tB\x11\xbaG\x0e\x92\x02\vHTTP 方法R\x06method\"\x9b\x02\n" +
+	"\x06method\x18\x02 \x01(\tB\x11\xbaG\x0e\x92\x02\vHTTP 方法R\x06method\x12^\n" +
+	"\tcondition\x18\x03 \x01(\tB;\xbaG8\x92\x025ABAC 条件收窄表达式（空 = 无附加条件）H\x00R\tcondition\x88\x01\x01B\f\n" +
+	"\n" +
+	"_condition\"\x9b\x02\n" +
 	"\x15RoleApiEndpointPolicy\x12\\\n" +
 	"\trole_code\x18\x01 \x01(\tB?\xbaG<\x92\x029角色编码（token 的角色 claim，策略装载键）R\broleCode\x120\n" +
 	"\ttenant_id\x18\x02 \x01(\x03B\x0e\xbaG\v\x92\x02\b租户IDH\x00R\btenantId\x88\x01\x01\x12d\n" +
 	"\tendpoints\x18\x03 \x03(\v2&.permission.service.v1.RoleApiEndpointB\x1e\xbaG\x1b\x92\x02\x18授权端点快照列表R\tendpointsB\f\n" +
 	"\n" +
-	"_tenant_id\"i\n" +
+	"_tenant_id\"\xac\x01\n" +
 	"#ListRoleApiEndpointPoliciesResponse\x12B\n" +
-	"\x05items\x18\x01 \x03(\v2,.permission.service.v1.RoleApiEndpointPolicyR\x05items2\xfb\x0f\n" +
+	"\x05items\x18\x01 \x03(\v2,.permission.service.v1.RoleApiEndpointPolicyR\x05items\x12A\n" +
+	"\x0frelation_tuples\x18\x02 \x03(\tB\x18\xbaG\x15\x92\x02\x12关系元组列表R\x0erelationTuples2\xfb\x0f\n" +
 	"\vRoleService\x12L\n" +
 	"\x04List\x12\x19.pagination.PagingRequest\x1a'.permission.service.v1.ListRoleResponse\"\x00\x12N\n" +
 	"\x05Count\x12\x19.pagination.PagingRequest\x1a(.permission.service.v1.CountRoleResponse\"\x00\x12K\n" +
@@ -3297,6 +3330,7 @@ func file_permission_service_v1_role_proto_init() {
 	file_permission_service_v1_role_proto_msgTypes[28].OneofWrappers = []any{}
 	file_permission_service_v1_role_proto_msgTypes[30].OneofWrappers = []any{}
 	file_permission_service_v1_role_proto_msgTypes[32].OneofWrappers = []any{}
+	file_permission_service_v1_role_proto_msgTypes[35].OneofWrappers = []any{}
 	file_permission_service_v1_role_proto_msgTypes[36].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

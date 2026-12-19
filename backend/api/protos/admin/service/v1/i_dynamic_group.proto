@@ -1,0 +1,87 @@
+syntax = "proto3";
+
+package admin.service.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "pagination/v1/pagination.proto";
+import "permission/service/v1/dynamic_group.proto";
+
+// 动态组服务（基于属性的动态组成员）
+service DynamicGroupService {
+  // 查询动态组列表
+  rpc List (pagination.PagingRequest) returns (permission.service.v1.ListDynamicGroupResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/dynamic-groups"
+    };
+  }
+
+  // 查询动态组详情
+  rpc Get (permission.service.v1.GetDynamicGroupRequest) returns (permission.service.v1.DynamicGroup) {
+    option (google.api.http) = {
+      get: "/admin/v1/dynamic-groups/{id}"
+    };
+  }
+
+  // 创建动态组
+  rpc Create (permission.service.v1.CreateDynamicGroupRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/admin/v1/dynamic-groups"
+      body: "*"
+    };
+  }
+
+  // 更新动态组
+  rpc Update (permission.service.v1.UpdateDynamicGroupRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      put: "/admin/v1/dynamic-groups/{data.id}"
+      body: "*"
+    };
+  }
+
+  // 删除动态组
+  rpc Delete (permission.service.v1.DeleteDynamicGroupRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/admin/v1/dynamic-groups/{id}"
+    };
+  }
+
+  // 重算单个动态组
+  rpc Reconcile (permission.service.v1.ReconcileDynamicGroupRequest) returns (permission.service.v1.ReconcileDynamicGroupResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/dynamic-groups/{id}/reconcile"
+      body: "*"
+    };
+  }
+
+  // 重算全部启用的动态组
+  rpc ReconcileAll (permission.service.v1.ReconcileAllDynamicGroupsRequest) returns (permission.service.v1.ReconcileAllDynamicGroupsResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/dynamic-groups/reconcile-all"
+      body: "*"
+    };
+  }
+
+  // 预演规则（不落库）
+  rpc Preview (permission.service.v1.PreviewDynamicGroupRequest) returns (permission.service.v1.PreviewDynamicGroupResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/dynamic-groups/preview"
+      body: "*"
+    };
+  }
+
+  // 查询某用户的动态组成员身份
+  rpc ListGroupsForUser (permission.service.v1.ListDynamicGroupsForUserRequest) returns (permission.service.v1.ListDynamicGroupsForUserResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/dynamic-groups/user/{user_id}"
+    };
+  }
+
+  // 按当前用户属性实时重算其动态绑定
+  rpc ReconcileUser (permission.service.v1.ReconcileDynamicGroupUserRequest) returns (permission.service.v1.ReconcileDynamicGroupUserResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/dynamic-groups/user/{user_id}/reconcile"
+      body: "*"
+    };
+  }
+}

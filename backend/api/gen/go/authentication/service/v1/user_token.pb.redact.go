@@ -48,6 +48,10 @@ func (x *UserTokenPayload) Redact() string {
 
 	// Safe field: IsTenantAdmin
 
+	// Safe field: DpopJkt
+
+	// Safe field: MtlsX5TS256
+
 	// Safe field: Jti
 	return x.String()
 }

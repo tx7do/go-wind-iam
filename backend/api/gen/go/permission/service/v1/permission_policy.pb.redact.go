@@ -30,6 +30,79 @@ var (
 	_ pagination.Sorting
 )
 
+// RegisterRedactedPermissionPolicyServiceServer wraps the PermissionPolicyServiceServer with the redacted server and registers the service in GRPC
+func RegisterRedactedPermissionPolicyServiceServer(s grpc.ServiceRegistrar, srv PermissionPolicyServiceServer, bypass redact.Bypass) {
+	RegisterPermissionPolicyServiceServer(s, RedactedPermissionPolicyServiceServer(srv, bypass))
+}
+
+func RedactedPermissionPolicyServiceServer(srv PermissionPolicyServiceServer, bypass redact.Bypass) PermissionPolicyServiceServer {
+	if bypass == nil {
+		bypass = redact.Falsy
+	}
+	return &redactedPermissionPolicyServiceServer{srv: srv, bypass: bypass}
+}
+
+type redactedPermissionPolicyServiceServer struct {
+	UnsafePermissionPolicyServiceServer
+	srv    PermissionPolicyServiceServer
+	bypass redact.Bypass
+}
+
+// List is the redacted wrapper for the actual PermissionPolicyServiceServer.List method
+// Unary RPC
+func (s *redactedPermissionPolicyServiceServer) List(ctx context.Context, in *pagination.PagingRequest) (*ListPermissionPolicyResponse, error) {
+	res, err := s.srv.List(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// Get is the redacted wrapper for the actual PermissionPolicyServiceServer.Get method
+// Unary RPC
+func (s *redactedPermissionPolicyServiceServer) Get(ctx context.Context, in *GetPermissionPolicyRequest) (*PermissionPolicy, error) {
+	res, err := s.srv.Get(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// Create is the redacted wrapper for the actual PermissionPolicyServiceServer.Create method
+// Unary RPC
+func (s *redactedPermissionPolicyServiceServer) Create(ctx context.Context, in *CreatePermissionPolicyRequest) (*emptypb.Empty, error) {
+	res, err := s.srv.Create(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// Update is the redacted wrapper for the actual PermissionPolicyServiceServer.Update method
+// Unary RPC
+func (s *redactedPermissionPolicyServiceServer) Update(ctx context.Context, in *UpdatePermissionPolicyRequest) (*emptypb.Empty, error) {
+	res, err := s.srv.Update(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// Delete is the redacted wrapper for the actual PermissionPolicyServiceServer.Delete method
+// Unary RPC
+func (s *redactedPermissionPolicyServiceServer) Delete(ctx context.Context, in *DeletePermissionPolicyRequest) (*emptypb.Empty, error) {
+	res, err := s.srv.Delete(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
 // Redact method implementation for PermissionPolicy
 func (x *PermissionPolicy) Redact() string {
 	if x == nil {
@@ -65,5 +138,61 @@ func (x *PermissionPolicy) Redact() string {
 	// Safe field: UpdatedAt
 
 	// Safe field: DeletedAt
+	return x.String()
+}
+
+// Redact method implementation for ListPermissionPolicyResponse
+func (x *ListPermissionPolicyResponse) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Items
+
+	// Safe field: Total
+	return x.String()
+}
+
+// Redact method implementation for GetPermissionPolicyRequest
+func (x *GetPermissionPolicyRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: ViewMask
+	return x.String()
+}
+
+// Redact method implementation for CreatePermissionPolicyRequest
+func (x *CreatePermissionPolicyRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Data
+	return x.String()
+}
+
+// Redact method implementation for UpdatePermissionPolicyRequest
+func (x *UpdatePermissionPolicyRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Data
+
+	// Safe field: UpdateMask
+
+	// Safe field: ViewMask
+	return x.String()
+}
+
+// Redact method implementation for DeletePermissionPolicyRequest
+func (x *DeletePermissionPolicyRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Id
 	return x.String()
 }

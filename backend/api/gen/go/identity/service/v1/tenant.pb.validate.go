@@ -96,6 +96,18 @@ func (m *Tenant) validate(all bool) error {
 		// no validation rules for AdminUserName
 	}
 
+	if m.BrandDisplayName != nil {
+		// no validation rules for BrandDisplayName
+	}
+
+	if m.BrandPrimaryColor != nil {
+		// no validation rules for BrandPrimaryColor
+	}
+
+	if m.BrandLoginDomain != nil {
+		// no validation rules for BrandLoginDomain
+	}
+
 	if m.SubscriptionAt != nil {
 
 		if all {

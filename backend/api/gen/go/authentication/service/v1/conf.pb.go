@@ -30,7 +30,23 @@ type AuthenticatorOption struct {
 	// WebAuthn/Passkey 依赖方配置
 	Webauthn *WebAuthn `protobuf:"bytes,3,opt,name=webauthn,proto3" json:"webauthn,omitempty"`
 	// 登录失败锁定策略
-	Lockout       *Lockout `protobuf:"bytes,4,opt,name=lockout,proto3" json:"lockout,omitempty"`
+	Lockout *Lockout `protobuf:"bytes,4,opt,name=lockout,proto3" json:"lockout,omitempty"`
+	// 自适应风控策略（社区版评分型评估器）
+	Risk *RiskPolicy `protobuf:"bytes,5,opt,name=risk,proto3" json:"risk,omitempty"`
+	// 事件钩子（Hook / Action）配置
+	Hooks *Hooks `protobuf:"bytes,6,opt,name=hooks,proto3" json:"hooks,omitempty"`
+	// 协议面（OIDC / OAuth2）配置
+	Protocol *Protocol `protobuf:"bytes,7,opt,name=protocol,proto3" json:"protocol,omitempty"`
+	// 会话 Cookie 配置（授权端点登录态）
+	Cookie *Cookie `protobuf:"bytes,8,opt,name=cookie,proto3" json:"cookie,omitempty"`
+	// 全局凭据加密密钥（AES-256-GCM，用于 SMTP 密码等落库加密）
+	EncryptionKey string `protobuf:"bytes,9,opt,name=encryption_key,json=encryptionKey,proto3" json:"encryption_key,omitempty"`
+	// 身份联邦（SAML / OIDC 联邦）配置
+	Federation *Federation `protobuf:"bytes,10,opt,name=federation,proto3" json:"federation,omitempty"`
+	// 通知投递配置
+	Notification *Notification `protobuf:"bytes,11,opt,name=notification,proto3" json:"notification,omitempty"`
+	// JWT 签名密钥严格校验：true 时示例密钥（some_api_key）仍在生效将拒绝启动
+	StrictKeys    bool `protobuf:"varint,12,opt,name=strict_keys,json=strictKeys,proto3" json:"strict_keys,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -93,6 +109,236 @@ func (x *AuthenticatorOption) GetLockout() *Lockout {
 	return nil
 }
 
+func (x *AuthenticatorOption) GetRisk() *RiskPolicy {
+	if x != nil {
+		return x.Risk
+	}
+	return nil
+}
+
+func (x *AuthenticatorOption) GetHooks() *Hooks {
+	if x != nil {
+		return x.Hooks
+	}
+	return nil
+}
+
+func (x *AuthenticatorOption) GetProtocol() *Protocol {
+	if x != nil {
+		return x.Protocol
+	}
+	return nil
+}
+
+func (x *AuthenticatorOption) GetCookie() *Cookie {
+	if x != nil {
+		return x.Cookie
+	}
+	return nil
+}
+
+func (x *AuthenticatorOption) GetEncryptionKey() string {
+	if x != nil {
+		return x.EncryptionKey
+	}
+	return ""
+}
+
+func (x *AuthenticatorOption) GetFederation() *Federation {
+	if x != nil {
+		return x.Federation
+	}
+	return nil
+}
+
+func (x *AuthenticatorOption) GetNotification() *Notification {
+	if x != nil {
+		return x.Notification
+	}
+	return nil
+}
+
+func (x *AuthenticatorOption) GetStrictKeys() bool {
+	if x != nil {
+		return x.StrictKeys
+	}
+	return false
+}
+
+// 事件钩子配置。
+// hooks_json 为 JSON 数组，每项是一条钩子（事件类型 → HTTP 端点）：
+//
+//	[
+//	  {"name":"notify-user","event":"user.created","url":"https://hooks.example.com/iam","secret":"s3cret"},
+//	  {"name":"audit-login","event":"login.failed","url":"https://hooks.example.com/login","timeout_ms":3000}
+//	]
+//
+// 用 JSON 字符串承载是为了让钩子条目可任意增删而无需改 proto 字段；
+// 解析见 pkg/hook/config.go 的 LoadConfigs。
+type Hooks struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 钩子配置 JSON 数组文本（空表示不注册任何钩子）
+	HooksJson string `protobuf:"bytes,1,opt,name=hooks_json,json=hooksJson,proto3" json:"hooks_json,omitempty"`
+	// 全局开关（false 表示临时停用全部钩子；缺省 true）
+	Enabled       bool `protobuf:"varint,2,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Hooks) Reset() {
+	*x = Hooks{}
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Hooks) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Hooks) ProtoMessage() {}
+
+func (x *Hooks) ProtoReflect() protoreflect.Message {
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Hooks.ProtoReflect.Descriptor instead.
+func (*Hooks) Descriptor() ([]byte, []int) {
+	return file_authentication_service_v1_conf_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *Hooks) GetHooksJson() string {
+	if x != nil {
+		return x.HooksJson
+	}
+	return ""
+}
+
+func (x *Hooks) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+// 自适应风控策略（社区版评分型评估器，见 pkg/risk/scoring.go）。
+// 关闭时等同 AllowAll：所有登录尝试恒放行、不要求增强认证。
+type RiskPolicy struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 是否启用自适应风控
+	Enabled bool `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	// 总分达到该值即要求增强认证（MFA）
+	ThresholdMfa uint32 `protobuf:"varint,2,opt,name=threshold_mfa,json=thresholdMfa,proto3" json:"threshold_mfa,omitempty"`
+	// 总分达到该值即直接拒绝登录
+	ThresholdDeny uint32 `protobuf:"varint,3,opt,name=threshold_deny,json=thresholdDeny,proto3" json:"threshold_deny,omitempty"`
+	// 每次失败尝试的分值
+	FailWeight uint32 `protobuf:"varint,4,opt,name=fail_weight,json=failWeight,proto3" json:"fail_weight,omitempty"`
+	// 失败项最多计多少次（封顶）
+	FailCap uint32 `protobuf:"varint,5,opt,name=fail_cap,json=failCap,proto3" json:"fail_cap,omitempty"`
+	// 每个「额外来源 IP」的分值
+	DistinctIpWeight uint32 `protobuf:"varint,6,opt,name=distinct_ip_weight,json=distinctIpWeight,proto3" json:"distinct_ip_weight,omitempty"`
+	// 陌生设备（UserAgent 变化）的分值
+	NewDeviceWeight uint32 `protobuf:"varint,7,opt,name=new_device_weight,json=newDeviceWeight,proto3" json:"new_device_weight,omitempty"`
+	// 陌生 IP 的分值
+	NewIpWeight   uint32 `protobuf:"varint,8,opt,name=new_ip_weight,json=newIpWeight,proto3" json:"new_ip_weight,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RiskPolicy) Reset() {
+	*x = RiskPolicy{}
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RiskPolicy) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RiskPolicy) ProtoMessage() {}
+
+func (x *RiskPolicy) ProtoReflect() protoreflect.Message {
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RiskPolicy.ProtoReflect.Descriptor instead.
+func (*RiskPolicy) Descriptor() ([]byte, []int) {
+	return file_authentication_service_v1_conf_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *RiskPolicy) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *RiskPolicy) GetThresholdMfa() uint32 {
+	if x != nil {
+		return x.ThresholdMfa
+	}
+	return 0
+}
+
+func (x *RiskPolicy) GetThresholdDeny() uint32 {
+	if x != nil {
+		return x.ThresholdDeny
+	}
+	return 0
+}
+
+func (x *RiskPolicy) GetFailWeight() uint32 {
+	if x != nil {
+		return x.FailWeight
+	}
+	return 0
+}
+
+func (x *RiskPolicy) GetFailCap() uint32 {
+	if x != nil {
+		return x.FailCap
+	}
+	return 0
+}
+
+func (x *RiskPolicy) GetDistinctIpWeight() uint32 {
+	if x != nil {
+		return x.DistinctIpWeight
+	}
+	return 0
+}
+
+func (x *RiskPolicy) GetNewDeviceWeight() uint32 {
+	if x != nil {
+		return x.NewDeviceWeight
+	}
+	return 0
+}
+
+func (x *RiskPolicy) GetNewIpWeight() uint32 {
+	if x != nil {
+		return x.NewIpWeight
+	}
+	return 0
+}
+
 // 登录失败锁定策略（按账号 + IP 双维度计数）。
 type Lockout struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -108,7 +354,7 @@ type Lockout struct {
 
 func (x *Lockout) Reset() {
 	*x = Lockout{}
-	mi := &file_authentication_service_v1_conf_proto_msgTypes[1]
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -120,7 +366,7 @@ func (x *Lockout) String() string {
 func (*Lockout) ProtoMessage() {}
 
 func (x *Lockout) ProtoReflect() protoreflect.Message {
-	mi := &file_authentication_service_v1_conf_proto_msgTypes[1]
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -133,7 +379,7 @@ func (x *Lockout) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Lockout.ProtoReflect.Descriptor instead.
 func (*Lockout) Descriptor() ([]byte, []int) {
-	return file_authentication_service_v1_conf_proto_rawDescGZIP(), []int{1}
+	return file_authentication_service_v1_conf_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Lockout) GetMaxFailures() uint32 {
@@ -171,7 +417,7 @@ type WebAuthn struct {
 
 func (x *WebAuthn) Reset() {
 	*x = WebAuthn{}
-	mi := &file_authentication_service_v1_conf_proto_msgTypes[2]
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -183,7 +429,7 @@ func (x *WebAuthn) String() string {
 func (*WebAuthn) ProtoMessage() {}
 
 func (x *WebAuthn) ProtoReflect() protoreflect.Message {
-	mi := &file_authentication_service_v1_conf_proto_msgTypes[2]
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -196,7 +442,7 @@ func (x *WebAuthn) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WebAuthn.ProtoReflect.Descriptor instead.
 func (*WebAuthn) Descriptor() ([]byte, []int) {
-	return file_authentication_service_v1_conf_proto_rawDescGZIP(), []int{2}
+	return file_authentication_service_v1_conf_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *WebAuthn) GetRpId() string {
@@ -220,6 +466,217 @@ func (x *WebAuthn) GetOrigins() []string {
 	return nil
 }
 
+// 协议面（OIDC / OAuth2）配置。
+type Protocol struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// OIDC issuer，生产用如 https://auth.example.com；缺省 http://localhost:7790
+	Issuer string `protobuf:"bytes,1,opt,name=issuer,proto3" json:"issuer,omitempty"`
+	// OIDC 签名私钥文件路径（PEM）；空表示用内置开发密钥（生产必须替换）
+	SigningKeyFile string `protobuf:"bytes,2,opt,name=signing_key_file,json=signingKeyFile,proto3" json:"signing_key_file,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *Protocol) Reset() {
+	*x = Protocol{}
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Protocol) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Protocol) ProtoMessage() {}
+
+func (x *Protocol) ProtoReflect() protoreflect.Message {
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Protocol.ProtoReflect.Descriptor instead.
+func (*Protocol) Descriptor() ([]byte, []int) {
+	return file_authentication_service_v1_conf_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *Protocol) GetIssuer() string {
+	if x != nil {
+		return x.Issuer
+	}
+	return ""
+}
+
+func (x *Protocol) GetSigningKeyFile() string {
+	if x != nil {
+		return x.SigningKeyFile
+	}
+	return ""
+}
+
+// 会话 Cookie 配置。
+type Cookie struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 是否给 Cookie 打 Secure 标记（生产 HTTPS 必须 true；本地明文 HTTP 冒烟可 false）
+	Secure        bool `protobuf:"varint,1,opt,name=secure,proto3" json:"secure,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Cookie) Reset() {
+	*x = Cookie{}
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Cookie) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Cookie) ProtoMessage() {}
+
+func (x *Cookie) ProtoReflect() protoreflect.Message {
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Cookie.ProtoReflect.Descriptor instead.
+func (*Cookie) Descriptor() ([]byte, []int) {
+	return file_authentication_service_v1_conf_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *Cookie) GetSecure() bool {
+	if x != nil {
+		return x.Secure
+	}
+	return false
+}
+
+// 身份联邦（SAML / OIDC 联邦）配置。
+type Federation struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 联邦回调基址（如 https://iam.example.com/admin/v1/federation/callback）
+	CallbackBase string `protobuf:"bytes,1,opt,name=callback_base,json=callbackBase,proto3" json:"callback_base,omitempty"`
+	// 联邦用户默认角色 code 列表（逗号分隔），空则用 federation:user
+	DefaultRoleCodes string `protobuf:"bytes,2,opt,name=default_role_codes,json=defaultRoleCodes,proto3" json:"default_role_codes,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *Federation) Reset() {
+	*x = Federation{}
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Federation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Federation) ProtoMessage() {}
+
+func (x *Federation) ProtoReflect() protoreflect.Message {
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Federation.ProtoReflect.Descriptor instead.
+func (*Federation) Descriptor() ([]byte, []int) {
+	return file_authentication_service_v1_conf_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *Federation) GetCallbackBase() string {
+	if x != nil {
+		return x.CallbackBase
+	}
+	return ""
+}
+
+func (x *Federation) GetDefaultRoleCodes() string {
+	if x != nil {
+		return x.DefaultRoleCodes
+	}
+	return ""
+}
+
+// 通知投递配置。
+type Notification struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 投递台账「超期」判定阈值（分钟）；0 表示用默认 15 分钟（下限 10）
+	DeliveryStaleMinutes uint32 `protobuf:"varint,1,opt,name=delivery_stale_minutes,json=deliveryStaleMinutes,proto3" json:"delivery_stale_minutes,omitempty"`
+	// Webhook 渠道是否允许向内网地址投递（关闭 SSRF 防线；默认 false）
+	AllowPrivateWebhook bool `protobuf:"varint,2,opt,name=allow_private_webhook,json=allowPrivateWebhook,proto3" json:"allow_private_webhook,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *Notification) Reset() {
+	*x = Notification{}
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Notification) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Notification) ProtoMessage() {}
+
+func (x *Notification) ProtoReflect() protoreflect.Message {
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Notification.ProtoReflect.Descriptor instead.
+func (*Notification) Descriptor() ([]byte, []int) {
+	return file_authentication_service_v1_conf_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *Notification) GetDeliveryStaleMinutes() uint32 {
+	if x != nil {
+		return x.DeliveryStaleMinutes
+	}
+	return 0
+}
+
+func (x *Notification) GetAllowPrivateWebhook() bool {
+	if x != nil {
+		return x.AllowPrivateWebhook
+	}
+	return false
+}
+
 type AuthenticatorOptionWrapper struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Authenticator *AuthenticatorOption   `protobuf:"bytes,1,opt,name=authenticator,proto3" json:"authenticator,omitempty"`
@@ -229,7 +686,7 @@ type AuthenticatorOptionWrapper struct {
 
 func (x *AuthenticatorOptionWrapper) Reset() {
 	*x = AuthenticatorOptionWrapper{}
-	mi := &file_authentication_service_v1_conf_proto_msgTypes[3]
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -241,7 +698,7 @@ func (x *AuthenticatorOptionWrapper) String() string {
 func (*AuthenticatorOptionWrapper) ProtoMessage() {}
 
 func (x *AuthenticatorOptionWrapper) ProtoReflect() protoreflect.Message {
-	mi := &file_authentication_service_v1_conf_proto_msgTypes[3]
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -254,7 +711,7 @@ func (x *AuthenticatorOptionWrapper) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuthenticatorOptionWrapper.ProtoReflect.Descriptor instead.
 func (*AuthenticatorOptionWrapper) Descriptor() ([]byte, []int) {
-	return file_authentication_service_v1_conf_proto_rawDescGZIP(), []int{3}
+	return file_authentication_service_v1_conf_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *AuthenticatorOptionWrapper) GetAuthenticator() *AuthenticatorOption {
@@ -277,7 +734,7 @@ type AuthenticatorOption_Auth struct {
 
 func (x *AuthenticatorOption_Auth) Reset() {
 	*x = AuthenticatorOption_Auth{}
-	mi := &file_authentication_service_v1_conf_proto_msgTypes[4]
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -289,7 +746,7 @@ func (x *AuthenticatorOption_Auth) String() string {
 func (*AuthenticatorOption_Auth) ProtoMessage() {}
 
 func (x *AuthenticatorOption_Auth) ProtoReflect() protoreflect.Message {
-	mi := &file_authentication_service_v1_conf_proto_msgTypes[4]
+	mi := &file_authentication_service_v1_conf_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -344,12 +801,24 @@ var File_authentication_service_v1_conf_proto protoreflect.FileDescriptor
 
 const file_authentication_service_v1_conf_proto_rawDesc = "" +
 	"\n" +
-	"$authentication/service/v1/conf.proto\x12\x19authentication.service.v1\x1a\x1egoogle/protobuf/duration.proto\"\xe2\x04\n" +
+	"$authentication/service/v1/conf.proto\x12\x19authentication.service.v1\x1a\x1egoogle/protobuf/duration.proto\"\xad\b\n" +
 	"\x13AuthenticatorOption\x12I\n" +
 	"\x05admin\x18\x01 \x01(\v23.authentication.service.v1.AuthenticatorOption.AuthR\x05admin\x12K\n" +
 	"\x06client\x18\x02 \x01(\v23.authentication.service.v1.AuthenticatorOption.AuthR\x06client\x12?\n" +
 	"\bwebauthn\x18\x03 \x01(\v2#.authentication.service.v1.WebAuthnR\bwebauthn\x12<\n" +
-	"\alockout\x18\x04 \x01(\v2\".authentication.service.v1.LockoutR\alockout\x1a\xb3\x02\n" +
+	"\alockout\x18\x04 \x01(\v2\".authentication.service.v1.LockoutR\alockout\x129\n" +
+	"\x04risk\x18\x05 \x01(\v2%.authentication.service.v1.RiskPolicyR\x04risk\x126\n" +
+	"\x05hooks\x18\x06 \x01(\v2 .authentication.service.v1.HooksR\x05hooks\x12?\n" +
+	"\bprotocol\x18\a \x01(\v2#.authentication.service.v1.ProtocolR\bprotocol\x129\n" +
+	"\x06cookie\x18\b \x01(\v2!.authentication.service.v1.CookieR\x06cookie\x12%\n" +
+	"\x0eencryption_key\x18\t \x01(\tR\rencryptionKey\x12E\n" +
+	"\n" +
+	"federation\x18\n" +
+	" \x01(\v2%.authentication.service.v1.FederationR\n" +
+	"federation\x12K\n" +
+	"\fnotification\x18\v \x01(\v2'.authentication.service.v1.NotificationR\fnotification\x12\x1f\n" +
+	"\vstrict_keys\x18\f \x01(\bR\n" +
+	"strictKeys\x1a\xb3\x02\n" +
 	"\x04Auth\x12\x16\n" +
 	"\x06method\x18\x01 \x01(\tR\x06method\x12\x10\n" +
 	"\x03key\x18\x02 \x01(\tR\x03key\x12P\n" +
@@ -359,7 +828,22 @@ const file_authentication_service_v1_conf_proto_rawDesc = "" +
 	"\x15_access_token_expiresB\x18\n" +
 	"\x16_refresh_token_expiresB\n" +
 	"\n" +
-	"\b_aes_key\"\xb8\x01\n" +
+	"\b_aes_key\"@\n" +
+	"\x05Hooks\x12\x1d\n" +
+	"\n" +
+	"hooks_json\x18\x01 \x01(\tR\thooksJson\x12\x18\n" +
+	"\aenabled\x18\x02 \x01(\bR\aenabled\"\xac\x02\n" +
+	"\n" +
+	"RiskPolicy\x12\x18\n" +
+	"\aenabled\x18\x01 \x01(\bR\aenabled\x12#\n" +
+	"\rthreshold_mfa\x18\x02 \x01(\rR\fthresholdMfa\x12%\n" +
+	"\x0ethreshold_deny\x18\x03 \x01(\rR\rthresholdDeny\x12\x1f\n" +
+	"\vfail_weight\x18\x04 \x01(\rR\n" +
+	"failWeight\x12\x19\n" +
+	"\bfail_cap\x18\x05 \x01(\rR\afailCap\x12,\n" +
+	"\x12distinct_ip_weight\x18\x06 \x01(\rR\x10distinctIpWeight\x12*\n" +
+	"\x11new_device_weight\x18\a \x01(\rR\x0fnewDeviceWeight\x12\"\n" +
+	"\rnew_ip_weight\x18\b \x01(\rR\vnewIpWeight\"\xb8\x01\n" +
 	"\aLockout\x12!\n" +
 	"\fmax_failures\x18\x01 \x01(\rR\vmaxFailures\x12:\n" +
 	"\bduration\x18\x02 \x01(\v2\x19.google.protobuf.DurationH\x00R\bduration\x88\x01\x01\x126\n" +
@@ -369,7 +853,19 @@ const file_authentication_service_v1_conf_proto_rawDesc = "" +
 	"\bWebAuthn\x12\x13\n" +
 	"\x05rp_id\x18\x01 \x01(\tR\x04rpId\x12&\n" +
 	"\x0frp_display_name\x18\x02 \x01(\tR\rrpDisplayName\x12\x18\n" +
-	"\aorigins\x18\x03 \x03(\tR\aorigins\"r\n" +
+	"\aorigins\x18\x03 \x03(\tR\aorigins\"L\n" +
+	"\bProtocol\x12\x16\n" +
+	"\x06issuer\x18\x01 \x01(\tR\x06issuer\x12(\n" +
+	"\x10signing_key_file\x18\x02 \x01(\tR\x0esigningKeyFile\" \n" +
+	"\x06Cookie\x12\x16\n" +
+	"\x06secure\x18\x01 \x01(\bR\x06secure\"_\n" +
+	"\n" +
+	"Federation\x12#\n" +
+	"\rcallback_base\x18\x01 \x01(\tR\fcallbackBase\x12,\n" +
+	"\x12default_role_codes\x18\x02 \x01(\tR\x10defaultRoleCodes\"x\n" +
+	"\fNotification\x124\n" +
+	"\x16delivery_stale_minutes\x18\x01 \x01(\rR\x14deliveryStaleMinutes\x122\n" +
+	"\x15allow_private_webhook\x18\x02 \x01(\bR\x13allowPrivateWebhook\"r\n" +
 	"\x1aAuthenticatorOptionWrapper\x12T\n" +
 	"\rauthenticator\x18\x01 \x01(\v2..authentication.service.v1.AuthenticatorOptionR\rauthenticatorB\xf3\x01\n" +
 	"\x1dcom.authentication.service.v1B\tConfProtoP\x01ZAgo-wind-iam/api/gen/go/authentication/service/v1;authenticationpb\xa2\x02\x03ASX\xaa\x02\x19Authentication.Service.V1\xca\x02\x19Authentication\\Service\\V1\xe2\x02%Authentication\\Service\\V1\\GPBMetadata\xea\x02\x1bAuthentication::Service::V1b\x06proto3"
@@ -386,30 +882,42 @@ func file_authentication_service_v1_conf_proto_rawDescGZIP() []byte {
 	return file_authentication_service_v1_conf_proto_rawDescData
 }
 
-var file_authentication_service_v1_conf_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_authentication_service_v1_conf_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_authentication_service_v1_conf_proto_goTypes = []any{
 	(*AuthenticatorOption)(nil),        // 0: authentication.service.v1.AuthenticatorOption
-	(*Lockout)(nil),                    // 1: authentication.service.v1.Lockout
-	(*WebAuthn)(nil),                   // 2: authentication.service.v1.WebAuthn
-	(*AuthenticatorOptionWrapper)(nil), // 3: authentication.service.v1.AuthenticatorOptionWrapper
-	(*AuthenticatorOption_Auth)(nil),   // 4: authentication.service.v1.AuthenticatorOption.Auth
-	(*durationpb.Duration)(nil),        // 5: google.protobuf.Duration
+	(*Hooks)(nil),                      // 1: authentication.service.v1.Hooks
+	(*RiskPolicy)(nil),                 // 2: authentication.service.v1.RiskPolicy
+	(*Lockout)(nil),                    // 3: authentication.service.v1.Lockout
+	(*WebAuthn)(nil),                   // 4: authentication.service.v1.WebAuthn
+	(*Protocol)(nil),                   // 5: authentication.service.v1.Protocol
+	(*Cookie)(nil),                     // 6: authentication.service.v1.Cookie
+	(*Federation)(nil),                 // 7: authentication.service.v1.Federation
+	(*Notification)(nil),               // 8: authentication.service.v1.Notification
+	(*AuthenticatorOptionWrapper)(nil), // 9: authentication.service.v1.AuthenticatorOptionWrapper
+	(*AuthenticatorOption_Auth)(nil),   // 10: authentication.service.v1.AuthenticatorOption.Auth
+	(*durationpb.Duration)(nil),        // 11: google.protobuf.Duration
 }
 var file_authentication_service_v1_conf_proto_depIdxs = []int32{
-	4, // 0: authentication.service.v1.AuthenticatorOption.admin:type_name -> authentication.service.v1.AuthenticatorOption.Auth
-	4, // 1: authentication.service.v1.AuthenticatorOption.client:type_name -> authentication.service.v1.AuthenticatorOption.Auth
-	2, // 2: authentication.service.v1.AuthenticatorOption.webauthn:type_name -> authentication.service.v1.WebAuthn
-	1, // 3: authentication.service.v1.AuthenticatorOption.lockout:type_name -> authentication.service.v1.Lockout
-	5, // 4: authentication.service.v1.Lockout.duration:type_name -> google.protobuf.Duration
-	5, // 5: authentication.service.v1.Lockout.window:type_name -> google.protobuf.Duration
-	0, // 6: authentication.service.v1.AuthenticatorOptionWrapper.authenticator:type_name -> authentication.service.v1.AuthenticatorOption
-	5, // 7: authentication.service.v1.AuthenticatorOption.Auth.access_token_expires:type_name -> google.protobuf.Duration
-	5, // 8: authentication.service.v1.AuthenticatorOption.Auth.refresh_token_expires:type_name -> google.protobuf.Duration
-	9, // [9:9] is the sub-list for method output_type
-	9, // [9:9] is the sub-list for method input_type
-	9, // [9:9] is the sub-list for extension type_name
-	9, // [9:9] is the sub-list for extension extendee
-	0, // [0:9] is the sub-list for field type_name
+	10, // 0: authentication.service.v1.AuthenticatorOption.admin:type_name -> authentication.service.v1.AuthenticatorOption.Auth
+	10, // 1: authentication.service.v1.AuthenticatorOption.client:type_name -> authentication.service.v1.AuthenticatorOption.Auth
+	4,  // 2: authentication.service.v1.AuthenticatorOption.webauthn:type_name -> authentication.service.v1.WebAuthn
+	3,  // 3: authentication.service.v1.AuthenticatorOption.lockout:type_name -> authentication.service.v1.Lockout
+	2,  // 4: authentication.service.v1.AuthenticatorOption.risk:type_name -> authentication.service.v1.RiskPolicy
+	1,  // 5: authentication.service.v1.AuthenticatorOption.hooks:type_name -> authentication.service.v1.Hooks
+	5,  // 6: authentication.service.v1.AuthenticatorOption.protocol:type_name -> authentication.service.v1.Protocol
+	6,  // 7: authentication.service.v1.AuthenticatorOption.cookie:type_name -> authentication.service.v1.Cookie
+	7,  // 8: authentication.service.v1.AuthenticatorOption.federation:type_name -> authentication.service.v1.Federation
+	8,  // 9: authentication.service.v1.AuthenticatorOption.notification:type_name -> authentication.service.v1.Notification
+	11, // 10: authentication.service.v1.Lockout.duration:type_name -> google.protobuf.Duration
+	11, // 11: authentication.service.v1.Lockout.window:type_name -> google.protobuf.Duration
+	0,  // 12: authentication.service.v1.AuthenticatorOptionWrapper.authenticator:type_name -> authentication.service.v1.AuthenticatorOption
+	11, // 13: authentication.service.v1.AuthenticatorOption.Auth.access_token_expires:type_name -> google.protobuf.Duration
+	11, // 14: authentication.service.v1.AuthenticatorOption.Auth.refresh_token_expires:type_name -> google.protobuf.Duration
+	15, // [15:15] is the sub-list for method output_type
+	15, // [15:15] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_authentication_service_v1_conf_proto_init() }
@@ -417,15 +925,15 @@ func file_authentication_service_v1_conf_proto_init() {
 	if File_authentication_service_v1_conf_proto != nil {
 		return
 	}
-	file_authentication_service_v1_conf_proto_msgTypes[1].OneofWrappers = []any{}
-	file_authentication_service_v1_conf_proto_msgTypes[4].OneofWrappers = []any{}
+	file_authentication_service_v1_conf_proto_msgTypes[3].OneofWrappers = []any{}
+	file_authentication_service_v1_conf_proto_msgTypes[10].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_authentication_service_v1_conf_proto_rawDesc), len(file_authentication_service_v1_conf_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

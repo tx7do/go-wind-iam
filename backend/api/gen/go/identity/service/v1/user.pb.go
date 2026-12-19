@@ -1111,6 +1111,523 @@ func (x *GetUsersByIdsRequest) GetIds() []int64 {
 	return nil
 }
 
+// 账号注销 - 请求
+type CloseAccountRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	UserId int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// 注销时填写的备注（可选）
+	Remark        *string `protobuf:"bytes,2,opt,name=remark,proto3,oneof" json:"remark,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CloseAccountRequest) Reset() {
+	*x = CloseAccountRequest{}
+	mi := &file_identity_service_v1_user_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CloseAccountRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CloseAccountRequest) ProtoMessage() {}
+
+func (x *CloseAccountRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_identity_service_v1_user_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CloseAccountRequest.ProtoReflect.Descriptor instead.
+func (*CloseAccountRequest) Descriptor() ([]byte, []int) {
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *CloseAccountRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *CloseAccountRequest) GetRemark() string {
+	if x != nil && x.Remark != nil {
+		return *x.Remark
+	}
+	return ""
+}
+
+// 成员邀请事实（公开视图，不含任何敏感信息）
+type Invitation struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 邀请令牌
+	Token string `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	// 目标租户ID
+	TenantId int64 `protobuf:"varint,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	// 租户名称（展示用）
+	TenantName string `protobuf:"bytes,3,opt,name=tenant_name,json=tenantName,proto3" json:"tenant_name,omitempty"`
+	// 受邀人邮箱
+	Email string `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
+	// 邀请人展示名
+	InviterName string `protobuf:"bytes,5,opt,name=inviter_name,json=inviterName,proto3" json:"inviter_name,omitempty"`
+	// 过期时间
+	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Invitation) Reset() {
+	*x = Invitation{}
+	mi := &file_identity_service_v1_user_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Invitation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Invitation) ProtoMessage() {}
+
+func (x *Invitation) ProtoReflect() protoreflect.Message {
+	mi := &file_identity_service_v1_user_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Invitation.ProtoReflect.Descriptor instead.
+func (*Invitation) Descriptor() ([]byte, []int) {
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *Invitation) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+func (x *Invitation) GetTenantId() int64 {
+	if x != nil {
+		return x.TenantId
+	}
+	return 0
+}
+
+func (x *Invitation) GetTenantName() string {
+	if x != nil {
+		return x.TenantName
+	}
+	return ""
+}
+
+func (x *Invitation) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *Invitation) GetInviterName() string {
+	if x != nil {
+		return x.InviterName
+	}
+	return ""
+}
+
+func (x *Invitation) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
+}
+
+// 创建邀请 - 请求
+type CreateInvitationRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 目标租户ID（0 = 平台级）
+	TenantId int64 `protobuf:"varint,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	// 受邀人邮箱
+	Email string `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
+	// 受邀人加入后分配的角色
+	RoleIds []int64 `protobuf:"varint,3,rep,packed,name=role_ids,json=roleIds,proto3" json:"role_ids,omitempty"`
+	// 受邀人加入后归属的组织
+	OrgUnitIds []int64 `protobuf:"varint,4,rep,packed,name=org_unit_ids,json=orgUnitIds,proto3" json:"org_unit_ids,omitempty"`
+	// 是否发送邀请邮件
+	SendEmail bool `protobuf:"varint,5,opt,name=send_email,json=sendEmail,proto3" json:"send_email,omitempty"`
+	// 邀请链接前缀（默认取站点地址）
+	InviteBaseUrl string `protobuf:"bytes,6,opt,name=invite_base_url,json=inviteBaseUrl,proto3" json:"invite_base_url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateInvitationRequest) Reset() {
+	*x = CreateInvitationRequest{}
+	mi := &file_identity_service_v1_user_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateInvitationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateInvitationRequest) ProtoMessage() {}
+
+func (x *CreateInvitationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_identity_service_v1_user_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateInvitationRequest.ProtoReflect.Descriptor instead.
+func (*CreateInvitationRequest) Descriptor() ([]byte, []int) {
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *CreateInvitationRequest) GetTenantId() int64 {
+	if x != nil {
+		return x.TenantId
+	}
+	return 0
+}
+
+func (x *CreateInvitationRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *CreateInvitationRequest) GetRoleIds() []int64 {
+	if x != nil {
+		return x.RoleIds
+	}
+	return nil
+}
+
+func (x *CreateInvitationRequest) GetOrgUnitIds() []int64 {
+	if x != nil {
+		return x.OrgUnitIds
+	}
+	return nil
+}
+
+func (x *CreateInvitationRequest) GetSendEmail() bool {
+	if x != nil {
+		return x.SendEmail
+	}
+	return false
+}
+
+func (x *CreateInvitationRequest) GetInviteBaseUrl() string {
+	if x != nil {
+		return x.InviteBaseUrl
+	}
+	return ""
+}
+
+// 创建邀请 - 响应
+type CreateInvitationResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 邀请令牌
+	Token string `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	// 接受邀请的完整链接
+	InviteUrl string `protobuf:"bytes,2,opt,name=invite_url,json=inviteUrl,proto3" json:"invite_url,omitempty"`
+	// 过期时间
+	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateInvitationResponse) Reset() {
+	*x = CreateInvitationResponse{}
+	mi := &file_identity_service_v1_user_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateInvitationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateInvitationResponse) ProtoMessage() {}
+
+func (x *CreateInvitationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_identity_service_v1_user_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateInvitationResponse.ProtoReflect.Descriptor instead.
+func (*CreateInvitationResponse) Descriptor() ([]byte, []int) {
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *CreateInvitationResponse) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+func (x *CreateInvitationResponse) GetInviteUrl() string {
+	if x != nil {
+		return x.InviteUrl
+	}
+	return ""
+}
+
+func (x *CreateInvitationResponse) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
+}
+
+// 查看邀请 - 请求
+type GetInvitationRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetInvitationRequest) Reset() {
+	*x = GetInvitationRequest{}
+	mi := &file_identity_service_v1_user_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetInvitationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetInvitationRequest) ProtoMessage() {}
+
+func (x *GetInvitationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_identity_service_v1_user_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetInvitationRequest.ProtoReflect.Descriptor instead.
+func (*GetInvitationRequest) Descriptor() ([]byte, []int) {
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *GetInvitationRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+// 接受邀请 - 请求
+type AcceptInvitationRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Token string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	// 受邀人昵称
+	Nickname string `protobuf:"bytes,2,opt,name=nickname,proto3" json:"nickname,omitempty"`
+	// 受邀人密码
+	Password string `protobuf:"bytes,3,opt,name=password,proto3" json:"password,omitempty"`
+	// 受邀人真实姓名
+	Realname      string `protobuf:"bytes,4,opt,name=realname,proto3" json:"realname,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AcceptInvitationRequest) Reset() {
+	*x = AcceptInvitationRequest{}
+	mi := &file_identity_service_v1_user_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AcceptInvitationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AcceptInvitationRequest) ProtoMessage() {}
+
+func (x *AcceptInvitationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_identity_service_v1_user_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AcceptInvitationRequest.ProtoReflect.Descriptor instead.
+func (*AcceptInvitationRequest) Descriptor() ([]byte, []int) {
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *AcceptInvitationRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+func (x *AcceptInvitationRequest) GetNickname() string {
+	if x != nil {
+		return x.Nickname
+	}
+	return ""
+}
+
+func (x *AcceptInvitationRequest) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+func (x *AcceptInvitationRequest) GetRealname() string {
+	if x != nil {
+		return x.Realname
+	}
+	return ""
+}
+
+// 接受邀请 - 响应
+type AcceptInvitationResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 新用户ID
+	UserId int64 `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// 加入的租户ID
+	TenantId      int64 `protobuf:"varint,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AcceptInvitationResponse) Reset() {
+	*x = AcceptInvitationResponse{}
+	mi := &file_identity_service_v1_user_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AcceptInvitationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AcceptInvitationResponse) ProtoMessage() {}
+
+func (x *AcceptInvitationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_identity_service_v1_user_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AcceptInvitationResponse.ProtoReflect.Descriptor instead.
+func (*AcceptInvitationResponse) Descriptor() ([]byte, []int) {
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *AcceptInvitationResponse) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *AcceptInvitationResponse) GetTenantId() int64 {
+	if x != nil {
+		return x.TenantId
+	}
+	return 0
+}
+
+// 撤销邀请 - 请求
+type RevokeInvitationRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RevokeInvitationRequest) Reset() {
+	*x = RevokeInvitationRequest{}
+	mi := &file_identity_service_v1_user_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeInvitationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeInvitationRequest) ProtoMessage() {}
+
+func (x *RevokeInvitationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_identity_service_v1_user_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeInvitationRequest.ProtoReflect.Descriptor instead.
+func (*RevokeInvitationRequest) Descriptor() ([]byte, []int) {
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *RevokeInvitationRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
 // 强制修改用户密码（不验证） - 请求
 type EditUserPasswordRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1122,7 +1639,7 @@ type EditUserPasswordRequest struct {
 
 func (x *EditUserPasswordRequest) Reset() {
 	*x = EditUserPasswordRequest{}
-	mi := &file_identity_service_v1_user_proto_msgTypes[11]
+	mi := &file_identity_service_v1_user_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1134,7 +1651,7 @@ func (x *EditUserPasswordRequest) String() string {
 func (*EditUserPasswordRequest) ProtoMessage() {}
 
 func (x *EditUserPasswordRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_user_proto_msgTypes[11]
+	mi := &file_identity_service_v1_user_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1147,7 +1664,7 @@ func (x *EditUserPasswordRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EditUserPasswordRequest.ProtoReflect.Descriptor instead.
 func (*EditUserPasswordRequest) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{11}
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *EditUserPasswordRequest) GetUserId() int64 {
@@ -1175,7 +1692,7 @@ type ChangePasswordRequest struct {
 
 func (x *ChangePasswordRequest) Reset() {
 	*x = ChangePasswordRequest{}
-	mi := &file_identity_service_v1_user_proto_msgTypes[12]
+	mi := &file_identity_service_v1_user_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1187,7 +1704,7 @@ func (x *ChangePasswordRequest) String() string {
 func (*ChangePasswordRequest) ProtoMessage() {}
 
 func (x *ChangePasswordRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_user_proto_msgTypes[12]
+	mi := &file_identity_service_v1_user_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1200,7 +1717,7 @@ func (x *ChangePasswordRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangePasswordRequest.ProtoReflect.Descriptor instead.
 func (*ChangePasswordRequest) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{12}
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ChangePasswordRequest) GetOldPassword() string {
@@ -1230,7 +1747,7 @@ type UploadAvatarRequest struct {
 
 func (x *UploadAvatarRequest) Reset() {
 	*x = UploadAvatarRequest{}
-	mi := &file_identity_service_v1_user_proto_msgTypes[13]
+	mi := &file_identity_service_v1_user_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1242,7 +1759,7 @@ func (x *UploadAvatarRequest) String() string {
 func (*UploadAvatarRequest) ProtoMessage() {}
 
 func (x *UploadAvatarRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_user_proto_msgTypes[13]
+	mi := &file_identity_service_v1_user_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1255,7 +1772,7 @@ func (x *UploadAvatarRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UploadAvatarRequest.ProtoReflect.Descriptor instead.
 func (*UploadAvatarRequest) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{13}
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *UploadAvatarRequest) GetSource() isUploadAvatarRequest_Source {
@@ -1308,7 +1825,7 @@ type UploadAvatarResponse struct {
 
 func (x *UploadAvatarResponse) Reset() {
 	*x = UploadAvatarResponse{}
-	mi := &file_identity_service_v1_user_proto_msgTypes[14]
+	mi := &file_identity_service_v1_user_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1320,7 +1837,7 @@ func (x *UploadAvatarResponse) String() string {
 func (*UploadAvatarResponse) ProtoMessage() {}
 
 func (x *UploadAvatarResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_user_proto_msgTypes[14]
+	mi := &file_identity_service_v1_user_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1333,7 +1850,7 @@ func (x *UploadAvatarResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UploadAvatarResponse.ProtoReflect.Descriptor instead.
 func (*UploadAvatarResponse) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{14}
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *UploadAvatarResponse) GetUrl() string {
@@ -1356,7 +1873,7 @@ type BindContactRequest struct {
 
 func (x *BindContactRequest) Reset() {
 	*x = BindContactRequest{}
-	mi := &file_identity_service_v1_user_proto_msgTypes[15]
+	mi := &file_identity_service_v1_user_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1368,7 +1885,7 @@ func (x *BindContactRequest) String() string {
 func (*BindContactRequest) ProtoMessage() {}
 
 func (x *BindContactRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_user_proto_msgTypes[15]
+	mi := &file_identity_service_v1_user_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1381,7 +1898,7 @@ func (x *BindContactRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BindContactRequest.ProtoReflect.Descriptor instead.
 func (*BindContactRequest) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{15}
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *BindContactRequest) GetContact() isBindContactRequest_Contact {
@@ -1435,7 +1952,7 @@ type BindPhoneRequest struct {
 
 func (x *BindPhoneRequest) Reset() {
 	*x = BindPhoneRequest{}
-	mi := &file_identity_service_v1_user_proto_msgTypes[16]
+	mi := &file_identity_service_v1_user_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1447,7 +1964,7 @@ func (x *BindPhoneRequest) String() string {
 func (*BindPhoneRequest) ProtoMessage() {}
 
 func (x *BindPhoneRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_user_proto_msgTypes[16]
+	mi := &file_identity_service_v1_user_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1460,7 +1977,7 @@ func (x *BindPhoneRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BindPhoneRequest.ProtoReflect.Descriptor instead.
 func (*BindPhoneRequest) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{16}
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *BindPhoneRequest) GetPhone() string {
@@ -1487,7 +2004,7 @@ type BindEmailRequest struct {
 
 func (x *BindEmailRequest) Reset() {
 	*x = BindEmailRequest{}
-	mi := &file_identity_service_v1_user_proto_msgTypes[17]
+	mi := &file_identity_service_v1_user_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1499,7 +2016,7 @@ func (x *BindEmailRequest) String() string {
 func (*BindEmailRequest) ProtoMessage() {}
 
 func (x *BindEmailRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_user_proto_msgTypes[17]
+	mi := &file_identity_service_v1_user_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1512,7 +2029,7 @@ func (x *BindEmailRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BindEmailRequest.ProtoReflect.Descriptor instead.
 func (*BindEmailRequest) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{17}
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *BindEmailRequest) GetEmail() string {
@@ -1544,7 +2061,7 @@ type VerifyContactRequest struct {
 
 func (x *VerifyContactRequest) Reset() {
 	*x = VerifyContactRequest{}
-	mi := &file_identity_service_v1_user_proto_msgTypes[18]
+	mi := &file_identity_service_v1_user_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1556,7 +2073,7 @@ func (x *VerifyContactRequest) String() string {
 func (*VerifyContactRequest) ProtoMessage() {}
 
 func (x *VerifyContactRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_user_proto_msgTypes[18]
+	mi := &file_identity_service_v1_user_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1569,7 +2086,7 @@ func (x *VerifyContactRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyContactRequest.ProtoReflect.Descriptor instead.
 func (*VerifyContactRequest) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{18}
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *VerifyContactRequest) GetContact() isVerifyContactRequest_Contact {
@@ -1631,7 +2148,7 @@ type PhoneVerification struct {
 
 func (x *PhoneVerification) Reset() {
 	*x = PhoneVerification{}
-	mi := &file_identity_service_v1_user_proto_msgTypes[19]
+	mi := &file_identity_service_v1_user_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1643,7 +2160,7 @@ func (x *PhoneVerification) String() string {
 func (*PhoneVerification) ProtoMessage() {}
 
 func (x *PhoneVerification) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_user_proto_msgTypes[19]
+	mi := &file_identity_service_v1_user_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1656,7 +2173,7 @@ func (x *PhoneVerification) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PhoneVerification.ProtoReflect.Descriptor instead.
 func (*PhoneVerification) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{19}
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *PhoneVerification) GetPhone() string {
@@ -1684,7 +2201,7 @@ type EmailVerification struct {
 
 func (x *EmailVerification) Reset() {
 	*x = EmailVerification{}
-	mi := &file_identity_service_v1_user_proto_msgTypes[20]
+	mi := &file_identity_service_v1_user_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1696,7 +2213,7 @@ func (x *EmailVerification) String() string {
 func (*EmailVerification) ProtoMessage() {}
 
 func (x *EmailVerification) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_user_proto_msgTypes[20]
+	mi := &file_identity_service_v1_user_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1709,7 +2226,7 @@ func (x *EmailVerification) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmailVerification.ProtoReflect.Descriptor instead.
 func (*EmailVerification) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{20}
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *EmailVerification) GetEmail() string {
@@ -1735,7 +2252,7 @@ type CountUserResponse struct {
 
 func (x *CountUserResponse) Reset() {
 	*x = CountUserResponse{}
-	mi := &file_identity_service_v1_user_proto_msgTypes[21]
+	mi := &file_identity_service_v1_user_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1747,7 +2264,7 @@ func (x *CountUserResponse) String() string {
 func (*CountUserResponse) ProtoMessage() {}
 
 func (x *CountUserResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_user_proto_msgTypes[21]
+	mi := &file_identity_service_v1_user_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1760,7 +2277,7 @@ func (x *CountUserResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CountUserResponse.ProtoReflect.Descriptor instead.
 func (*CountUserResponse) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{21}
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *CountUserResponse) GetCount() int64 {
@@ -1779,7 +2296,7 @@ type ListUserOrgUintIDsResponse struct {
 
 func (x *ListUserOrgUintIDsResponse) Reset() {
 	*x = ListUserOrgUintIDsResponse{}
-	mi := &file_identity_service_v1_user_proto_msgTypes[22]
+	mi := &file_identity_service_v1_user_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1791,7 +2308,7 @@ func (x *ListUserOrgUintIDsResponse) String() string {
 func (*ListUserOrgUintIDsResponse) ProtoMessage() {}
 
 func (x *ListUserOrgUintIDsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_user_proto_msgTypes[22]
+	mi := &file_identity_service_v1_user_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1804,7 +2321,7 @@ func (x *ListUserOrgUintIDsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUserOrgUintIDsResponse.ProtoReflect.Descriptor instead.
 func (*ListUserOrgUintIDsResponse) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{22}
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ListUserOrgUintIDsResponse) GetOrgUnitIds() []int64 {
@@ -1823,7 +2340,7 @@ type ListUserPositionIDsResponse struct {
 
 func (x *ListUserPositionIDsResponse) Reset() {
 	*x = ListUserPositionIDsResponse{}
-	mi := &file_identity_service_v1_user_proto_msgTypes[23]
+	mi := &file_identity_service_v1_user_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1835,7 +2352,7 @@ func (x *ListUserPositionIDsResponse) String() string {
 func (*ListUserPositionIDsResponse) ProtoMessage() {}
 
 func (x *ListUserPositionIDsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_user_proto_msgTypes[23]
+	mi := &file_identity_service_v1_user_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1848,7 +2365,7 @@ func (x *ListUserPositionIDsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUserPositionIDsResponse.ProtoReflect.Descriptor instead.
 func (*ListUserPositionIDsResponse) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{23}
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ListUserPositionIDsResponse) GetPositionIds() []int64 {
@@ -1868,7 +2385,7 @@ type ListUserIDsByOrgUnitIDsRequest struct {
 
 func (x *ListUserIDsByOrgUnitIDsRequest) Reset() {
 	*x = ListUserIDsByOrgUnitIDsRequest{}
-	mi := &file_identity_service_v1_user_proto_msgTypes[24]
+	mi := &file_identity_service_v1_user_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1880,7 +2397,7 @@ func (x *ListUserIDsByOrgUnitIDsRequest) String() string {
 func (*ListUserIDsByOrgUnitIDsRequest) ProtoMessage() {}
 
 func (x *ListUserIDsByOrgUnitIDsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_user_proto_msgTypes[24]
+	mi := &file_identity_service_v1_user_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1893,7 +2410,7 @@ func (x *ListUserIDsByOrgUnitIDsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUserIDsByOrgUnitIDsRequest.ProtoReflect.Descriptor instead.
 func (*ListUserIDsByOrgUnitIDsRequest) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{24}
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ListUserIDsByOrgUnitIDsRequest) GetOrgUnitIds() []int64 {
@@ -1919,7 +2436,7 @@ type ListUserIDsResponse struct {
 
 func (x *ListUserIDsResponse) Reset() {
 	*x = ListUserIDsResponse{}
-	mi := &file_identity_service_v1_user_proto_msgTypes[25]
+	mi := &file_identity_service_v1_user_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1931,7 +2448,7 @@ func (x *ListUserIDsResponse) String() string {
 func (*ListUserIDsResponse) ProtoMessage() {}
 
 func (x *ListUserIDsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_user_proto_msgTypes[25]
+	mi := &file_identity_service_v1_user_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1944,7 +2461,7 @@ func (x *ListUserIDsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUserIDsResponse.ProtoReflect.Descriptor instead.
 func (*ListUserIDsResponse) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{25}
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ListUserIDsResponse) GetUserIds() []int64 {
@@ -1964,7 +2481,7 @@ type ListUserIDsByPositionIDsRequest struct {
 
 func (x *ListUserIDsByPositionIDsRequest) Reset() {
 	*x = ListUserIDsByPositionIDsRequest{}
-	mi := &file_identity_service_v1_user_proto_msgTypes[26]
+	mi := &file_identity_service_v1_user_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1976,7 +2493,7 @@ func (x *ListUserIDsByPositionIDsRequest) String() string {
 func (*ListUserIDsByPositionIDsRequest) ProtoMessage() {}
 
 func (x *ListUserIDsByPositionIDsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_user_proto_msgTypes[26]
+	mi := &file_identity_service_v1_user_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1989,7 +2506,7 @@ func (x *ListUserIDsByPositionIDsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUserIDsByPositionIDsRequest.ProtoReflect.Descriptor instead.
 func (*ListUserIDsByPositionIDsRequest) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{26}
+	return file_identity_service_v1_user_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ListUserIDsByPositionIDsRequest) GetPositionIds() []int64 {
@@ -2158,7 +2675,48 @@ const file_identity_service_v1_user_proto_rawDesc = "" +
 	"\vcreated_ids\x18\x01 \x03(\x03B#\xbaG \x92\x02\x1d创建成功的用户ID列表R\n" +
 	"createdIds\"(\n" +
 	"\x14GetUsersByIdsRequest\x12\x10\n" +
-	"\x03ids\x18\x01 \x03(\x03R\x03ids\"v\n" +
+	"\x03ids\x18\x01 \x03(\x03R\x03ids\"\x86\x01\n" +
+	"\x13CloseAccountRequest\x123\n" +
+	"\auser_id\x18\x01 \x01(\x03B\x1a\xbaG\x17\x92\x02\x14要注销的用户IDR\x06userId\x12/\n" +
+	"\x06remark\x18\x02 \x01(\tB\x12\xbaG\x0f\x92\x02\f注销备注H\x00R\x06remark\x88\x01\x01B\t\n" +
+	"\a_remark\"\xd7\x02\n" +
+	"\n" +
+	"Invitation\x12(\n" +
+	"\x05token\x18\x01 \x01(\tB\x12\xbaG\x0f\x92\x02\f邀请令牌R\x05token\x121\n" +
+	"\ttenant_id\x18\x02 \x01(\x03B\x14\xbaG\x11\x92\x02\x0e目标租户IDR\btenantId\x123\n" +
+	"\vtenant_name\x18\x03 \x01(\tB\x12\xbaG\x0f\x92\x02\f租户名称R\n" +
+	"tenantName\x12+\n" +
+	"\x05email\x18\x04 \x01(\tB\x15\xbaG\x12\x92\x02\x0f受邀人邮箱R\x05email\x12;\n" +
+	"\finviter_name\x18\x05 \x01(\tB\x18\xbaG\x15\x92\x02\x12邀请人展示名R\vinviterName\x12M\n" +
+	"\n" +
+	"expires_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f过期时间R\texpiresAt\"\xe3\x02\n" +
+	"\x17CreateInvitationRequest\x121\n" +
+	"\ttenant_id\x18\x01 \x01(\x03B\x14\xbaG\x11\x92\x02\x0e目标租户IDR\btenantId\x12+\n" +
+	"\x05email\x18\x02 \x01(\tB\x15\xbaG\x12\x92\x02\x0f受邀人邮箱R\x05email\x12/\n" +
+	"\brole_ids\x18\x03 \x03(\x03B\x14\xbaG\x11\x92\x02\x0e角色ID列表R\aroleIds\x126\n" +
+	"\forg_unit_ids\x18\x04 \x03(\x03B\x14\xbaG\x11\x92\x02\x0e组织ID列表R\n" +
+	"orgUnitIds\x12=\n" +
+	"\n" +
+	"send_email\x18\x05 \x01(\bB\x1e\xbaG\x1b\x92\x02\x18是否发送邀请邮件R\tsendEmail\x12@\n" +
+	"\x0finvite_base_url\x18\x06 \x01(\tB\x18\xbaG\x15\x92\x02\x12邀请链接前缀R\rinviteBaseUrl\"\xd5\x01\n" +
+	"\x18CreateInvitationResponse\x12(\n" +
+	"\x05token\x18\x01 \x01(\tB\x12\xbaG\x0f\x92\x02\f邀请令牌R\x05token\x12@\n" +
+	"\n" +
+	"invite_url\x18\x02 \x01(\tB!\xbaG\x1e\x92\x02\x1b接受邀请的完整链接R\tinviteUrl\x12M\n" +
+	"\n" +
+	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f过期时间R\texpiresAt\"@\n" +
+	"\x14GetInvitationRequest\x12(\n" +
+	"\x05token\x18\x01 \x01(\tB\x12\xbaG\x0f\x92\x02\f邀请令牌R\x05token\"\xc7\x01\n" +
+	"\x17AcceptInvitationRequest\x12(\n" +
+	"\x05token\x18\x01 \x01(\tB\x12\xbaG\x0f\x92\x02\f邀请令牌R\x05token\x12(\n" +
+	"\bnickname\x18\x02 \x01(\tB\f\xbaG\t\x92\x02\x06昵称R\bnickname\x12(\n" +
+	"\bpassword\x18\x03 \x01(\tB\f\xbaG\t\x92\x02\x06密码R\bpassword\x12.\n" +
+	"\brealname\x18\x04 \x01(\tB\x12\xbaG\x0f\x92\x02\f真实姓名R\brealname\"|\n" +
+	"\x18AcceptInvitationResponse\x12*\n" +
+	"\auser_id\x18\x01 \x01(\x03B\x11\xbaG\x0e\x92\x02\v新用户IDR\x06userId\x124\n" +
+	"\ttenant_id\x18\x02 \x01(\x03B\x17\xbaG\x14\x92\x02\x11加入的租户IDR\btenantId\"C\n" +
+	"\x17RevokeInvitationRequest\x12(\n" +
+	"\x05token\x18\x01 \x01(\tB\x12\xbaG\x0f\x92\x02\f邀请令牌R\x05token\"v\n" +
 	"\x17EditUserPasswordRequest\x12'\n" +
 	"\auser_id\x18\x01 \x01(\x03B\x0e\xbaG\v\x92\x02\b用户IDR\x06userId\x122\n" +
 	"\fnew_password\x18\x02 \x01(\tB\x0f\xbaG\f\x92\x02\t新密码R\vnewPassword\"\x7f\n" +
@@ -2211,7 +2769,7 @@ const file_identity_service_v1_user_proto_rawDesc = "" +
 	"\x1fListUserIDsByPositionIDsRequest\x127\n" +
 	"\fposition_ids\x18\x01 \x03(\x03B\x14\xbaG\x11\x92\x02\x0e职位ID列表R\vpositionIds\x12`\n" +
 	"\x0fexclude_expired\x18\x02 \x01(\bB2\xbaG/\x92\x02,是否排除过期用户，默认值：falseH\x00R\x0eexcludeExpired\x88\x01\x01B\x12\n" +
-	"\x10_exclude_expired2\xfe\b\n" +
+	"\x10_exclude_expired2\xd2\t\n" +
 	"\vUserService\x12J\n" +
 	"\x04List\x12\x19.pagination.PagingRequest\x1a%.identity.service.v1.ListUserResponse\"\x00\x12L\n" +
 	"\x05Count\x12\x19.pagination.PagingRequest\x1a&.identity.service.v1.CountUserResponse\"\x00\x12G\n" +
@@ -2221,7 +2779,8 @@ const file_identity_service_v1_user_proto_rawDesc = "" +
 	"\x06Update\x12&.identity.service.v1.UpdateUserRequest\x1a\x16.google.protobuf.Empty\"\x00\x12J\n" +
 	"\x06Delete\x12&.identity.service.v1.DeleteUserRequest\x1a\x16.google.protobuf.Empty\"\x00\x12_\n" +
 	"\n" +
-	"UserExists\x12&.identity.service.v1.UserExistsRequest\x1a'.identity.service.v1.UserExistsResponse\"\x00\x12l\n" +
+	"UserExists\x12&.identity.service.v1.UserExistsRequest\x1a'.identity.service.v1.UserExistsResponse\"\x00\x12R\n" +
+	"\fCloseAccount\x12(.identity.service.v1.CloseAccountRequest\x1a\x16.google.protobuf.Empty\"\x00\x12l\n" +
 	"\x12ListUserOrgUintIDs\x12#.identity.service.v1.GetUserRequest\x1a/.identity.service.v1.ListUserOrgUintIDsResponse\"\x00\x12z\n" +
 	"\x17ListUserIDsByOrgUnitIDs\x123.identity.service.v1.ListUserIDsByOrgUnitIDsRequest\x1a(.identity.service.v1.ListUserIDsResponse\"\x00\x12n\n" +
 	"\x13ListUserPositionIDs\x12#.identity.service.v1.GetUserRequest\x1a0.identity.service.v1.ListUserPositionIDsResponse\"\x00\x12|\n" +
@@ -2241,7 +2800,7 @@ func file_identity_service_v1_user_proto_rawDescGZIP() []byte {
 }
 
 var file_identity_service_v1_user_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_identity_service_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
+var file_identity_service_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
 var file_identity_service_v1_user_proto_goTypes = []any{
 	(User_Gender)(0),                        // 0: identity.service.v1.User.Gender
 	(User_Status)(0),                        // 1: identity.service.v1.User.Status
@@ -2256,74 +2815,86 @@ var file_identity_service_v1_user_proto_goTypes = []any{
 	(*BatchCreateUsersRequest)(nil),         // 10: identity.service.v1.BatchCreateUsersRequest
 	(*BatchCreateUsersResponse)(nil),        // 11: identity.service.v1.BatchCreateUsersResponse
 	(*GetUsersByIdsRequest)(nil),            // 12: identity.service.v1.GetUsersByIdsRequest
-	(*EditUserPasswordRequest)(nil),         // 13: identity.service.v1.EditUserPasswordRequest
-	(*ChangePasswordRequest)(nil),           // 14: identity.service.v1.ChangePasswordRequest
-	(*UploadAvatarRequest)(nil),             // 15: identity.service.v1.UploadAvatarRequest
-	(*UploadAvatarResponse)(nil),            // 16: identity.service.v1.UploadAvatarResponse
-	(*BindContactRequest)(nil),              // 17: identity.service.v1.BindContactRequest
-	(*BindPhoneRequest)(nil),                // 18: identity.service.v1.BindPhoneRequest
-	(*BindEmailRequest)(nil),                // 19: identity.service.v1.BindEmailRequest
-	(*VerifyContactRequest)(nil),            // 20: identity.service.v1.VerifyContactRequest
-	(*PhoneVerification)(nil),               // 21: identity.service.v1.PhoneVerification
-	(*EmailVerification)(nil),               // 22: identity.service.v1.EmailVerification
-	(*CountUserResponse)(nil),               // 23: identity.service.v1.CountUserResponse
-	(*ListUserOrgUintIDsResponse)(nil),      // 24: identity.service.v1.ListUserOrgUintIDsResponse
-	(*ListUserPositionIDsResponse)(nil),     // 25: identity.service.v1.ListUserPositionIDsResponse
-	(*ListUserIDsByOrgUnitIDsRequest)(nil),  // 26: identity.service.v1.ListUserIDsByOrgUnitIDsRequest
-	(*ListUserIDsResponse)(nil),             // 27: identity.service.v1.ListUserIDsResponse
-	(*ListUserIDsByPositionIDsRequest)(nil), // 28: identity.service.v1.ListUserIDsByPositionIDsRequest
-	(*timestamppb.Timestamp)(nil),           // 29: google.protobuf.Timestamp
-	(*fieldmaskpb.FieldMask)(nil),           // 30: google.protobuf.FieldMask
-	(*v1.PagingRequest)(nil),                // 31: pagination.PagingRequest
-	(*emptypb.Empty)(nil),                   // 32: google.protobuf.Empty
+	(*CloseAccountRequest)(nil),             // 13: identity.service.v1.CloseAccountRequest
+	(*Invitation)(nil),                      // 14: identity.service.v1.Invitation
+	(*CreateInvitationRequest)(nil),         // 15: identity.service.v1.CreateInvitationRequest
+	(*CreateInvitationResponse)(nil),        // 16: identity.service.v1.CreateInvitationResponse
+	(*GetInvitationRequest)(nil),            // 17: identity.service.v1.GetInvitationRequest
+	(*AcceptInvitationRequest)(nil),         // 18: identity.service.v1.AcceptInvitationRequest
+	(*AcceptInvitationResponse)(nil),        // 19: identity.service.v1.AcceptInvitationResponse
+	(*RevokeInvitationRequest)(nil),         // 20: identity.service.v1.RevokeInvitationRequest
+	(*EditUserPasswordRequest)(nil),         // 21: identity.service.v1.EditUserPasswordRequest
+	(*ChangePasswordRequest)(nil),           // 22: identity.service.v1.ChangePasswordRequest
+	(*UploadAvatarRequest)(nil),             // 23: identity.service.v1.UploadAvatarRequest
+	(*UploadAvatarResponse)(nil),            // 24: identity.service.v1.UploadAvatarResponse
+	(*BindContactRequest)(nil),              // 25: identity.service.v1.BindContactRequest
+	(*BindPhoneRequest)(nil),                // 26: identity.service.v1.BindPhoneRequest
+	(*BindEmailRequest)(nil),                // 27: identity.service.v1.BindEmailRequest
+	(*VerifyContactRequest)(nil),            // 28: identity.service.v1.VerifyContactRequest
+	(*PhoneVerification)(nil),               // 29: identity.service.v1.PhoneVerification
+	(*EmailVerification)(nil),               // 30: identity.service.v1.EmailVerification
+	(*CountUserResponse)(nil),               // 31: identity.service.v1.CountUserResponse
+	(*ListUserOrgUintIDsResponse)(nil),      // 32: identity.service.v1.ListUserOrgUintIDsResponse
+	(*ListUserPositionIDsResponse)(nil),     // 33: identity.service.v1.ListUserPositionIDsResponse
+	(*ListUserIDsByOrgUnitIDsRequest)(nil),  // 34: identity.service.v1.ListUserIDsByOrgUnitIDsRequest
+	(*ListUserIDsResponse)(nil),             // 35: identity.service.v1.ListUserIDsResponse
+	(*ListUserIDsByPositionIDsRequest)(nil), // 36: identity.service.v1.ListUserIDsByPositionIDsRequest
+	(*timestamppb.Timestamp)(nil),           // 37: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),           // 38: google.protobuf.FieldMask
+	(*v1.PagingRequest)(nil),                // 39: pagination.PagingRequest
+	(*emptypb.Empty)(nil),                   // 40: google.protobuf.Empty
 }
 var file_identity_service_v1_user_proto_depIdxs = []int32{
 	0,  // 0: identity.service.v1.User.gender:type_name -> identity.service.v1.User.Gender
-	29, // 1: identity.service.v1.User.last_login_at:type_name -> google.protobuf.Timestamp
+	37, // 1: identity.service.v1.User.last_login_at:type_name -> google.protobuf.Timestamp
 	1,  // 2: identity.service.v1.User.status:type_name -> identity.service.v1.User.Status
-	29, // 3: identity.service.v1.User.locked_until:type_name -> google.protobuf.Timestamp
-	29, // 4: identity.service.v1.User.created_at:type_name -> google.protobuf.Timestamp
-	29, // 5: identity.service.v1.User.updated_at:type_name -> google.protobuf.Timestamp
-	29, // 6: identity.service.v1.User.deleted_at:type_name -> google.protobuf.Timestamp
+	37, // 3: identity.service.v1.User.locked_until:type_name -> google.protobuf.Timestamp
+	37, // 4: identity.service.v1.User.created_at:type_name -> google.protobuf.Timestamp
+	37, // 5: identity.service.v1.User.updated_at:type_name -> google.protobuf.Timestamp
+	37, // 6: identity.service.v1.User.deleted_at:type_name -> google.protobuf.Timestamp
 	2,  // 7: identity.service.v1.ListUserResponse.items:type_name -> identity.service.v1.User
-	30, // 8: identity.service.v1.GetUserRequest.view_mask:type_name -> google.protobuf.FieldMask
+	38, // 8: identity.service.v1.GetUserRequest.view_mask:type_name -> google.protobuf.FieldMask
 	2,  // 9: identity.service.v1.CreateUserRequest.data:type_name -> identity.service.v1.User
 	2,  // 10: identity.service.v1.UpdateUserRequest.data:type_name -> identity.service.v1.User
-	30, // 11: identity.service.v1.UpdateUserRequest.update_mask:type_name -> google.protobuf.FieldMask
+	38, // 11: identity.service.v1.UpdateUserRequest.update_mask:type_name -> google.protobuf.FieldMask
 	2,  // 12: identity.service.v1.BatchCreateUsersRequest.items:type_name -> identity.service.v1.User
-	18, // 13: identity.service.v1.BindContactRequest.phone:type_name -> identity.service.v1.BindPhoneRequest
-	19, // 14: identity.service.v1.BindContactRequest.email:type_name -> identity.service.v1.BindEmailRequest
-	21, // 15: identity.service.v1.VerifyContactRequest.phone:type_name -> identity.service.v1.PhoneVerification
-	22, // 16: identity.service.v1.VerifyContactRequest.email:type_name -> identity.service.v1.EmailVerification
-	31, // 17: identity.service.v1.UserService.List:input_type -> pagination.PagingRequest
-	31, // 18: identity.service.v1.UserService.Count:input_type -> pagination.PagingRequest
-	4,  // 19: identity.service.v1.UserService.Get:input_type -> identity.service.v1.GetUserRequest
-	5,  // 20: identity.service.v1.UserService.Create:input_type -> identity.service.v1.CreateUserRequest
-	10, // 21: identity.service.v1.UserService.BatchCreate:input_type -> identity.service.v1.BatchCreateUsersRequest
-	6,  // 22: identity.service.v1.UserService.Update:input_type -> identity.service.v1.UpdateUserRequest
-	7,  // 23: identity.service.v1.UserService.Delete:input_type -> identity.service.v1.DeleteUserRequest
-	8,  // 24: identity.service.v1.UserService.UserExists:input_type -> identity.service.v1.UserExistsRequest
-	4,  // 25: identity.service.v1.UserService.ListUserOrgUintIDs:input_type -> identity.service.v1.GetUserRequest
-	26, // 26: identity.service.v1.UserService.ListUserIDsByOrgUnitIDs:input_type -> identity.service.v1.ListUserIDsByOrgUnitIDsRequest
-	4,  // 27: identity.service.v1.UserService.ListUserPositionIDs:input_type -> identity.service.v1.GetUserRequest
-	28, // 28: identity.service.v1.UserService.ListUserIDsByPositionIDs:input_type -> identity.service.v1.ListUserIDsByPositionIDsRequest
-	3,  // 29: identity.service.v1.UserService.List:output_type -> identity.service.v1.ListUserResponse
-	23, // 30: identity.service.v1.UserService.Count:output_type -> identity.service.v1.CountUserResponse
-	2,  // 31: identity.service.v1.UserService.Get:output_type -> identity.service.v1.User
-	2,  // 32: identity.service.v1.UserService.Create:output_type -> identity.service.v1.User
-	11, // 33: identity.service.v1.UserService.BatchCreate:output_type -> identity.service.v1.BatchCreateUsersResponse
-	32, // 34: identity.service.v1.UserService.Update:output_type -> google.protobuf.Empty
-	32, // 35: identity.service.v1.UserService.Delete:output_type -> google.protobuf.Empty
-	9,  // 36: identity.service.v1.UserService.UserExists:output_type -> identity.service.v1.UserExistsResponse
-	24, // 37: identity.service.v1.UserService.ListUserOrgUintIDs:output_type -> identity.service.v1.ListUserOrgUintIDsResponse
-	27, // 38: identity.service.v1.UserService.ListUserIDsByOrgUnitIDs:output_type -> identity.service.v1.ListUserIDsResponse
-	25, // 39: identity.service.v1.UserService.ListUserPositionIDs:output_type -> identity.service.v1.ListUserPositionIDsResponse
-	27, // 40: identity.service.v1.UserService.ListUserIDsByPositionIDs:output_type -> identity.service.v1.ListUserIDsResponse
-	29, // [29:41] is the sub-list for method output_type
-	17, // [17:29] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	37, // 13: identity.service.v1.Invitation.expires_at:type_name -> google.protobuf.Timestamp
+	37, // 14: identity.service.v1.CreateInvitationResponse.expires_at:type_name -> google.protobuf.Timestamp
+	26, // 15: identity.service.v1.BindContactRequest.phone:type_name -> identity.service.v1.BindPhoneRequest
+	27, // 16: identity.service.v1.BindContactRequest.email:type_name -> identity.service.v1.BindEmailRequest
+	29, // 17: identity.service.v1.VerifyContactRequest.phone:type_name -> identity.service.v1.PhoneVerification
+	30, // 18: identity.service.v1.VerifyContactRequest.email:type_name -> identity.service.v1.EmailVerification
+	39, // 19: identity.service.v1.UserService.List:input_type -> pagination.PagingRequest
+	39, // 20: identity.service.v1.UserService.Count:input_type -> pagination.PagingRequest
+	4,  // 21: identity.service.v1.UserService.Get:input_type -> identity.service.v1.GetUserRequest
+	5,  // 22: identity.service.v1.UserService.Create:input_type -> identity.service.v1.CreateUserRequest
+	10, // 23: identity.service.v1.UserService.BatchCreate:input_type -> identity.service.v1.BatchCreateUsersRequest
+	6,  // 24: identity.service.v1.UserService.Update:input_type -> identity.service.v1.UpdateUserRequest
+	7,  // 25: identity.service.v1.UserService.Delete:input_type -> identity.service.v1.DeleteUserRequest
+	8,  // 26: identity.service.v1.UserService.UserExists:input_type -> identity.service.v1.UserExistsRequest
+	13, // 27: identity.service.v1.UserService.CloseAccount:input_type -> identity.service.v1.CloseAccountRequest
+	4,  // 28: identity.service.v1.UserService.ListUserOrgUintIDs:input_type -> identity.service.v1.GetUserRequest
+	34, // 29: identity.service.v1.UserService.ListUserIDsByOrgUnitIDs:input_type -> identity.service.v1.ListUserIDsByOrgUnitIDsRequest
+	4,  // 30: identity.service.v1.UserService.ListUserPositionIDs:input_type -> identity.service.v1.GetUserRequest
+	36, // 31: identity.service.v1.UserService.ListUserIDsByPositionIDs:input_type -> identity.service.v1.ListUserIDsByPositionIDsRequest
+	3,  // 32: identity.service.v1.UserService.List:output_type -> identity.service.v1.ListUserResponse
+	31, // 33: identity.service.v1.UserService.Count:output_type -> identity.service.v1.CountUserResponse
+	2,  // 34: identity.service.v1.UserService.Get:output_type -> identity.service.v1.User
+	2,  // 35: identity.service.v1.UserService.Create:output_type -> identity.service.v1.User
+	11, // 36: identity.service.v1.UserService.BatchCreate:output_type -> identity.service.v1.BatchCreateUsersResponse
+	40, // 37: identity.service.v1.UserService.Update:output_type -> google.protobuf.Empty
+	40, // 38: identity.service.v1.UserService.Delete:output_type -> google.protobuf.Empty
+	9,  // 39: identity.service.v1.UserService.UserExists:output_type -> identity.service.v1.UserExistsResponse
+	40, // 40: identity.service.v1.UserService.CloseAccount:output_type -> google.protobuf.Empty
+	32, // 41: identity.service.v1.UserService.ListUserOrgUintIDs:output_type -> identity.service.v1.ListUserOrgUintIDsResponse
+	35, // 42: identity.service.v1.UserService.ListUserIDsByOrgUnitIDs:output_type -> identity.service.v1.ListUserIDsResponse
+	33, // 43: identity.service.v1.UserService.ListUserPositionIDs:output_type -> identity.service.v1.ListUserPositionIDsResponse
+	35, // 44: identity.service.v1.UserService.ListUserIDsByPositionIDs:output_type -> identity.service.v1.ListUserIDsResponse
+	32, // [32:45] is the sub-list for method output_type
+	19, // [19:32] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_identity_service_v1_user_proto_init() }
@@ -2347,28 +2918,29 @@ func file_identity_service_v1_user_proto_init() {
 		(*UserExistsRequest_Id)(nil),
 		(*UserExistsRequest_Username)(nil),
 	}
-	file_identity_service_v1_user_proto_msgTypes[13].OneofWrappers = []any{
+	file_identity_service_v1_user_proto_msgTypes[11].OneofWrappers = []any{}
+	file_identity_service_v1_user_proto_msgTypes[21].OneofWrappers = []any{
 		(*UploadAvatarRequest_ImageBase64)(nil),
 		(*UploadAvatarRequest_ImageUrl)(nil),
 	}
-	file_identity_service_v1_user_proto_msgTypes[15].OneofWrappers = []any{
+	file_identity_service_v1_user_proto_msgTypes[23].OneofWrappers = []any{
 		(*BindContactRequest_Phone)(nil),
 		(*BindContactRequest_Email)(nil),
 	}
-	file_identity_service_v1_user_proto_msgTypes[17].OneofWrappers = []any{}
-	file_identity_service_v1_user_proto_msgTypes[18].OneofWrappers = []any{
+	file_identity_service_v1_user_proto_msgTypes[25].OneofWrappers = []any{}
+	file_identity_service_v1_user_proto_msgTypes[26].OneofWrappers = []any{
 		(*VerifyContactRequest_Phone)(nil),
 		(*VerifyContactRequest_Email)(nil),
 	}
-	file_identity_service_v1_user_proto_msgTypes[24].OneofWrappers = []any{}
-	file_identity_service_v1_user_proto_msgTypes[26].OneofWrappers = []any{}
+	file_identity_service_v1_user_proto_msgTypes[32].OneofWrappers = []any{}
+	file_identity_service_v1_user_proto_msgTypes[34].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_identity_service_v1_user_proto_rawDesc), len(file_identity_service_v1_user_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   27,
+			NumMessages:   35,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

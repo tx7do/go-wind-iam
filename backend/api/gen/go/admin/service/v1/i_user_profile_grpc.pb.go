@@ -28,6 +28,7 @@ const (
 	UserProfileService_DeleteAvatar_FullMethodName   = "/admin.service.v1.UserProfileService/DeleteAvatar"
 	UserProfileService_BindContact_FullMethodName    = "/admin.service.v1.UserProfileService/BindContact"
 	UserProfileService_VerifyContact_FullMethodName  = "/admin.service.v1.UserProfileService/VerifyContact"
+	UserProfileService_CloseAccount_FullMethodName   = "/admin.service.v1.UserProfileService/CloseAccount"
 )
 
 // UserProfileServiceClient is the client API for UserProfileService service.
@@ -50,6 +51,8 @@ type UserProfileServiceClient interface {
 	BindContact(ctx context.Context, in *v1.BindContactRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 验证手机号码/邮箱
 	VerifyContact(ctx context.Context, in *v1.VerifyContactRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// 注销当前账号（状态置为 CLOSED，吊销令牌与会话）
+	CloseAccount(ctx context.Context, in *v1.CloseAccountRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type userProfileServiceClient struct {
@@ -130,6 +133,16 @@ func (c *userProfileServiceClient) VerifyContact(ctx context.Context, in *v1.Ver
 	return out, nil
 }
 
+func (c *userProfileServiceClient) CloseAccount(ctx context.Context, in *v1.CloseAccountRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, UserProfileService_CloseAccount_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // UserProfileServiceServer is the server API for UserProfileService service.
 // All implementations must embed UnimplementedUserProfileServiceServer
 // for forward compatibility.
@@ -150,6 +163,8 @@ type UserProfileServiceServer interface {
 	BindContact(context.Context, *v1.BindContactRequest) (*emptypb.Empty, error)
 	// 验证手机号码/邮箱
 	VerifyContact(context.Context, *v1.VerifyContactRequest) (*emptypb.Empty, error)
+	// 注销当前账号（状态置为 CLOSED，吊销令牌与会话）
+	CloseAccount(context.Context, *v1.CloseAccountRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedUserProfileServiceServer()
 }
 
@@ -180,6 +195,9 @@ func (UnimplementedUserProfileServiceServer) BindContact(context.Context, *v1.Bi
 }
 func (UnimplementedUserProfileServiceServer) VerifyContact(context.Context, *v1.VerifyContactRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method VerifyContact not implemented")
+}
+func (UnimplementedUserProfileServiceServer) CloseAccount(context.Context, *v1.CloseAccountRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method CloseAccount not implemented")
 }
 func (UnimplementedUserProfileServiceServer) mustEmbedUnimplementedUserProfileServiceServer() {}
 func (UnimplementedUserProfileServiceServer) testEmbeddedByValue()                            {}
@@ -328,6 +346,24 @@ func _UserProfileService_VerifyContact_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _UserProfileService_CloseAccount_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v1.CloseAccountRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserProfileServiceServer).CloseAccount(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UserProfileService_CloseAccount_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserProfileServiceServer).CloseAccount(ctx, req.(*v1.CloseAccountRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // UserProfileService_ServiceDesc is the grpc.ServiceDesc for UserProfileService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -362,6 +398,10 @@ var UserProfileService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "VerifyContact",
 			Handler:    _UserProfileService_VerifyContact_Handler,
+		},
+		{
+			MethodName: "CloseAccount",
+			Handler:    _UserProfileService_CloseAccount_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

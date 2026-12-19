@@ -23,6 +23,7 @@ const _ = http.SupportPackageIsVersion1
 
 const OperationUserProfileServiceBindContact = "/admin.service.v1.UserProfileService/BindContact"
 const OperationUserProfileServiceChangePassword = "/admin.service.v1.UserProfileService/ChangePassword"
+const OperationUserProfileServiceCloseAccount = "/admin.service.v1.UserProfileService/CloseAccount"
 const OperationUserProfileServiceDeleteAvatar = "/admin.service.v1.UserProfileService/DeleteAvatar"
 const OperationUserProfileServiceGetUser = "/admin.service.v1.UserProfileService/GetUser"
 const OperationUserProfileServiceUpdateUser = "/admin.service.v1.UserProfileService/UpdateUser"
@@ -34,6 +35,8 @@ type UserProfileServiceHTTPServer interface {
 	BindContact(context.Context, *v1.BindContactRequest) (*emptypb.Empty, error)
 	// ChangePassword 修改用户密码
 	ChangePassword(context.Context, *v1.ChangePasswordRequest) (*emptypb.Empty, error)
+	// CloseAccount 注销当前账号（状态置为 CLOSED，吊销令牌与会话）
+	CloseAccount(context.Context, *v1.CloseAccountRequest) (*emptypb.Empty, error)
 	// DeleteAvatar 删除头像
 	DeleteAvatar(context.Context, *emptypb.Empty) (*emptypb.Empty, error)
 	// GetUser 获取用户资料
@@ -55,6 +58,7 @@ func RegisterUserProfileServiceHTTPServer(s *http.Server, srv UserProfileService
 	r.DELETE("/admin/v1/me/avatar", _UserProfileService_DeleteAvatar0_HTTP_Handler(srv))
 	r.POST("/admin/v1/me/contact", _UserProfileService_BindContact0_HTTP_Handler(srv))
 	r.POST("/admin/v1/me/contact/verify", _UserProfileService_VerifyContact0_HTTP_Handler(srv))
+	r.POST("/admin/v1/me/close", _UserProfileService_CloseAccount0_HTTP_Handler(srv))
 }
 
 func _UserProfileService_GetUser0_HTTP_Handler(srv UserProfileServiceHTTPServer) func(ctx http.Context) error {
@@ -205,11 +209,35 @@ func _UserProfileService_VerifyContact0_HTTP_Handler(srv UserProfileServiceHTTPS
 	}
 }
 
+func _UserProfileService_CloseAccount0_HTTP_Handler(srv UserProfileServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in v1.CloseAccountRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationUserProfileServiceCloseAccount)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.CloseAccount(ctx, req.(*v1.CloseAccountRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*emptypb.Empty)
+		return ctx.Result(200, reply)
+	}
+}
+
 type UserProfileServiceHTTPClient interface {
 	// BindContact 绑定手机号码/邮箱
 	BindContact(ctx context.Context, req *v1.BindContactRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// ChangePassword 修改用户密码
 	ChangePassword(ctx context.Context, req *v1.ChangePasswordRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	// CloseAccount 注销当前账号（状态置为 CLOSED，吊销令牌与会话）
+	CloseAccount(ctx context.Context, req *v1.CloseAccountRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// DeleteAvatar 删除头像
 	DeleteAvatar(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// GetUser 获取用户资料
@@ -250,6 +278,20 @@ func (c *UserProfileServiceHTTPClientImpl) ChangePassword(ctx context.Context, i
 	pattern := "/admin/v1/me/password"
 	path := binding.EncodeURL(pattern, in, false)
 	opts = append(opts, http.Operation(OperationUserProfileServiceChangePassword))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// CloseAccount 注销当前账号（状态置为 CLOSED，吊销令牌与会话）
+func (c *UserProfileServiceHTTPClientImpl) CloseAccount(ctx context.Context, in *v1.CloseAccountRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
+	var out emptypb.Empty
+	pattern := "/admin/v1/me/close"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationUserProfileServiceCloseAccount))
 	opts = append(opts, http.PathTemplate(pattern))
 	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
 	if err != nil {

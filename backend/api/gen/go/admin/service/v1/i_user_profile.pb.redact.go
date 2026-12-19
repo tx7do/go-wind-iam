@@ -118,3 +118,14 @@ func (s *redactedUserProfileServiceServer) VerifyContact(ctx context.Context, in
 	}
 	return res, err
 }
+
+// CloseAccount is the redacted wrapper for the actual UserProfileServiceServer.CloseAccount method
+// Unary RPC
+func (s *redactedUserProfileServiceServer) CloseAccount(ctx context.Context, in *identitypb.CloseAccountRequest) (*emptypb.Empty, error) {
+	res, err := s.srv.CloseAccount(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}

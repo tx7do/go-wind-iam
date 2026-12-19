@@ -502,6 +502,26 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/ResetClientSecretResponse'
+    /admin/v1/branding:
+        get:
+            tags:
+                - TenantService
+            description: 查询登录页品牌（白标主题；登录前公开可读）
+            operationId: TenantService_GetBranding
+            parameters:
+                - name: code
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Tenant'
+            security:
+                - {}
     /admin/v1/capabilities:
         get:
             tags:
@@ -1192,6 +1212,266 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/SyncDirectoryResponse'
+    /admin/v1/dynamic-groups:
+        get:
+            tags:
+                - DynamicGroupService
+            description: 查询动态组列表
+            operationId: DynamicGroupService_List
+            parameters:
+                - name: page
+                  in: query
+                  description: 当前页码（从1开始，默认1）
+                  schema:
+                    type: integer
+                    format: uint32
+                - name: pageSize
+                  in: query
+                  description: 每页条数（默认10，建议设置上限如100）
+                  schema:
+                    type: integer
+                    format: uint32
+                - name: offset
+                  in: query
+                  description: 跳过的记录数（从0开始，默认0）
+                  schema:
+                    type: string
+                - name: limit
+                  in: query
+                  description: 最多返回的记录数（默认10，建议设置上限如100）
+                  schema:
+                    type: integer
+                    format: uint32
+                - name: token
+                  in: query
+                  description: 上一页最后一条记录的游标（如ID/时间戳+ID，首次请求为空）
+                  schema:
+                    type: string
+                - name: noPaging
+                  in: query
+                  description: 是否不分页，如果为true，则page和pageSize参数无效。
+                  schema:
+                    type: boolean
+                - name: query
+                  in: query
+                  description: JSON字符串过滤条件，基础语法：{"field1":"val1", "field2___icontains":"val2"}，具体请参见：https://github.com/tx7do/go-crud/tree/main/pagination/filter/README.md
+                  schema:
+                    type: string
+                - name: filter
+                  in: query
+                  description: Google AIP规范字符串过滤条件
+                  schema:
+                    type: string
+                - name: filterExpr.type
+                  in: query
+                  description: 过滤表达式类型
+                  schema:
+                    enum:
+                        - EXPR_TYPE_UNSPECIFIED
+                        - AND
+                        - OR
+                    type: string
+                    format: enum
+                - name: orderBy
+                  in: query
+                  description: 排序条件
+                  schema:
+                    type: string
+                - name: fieldMask
+                  in: query
+                  description: 字段掩码，其作用为SELECT中的字段，其语法为使用逗号分隔字段名，例如：id,realName,userName。如果为空则选中所有字段，即SELECT *。
+                  schema:
+                    type: string
+                    format: field-mask
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListDynamicGroupResponse'
+        post:
+            tags:
+                - DynamicGroupService
+            description: 创建动态组
+            operationId: DynamicGroupService_Create
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateDynamicGroupRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /admin/v1/dynamic-groups/preview:
+        post:
+            tags:
+                - DynamicGroupService
+            description: 预演规则（不落库）
+            operationId: DynamicGroupService_Preview
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/PreviewDynamicGroupRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PreviewDynamicGroupResponse'
+    /admin/v1/dynamic-groups/reconcile-all:
+        post:
+            tags:
+                - DynamicGroupService
+            description: 重算全部启用的动态组
+            operationId: DynamicGroupService_ReconcileAll
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ReconcileAllDynamicGroupsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ReconcileAllDynamicGroupsResponse'
+    /admin/v1/dynamic-groups/user/{userId}:
+        get:
+            tags:
+                - DynamicGroupService
+            description: 查询某用户的动态组成员身份
+            operationId: DynamicGroupService_ListGroupsForUser
+            parameters:
+                - name: userId
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListDynamicGroupsForUserResponse'
+    /admin/v1/dynamic-groups/user/{userId}/reconcile:
+        post:
+            tags:
+                - DynamicGroupService
+            description: 按当前用户属性实时重算其动态绑定
+            operationId: DynamicGroupService_ReconcileUser
+            parameters:
+                - name: userId
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ReconcileDynamicGroupUserRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ReconcileDynamicGroupUserResponse'
+    /admin/v1/dynamic-groups/{data.id}:
+        put:
+            tags:
+                - DynamicGroupService
+            description: 更新动态组
+            operationId: DynamicGroupService_Update
+            parameters:
+                - name: data.id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateDynamicGroupRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /admin/v1/dynamic-groups/{id}:
+        get:
+            tags:
+                - DynamicGroupService
+            description: 查询动态组详情
+            operationId: DynamicGroupService_Get
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+                - name: code
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/DynamicGroup'
+        delete:
+            tags:
+                - DynamicGroupService
+            description: 删除动态组
+            operationId: DynamicGroupService_Delete
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /admin/v1/dynamic-groups/{id}/reconcile:
+        post:
+            tags:
+                - DynamicGroupService
+            description: 重算单个动态组
+            operationId: DynamicGroupService_Reconcile
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ReconcileDynamicGroupRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ReconcileDynamicGroupResponse'
     /admin/v1/federation/authorize:
         post:
             tags:
@@ -1870,6 +2150,84 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/SendMessageResponse'
+    /admin/v1/invitations:
+        post:
+            tags:
+                - InvitationService
+            description: 创建邀请并发送邀请邮件
+            operationId: InvitationService_CreateInvitation
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateInvitationRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CreateInvitationResponse'
+    /admin/v1/invitations/{token}:
+        get:
+            tags:
+                - InvitationService
+            description: 查看邀请详情（公开，用于邀请落地页展示）
+            operationId: InvitationService_GetInvitation
+            parameters:
+                - name: token
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Invitation'
+        delete:
+            tags:
+                - InvitationService
+            description: 撤销邀请
+            operationId: InvitationService_RevokeInvitation
+            parameters:
+                - name: token
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /admin/v1/invitations/{token}/accept:
+        post:
+            tags:
+                - InvitationService
+            description: 接受邀请（公开，被邀请人自助完成注册并加入租户）
+            operationId: InvitationService_AcceptInvitation
+            parameters:
+                - name: token
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/AcceptInvitationRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/AcceptInvitationResponse'
     /admin/v1/login:
         post:
             tags:
@@ -2249,6 +2607,22 @@ paths:
                 - UserProfileService
             description: 删除头像
             operationId: UserProfileService_DeleteAvatar
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /admin/v1/me/close:
+        post:
+            tags:
+                - UserProfileService
+            description: 注销当前账号（状态置为 CLOSED，吊销令牌与会话）
+            operationId: UserProfileService_CloseAccount
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CloseAccountRequest'
+                required: true
             responses:
                 "200":
                     description: OK
@@ -3899,6 +4273,160 @@ paths:
                 "200":
                     description: OK
                     content: {}
+    /admin/v1/permission-policies:
+        get:
+            tags:
+                - PermissionPolicyService
+            description: 查询权限策略列表
+            operationId: PermissionPolicyService_List
+            parameters:
+                - name: page
+                  in: query
+                  description: 当前页码（从1开始，默认1）
+                  schema:
+                    type: integer
+                    format: uint32
+                - name: pageSize
+                  in: query
+                  description: 每页条数（默认10，建议设置上限如100）
+                  schema:
+                    type: integer
+                    format: uint32
+                - name: offset
+                  in: query
+                  description: 跳过的记录数（从0开始，默认0）
+                  schema:
+                    type: string
+                - name: limit
+                  in: query
+                  description: 最多返回的记录数（默认10，建议设置上限如100）
+                  schema:
+                    type: integer
+                    format: uint32
+                - name: token
+                  in: query
+                  description: 上一页最后一条记录的游标（如ID/时间戳+ID，首次请求为空）
+                  schema:
+                    type: string
+                - name: noPaging
+                  in: query
+                  description: 是否不分页，如果为true，则page和pageSize参数无效。
+                  schema:
+                    type: boolean
+                - name: query
+                  in: query
+                  description: JSON字符串过滤条件，基础语法：{"field1":"val1", "field2___icontains":"val2"}，具体请参见：https://github.com/tx7do/go-crud/tree/main/pagination/filter/README.md
+                  schema:
+                    type: string
+                - name: filter
+                  in: query
+                  description: Google AIP规范字符串过滤条件
+                  schema:
+                    type: string
+                - name: filterExpr.type
+                  in: query
+                  description: 过滤表达式类型
+                  schema:
+                    enum:
+                        - EXPR_TYPE_UNSPECIFIED
+                        - AND
+                        - OR
+                    type: string
+                    format: enum
+                - name: orderBy
+                  in: query
+                  description: 排序条件
+                  schema:
+                    type: string
+                - name: fieldMask
+                  in: query
+                  description: 字段掩码，其作用为SELECT中的字段，其语法为使用逗号分隔字段名，例如：id,realName,userName。如果为空则选中所有字段，即SELECT *。
+                  schema:
+                    type: string
+                    format: field-mask
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListPermissionPolicyResponse'
+        post:
+            tags:
+                - PermissionPolicyService
+            description: 创建权限策略
+            operationId: PermissionPolicyService_Create
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreatePermissionPolicyRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /admin/v1/permission-policies/{data.id}:
+        put:
+            tags:
+                - PermissionPolicyService
+            description: 更新权限策略
+            operationId: PermissionPolicyService_Update
+            parameters:
+                - name: data.id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdatePermissionPolicyRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /admin/v1/permission-policies/{id}:
+        get:
+            tags:
+                - PermissionPolicyService
+            description: 查询权限策略详情
+            operationId: PermissionPolicyService_Get
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+                - name: viewMask
+                  in: query
+                  schema:
+                    type: string
+                    format: field-mask
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PermissionPolicy'
+        delete:
+            tags:
+                - PermissionPolicyService
+            description: 删除权限策略
+            operationId: PermissionPolicyService_Delete
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
     /admin/v1/permissions:
         get:
             tags:
@@ -4341,6 +4869,203 @@ paths:
                 "200":
                     description: OK
                     content: {}
+    /admin/v1/privilege-elevations:
+        get:
+            tags:
+                - PrivilegeElevationService
+            description: 查询特权激活申请列表
+            operationId: PrivilegeElevationService_List
+            parameters:
+                - name: page
+                  in: query
+                  description: 当前页码（从1开始，默认1）
+                  schema:
+                    type: integer
+                    format: uint32
+                - name: pageSize
+                  in: query
+                  description: 每页条数（默认10，建议设置上限如100）
+                  schema:
+                    type: integer
+                    format: uint32
+                - name: offset
+                  in: query
+                  description: 跳过的记录数（从0开始，默认0）
+                  schema:
+                    type: string
+                - name: limit
+                  in: query
+                  description: 最多返回的记录数（默认10，建议设置上限如100）
+                  schema:
+                    type: integer
+                    format: uint32
+                - name: token
+                  in: query
+                  description: 上一页最后一条记录的游标（如ID/时间戳+ID，首次请求为空）
+                  schema:
+                    type: string
+                - name: noPaging
+                  in: query
+                  description: 是否不分页，如果为true，则page和pageSize参数无效。
+                  schema:
+                    type: boolean
+                - name: query
+                  in: query
+                  description: JSON字符串过滤条件，基础语法：{"field1":"val1", "field2___icontains":"val2"}，具体请参见：https://github.com/tx7do/go-crud/tree/main/pagination/filter/README.md
+                  schema:
+                    type: string
+                - name: filter
+                  in: query
+                  description: Google AIP规范字符串过滤条件
+                  schema:
+                    type: string
+                - name: filterExpr.type
+                  in: query
+                  description: 过滤表达式类型
+                  schema:
+                    enum:
+                        - EXPR_TYPE_UNSPECIFIED
+                        - AND
+                        - OR
+                    type: string
+                    format: enum
+                - name: orderBy
+                  in: query
+                  description: 排序条件
+                  schema:
+                    type: string
+                - name: fieldMask
+                  in: query
+                  description: 字段掩码，其作用为SELECT中的字段，其语法为使用逗号分隔字段名，例如：id,realName,userName。如果为空则选中所有字段，即SELECT *。
+                  schema:
+                    type: string
+                    format: field-mask
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListPrivilegeElevationResponse'
+        post:
+            tags:
+                - PrivilegeElevationService
+            description: 提交特权激活申请
+            operationId: PrivilegeElevationService_Create
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreatePrivilegeElevationRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PrivilegeElevation'
+    /admin/v1/privilege-elevations/expire:
+        post:
+            tags:
+                - PrivilegeElevationService
+            description: 扫描并回收已到期的激活
+            operationId: PrivilegeElevationService_Expire
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ExpirePrivilegeElevationsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ExpirePrivilegeElevationsResponse'
+    /admin/v1/privilege-elevations/user/{userId}/active:
+        get:
+            tags:
+                - PrivilegeElevationService
+            description: 查询某用户当前生效中的特权激活
+            operationId: PrivilegeElevationService_ListActiveForUser
+            parameters:
+                - name: userId
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListPrivilegeElevationResponse'
+    /admin/v1/privilege-elevations/{id}:
+        get:
+            tags:
+                - PrivilegeElevationService
+            description: 查询特权激活申请详情
+            operationId: PrivilegeElevationService_Get
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PrivilegeElevation'
+    /admin/v1/privilege-elevations/{id}/approve:
+        post:
+            tags:
+                - PrivilegeElevationService
+            description: 审批（批准 / 驳回）
+            operationId: PrivilegeElevationService_Approve
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ApprovePrivilegeElevationRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /admin/v1/privilege-elevations/{id}/revoke:
+        post:
+            tags:
+                - PrivilegeElevationService
+            description: 提前撤销（回收临时角色）
+            operationId: PrivilegeElevationService_Revoke
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RevokePrivilegeElevationRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
     /admin/v1/profile/email/bind:
         post:
             tags:
@@ -4431,6 +5156,185 @@ paths:
                     content: {}
             security:
                 - {}
+    /admin/v1/relation-tuples:
+        get:
+            tags:
+                - RelationTupleService
+            description: 查询关系元组列表
+            operationId: RelationTupleService_List
+            parameters:
+                - name: page
+                  in: query
+                  description: 当前页码（从1开始，默认1）
+                  schema:
+                    type: integer
+                    format: uint32
+                - name: pageSize
+                  in: query
+                  description: 每页条数（默认10，建议设置上限如100）
+                  schema:
+                    type: integer
+                    format: uint32
+                - name: offset
+                  in: query
+                  description: 跳过的记录数（从0开始，默认0）
+                  schema:
+                    type: string
+                - name: limit
+                  in: query
+                  description: 最多返回的记录数（默认10，建议设置上限如100）
+                  schema:
+                    type: integer
+                    format: uint32
+                - name: token
+                  in: query
+                  description: 上一页最后一条记录的游标（如ID/时间戳+ID，首次请求为空）
+                  schema:
+                    type: string
+                - name: noPaging
+                  in: query
+                  description: 是否不分页，如果为true，则page和pageSize参数无效。
+                  schema:
+                    type: boolean
+                - name: query
+                  in: query
+                  description: JSON字符串过滤条件，基础语法：{"field1":"val1", "field2___icontains":"val2"}，具体请参见：https://github.com/tx7do/go-crud/tree/main/pagination/filter/README.md
+                  schema:
+                    type: string
+                - name: filter
+                  in: query
+                  description: Google AIP规范字符串过滤条件
+                  schema:
+                    type: string
+                - name: filterExpr.type
+                  in: query
+                  description: 过滤表达式类型
+                  schema:
+                    enum:
+                        - EXPR_TYPE_UNSPECIFIED
+                        - AND
+                        - OR
+                    type: string
+                    format: enum
+                - name: orderBy
+                  in: query
+                  description: 排序条件
+                  schema:
+                    type: string
+                - name: fieldMask
+                  in: query
+                  description: 字段掩码，其作用为SELECT中的字段，其语法为使用逗号分隔字段名，例如：id,realName,userName。如果为空则选中所有字段，即SELECT *。
+                  schema:
+                    type: string
+                    format: field-mask
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListRelationTupleResponse'
+        post:
+            tags:
+                - RelationTupleService
+            description: 创建关系元组
+            operationId: RelationTupleService_Create
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateRelationTupleRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /admin/v1/relation-tuples/check:
+        get:
+            tags:
+                - RelationTupleService
+            description: 对象级关系检查：user 是否对 object 拥有 relation
+            operationId: RelationTupleService_Check
+            parameters:
+                - name: object
+                  in: query
+                  schema:
+                    type: string
+                - name: relation
+                  in: query
+                  schema:
+                    type: string
+                - name: user
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CheckRelationTupleResponse'
+    /admin/v1/relation-tuples/{data.id}:
+        put:
+            tags:
+                - RelationTupleService
+            description: 更新关系元组
+            operationId: RelationTupleService_Update
+            parameters:
+                - name: data.id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateRelationTupleRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /admin/v1/relation-tuples/{id}:
+        get:
+            tags:
+                - RelationTupleService
+            description: 查询关系元组详情
+            operationId: RelationTupleService_Get
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+                - name: viewMask
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RelationTuple'
+        delete:
+            tags:
+                - RelationTupleService
+            description: 删除关系元组
+            operationId: RelationTupleService_Delete
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
     /admin/v1/roles:
         get:
             tags:
@@ -5439,6 +6343,25 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/User'
+    /admin/v1/users/batch:
+        post:
+            tags:
+                - UserService
+            description: 批量创建用户
+            operationId: UserService_BatchCreate
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/BatchCreateUsersRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/BatchCreateUsersResponse'
     /admin/v1/users/username/{username}:
         get:
             tags:
@@ -5660,6 +6583,32 @@ paths:
                                 $ref: '#/components/schemas/UserExistsResponse'
 components:
     schemas:
+        AcceptInvitationRequest:
+            type: object
+            properties:
+                token:
+                    type: string
+                    description: 邀请令牌
+                nickname:
+                    type: string
+                    description: 昵称
+                password:
+                    type: string
+                    description: 密码
+                realname:
+                    type: string
+                    description: 真实姓名
+            description: 接受邀请 - 请求
+        AcceptInvitationResponse:
+            type: object
+            properties:
+                userId:
+                    type: string
+                    description: 新用户ID
+                tenantId:
+                    type: string
+                    description: 加入的租户ID
+            description: 接受邀请 - 响应
         Api:
             type: object
             properties:
@@ -5884,6 +6833,22 @@ components:
                     description: 删除时间
                     format: date-time
             description: 接入应用：第三方系统接入 IAM 单点登录的 OIDC client 注册记录。
+        ApprovePrivilegeElevationRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: 激活ID
+                approved:
+                    type: boolean
+                    description: 是否批准
+                comment:
+                    type: string
+                    description: 审批意见
+                durationMinutes:
+                    type: integer
+                    description: 批准后的激活时长（分钟）
+                    format: int32
         AuthorizeFederationRequest:
             required:
                 - provider
@@ -5913,6 +6878,21 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/Language'
+        BatchCreateUsersRequest:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/User'
+        BatchCreateUsersResponse:
+            type: object
+            properties:
+                createdIds:
+                    type: array
+                    items:
+                        type: string
+                    description: 创建成功的用户ID列表
         BindContactRequest:
             type: object
             properties:
@@ -5957,6 +6937,22 @@ components:
                     type: string
                     description: 新密码
             description: 修改用户密码（需要验证旧密码） - 请求
+        CheckRelationTupleResponse:
+            type: object
+            properties:
+                allowed:
+                    type: boolean
+            description: 对象级关系检查响应
+        CloseAccountRequest:
+            type: object
+            properties:
+                userId:
+                    type: string
+                    description: 要注销的用户ID
+                remark:
+                    type: string
+                    description: 注销备注
+            description: 账号注销 - 请求
         ConfirmEmailBindRequest:
             type: object
             properties:
@@ -6064,12 +7060,57 @@ components:
                 data:
                     $ref: '#/components/schemas/DictType'
             description: 创建字典类型 - 请求
+        CreateDynamicGroupRequest:
+            type: object
+            properties:
+                data:
+                    $ref: '#/components/schemas/DynamicGroup'
         CreateInternalMessageCategoryRequest:
             type: object
             properties:
                 data:
                     $ref: '#/components/schemas/InternalMessageCategory'
             description: 创建站内信消息分类 - 请求
+        CreateInvitationRequest:
+            type: object
+            properties:
+                tenantId:
+                    type: string
+                    description: 目标租户ID
+                email:
+                    type: string
+                    description: 受邀人邮箱
+                roleIds:
+                    type: array
+                    items:
+                        type: string
+                    description: 角色ID列表
+                orgUnitIds:
+                    type: array
+                    items:
+                        type: string
+                    description: 组织ID列表
+                sendEmail:
+                    type: boolean
+                    description: 是否发送邀请邮件
+                inviteBaseUrl:
+                    type: string
+                    description: 邀请链接前缀
+            description: 创建邀请 - 请求
+        CreateInvitationResponse:
+            type: object
+            properties:
+                token:
+                    type: string
+                    description: 邀请令牌
+                inviteUrl:
+                    type: string
+                    description: 接受邀请的完整链接
+                expiresAt:
+                    type: string
+                    description: 过期时间
+                    format: date-time
+            description: 创建邀请 - 响应
         CreateLanguageRequest:
             type: object
             properties:
@@ -6126,6 +7167,12 @@ components:
                 data:
                     $ref: '#/components/schemas/PermissionGroup'
             description: 创建 - 请求
+        CreatePermissionPolicyRequest:
+            type: object
+            properties:
+                data:
+                    $ref: '#/components/schemas/PermissionPolicy'
+            description: 创建权限策略 - 请求
         CreatePermissionRequest:
             type: object
             properties:
@@ -6138,6 +7185,11 @@ components:
                 data:
                     $ref: '#/components/schemas/Position'
             description: 创建职位 - 请求
+        CreatePrivilegeElevationRequest:
+            type: object
+            properties:
+                data:
+                    $ref: '#/components/schemas/PrivilegeElevation'
         CreateProviderRequest:
             required:
                 - name
@@ -6173,6 +7225,12 @@ components:
                     type: boolean
                 orgUnitId:
                     type: string
+        CreateRelationTupleRequest:
+            type: object
+            properties:
+                data:
+                    $ref: '#/components/schemas/RelationTuple'
+            description: 创建关系元组请求
         CreateRoleRequest:
             type: object
             properties:
@@ -6588,6 +7646,56 @@ components:
                 reason:
                     type: string
             description: Disable / remove
+        DynamicGroup:
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: 动态组ID
+                name:
+                    type: string
+                    description: 动态组名称
+                code:
+                    type: string
+                    description: 动态组编码（唯一）
+                description:
+                    type: string
+                    description: 描述
+                rule:
+                    type: string
+                    description: 成员规则（JSON）：{"match":"all|any","conditions":[{"field","op","value"}]}
+                roleId:
+                    type: string
+                    description: 命中后自动绑定的角色ID
+                status:
+                    enum:
+                        - DISABLED
+                        - ENABLED
+                    type: string
+                    description: 状态
+                    format: enum
+                tenantId:
+                    type: string
+                    description: 租户ID（0=平台级）
+                lastReconciledAt:
+                    type: string
+                    description: 上次重算时间（UTC）
+                    format: date-time
+                memberCount:
+                    type: integer
+                    description: 上次重算命中的成员数
+                    format: int32
+                createdBy:
+                    type: string
+                updatedBy:
+                    type: string
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+            description: 动态组
         EditUserPasswordRequest:
             type: object
             properties:
@@ -6637,6 +7745,24 @@ components:
                 lastUsedAt:
                     type: string
                     format: date-time
+        ExpirePrivilegeElevationsRequest:
+            type: object
+            properties:
+                userId:
+                    type: string
+                    description: 用户ID（0=全部）
+        ExpirePrivilegeElevationsResponse:
+            type: object
+            properties:
+                expired:
+                    type: integer
+                    description: 本次到期回收的激活数
+                    format: int32
+                elevationIds:
+                    type: array
+                    items:
+                        type: string
+                    description: 到期的激活ID列表
         FederationCallbackRequest:
             required:
                 - provider
@@ -7009,6 +8135,29 @@ components:
                     description: 删除时间
                     format: date-time
             description: 站内信消息用户接收信息
+        Invitation:
+            type: object
+            properties:
+                token:
+                    type: string
+                    description: 邀请令牌
+                tenantId:
+                    type: string
+                    description: 目标租户ID
+                tenantName:
+                    type: string
+                    description: 租户名称
+                email:
+                    type: string
+                    description: 受邀人邮箱
+                inviterName:
+                    type: string
+                    description: 邀请人展示名
+                expiresAt:
+                    type: string
+                    description: 过期时间
+                    format: date-time
+            description: 成员邀请事实（公开视图，不含任何敏感信息）
         KratosStatus:
             type: object
             properties:
@@ -7164,6 +8313,26 @@ components:
                     type: array
                     items:
                         type: string
+        ListDynamicGroupResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/DynamicGroup'
+                total:
+                    type: integer
+                    format: uint32
+        ListDynamicGroupsForUserResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/DynamicGroup'
+                total:
+                    type: integer
+                    format: uint32
         ListEnrolledMethodsResponse:
             type: object
             properties:
@@ -7326,6 +8495,16 @@ components:
                 total:
                     type: string
             description: 查询列表 - 回应
+        ListPermissionPolicyResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/PermissionPolicy'
+                total:
+                    type: string
+            description: 查询权限策略列表 - 答复
         ListPermissionResponse:
             type: object
             properties:
@@ -7356,6 +8535,16 @@ components:
                 total:
                     type: string
             description: 获取职位列表 - 答复
+        ListPrivilegeElevationResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/PrivilegeElevation'
+                total:
+                    type: integer
+                    format: uint32
         ListProvidersResponse:
             type: object
             properties:
@@ -7373,6 +8562,17 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/ProvisionTarget'
+        ListRelationTupleResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/RelationTuple'
+                total:
+                    type: integer
+                    format: uint32
+            description: 关系元组列表
         ListRoleResponse:
             type: object
             properties:
@@ -7690,6 +8890,12 @@ components:
                 jti:
                     type: string
                     description: 建议客户端生成并提供 jti（JWT ID）作为唯一标识，服务端可据此防止重放攻击
+                dpop_jkt:
+                    type: string
+                    description: DPoP 公钥指纹(JWK thumbprint)
+                mtls_x5t_s256:
+                    type: string
+                    description: mTLS 客户端证书指纹(x5t#S256)
             description: 用户登录 - 请求
         LoginResponse:
             type: object
@@ -7698,6 +8904,8 @@ components:
                     enum:
                         - bearer
                         - mac
+                        - dpop
+                        - mtls
                     type: string
                     default: Bearer
                     description: 令牌的类型，该值大小写不敏感，必选项，可以是bearer类型或mac类型，通常只是字符串“Bearer”。
@@ -7726,6 +8934,12 @@ components:
                 sessionId:
                     type: string
                     description: 登录设备会话标识（用于设备列表标记当前设备）。
+                dpop_jkt:
+                    type: string
+                    description: DPoP 公钥指纹(JWK thumbprint)
+                mtls_x5t_s256:
+                    type: string
+                    description: mTLS 客户端证书指纹(x5t#S256)
             description: 用户登录 - 回应
         MarkNotificationAsReadRequest:
             type: object
@@ -8652,6 +9866,72 @@ components:
                     description: 删除时间
                     format: date-time
             description: 权限组
+        PermissionPolicy:
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: 权限策略ID
+                permissionId:
+                    type: string
+                    description: 包含的权限点ID
+                policyEngine:
+                    enum:
+                        - POLICY_ENGINE_UNSPECIFIED
+                        - CASBIN
+                        - CEL
+                        - SQL
+                        - OPA
+                    type: string
+                    description: 策略引擎
+                    format: enum
+                definition:
+                    type: string
+                    description: 策略定义（动态结构）
+                version:
+                    type: integer
+                    description: 策略版本（用于灰度/回滚）
+                    format: uint32
+                evalOrder:
+                    type: integer
+                    description: 评估优先级（越小越先执行）
+                    format: uint32
+                cacheTtl:
+                    type: integer
+                    description: 结果缓存秒数（0=不缓存）
+                    format: uint32
+                tenantId:
+                    type: string
+                    description: 租户ID
+                status:
+                    enum:
+                        - OFF
+                        - ON
+                    type: string
+                    description: 状态
+                    format: enum
+                createdBy:
+                    type: string
+                    description: 创建者用户ID
+                updatedBy:
+                    type: string
+                    description: 更新者用户ID
+                deletedBy:
+                    type: string
+                    description: 删除者用户ID
+                createdAt:
+                    type: string
+                    description: 创建时间
+                    format: date-time
+                updatedAt:
+                    type: string
+                    description: 更新时间
+                    format: date-time
+                deletedAt:
+                    type: string
+                    description: 删除时间
+                    format: date-time
+            description: 权限策略
         PhoneVerification:
             required:
                 - code
@@ -8826,6 +10106,91 @@ components:
                     description: 删除时间
                     format: date-time
             description: 职位
+        PreviewDynamicGroupRequest:
+            type: object
+            properties:
+                rule:
+                    type: string
+                    description: 成员规则（JSON）
+                tenantId:
+                    type: string
+                    description: 租户ID（限定求值范围）
+            description: 预演：不落库，返回命中用户
+        PreviewDynamicGroupResponse:
+            type: object
+            properties:
+                userIds:
+                    type: array
+                    items:
+                        type: string
+                total:
+                    type: integer
+                    format: uint32
+        PrivilegeElevation:
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: 激活ID
+                tenantId:
+                    type: string
+                    description: 租户ID
+                userId:
+                    type: string
+                    description: 申请人用户ID
+                roleId:
+                    type: string
+                    description: 临时激活的角色ID
+                status:
+                    enum:
+                        - STATUS_UNSPECIFIED
+                        - PENDING
+                        - APPROVED
+                        - REJECTED
+                        - REVOKED
+                        - EXPIRED
+                    type: string
+                    description: 激活状态
+                    format: enum
+                reason:
+                    type: string
+                    description: 申请理由
+                approveComment:
+                    type: string
+                    description: 审批意见
+                approverId:
+                    type: string
+                    description: 审批人用户ID
+                approvedAt:
+                    type: string
+                    description: 审批时间（UTC）
+                    format: date-time
+                startAt:
+                    type: string
+                    description: 生效时间（UTC）
+                    format: date-time
+                expiresAt:
+                    type: string
+                    description: 到期时间（UTC）
+                    format: date-time
+                durationMinutes:
+                    type: integer
+                    description: 申请的最长激活时长（分钟）
+                    format: int32
+                requireApproval:
+                    type: boolean
+                    description: 是否需要审批
+                createdBy:
+                    type: string
+                updatedBy:
+                    type: string
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+            description: 特权激活申请
         ProvisionTarget:
             type: object
             properties:
@@ -8883,6 +10248,68 @@ components:
                     type: array
                     items:
                         type: string
+        ReconcileAllDynamicGroupsRequest:
+            type: object
+            properties:
+                prune:
+                    type: boolean
+                    description: 是否清理已不满足规则的动态成员
+        ReconcileAllDynamicGroupsResponse:
+            type: object
+            properties:
+                results:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ReconcileDynamicGroupResponse'
+        ReconcileDynamicGroupRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                prune:
+                    type: boolean
+                    description: 是否清理已不满足规则的动态成员
+            description: 重算单个动态组
+        ReconcileDynamicGroupResponse:
+            type: object
+            properties:
+                groupId:
+                    type: string
+                    description: 动态组ID
+                matched:
+                    type: integer
+                    description: 命中的成员数
+                    format: int32
+                added:
+                    type: integer
+                    description: 新增绑定数
+                    format: int32
+                removed:
+                    type: integer
+                    description: 移除绑定数
+                    format: int32
+                userIds:
+                    type: array
+                    items:
+                        type: string
+                    description: 命中的用户ID列表
+        ReconcileDynamicGroupUserRequest:
+            type: object
+            properties:
+                userId:
+                    type: string
+                    description: 用户ID
+        ReconcileDynamicGroupUserResponse:
+            type: object
+            properties:
+                addedGroupIds:
+                    type: array
+                    items:
+                        type: string
+                removedGroupIds:
+                    type: array
+                    items:
+                        type: string
         RegisterByCodeRequest:
             type: object
             properties:
@@ -8908,6 +10335,39 @@ components:
                 userId:
                     type: string
                     description: 用户ID
+        RelationTuple:
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: 关系元组ID
+                object:
+                    type: string
+                    description: 对象（如 document:readme）
+                relation:
+                    type: string
+                    description: 关系（如 viewer/owner/parent/member）
+                user:
+                    type: string
+                    description: 主体（如 user:42 / group:eng#member）
+                tenantId:
+                    type: string
+                    description: 租户ID
+                status:
+                    type: integer
+                    description: 状态
+                    format: int32
+                createdBy:
+                    type: string
+                updatedBy:
+                    type: string
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+            description: 关系元组
         RenderNotificationTemplateRequest:
             type: object
             properties:
@@ -8972,6 +10432,15 @@ components:
                 userId:
                     type: string
                     description: 用户ID
+        RevokePrivilegeElevationRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: 激活ID
+                comment:
+                    type: string
+                    description: 撤销说明
         RevokeSessionsResponse:
             type: object
             properties:
@@ -9485,6 +10954,15 @@ components:
                 adminUserName:
                     type: string
                     description: 管理员用户名
+                brandDisplayName:
+                    type: string
+                    description: 登录页展示名（白标，空则回退租户名称）
+                brandPrimaryColor:
+                    type: string
+                    description: '登录页主色（白标，如 #1677ff）'
+                brandLoginDomain:
+                    type: string
+                    description: 独立登录域名（白标）
                 subscriptionAt:
                     type: string
                     description: 订阅时间（首次订阅/续费时间，NULL表示未订阅）
@@ -9659,6 +11137,11 @@ components:
                     type: boolean
                     description: 如果设置为true的时候，资源不存在则会新增(插入)，并且在这种情况下`updateMask`字段将会被忽略。
             description: 更新字典类型 - 请求
+        UpdateDynamicGroupRequest:
+            type: object
+            properties:
+                data:
+                    $ref: '#/components/schemas/DynamicGroup'
         UpdateInternalMessageCategoryRequest:
             type: object
             properties:
@@ -9829,6 +11312,18 @@ components:
                     type: boolean
                     description: 如果设置为true的时候，资源不存在则会新增(插入)，并且在这种情况下`updateMask`字段将会被忽略。
             description: 更新 - 请求
+        UpdatePermissionPolicyRequest:
+            type: object
+            properties:
+                data:
+                    $ref: '#/components/schemas/PermissionPolicy'
+                updateMask:
+                    type: string
+                    format: field-mask
+                viewMask:
+                    type: string
+                    format: field-mask
+            description: 更新权限策略 - 请求
         UpdatePermissionRequest:
             type: object
             properties:
@@ -9880,6 +11375,12 @@ components:
                     type: integer
                     format: int32
             description: 更新身份源 - 请求
+        UpdateRelationTupleRequest:
+            type: object
+            properties:
+                data:
+                    $ref: '#/components/schemas/RelationTuple'
+            description: 更新关系元组请求
         UpdateRoleRequest:
             type: object
             properties:
@@ -10243,6 +11744,8 @@ tags:
         目录同步管理服务（LDAP / AD 惰性导入）。
 
          同步引擎在 core（DirectorySyncService），这里只做转发与权限收敛。
+    - name: DynamicGroupService
+      description: 动态组服务（基于属性的动态组成员）
     - name: FederationService
       description: |-
         身份联邦(外部身份源登录)服务。
@@ -10255,6 +11758,8 @@ tags:
       description: 站内信消息管理服务
     - name: InternalMessageService
       description: 站内信消息管理服务
+    - name: InvitationService
+      description: 成员邀请服务
     - name: LanguageService
       description: 语言管理服务
     - name: LoginAuditLogService
@@ -10293,12 +11798,18 @@ tags:
       description: 权限变更审计日志服务
     - name: PermissionGroupService
       description: 权限组管理服务
+    - name: PermissionPolicyService
+      description: 权限策略服务（ABAC 条件收窄）
     - name: PermissionService
       description: 权限点管理服务
     - name: PolicyEvaluationLogService
       description: 策略评估日志服务
     - name: PositionService
       description: 职位管理服务
+    - name: PrivilegeElevationService
+      description: 特权激活服务（JIT / PIM 式）
+    - name: RelationTupleService
+      description: 关系元组服务（ReBAC / Zanzibar 子集）
     - name: RoleService
       description: 角色管理服务
     - name: ScimTokenService

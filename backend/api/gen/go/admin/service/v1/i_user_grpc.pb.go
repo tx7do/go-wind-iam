@@ -28,6 +28,7 @@ const (
 	UserService_Update_FullMethodName           = "/admin.service.v1.UserService/Update"
 	UserService_Delete_FullMethodName           = "/admin.service.v1.UserService/Delete"
 	UserService_UserExists_FullMethodName       = "/admin.service.v1.UserService/UserExists"
+	UserService_BatchCreate_FullMethodName      = "/admin.service.v1.UserService/BatchCreate"
 	UserService_EditUserPassword_FullMethodName = "/admin.service.v1.UserService/EditUserPassword"
 )
 
@@ -49,6 +50,8 @@ type UserServiceClient interface {
 	Delete(ctx context.Context, in *v11.DeleteUserRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 用户是否存在
 	UserExists(ctx context.Context, in *v11.UserExistsRequest, opts ...grpc.CallOption) (*v11.UserExistsResponse, error)
+	// 批量创建用户
+	BatchCreate(ctx context.Context, in *v11.BatchCreateUsersRequest, opts ...grpc.CallOption) (*v11.BatchCreateUsersResponse, error)
 	// 修改用户密码
 	EditUserPassword(ctx context.Context, in *v11.EditUserPasswordRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
@@ -121,6 +124,16 @@ func (c *userServiceClient) UserExists(ctx context.Context, in *v11.UserExistsRe
 	return out, nil
 }
 
+func (c *userServiceClient) BatchCreate(ctx context.Context, in *v11.BatchCreateUsersRequest, opts ...grpc.CallOption) (*v11.BatchCreateUsersResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v11.BatchCreateUsersResponse)
+	err := c.cc.Invoke(ctx, UserService_BatchCreate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *userServiceClient) EditUserPassword(ctx context.Context, in *v11.EditUserPasswordRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
@@ -149,6 +162,8 @@ type UserServiceServer interface {
 	Delete(context.Context, *v11.DeleteUserRequest) (*emptypb.Empty, error)
 	// 用户是否存在
 	UserExists(context.Context, *v11.UserExistsRequest) (*v11.UserExistsResponse, error)
+	// 批量创建用户
+	BatchCreate(context.Context, *v11.BatchCreateUsersRequest) (*v11.BatchCreateUsersResponse, error)
 	// 修改用户密码
 	EditUserPassword(context.Context, *v11.EditUserPasswordRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedUserServiceServer()
@@ -178,6 +193,9 @@ func (UnimplementedUserServiceServer) Delete(context.Context, *v11.DeleteUserReq
 }
 func (UnimplementedUserServiceServer) UserExists(context.Context, *v11.UserExistsRequest) (*v11.UserExistsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UserExists not implemented")
+}
+func (UnimplementedUserServiceServer) BatchCreate(context.Context, *v11.BatchCreateUsersRequest) (*v11.BatchCreateUsersResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method BatchCreate not implemented")
 }
 func (UnimplementedUserServiceServer) EditUserPassword(context.Context, *v11.EditUserPasswordRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method EditUserPassword not implemented")
@@ -311,6 +329,24 @@ func _UserService_UserExists_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
+func _UserService_BatchCreate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v11.BatchCreateUsersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserServiceServer).BatchCreate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UserService_BatchCreate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserServiceServer).BatchCreate(ctx, req.(*v11.BatchCreateUsersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _UserService_EditUserPassword_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(v11.EditUserPasswordRequest)
 	if err := dec(in); err != nil {
@@ -359,6 +395,10 @@ var UserService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UserExists",
 			Handler:    _UserService_UserExists_Handler,
+		},
+		{
+			MethodName: "BatchCreate",
+			Handler:    _UserService_BatchCreate_Handler,
 		},
 		{
 			MethodName: "EditUserPassword",

@@ -8,13 +8,13 @@ package permissionpb
 
 import (
 	_ "github.com/google/gnostic/openapiv3"
-	_ "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
+	v1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	_ "google.golang.org/protobuf/types/known/durationpb"
-	_ "google.golang.org/protobuf/types/known/emptypb"
-	_ "google.golang.org/protobuf/types/known/fieldmaskpb"
+	emptypb "google.golang.org/protobuf/types/known/emptypb"
+	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -288,6 +288,285 @@ func (x *PermissionPolicy) GetDeletedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+// 查询权限策略列表 - 答复
+type ListPermissionPolicyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*PermissionPolicy    `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPermissionPolicyResponse) Reset() {
+	*x = ListPermissionPolicyResponse{}
+	mi := &file_permission_service_v1_permission_policy_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPermissionPolicyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPermissionPolicyResponse) ProtoMessage() {}
+
+func (x *ListPermissionPolicyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_permission_service_v1_permission_policy_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPermissionPolicyResponse.ProtoReflect.Descriptor instead.
+func (*ListPermissionPolicyResponse) Descriptor() ([]byte, []int) {
+	return file_permission_service_v1_permission_policy_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ListPermissionPolicyResponse) GetItems() []*PermissionPolicy {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *ListPermissionPolicyResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+// 查询权限策略详情 - 请求
+type GetPermissionPolicyRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to QueryBy:
+	//
+	//	*GetPermissionPolicyRequest_Id
+	QueryBy       isGetPermissionPolicyRequest_QueryBy `protobuf_oneof:"query_by"`
+	ViewMask      *fieldmaskpb.FieldMask               `protobuf:"bytes,100,opt,name=view_mask,json=viewMask,proto3,oneof" json:"view_mask,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPermissionPolicyRequest) Reset() {
+	*x = GetPermissionPolicyRequest{}
+	mi := &file_permission_service_v1_permission_policy_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPermissionPolicyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPermissionPolicyRequest) ProtoMessage() {}
+
+func (x *GetPermissionPolicyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_permission_service_v1_permission_policy_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPermissionPolicyRequest.ProtoReflect.Descriptor instead.
+func (*GetPermissionPolicyRequest) Descriptor() ([]byte, []int) {
+	return file_permission_service_v1_permission_policy_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GetPermissionPolicyRequest) GetQueryBy() isGetPermissionPolicyRequest_QueryBy {
+	if x != nil {
+		return x.QueryBy
+	}
+	return nil
+}
+
+func (x *GetPermissionPolicyRequest) GetId() int64 {
+	if x != nil {
+		if x, ok := x.QueryBy.(*GetPermissionPolicyRequest_Id); ok {
+			return x.Id
+		}
+	}
+	return 0
+}
+
+func (x *GetPermissionPolicyRequest) GetViewMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.ViewMask
+	}
+	return nil
+}
+
+type isGetPermissionPolicyRequest_QueryBy interface {
+	isGetPermissionPolicyRequest_QueryBy()
+}
+
+type GetPermissionPolicyRequest_Id struct {
+	Id int64 `protobuf:"varint,1,opt,name=id,proto3,oneof"`
+}
+
+func (*GetPermissionPolicyRequest_Id) isGetPermissionPolicyRequest_QueryBy() {}
+
+// 创建权限策略 - 请求
+type CreatePermissionPolicyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Data          *PermissionPolicy      `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreatePermissionPolicyRequest) Reset() {
+	*x = CreatePermissionPolicyRequest{}
+	mi := &file_permission_service_v1_permission_policy_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreatePermissionPolicyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreatePermissionPolicyRequest) ProtoMessage() {}
+
+func (x *CreatePermissionPolicyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_permission_service_v1_permission_policy_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreatePermissionPolicyRequest.ProtoReflect.Descriptor instead.
+func (*CreatePermissionPolicyRequest) Descriptor() ([]byte, []int) {
+	return file_permission_service_v1_permission_policy_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *CreatePermissionPolicyRequest) GetData() *PermissionPolicy {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+// 更新权限策略 - 请求
+type UpdatePermissionPolicyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Data          *PermissionPolicy      `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	ViewMask      *fieldmaskpb.FieldMask `protobuf:"bytes,100,opt,name=view_mask,json=viewMask,proto3,oneof" json:"view_mask,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdatePermissionPolicyRequest) Reset() {
+	*x = UpdatePermissionPolicyRequest{}
+	mi := &file_permission_service_v1_permission_policy_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdatePermissionPolicyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdatePermissionPolicyRequest) ProtoMessage() {}
+
+func (x *UpdatePermissionPolicyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_permission_service_v1_permission_policy_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdatePermissionPolicyRequest.ProtoReflect.Descriptor instead.
+func (*UpdatePermissionPolicyRequest) Descriptor() ([]byte, []int) {
+	return file_permission_service_v1_permission_policy_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *UpdatePermissionPolicyRequest) GetData() *PermissionPolicy {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *UpdatePermissionPolicyRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
+func (x *UpdatePermissionPolicyRequest) GetViewMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.ViewMask
+	}
+	return nil
+}
+
+// 删除权限策略 - 请求
+type DeletePermissionPolicyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeletePermissionPolicyRequest) Reset() {
+	*x = DeletePermissionPolicyRequest{}
+	mi := &file_permission_service_v1_permission_policy_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeletePermissionPolicyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeletePermissionPolicyRequest) ProtoMessage() {}
+
+func (x *DeletePermissionPolicyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_permission_service_v1_permission_policy_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeletePermissionPolicyRequest.ProtoReflect.Descriptor instead.
+func (*DeletePermissionPolicyRequest) Descriptor() ([]byte, []int) {
+	return file_permission_service_v1_permission_policy_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *DeletePermissionPolicyRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
 var File_permission_service_v1_permission_policy_proto protoreflect.FileDescriptor
 
 const file_permission_service_v1_permission_policy_proto_rawDesc = "" +
@@ -346,7 +625,34 @@ const file_permission_service_v1_permission_policy_proto_rawDesc = "" +
 	"\v_deleted_byB\r\n" +
 	"\v_created_atB\r\n" +
 	"\v_updated_atB\r\n" +
-	"\v_deleted_atB\xe3\x01\n" +
+	"\v_deleted_at\"s\n" +
+	"\x1cListPermissionPolicyResponse\x12=\n" +
+	"\x05items\x18\x01 \x03(\v2'.permission.service.v1.PermissionPolicyR\x05items\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\"\x86\x01\n" +
+	"\x1aGetPermissionPolicyRequest\x12\x10\n" +
+	"\x02id\x18\x01 \x01(\x03H\x00R\x02id\x12<\n" +
+	"\tview_mask\x18d \x01(\v2\x1a.google.protobuf.FieldMaskH\x01R\bviewMask\x88\x01\x01B\n" +
+	"\n" +
+	"\bquery_byB\f\n" +
+	"\n" +
+	"_view_mask\"\\\n" +
+	"\x1dCreatePermissionPolicyRequest\x12;\n" +
+	"\x04data\x18\x01 \x01(\v2'.permission.service.v1.PermissionPolicyR\x04data\"\xe5\x01\n" +
+	"\x1dUpdatePermissionPolicyRequest\x12;\n" +
+	"\x04data\x18\x01 \x01(\v2'.permission.service.v1.PermissionPolicyR\x04data\x12;\n" +
+	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskR\n" +
+	"updateMask\x12<\n" +
+	"\tview_mask\x18d \x01(\v2\x1a.google.protobuf.FieldMaskH\x00R\bviewMask\x88\x01\x01B\f\n" +
+	"\n" +
+	"_view_mask\"/\n" +
+	"\x1dDeletePermissionPolicyRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id2\xe6\x03\n" +
+	"\x17PermissionPolicyService\x12X\n" +
+	"\x04List\x12\x19.pagination.PagingRequest\x1a3.permission.service.v1.ListPermissionPolicyResponse\"\x00\x12c\n" +
+	"\x03Get\x121.permission.service.v1.GetPermissionPolicyRequest\x1a'.permission.service.v1.PermissionPolicy\"\x00\x12X\n" +
+	"\x06Create\x124.permission.service.v1.CreatePermissionPolicyRequest\x1a\x16.google.protobuf.Empty\"\x00\x12X\n" +
+	"\x06Update\x124.permission.service.v1.UpdatePermissionPolicyRequest\x1a\x16.google.protobuf.Empty\"\x00\x12X\n" +
+	"\x06Delete\x124.permission.service.v1.DeletePermissionPolicyRequest\x1a\x16.google.protobuf.Empty\"\x00B\xe3\x01\n" +
 	"\x19com.permission.service.v1B\x15PermissionPolicyProtoP\x01Z9go-wind-iam/api/gen/go/permission/service/v1;permissionpb\xa2\x02\x03PSX\xaa\x02\x15Permission.Service.V1\xca\x02\x15Permission\\Service\\V1\xe2\x02!Permission\\Service\\V1\\GPBMetadata\xea\x02\x17Permission::Service::V1b\x06proto3"
 
 var (
@@ -362,24 +668,48 @@ func file_permission_service_v1_permission_policy_proto_rawDescGZIP() []byte {
 }
 
 var file_permission_service_v1_permission_policy_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_permission_service_v1_permission_policy_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_permission_service_v1_permission_policy_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_permission_service_v1_permission_policy_proto_goTypes = []any{
-	(PermissionPolicy_PolicyEngine)(0), // 0: permission.service.v1.PermissionPolicy.PolicyEngine
-	(PermissionPolicy_Status)(0),       // 1: permission.service.v1.PermissionPolicy.Status
-	(*PermissionPolicy)(nil),           // 2: permission.service.v1.PermissionPolicy
-	(*timestamppb.Timestamp)(nil),      // 3: google.protobuf.Timestamp
+	(PermissionPolicy_PolicyEngine)(0),    // 0: permission.service.v1.PermissionPolicy.PolicyEngine
+	(PermissionPolicy_Status)(0),          // 1: permission.service.v1.PermissionPolicy.Status
+	(*PermissionPolicy)(nil),              // 2: permission.service.v1.PermissionPolicy
+	(*ListPermissionPolicyResponse)(nil),  // 3: permission.service.v1.ListPermissionPolicyResponse
+	(*GetPermissionPolicyRequest)(nil),    // 4: permission.service.v1.GetPermissionPolicyRequest
+	(*CreatePermissionPolicyRequest)(nil), // 5: permission.service.v1.CreatePermissionPolicyRequest
+	(*UpdatePermissionPolicyRequest)(nil), // 6: permission.service.v1.UpdatePermissionPolicyRequest
+	(*DeletePermissionPolicyRequest)(nil), // 7: permission.service.v1.DeletePermissionPolicyRequest
+	(*timestamppb.Timestamp)(nil),         // 8: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),         // 9: google.protobuf.FieldMask
+	(*v1.PagingRequest)(nil),              // 10: pagination.PagingRequest
+	(*emptypb.Empty)(nil),                 // 11: google.protobuf.Empty
 }
 var file_permission_service_v1_permission_policy_proto_depIdxs = []int32{
-	0, // 0: permission.service.v1.PermissionPolicy.policy_engine:type_name -> permission.service.v1.PermissionPolicy.PolicyEngine
-	1, // 1: permission.service.v1.PermissionPolicy.status:type_name -> permission.service.v1.PermissionPolicy.Status
-	3, // 2: permission.service.v1.PermissionPolicy.created_at:type_name -> google.protobuf.Timestamp
-	3, // 3: permission.service.v1.PermissionPolicy.updated_at:type_name -> google.protobuf.Timestamp
-	3, // 4: permission.service.v1.PermissionPolicy.deleted_at:type_name -> google.protobuf.Timestamp
-	5, // [5:5] is the sub-list for method output_type
-	5, // [5:5] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	0,  // 0: permission.service.v1.PermissionPolicy.policy_engine:type_name -> permission.service.v1.PermissionPolicy.PolicyEngine
+	1,  // 1: permission.service.v1.PermissionPolicy.status:type_name -> permission.service.v1.PermissionPolicy.Status
+	8,  // 2: permission.service.v1.PermissionPolicy.created_at:type_name -> google.protobuf.Timestamp
+	8,  // 3: permission.service.v1.PermissionPolicy.updated_at:type_name -> google.protobuf.Timestamp
+	8,  // 4: permission.service.v1.PermissionPolicy.deleted_at:type_name -> google.protobuf.Timestamp
+	2,  // 5: permission.service.v1.ListPermissionPolicyResponse.items:type_name -> permission.service.v1.PermissionPolicy
+	9,  // 6: permission.service.v1.GetPermissionPolicyRequest.view_mask:type_name -> google.protobuf.FieldMask
+	2,  // 7: permission.service.v1.CreatePermissionPolicyRequest.data:type_name -> permission.service.v1.PermissionPolicy
+	2,  // 8: permission.service.v1.UpdatePermissionPolicyRequest.data:type_name -> permission.service.v1.PermissionPolicy
+	9,  // 9: permission.service.v1.UpdatePermissionPolicyRequest.update_mask:type_name -> google.protobuf.FieldMask
+	9,  // 10: permission.service.v1.UpdatePermissionPolicyRequest.view_mask:type_name -> google.protobuf.FieldMask
+	10, // 11: permission.service.v1.PermissionPolicyService.List:input_type -> pagination.PagingRequest
+	4,  // 12: permission.service.v1.PermissionPolicyService.Get:input_type -> permission.service.v1.GetPermissionPolicyRequest
+	5,  // 13: permission.service.v1.PermissionPolicyService.Create:input_type -> permission.service.v1.CreatePermissionPolicyRequest
+	6,  // 14: permission.service.v1.PermissionPolicyService.Update:input_type -> permission.service.v1.UpdatePermissionPolicyRequest
+	7,  // 15: permission.service.v1.PermissionPolicyService.Delete:input_type -> permission.service.v1.DeletePermissionPolicyRequest
+	3,  // 16: permission.service.v1.PermissionPolicyService.List:output_type -> permission.service.v1.ListPermissionPolicyResponse
+	2,  // 17: permission.service.v1.PermissionPolicyService.Get:output_type -> permission.service.v1.PermissionPolicy
+	11, // 18: permission.service.v1.PermissionPolicyService.Create:output_type -> google.protobuf.Empty
+	11, // 19: permission.service.v1.PermissionPolicyService.Update:output_type -> google.protobuf.Empty
+	11, // 20: permission.service.v1.PermissionPolicyService.Delete:output_type -> google.protobuf.Empty
+	16, // [16:21] is the sub-list for method output_type
+	11, // [11:16] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_permission_service_v1_permission_policy_proto_init() }
@@ -388,15 +718,19 @@ func file_permission_service_v1_permission_policy_proto_init() {
 		return
 	}
 	file_permission_service_v1_permission_policy_proto_msgTypes[0].OneofWrappers = []any{}
+	file_permission_service_v1_permission_policy_proto_msgTypes[2].OneofWrappers = []any{
+		(*GetPermissionPolicyRequest_Id)(nil),
+	}
+	file_permission_service_v1_permission_policy_proto_msgTypes[4].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_permission_service_v1_permission_policy_proto_rawDesc), len(file_permission_service_v1_permission_policy_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   1,
+			NumMessages:   6,
 			NumExtensions: 0,
-			NumServices:   0,
+			NumServices:   1,
 		},
 		GoTypes:           file_permission_service_v1_permission_policy_proto_goTypes,
 		DependencyIndexes: file_permission_service_v1_permission_policy_proto_depIdxs,

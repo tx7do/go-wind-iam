@@ -36,9 +36,14 @@ type UserTokenPayload struct {
 	OrgUnitId       *int64                 `protobuf:"varint,12,opt,name=org_unit_id,json=ouid,proto3,oneof" json:"org_unit_id,omitempty"`                                // 当前组织单元ID
 	IsPlatformAdmin *bool                  `protobuf:"varint,20,opt,name=is_platform_admin,json=ipa,proto3,oneof" json:"is_platform_admin,omitempty"`                     // 是否平台超级管理员
 	IsTenantAdmin   *bool                  `protobuf:"varint,21,opt,name=is_tenant_admin,json=ita,proto3,oneof" json:"is_tenant_admin,omitempty"`                         // 是否租户管理员
-	Jti             *string                `protobuf:"bytes,100,opt,name=jti,proto3,oneof" json:"jti,omitempty"`                                                          // 令牌唯一标识(JWT ID)
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// DPoP 公钥指纹（RFC 7638 JWK thumbprint，RFC 9449 §6）：
+	// 非空表示该令牌绑定到持有该私钥的客户端，校验时须核对 DPoP 证明的 jwk。
+	DpopJkt *string `protobuf:"bytes,30,opt,name=dpop_jkt,proto3,oneof" json:"dpop_jkt,omitempty"` // DPoP 公钥指纹
+	// mTLS 客户端证书指纹（RFC 8705 §3.1，x5t#S256）：非空表示令牌绑定到该证书。
+	MtlsX5TS256   *string `protobuf:"bytes,31,opt,name=mtls_x5t_s256,proto3,oneof" json:"mtls_x5t_s256,omitempty"` // mTLS 客户端证书指纹
+	Jti           *string `protobuf:"bytes,100,opt,name=jti,proto3,oneof" json:"jti,omitempty"`                    // 令牌唯一标识(JWT ID)
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UserTokenPayload) Reset() {
@@ -141,6 +146,20 @@ func (x *UserTokenPayload) GetIsTenantAdmin() bool {
 	return false
 }
 
+func (x *UserTokenPayload) GetDpopJkt() string {
+	if x != nil && x.DpopJkt != nil {
+		return *x.DpopJkt
+	}
+	return ""
+}
+
+func (x *UserTokenPayload) GetMtlsX5TS256() string {
+	if x != nil && x.MtlsX5TS256 != nil {
+		return *x.MtlsX5TS256
+	}
+	return ""
+}
+
 func (x *UserTokenPayload) GetJti() string {
 	if x != nil && x.Jti != nil {
 		return *x.Jti
@@ -152,7 +171,7 @@ var File_authentication_service_v1_user_token_proto protoreflect.FileDescriptor
 
 const file_authentication_service_v1_user_token_proto_rawDesc = "" +
 	"\n" +
-	"*authentication/service/v1/user_token.proto\x12\x19authentication.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1fidentity/service/v1/types.proto\"\xfc\x05\n" +
+	"*authentication/service/v1/user_token.proto\x12\x19authentication.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1fidentity/service/v1/types.proto\"\xbc\a\n" +
 	"\x10UserTokenPayload\x12$\n" +
 	"\auser_id\x18\x01 \x01(\x03B\x0e\xbaG\v\x92\x02\b用户IDR\x03uid\x12+\n" +
 	"\ttenant_id\x18\x02 \x01(\x03B\x0e\xbaG\v\x92\x02\b租户IDH\x00R\x03tid\x88\x01\x01\x12.\n" +
@@ -165,8 +184,11 @@ const file_authentication_service_v1_user_token_proto_rawDesc = "" +
 	"data_scope\x18\v \x01(\x0e2\x1e.identity.service.v1.DataScopeB\x18\xbaG\x15\x92\x02\x12数据权限范围H\x04R\x02ds\x88\x01\x01\x12:\n" +
 	"\vorg_unit_id\x18\f \x01(\x03B\x1a\xbaG\x17\x92\x02\x14当前组织单元IDH\x05R\x04ouid\x88\x01\x01\x12F\n" +
 	"\x11is_platform_admin\x18\x14 \x01(\bB!\xbaG\x1e\x92\x02\x1b是否平台超级管理员H\x06R\x03ipa\x88\x01\x01\x12>\n" +
-	"\x0fis_tenant_admin\x18\x15 \x01(\bB\x1b\xbaG\x18\x92\x02\x15是否租户管理员H\aR\x03ita\x88\x01\x01\x127\n" +
-	"\x03jti\x18d \x01(\tB \xbaG\x1d\x92\x02\x1a令牌唯一标识(JWT ID)H\bR\x03jti\x88\x01\x01B\f\n" +
+	"\x0fis_tenant_admin\x18\x15 \x01(\bB\x1b\xbaG\x18\x92\x02\x15是否租户管理员H\aR\x03ita\x88\x01\x01\x12H\n" +
+	"\bdpop_jkt\x18\x1e \x01(\tB'\xbaG$\x92\x02!DPoP 公钥指纹(JWK thumbprint)H\bR\bdpop_jkt\x88\x01\x01\x12U\n" +
+	"\rmtls_x5t_s256\x18\x1f \x01(\tB*\xbaG'\x92\x02$mTLS 客户端证书指纹(x5t#S256)H\tR\rmtls_x5t_s256\x88\x01\x01\x127\n" +
+	"\x03jti\x18d \x01(\tB \xbaG\x1d\x92\x02\x1a令牌唯一标识(JWT ID)H\n" +
+	"R\x03jti\x88\x01\x01B\f\n" +
 	"\n" +
 	"_tenant_idB\f\n" +
 	"\n" +
@@ -177,7 +199,9 @@ const file_authentication_service_v1_user_token_proto_rawDesc = "" +
 	"\v_data_scopeB\x0e\n" +
 	"\f_org_unit_idB\x14\n" +
 	"\x12_is_platform_adminB\x12\n" +
-	"\x10_is_tenant_adminB\x06\n" +
+	"\x10_is_tenant_adminB\v\n" +
+	"\t_dpop_jktB\x10\n" +
+	"\x0e_mtls_x5t_s256B\x06\n" +
 	"\x04_jtiB\xf8\x01\n" +
 	"\x1dcom.authentication.service.v1B\x0eUserTokenProtoP\x01ZAgo-wind-iam/api/gen/go/authentication/service/v1;authenticationpb\xa2\x02\x03ASX\xaa\x02\x19Authentication.Service.V1\xca\x02\x19Authentication\\Service\\V1\xe2\x02%Authentication\\Service\\V1\\GPBMetadata\xea\x02\x1bAuthentication::Service::V1b\x06proto3"
 

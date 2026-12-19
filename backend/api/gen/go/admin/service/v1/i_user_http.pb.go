@@ -22,6 +22,7 @@ var _ = binding.EncodeURL
 
 const _ = http.SupportPackageIsVersion1
 
+const OperationUserServiceBatchCreate = "/admin.service.v1.UserService/BatchCreate"
 const OperationUserServiceCreate = "/admin.service.v1.UserService/Create"
 const OperationUserServiceDelete = "/admin.service.v1.UserService/Delete"
 const OperationUserServiceEditUserPassword = "/admin.service.v1.UserService/EditUserPassword"
@@ -31,6 +32,8 @@ const OperationUserServiceUpdate = "/admin.service.v1.UserService/Update"
 const OperationUserServiceUserExists = "/admin.service.v1.UserService/UserExists"
 
 type UserServiceHTTPServer interface {
+	// BatchCreate 批量创建用户
+	BatchCreate(context.Context, *v11.BatchCreateUsersRequest) (*v11.BatchCreateUsersResponse, error)
 	// Create 创建用户
 	Create(context.Context, *v11.CreateUserRequest) (*v11.User, error)
 	// Delete 删除用户
@@ -49,18 +52,19 @@ type UserServiceHTTPServer interface {
 
 func RegisterUserServiceHTTPServer(s *http.Server, srv UserServiceHTTPServer) {
 	r := s.Route("/")
-	r.GET("/admin/v1/users", _UserService_List21_HTTP_Handler(srv))
-	r.GET("/admin/v1/users/username/{username}", _UserService_Get23_HTTP_Handler(srv))
-	r.GET("/admin/v1/users/{id}", _UserService_Get24_HTTP_Handler(srv))
-	r.POST("/admin/v1/users", _UserService_Create15_HTTP_Handler(srv))
-	r.PUT("/admin/v1/users/{id}", _UserService_Update15_HTTP_Handler(srv))
-	r.DELETE("/admin/v1/users/username/{username}", _UserService_Delete15_HTTP_Handler(srv))
-	r.DELETE("/admin/v1/users/{id}", _UserService_Delete16_HTTP_Handler(srv))
+	r.GET("/admin/v1/users", _UserService_List25_HTTP_Handler(srv))
+	r.GET("/admin/v1/users/username/{username}", _UserService_Get27_HTTP_Handler(srv))
+	r.GET("/admin/v1/users/{id}", _UserService_Get28_HTTP_Handler(srv))
+	r.POST("/admin/v1/users", _UserService_Create19_HTTP_Handler(srv))
+	r.PUT("/admin/v1/users/{id}", _UserService_Update18_HTTP_Handler(srv))
+	r.DELETE("/admin/v1/users/username/{username}", _UserService_Delete18_HTTP_Handler(srv))
+	r.DELETE("/admin/v1/users/{id}", _UserService_Delete19_HTTP_Handler(srv))
 	r.GET("/admin/v1/users:exists", _UserService_UserExists0_HTTP_Handler(srv))
+	r.POST("/admin/v1/users/batch", _UserService_BatchCreate1_HTTP_Handler(srv))
 	r.POST("/admin/v1/users/{user_id}/password", _UserService_EditUserPassword0_HTTP_Handler(srv))
 }
 
-func _UserService_List21_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http.Context) error {
+func _UserService_List25_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v1.PagingRequest
 		if err := ctx.BindQuery(&in); err != nil {
@@ -79,7 +83,7 @@ func _UserService_List21_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http.C
 	}
 }
 
-func _UserService_Get23_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http.Context) error {
+func _UserService_Get27_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v11.GetUserRequest
 		if err := ctx.BindQuery(&in); err != nil {
@@ -101,7 +105,7 @@ func _UserService_Get23_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http.Co
 	}
 }
 
-func _UserService_Get24_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http.Context) error {
+func _UserService_Get28_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v11.GetUserRequest
 		if err := ctx.BindQuery(&in); err != nil {
@@ -123,7 +127,7 @@ func _UserService_Get24_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http.Co
 	}
 }
 
-func _UserService_Create15_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http.Context) error {
+func _UserService_Create19_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v11.CreateUserRequest
 		if err := ctx.Bind(&in); err != nil {
@@ -145,7 +149,7 @@ func _UserService_Create15_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http
 	}
 }
 
-func _UserService_Update15_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http.Context) error {
+func _UserService_Update18_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v11.UpdateUserRequest
 		if err := ctx.Bind(&in); err != nil {
@@ -170,7 +174,7 @@ func _UserService_Update15_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http
 	}
 }
 
-func _UserService_Delete15_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http.Context) error {
+func _UserService_Delete18_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v11.DeleteUserRequest
 		if err := ctx.BindQuery(&in); err != nil {
@@ -192,7 +196,7 @@ func _UserService_Delete15_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http
 	}
 }
 
-func _UserService_Delete16_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http.Context) error {
+func _UserService_Delete19_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v11.DeleteUserRequest
 		if err := ctx.BindQuery(&in); err != nil {
@@ -233,6 +237,28 @@ func _UserService_UserExists0_HTTP_Handler(srv UserServiceHTTPServer) func(ctx h
 	}
 }
 
+func _UserService_BatchCreate1_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in v11.BatchCreateUsersRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationUserServiceBatchCreate)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.BatchCreate(ctx, req.(*v11.BatchCreateUsersRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*v11.BatchCreateUsersResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
 func _UserService_EditUserPassword0_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v11.EditUserPasswordRequest
@@ -259,6 +285,8 @@ func _UserService_EditUserPassword0_HTTP_Handler(srv UserServiceHTTPServer) func
 }
 
 type UserServiceHTTPClient interface {
+	// BatchCreate 批量创建用户
+	BatchCreate(ctx context.Context, req *v11.BatchCreateUsersRequest, opts ...http.CallOption) (rsp *v11.BatchCreateUsersResponse, err error)
 	// Create 创建用户
 	Create(ctx context.Context, req *v11.CreateUserRequest, opts ...http.CallOption) (rsp *v11.User, err error)
 	// Delete 删除用户
@@ -281,6 +309,20 @@ type UserServiceHTTPClientImpl struct {
 
 func NewUserServiceHTTPClient(client *http.Client) UserServiceHTTPClient {
 	return &UserServiceHTTPClientImpl{client}
+}
+
+// BatchCreate 批量创建用户
+func (c *UserServiceHTTPClientImpl) BatchCreate(ctx context.Context, in *v11.BatchCreateUsersRequest, opts ...http.CallOption) (*v11.BatchCreateUsersResponse, error) {
+	var out v11.BatchCreateUsersResponse
+	pattern := "/admin/v1/users/batch"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationUserServiceBatchCreate))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
 // Create 创建用户

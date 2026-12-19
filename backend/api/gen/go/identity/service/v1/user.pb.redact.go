@@ -137,6 +137,17 @@ func (s *redactedUserServiceServer) UserExists(ctx context.Context, in *UserExis
 	return res, err
 }
 
+// CloseAccount is the redacted wrapper for the actual UserServiceServer.CloseAccount method
+// Unary RPC
+func (s *redactedUserServiceServer) CloseAccount(ctx context.Context, in *CloseAccountRequest) (*emptypb.Empty, error) {
+	res, err := s.srv.CloseAccount(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
 // ListUserOrgUintIDs is the redacted wrapper for the actual UserServiceServer.ListUserOrgUintIDs method
 // Unary RPC
 func (s *redactedUserServiceServer) ListUserOrgUintIDs(ctx context.Context, in *GetUserRequest) (*ListUserOrgUintIDsResponse, error) {
@@ -372,6 +383,120 @@ func (x *GetUsersByIdsRequest) Redact() string {
 	}
 
 	// Safe field: Ids
+	return x.String()
+}
+
+// Redact method implementation for CloseAccountRequest
+func (x *CloseAccountRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: UserId
+
+	// Safe field: Remark
+	return x.String()
+}
+
+// Redact method implementation for Invitation
+func (x *Invitation) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Token
+
+	// Safe field: TenantId
+
+	// Safe field: TenantName
+
+	// Safe field: Email
+
+	// Safe field: InviterName
+
+	// Safe field: ExpiresAt
+	return x.String()
+}
+
+// Redact method implementation for CreateInvitationRequest
+func (x *CreateInvitationRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: TenantId
+
+	// Safe field: Email
+
+	// Safe field: RoleIds
+
+	// Safe field: OrgUnitIds
+
+	// Safe field: SendEmail
+
+	// Safe field: InviteBaseUrl
+	return x.String()
+}
+
+// Redact method implementation for CreateInvitationResponse
+func (x *CreateInvitationResponse) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Token
+
+	// Safe field: InviteUrl
+
+	// Safe field: ExpiresAt
+	return x.String()
+}
+
+// Redact method implementation for GetInvitationRequest
+func (x *GetInvitationRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Token
+	return x.String()
+}
+
+// Redact method implementation for AcceptInvitationRequest
+func (x *AcceptInvitationRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Token
+
+	// Safe field: Nickname
+
+	// Safe field: Password
+
+	// Safe field: Realname
+	return x.String()
+}
+
+// Redact method implementation for AcceptInvitationResponse
+func (x *AcceptInvitationResponse) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: UserId
+
+	// Safe field: TenantId
+	return x.String()
+}
+
+// Redact method implementation for RevokeInvitationRequest
+func (x *RevokeInvitationRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Token
 	return x.String()
 }
 

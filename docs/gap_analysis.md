@@ -99,7 +99,7 @@
 
 ## 2. 差距结论
 
-**总账**：能力矩阵已**全绿**（A/B/C 级缺口全部补齐，P11–P18 路线图已落地，无 🟡）：
+**总账**：能力矩阵已**全绿**（A/B/C 级缺口全部补齐，P11–P18 路线图已落地，P19 运维收尾三项亦已闭环，无 🟡）：
 
 1. **条件访问 / 自适应风控**（C）已补齐：`pkg/risk` 接缝之上实现社区版评分型评估器
    （失败次数 / 多来源 IP / 陌生设备 / 陌生 IP 累加打分，达阈值要求 MFA 或直接拒绝），
@@ -1023,6 +1023,76 @@ P18 的四个差异化能力此前只有后端接口、没有管理界面，本�
   `app/core/service/internal/service/login_risk_test.go` 增 `TestEmitRiskAlert`
 - **未做（留待后续）**：按租户开关（当前全局一份策略）、「仅记录不拦截」观察模式、
   设备指纹绑定信号、风控事件落独立审计表
+
+### P19 — 运维收尾：信任设备管理面 + 周期任务可配置化 + JIT 到期提醒 — ✅ 已完成
+
+归并 P18 各项「未做（留待后续）」里三条能独立闭环的运维缺口：
+
+#### P19-1 信任设备管理面 — ✅ 已完成
+
+P18-11 建成「记住本设备免 MFA」后设备令牌只能等 30 天自然过期，本轮补上可见与可撤：
+
+- **缓存升级** `data.TrustedDeviceCache`：除令牌主键（`mfa:trusted:{token}`）外，
+  新增 meta 哈希（`mfa:trusted:meta:{token}`：device_id / ip / issued_at / last_used_at，
+  `Match` 命中时刷新 last_used）与用户索引集合（`mfa:trusted:user:{tenant}:{user}`）；
+  新增 `ListByUser`（带元数据、签发时间倒序、惰性清理已过期成员）、
+  `RevokeAllForUser`；`Issue` 增补 device_id / clientIP 参数（登录链路透传）。
+- **契约**：`authentication.proto` 新增 `ListTrustedDevices` / `RevokeTrustedDevice` /
+  `RevokeAllTrustedDevices` RPC 与 `TrustedDeviceItem` 等消息；
+  `i_session.proto`（BFF）新增自助三条（GET `/admin/v1/trusted-devices`、
+  DELETE `/{token}`、POST `/revoke-all`）与管理员代管两条
+  （GET `/admin/v1/users/{id}/trusted-devices`、POST `.../revoke`）。
+- **core / admin**：core `AuthenticationService` 实现三个 RPC（`tenantOfUser` 定租户）；
+  admin `SessionService` 代理并整形（与 Session/Consent 同构，admin 不直连 Redis）。
+- **前端**：profile 安全设置页（session-page.vue）新增「我的信任设备」卡片：
+  设备标识 / 令牌前缀打码 / IP / 信任于 / 最近使用 / 到期 + 单台「取消信任」与
+  「全部取消信任」（Popconfirm 二次确认）；composable `session.ts` 补 5 个 API。
+- **测试**：`trusted_device_cache_test.go` 增 ListByUser（元数据 / 隔离 / 惰性清理）、
+  RevokeAllForUser（数量 / 隔离）与 Revoke 联动索引断言。
+
+#### P19-2 周期任务可配置化与可观测 — ✅ 已完成
+
+三个 asynq 周期任务（动态组重算 / JIT 到期回收 / 目录同步）此前 cron 写死、
+管理页不可见不可停：
+
+- **配置落盘** `pkg/task/config_store.go`（新）：`PeriodicConfig`（三任务 × cron/开关）+
+  `PeriodicConfigStore`（读写 authenticator.yaml 的 `authenticator.periodic` 段，
+  与 hook/risk 同构：原子写、只动自己的段）+ `ValidatePeriodicConfig`（5 段式 cron）
+  + `PeriodicTaskDefs` 静态任务定义；文件缺失回退内置默认（全启用）。
+- **core 消费**：`asynq_server.go` 注册期从 store 读 cron，关闭的任务不注册周期表；
+  三个 handler（`AsyncReconcileAll` / `AsyncExpire` / `AsyncSyncAll`）执行前现读现判
+  `periodicTaskEnabled`（periodic_gate.go）——管理台停用后下一个 tick 起自动空转，
+  **无需重启**；store 未装配（单测）视为启用。
+- **admin 端点**（`periodic_task_http.go` 手写路由，接缝 `PeriodicTaskSource` 同 risk）：
+  GET `/admin/v1/periodic-tasks`（清单：name/type/cron/enabled/description，
+  `cron_editable` 恒 false——asynq 周期表注册后不可变，改 cron 需编辑 yaml 后重启）、
+  PUT `/admin/v1/periodic-tasks/{name}/enabled`（校验 + 落盘，即时生效）。
+- **前端**：系统设置分组新页 `/system/periodic-tasks`（`views/app/system/periodic-task/`，
+  order 6）：任务表 + Switch 停/起（Popconfirm）+ 提示条说明 cron 只读；
+  composable `periodic-task.ts`；`menu.system.periodicTask` 与 `page.periodicTask.*`
+  文案（zh-CN/en-US）。
+- **测试**：`pkg/task/config_store_test.go`（缺文件回默认 / 空路径内存态 /
+  读写回环保留其它段 / 部分段回退 / cron 校验）、
+  `periodic_task_http_test.go`（清单 / 停起只动目标任务 / 只读 400 / 坏体 400 / nil 接缝）、
+  `privilege_elevation_reminder_test.go` 增停用空转用例。
+
+#### P19-3 JIT 到期提醒通知 — ✅ 已完成
+
+JIT 特权激活此前到期即被回收，本人无感知；本轮在到期前 15 分钟邮件提醒：
+
+- **ent**：`sys_privilege_elevations` 新增 `notified_at`（提醒只发一次的把关字段）；
+  repo 新增 `ListExpiringSoon`（APPROVED + expires_at ∈ (now, now+15min] + notified_at 空）
+  与 `MarkNotified`。
+- **通知**：`notification.proto` 新增 `EventType_PRIVILEGE_EXPIRING = 10`；
+  `PrivilegeElevationService` 增 `SetUserRepo` / `SetNotifier`（wiring 注入），
+  `AsyncExpire` 回收前先跑 `remindExpiring`：显式 `Channel_EMAIL` + 用户邮箱直投
+  （不经路由表，同 PHONE_BIND_CODE 语义），发送成功才落 `notified_at`，
+  失败下个周期重试（到期后自然不再命中）；无邮箱的行不反复刷日志。
+  fail-open：提醒链路任何失败不影响回收主流程。
+- **测试**：`privilege_elevation_reminder_test.go`（只提醒该提醒的、字段正确、
+  notified_at 落库后不重复 / 发送失败不落 notified_at / 复用既有 stub）。
+
+**P19 全部完成**：信任设备管理面、周期任务 cron/开关可配置化与管理面、JIT 到期提醒。
 
 
 ---

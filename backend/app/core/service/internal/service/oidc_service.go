@@ -811,9 +811,15 @@ func (s *OidcService) ExchangeAuthorizationCode(ctx context.Context, req *TokenR
 		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "PKCE verification failed", http.StatusBadRequest)
 	}
 
-	// 一次性:标记消费(先查后改存在并发窗口,唯一键 + used 标记兜底重放)
-	if err = s.authCodeRepo.MarkUsed(ctx, rec.Code); err != nil {
+	// 一次性:原子消费(Where used=false 守卫关闭先查后改的并发窗口;
+	// 抢不到消费权 = 并发重放,按 invalid_grant 拒绝——审计#3-1 修复)
+	won, err := s.authCodeRepo.MarkUsedIfUnused(ctx, rec.Code)
+	if err != nil {
 		return nil, oidcLib.NewProtocolError(oidcLib.ErrServerError, "consume code failed", http.StatusInternalServerError)
+	}
+	if !won {
+		s.log.Warnf("authorization code replay detected for client [%s]", req.ClientID)
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "authorization code already used", http.StatusBadRequest)
 	}
 
 	user, err := s.userRepo.Get(ctx, &identityV1.GetUserRequest{
@@ -868,18 +874,17 @@ func (s *OidcService) RefreshGrant(ctx context.Context, req *TokenRequest) (*oid
 	}
 
 	key := s.refreshKey(req.RefreshToken)
-	raw, err := s.redisClient.Get(ctx, key).Bytes()
+	// 旋转:GETDEL 原子取删(审计#3-2 修复——原 Get+Del 两步且忽略 Del 影响
+	// 行数,并发同令牌的两次刷新都能通过校验并各自签发新令牌对)。
+	// 第二个并发请求 GetDel 返回 Nil → invalid grant;签发失败则旧令牌已删,
+	// 客户端须重新走授权码(一次性语义的代价,注释保留)。
+	raw, err := s.redisClient.GetDel(ctx, key).Bytes()
 	if err != nil {
 		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "invalid refresh token", http.StatusBadRequest)
 	}
 	var rec storedRefresh
 	if err = json.Unmarshal(raw, &rec); err != nil || rec.ClientID != req.ClientID {
 		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "refresh token client mismatch", http.StatusBadRequest)
-	}
-
-	// 旋转:先删旧(一次性语义);后续签发失败则旧的作废,客户端须重新走授权码
-	if err = s.redisClient.Del(ctx, key).Err(); err != nil {
-		return nil, oidcLib.NewProtocolError(oidcLib.ErrServerError, "rotate refresh token failed", http.StatusInternalServerError)
 	}
 
 	user, err := s.userRepo.Get(ctx, &identityV1.GetUserRequest{

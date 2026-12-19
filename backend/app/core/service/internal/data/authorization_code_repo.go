@@ -94,12 +94,23 @@ func (r *AuthorizationCodeRepo) GetByCode(ctx context.Context, code string) (*Co
 	}, nil
 }
 
-// MarkUsed 消费授权码（一次性语义）。
-func (r *AuthorizationCodeRepo) MarkUsed(ctx context.Context, code string) error {
-	return r.entClient.Client().AuthorizationCode.Update().
-		Where(authorizationcode.CodeEQ(code)).
+// MarkUsedIfUnused 原子消费授权码（一次性语义）。
+//
+// Where 带 used=false 守卫：并发同码的两个 token 请求只有一个能把
+// used 置 1（受影响行数=1），另一个受影响 0 行 → 按重放拒绝。
+// 修复审计#3-1：原实现无条件 UPDATE，「先查后改」的并发窗口内同码可双花。
+func (r *AuthorizationCodeRepo) MarkUsedIfUnused(ctx context.Context, code string) (bool, error) {
+	n, err := r.entClient.Client().AuthorizationCode.Update().
+		Where(
+			authorizationcode.CodeEQ(code),
+			authorizationcode.UsedEQ(false),
+		).
 		SetUsed(true).
-		Exec(ctx)
+		Save(ctx)
+	if err != nil {
+		return false, err
+	}
+	return n == 1, nil
 }
 
 // DeleteExpired 清理过期码（asynq 周期任务调用）。

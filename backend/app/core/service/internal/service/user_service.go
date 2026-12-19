@@ -45,11 +45,40 @@ type UserService struct {
 
 	// hooks 事件钩子（Hook/Action 扩展点）。为 nil 时跳过（兼容单测）。
 	hooks *hook.Handler
+
+	// 改密后全端下线的依赖（审计#3-3:admin 侧改密此前不吊销任何令牌/会话,
+	// 重置疑似泄露账号密码的止血意义被掏空）。为 nil 时跳过（兼容单测）。
+	oidcService   *OidcService
+	authenticator *data.Authenticator
 }
 
 // SetHookHandler 注入事件钩子分发器（wiring 在构造完成后调用）。
 func (s *UserService) SetHookHandler(h *hook.Handler) {
 	s.hooks = h
+}
+
+// SetPasswordChangeLogoutDeps 注入改密后的全端下线依赖（wiring 在构造完成后调用）。
+func (s *UserService) SetPasswordChangeLogoutDeps(oidc *OidcService, authenticator *data.Authenticator) {
+	s.oidcService = oidc
+	s.authenticator = authenticator
+}
+
+// revokeAllForUser 改密后的全端下线：吊销 OIDC 会话（连带其 refresh token）
+// 并清空平台登录签发的 access/refresh token（与找回密码的下线语义一致,fail-open）。
+func (s *UserService) revokeAllForUser(ctx context.Context, tenantID, userID int64) {
+	if s.oidcService != nil {
+		s.oidcService.RevokeAllSessions(ctx, tenantID, userID, "")
+	}
+	if s.authenticator != nil {
+		for _, ct := range []authenticationV1.ClientType{
+			authenticationV1.ClientType_admin,
+			authenticationV1.ClientType_client,
+		} {
+			if err := s.authenticator.RevokeUserToken(ctx, ct, userID); err != nil {
+				s.log.Errorf("revoke user [%d] token (clientType=%v) failed: %s", userID, ct, err.Error())
+			}
+		}
+	}
 }
 
 // emitHook 派发事件（fail-open：失败只记日志，不影响主流程）。
@@ -581,6 +610,8 @@ func (s *UserService) Update(ctx context.Context, req *identityV1.UpdateUserRequ
 		}); err != nil {
 			return nil, err
 		}
+		// 审计#3-3:更新时改了密码同样全端下线（fail-open）
+		s.revokeAllForUser(ctx, req.Data.GetTenantId(), req.Data.GetId())
 	}
 
 	// 用户属性变化后按规则重算动态组成员（失败不影响用户更新本身）。
@@ -719,6 +750,9 @@ func (s *UserService) EditUserPassword(ctx context.Context, req *identityV1.Edit
 		s.log.Errorf("reset user password err: %v", err)
 		return nil, err
 	}
+
+	// 审计#3-3:改密即全端下线（与找回密码同语义;fail-open）
+	s.revokeAllForUser(ctx, u.GetTenantId(), u.GetId())
 
 	return &emptypb.Empty{}, nil
 }

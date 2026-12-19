@@ -290,6 +290,8 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	// JIT 特权激活「即将到期」提醒（PRIVILEGE_EXPIRING，显式走 EMAIL 投递给本人）。
 	privilegeElevationService.SetUserRepo(userRepo)
 	privilegeElevationService.SetNotifier(notificationService)
+	// admin 侧改密后的全端下线依赖（审计#3-3:改密即吊销会话与平台令牌）。
+	userService.SetPasswordChangeLogoutDeps(oidcService, authenticator)
 
 	// ── register:service ── 新模块服务在此行后注册(make register 工具锚点,勿删)
 

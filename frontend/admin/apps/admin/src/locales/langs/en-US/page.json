@@ -1200,7 +1200,7 @@
     "configModuleName": "Hook Config",
     "configName": "Action Name",
     "configNamePlaceholder": "Action name (unique)",
-    "eventTypePlaceholder": "Leave empty for all events",
+    "eventTypePlaceholder": "Filter by event type (e.g. user.created)",
     "configUrl": "Callback URL",
     "configUrlPlaceholder": "https://hooks.example.com/iam",
     "configSecret": "Signing Secret",
@@ -1208,6 +1208,20 @@
     "configTimeout": "Timeout (ms)",
     "toggleOnSuccess": "Hooks enabled",
     "toggleOffSuccess": "Hooks disabled",
-    "toggleFailed": "Failed to toggle hooks"
+    "toggleFailed": "Failed to toggle hooks",
+    "deliveries": "Delivery Records",
+    "deliveriesTip": "Per-action delivery facts persisted in sys_hook_deliveries (survive restarts); the table above is the in-process real-time snapshot (cleared on restart).",
+    "search": "Search",
+    "loadDeliveriesFailed": "Failed to load delivery records",
+    "deliverOk": "OK",
+    "deliverFail": "Failed",
+    "colTime": "Time",
+    "colEventType": "Event Type",
+    "colAction": "Action",
+    "colActor": "Actor",
+    "colSubject": "Subject",
+    "colDuration": "Duration (ms)",
+    "colSuccess": "Result",
+    "colError": "Error"
   }
 }

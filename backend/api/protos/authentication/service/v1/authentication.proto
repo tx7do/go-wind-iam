@@ -105,6 +105,11 @@ service AuthenticationService {
   // 查询风控判定事件(分页;支持按用户/等级过滤,过滤经 paging 的 query/filter 传递)
   rpc ListRiskEvents (pagination.PagingRequest) returns (ListRiskEventsResponse) {}
 
+  // ── Hook/Action 派发记录(持久化;管理面回溯,进程内环形缓冲之外的落库事实) ──
+
+  // 查询钩子派发记录(按事件类型过滤 + 分页,时间倒序)
+  rpc ListHookDeliveries (ListHookDeliveriesRequest) returns (ListHookDeliveriesResponse) {}
+
   // ── OIDC 授权同意(consent) ──
 
   // 列出用户已授权的应用
@@ -261,6 +266,34 @@ message RiskEvent {
 message ListRiskEventsResponse {
   uint32 total = 1 [json_name = "total"];
   repeated RiskEvent items = 2 [json_name = "items"];
+}
+
+// 钩子派发记录条目(每次派发的每个动作一行)
+message HookDeliveryItem {
+  int64 id = 1 [json_name = "id"];
+  string event_type = 2 [json_name = "eventType"];
+  string action = 3 [json_name = "action"];
+  int64 tenant_id = 4 [json_name = "tenantId"];
+  int64 actor_id = 5 [json_name = "actorId"];
+  int64 subject_id = 6 [json_name = "subjectId"];
+  bool success = 7 [json_name = "success"];
+  string error = 8 [json_name = "error"];
+  int64 duration_ms = 9 [json_name = "durationMs"];
+  google.protobuf.Timestamp created_at = 10 [json_name = "createdAt"];
+}
+
+message ListHookDeliveriesRequest {
+  // 事件类型过滤(空=全部)
+  string event_type = 1 [json_name = "eventType"];
+  // 页码(从 1 起)
+  int32 page = 2 [json_name = "page"];
+  // 每页条数(默认 20,上限 100)
+  int32 page_size = 3 [json_name = "pageSize"];
+}
+
+message ListHookDeliveriesResponse {
+  int64 total = 1 [json_name = "total"];
+  repeated HookDeliveryItem items = 2 [json_name = "items"];
 }
 
 // 单点登录换取令牌 - 请求

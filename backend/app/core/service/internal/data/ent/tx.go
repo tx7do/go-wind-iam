@@ -30,6 +30,8 @@ type Tx struct {
 	DictType *DictTypeClient
 	// DynamicGroup is the client for interacting with the DynamicGroup builders.
 	DynamicGroup *DynamicGroupClient
+	// HookDelivery is the client for interacting with the HookDelivery builders.
+	HookDelivery *HookDeliveryClient
 	// IdentityProvider is the client for interacting with the IdentityProvider builders.
 	IdentityProvider *IdentityProviderClient
 	// InternalMessage is the client for interacting with the InternalMessage builders.
@@ -258,6 +260,7 @@ func (tx *Tx) init() {
 	tx.DictEntryI18n = NewDictEntryI18nClient(tx.config)
 	tx.DictType = NewDictTypeClient(tx.config)
 	tx.DynamicGroup = NewDynamicGroupClient(tx.config)
+	tx.HookDelivery = NewHookDeliveryClient(tx.config)
 	tx.IdentityProvider = NewIdentityProviderClient(tx.config)
 	tx.InternalMessage = NewInternalMessageClient(tx.config)
 	tx.InternalMessageCategory = NewInternalMessageCategoryClient(tx.config)

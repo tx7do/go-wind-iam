@@ -100,6 +100,42 @@ export async function fetchHookHistory(limit = 20) {
   return getJson<HookHistoryResponse>(`/admin/v1/hooks/history?limit=${limit}`);
 }
 
+// ── 派发记录（持久化事实,sys_hook_deliveries,跨重启可回溯）──
+
+export interface HookDeliveryRow {
+  id: number;
+  event_type: string;
+  action: string;
+  tenant_id: number;
+  actor_id: number;
+  subject_id: number;
+  success: boolean;
+  error: string;
+  duration_ms: number;
+  created_at: string;
+}
+
+export interface HookDeliveriesResponse {
+  total: number;
+  items: HookDeliveryRow[];
+}
+
+/** 查询持久化派发记录（事件类型过滤 + 分页,时间倒序） */
+export async function fetchHookDeliveries(
+  eventType = '',
+  page = 1,
+  pageSize = 20,
+): Promise<HookDeliveriesResponse> {
+  const search = new URLSearchParams({
+    page: String(page),
+    pageSize: String(pageSize),
+  });
+  if (eventType) search.set('eventType', eventType);
+  return getJson<HookDeliveriesResponse>(
+    `/admin/v1/hooks/deliveries?${search}`,
+  );
+}
+
 // ==============================
 // 钩子配置（CRUD）
 // ==============================

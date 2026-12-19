@@ -14,6 +14,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/dictentryi18n"
 	"go-wind-iam/app/core/service/internal/data/ent/dicttype"
 	"go-wind-iam/app/core/service/internal/data/ent/dynamicgroup"
+	"go-wind-iam/app/core/service/internal/data/ent/hookdelivery"
 	"go-wind-iam/app/core/service/internal/data/ent/identityprovider"
 	"go-wind-iam/app/core/service/internal/data/ent/internalmessage"
 	"go-wind-iam/app/core/service/internal/data/ent/internalmessagecategory"
@@ -336,6 +337,50 @@ func init() {
 	dynamicgroupDescID := dynamicgroupMixinFields0[0].Descriptor()
 	// dynamicgroup.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	dynamicgroup.IDValidator = dynamicgroupDescID.Validators[0].(func(int64) error)
+	hookdeliveryMixin := schema.HookDelivery{}.Mixin()
+	hookdelivery.Policy = privacy.NewPolicies(hookdeliveryMixin[2], schema.HookDelivery{})
+	hookdelivery.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := hookdelivery.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	hookdeliveryMixinFields0 := hookdeliveryMixin[0].Fields()
+	_ = hookdeliveryMixinFields0
+	hookdeliveryMixinFields2 := hookdeliveryMixin[2].Fields()
+	_ = hookdeliveryMixinFields2
+	hookdeliveryFields := schema.HookDelivery{}.Fields()
+	_ = hookdeliveryFields
+	// hookdeliveryDescTenantID is the schema descriptor for tenant_id field.
+	hookdeliveryDescTenantID := hookdeliveryMixinFields2[0].Descriptor()
+	// hookdelivery.DefaultTenantID holds the default value on creation for the tenant_id field.
+	hookdelivery.DefaultTenantID = hookdeliveryDescTenantID.Default.(int64)
+	// hookdeliveryDescEventType is the schema descriptor for event_type field.
+	hookdeliveryDescEventType := hookdeliveryFields[0].Descriptor()
+	// hookdelivery.EventTypeValidator is a validator for the "event_type" field. It is called by the builders before save.
+	hookdelivery.EventTypeValidator = hookdeliveryDescEventType.Validators[0].(func(string) error)
+	// hookdeliveryDescAction is the schema descriptor for action field.
+	hookdeliveryDescAction := hookdeliveryFields[1].Descriptor()
+	// hookdelivery.ActionValidator is a validator for the "action" field. It is called by the builders before save.
+	hookdelivery.ActionValidator = hookdeliveryDescAction.Validators[0].(func(string) error)
+	// hookdeliveryDescSuccess is the schema descriptor for success field.
+	hookdeliveryDescSuccess := hookdeliveryFields[4].Descriptor()
+	// hookdelivery.DefaultSuccess holds the default value on creation for the success field.
+	hookdelivery.DefaultSuccess = hookdeliveryDescSuccess.Default.(bool)
+	// hookdeliveryDescError is the schema descriptor for error field.
+	hookdeliveryDescError := hookdeliveryFields[5].Descriptor()
+	// hookdelivery.ErrorValidator is a validator for the "error" field. It is called by the builders before save.
+	hookdelivery.ErrorValidator = hookdeliveryDescError.Validators[0].(func(string) error)
+	// hookdeliveryDescDurationMs is the schema descriptor for duration_ms field.
+	hookdeliveryDescDurationMs := hookdeliveryFields[6].Descriptor()
+	// hookdelivery.DefaultDurationMs holds the default value on creation for the duration_ms field.
+	hookdelivery.DefaultDurationMs = hookdeliveryDescDurationMs.Default.(int64)
+	// hookdeliveryDescID is the schema descriptor for id field.
+	hookdeliveryDescID := hookdeliveryMixinFields0[0].Descriptor()
+	// hookdelivery.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	hookdelivery.IDValidator = hookdeliveryDescID.Validators[0].(func(int64) error)
 	identityproviderMixin := schema.IdentityProvider{}.Mixin()
 	identityprovider.Policy = privacy.NewPolicies(identityproviderMixin[2], schema.IdentityProvider{})
 	identityprovider.Hooks[0] = func(next ent.Mutator) ent.Mutator {

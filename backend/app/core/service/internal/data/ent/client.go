@@ -20,6 +20,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/dictentryi18n"
 	"go-wind-iam/app/core/service/internal/data/ent/dicttype"
 	"go-wind-iam/app/core/service/internal/data/ent/dynamicgroup"
+	"go-wind-iam/app/core/service/internal/data/ent/hookdelivery"
 	"go-wind-iam/app/core/service/internal/data/ent/identityprovider"
 	"go-wind-iam/app/core/service/internal/data/ent/internalmessage"
 	"go-wind-iam/app/core/service/internal/data/ent/internalmessagecategory"
@@ -94,6 +95,8 @@ type Client struct {
 	DictType *DictTypeClient
 	// DynamicGroup is the client for interacting with the DynamicGroup builders.
 	DynamicGroup *DynamicGroupClient
+	// HookDelivery is the client for interacting with the HookDelivery builders.
+	HookDelivery *HookDeliveryClient
 	// IdentityProvider is the client for interacting with the IdentityProvider builders.
 	IdentityProvider *IdentityProviderClient
 	// InternalMessage is the client for interacting with the InternalMessage builders.
@@ -202,6 +205,7 @@ func (c *Client) init() {
 	c.DictEntryI18n = NewDictEntryI18nClient(c.config)
 	c.DictType = NewDictTypeClient(c.config)
 	c.DynamicGroup = NewDynamicGroupClient(c.config)
+	c.HookDelivery = NewHookDeliveryClient(c.config)
 	c.IdentityProvider = NewIdentityProviderClient(c.config)
 	c.InternalMessage = NewInternalMessageClient(c.config)
 	c.InternalMessageCategory = NewInternalMessageCategoryClient(c.config)
@@ -347,6 +351,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		DictEntryI18n:            NewDictEntryI18nClient(cfg),
 		DictType:                 NewDictTypeClient(cfg),
 		DynamicGroup:             NewDynamicGroupClient(cfg),
+		HookDelivery:             NewHookDeliveryClient(cfg),
 		IdentityProvider:         NewIdentityProviderClient(cfg),
 		InternalMessage:          NewInternalMessageClient(cfg),
 		InternalMessageCategory:  NewInternalMessageCategoryClient(cfg),
@@ -419,6 +424,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		DictEntryI18n:            NewDictEntryI18nClient(cfg),
 		DictType:                 NewDictTypeClient(cfg),
 		DynamicGroup:             NewDynamicGroupClient(cfg),
+		HookDelivery:             NewHookDeliveryClient(cfg),
 		IdentityProvider:         NewIdentityProviderClient(cfg),
 		InternalMessage:          NewInternalMessageClient(cfg),
 		InternalMessageCategory:  NewInternalMessageCategoryClient(cfg),
@@ -493,18 +499,18 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.Api, c.ApiAuditLog, c.Application, c.AuthorizationCode, c.DataAccessAuditLog,
-		c.DictEntry, c.DictEntryI18n, c.DictType, c.DynamicGroup, c.IdentityProvider,
-		c.InternalMessage, c.InternalMessageCategory, c.InternalMessageRecipient,
-		c.Language, c.LoginAuditLog, c.LoginPolicy, c.Menu, c.NotificationChannel,
-		c.NotificationDelivery, c.NotificationPreference, c.NotificationRule,
-		c.NotificationTemplate, c.OAuthConsent, c.OperationAuditLog, c.OrgUnit,
-		c.Permission, c.PermissionApi, c.PermissionAuditLog, c.PermissionGroup,
-		c.PermissionMenu, c.PermissionPolicy, c.PolicyEvaluationLog, c.Position,
-		c.PrivilegeElevation, c.RelationTuple, c.RiskEvent, c.Role, c.RoleMetadata,
-		c.RolePermission, c.ScimExternalID, c.ScimProvisionTarget, c.ScimToken, c.Task,
-		c.Tenant, c.User, c.UserBackupCode, c.UserCredential, c.UserIdentity,
-		c.UserMfaFactor, c.UserOrgUnit, c.UserPosition, c.UserRole,
-		c.UserWebauthnCredential,
+		c.DictEntry, c.DictEntryI18n, c.DictType, c.DynamicGroup, c.HookDelivery,
+		c.IdentityProvider, c.InternalMessage, c.InternalMessageCategory,
+		c.InternalMessageRecipient, c.Language, c.LoginAuditLog, c.LoginPolicy, c.Menu,
+		c.NotificationChannel, c.NotificationDelivery, c.NotificationPreference,
+		c.NotificationRule, c.NotificationTemplate, c.OAuthConsent,
+		c.OperationAuditLog, c.OrgUnit, c.Permission, c.PermissionApi,
+		c.PermissionAuditLog, c.PermissionGroup, c.PermissionMenu, c.PermissionPolicy,
+		c.PolicyEvaluationLog, c.Position, c.PrivilegeElevation, c.RelationTuple,
+		c.RiskEvent, c.Role, c.RoleMetadata, c.RolePermission, c.ScimExternalID,
+		c.ScimProvisionTarget, c.ScimToken, c.Task, c.Tenant, c.User, c.UserBackupCode,
+		c.UserCredential, c.UserIdentity, c.UserMfaFactor, c.UserOrgUnit,
+		c.UserPosition, c.UserRole, c.UserWebauthnCredential,
 	} {
 		n.Use(hooks...)
 	}
@@ -515,18 +521,18 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.Api, c.ApiAuditLog, c.Application, c.AuthorizationCode, c.DataAccessAuditLog,
-		c.DictEntry, c.DictEntryI18n, c.DictType, c.DynamicGroup, c.IdentityProvider,
-		c.InternalMessage, c.InternalMessageCategory, c.InternalMessageRecipient,
-		c.Language, c.LoginAuditLog, c.LoginPolicy, c.Menu, c.NotificationChannel,
-		c.NotificationDelivery, c.NotificationPreference, c.NotificationRule,
-		c.NotificationTemplate, c.OAuthConsent, c.OperationAuditLog, c.OrgUnit,
-		c.Permission, c.PermissionApi, c.PermissionAuditLog, c.PermissionGroup,
-		c.PermissionMenu, c.PermissionPolicy, c.PolicyEvaluationLog, c.Position,
-		c.PrivilegeElevation, c.RelationTuple, c.RiskEvent, c.Role, c.RoleMetadata,
-		c.RolePermission, c.ScimExternalID, c.ScimProvisionTarget, c.ScimToken, c.Task,
-		c.Tenant, c.User, c.UserBackupCode, c.UserCredential, c.UserIdentity,
-		c.UserMfaFactor, c.UserOrgUnit, c.UserPosition, c.UserRole,
-		c.UserWebauthnCredential,
+		c.DictEntry, c.DictEntryI18n, c.DictType, c.DynamicGroup, c.HookDelivery,
+		c.IdentityProvider, c.InternalMessage, c.InternalMessageCategory,
+		c.InternalMessageRecipient, c.Language, c.LoginAuditLog, c.LoginPolicy, c.Menu,
+		c.NotificationChannel, c.NotificationDelivery, c.NotificationPreference,
+		c.NotificationRule, c.NotificationTemplate, c.OAuthConsent,
+		c.OperationAuditLog, c.OrgUnit, c.Permission, c.PermissionApi,
+		c.PermissionAuditLog, c.PermissionGroup, c.PermissionMenu, c.PermissionPolicy,
+		c.PolicyEvaluationLog, c.Position, c.PrivilegeElevation, c.RelationTuple,
+		c.RiskEvent, c.Role, c.RoleMetadata, c.RolePermission, c.ScimExternalID,
+		c.ScimProvisionTarget, c.ScimToken, c.Task, c.Tenant, c.User, c.UserBackupCode,
+		c.UserCredential, c.UserIdentity, c.UserMfaFactor, c.UserOrgUnit,
+		c.UserPosition, c.UserRole, c.UserWebauthnCredential,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -553,6 +559,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.DictType.mutate(ctx, m)
 	case *DynamicGroupMutation:
 		return c.DynamicGroup.mutate(ctx, m)
+	case *HookDeliveryMutation:
+		return c.HookDelivery.mutate(ctx, m)
 	case *IdentityProviderMutation:
 		return c.IdentityProvider.mutate(ctx, m)
 	case *InternalMessageMutation:
@@ -1909,6 +1917,140 @@ func (c *DynamicGroupClient) mutate(ctx context.Context, m *DynamicGroupMutation
 		return (&DynamicGroupDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown DynamicGroup mutation op: %q", m.Op())
+	}
+}
+
+// HookDeliveryClient is a client for the HookDelivery schema.
+type HookDeliveryClient struct {
+	config
+}
+
+// NewHookDeliveryClient returns a client for the HookDelivery from the given config.
+func NewHookDeliveryClient(c config) *HookDeliveryClient {
+	return &HookDeliveryClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `hookdelivery.Hooks(f(g(h())))`.
+func (c *HookDeliveryClient) Use(hooks ...Hook) {
+	c.hooks.HookDelivery = append(c.hooks.HookDelivery, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `hookdelivery.Intercept(f(g(h())))`.
+func (c *HookDeliveryClient) Intercept(interceptors ...Interceptor) {
+	c.inters.HookDelivery = append(c.inters.HookDelivery, interceptors...)
+}
+
+// Create returns a builder for creating a HookDelivery entity.
+func (c *HookDeliveryClient) Create() *HookDeliveryCreate {
+	mutation := newHookDeliveryMutation(c.config, OpCreate)
+	return &HookDeliveryCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of HookDelivery entities.
+func (c *HookDeliveryClient) CreateBulk(builders ...*HookDeliveryCreate) *HookDeliveryCreateBulk {
+	return &HookDeliveryCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *HookDeliveryClient) MapCreateBulk(slice any, setFunc func(*HookDeliveryCreate, int)) *HookDeliveryCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &HookDeliveryCreateBulk{err: fmt.Errorf("calling to HookDeliveryClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*HookDeliveryCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &HookDeliveryCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for HookDelivery.
+func (c *HookDeliveryClient) Update() *HookDeliveryUpdate {
+	mutation := newHookDeliveryMutation(c.config, OpUpdate)
+	return &HookDeliveryUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *HookDeliveryClient) UpdateOne(_m *HookDelivery) *HookDeliveryUpdateOne {
+	mutation := newHookDeliveryMutation(c.config, OpUpdateOne, withHookDelivery(_m))
+	return &HookDeliveryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *HookDeliveryClient) UpdateOneID(id int64) *HookDeliveryUpdateOne {
+	mutation := newHookDeliveryMutation(c.config, OpUpdateOne, withHookDeliveryID(id))
+	return &HookDeliveryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for HookDelivery.
+func (c *HookDeliveryClient) Delete() *HookDeliveryDelete {
+	mutation := newHookDeliveryMutation(c.config, OpDelete)
+	return &HookDeliveryDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *HookDeliveryClient) DeleteOne(_m *HookDelivery) *HookDeliveryDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *HookDeliveryClient) DeleteOneID(id int64) *HookDeliveryDeleteOne {
+	builder := c.Delete().Where(hookdelivery.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &HookDeliveryDeleteOne{builder}
+}
+
+// Query returns a query builder for HookDelivery.
+func (c *HookDeliveryClient) Query() *HookDeliveryQuery {
+	return &HookDeliveryQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeHookDelivery},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a HookDelivery entity by its id.
+func (c *HookDeliveryClient) Get(ctx context.Context, id int64) (*HookDelivery, error) {
+	return c.Query().Where(hookdelivery.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *HookDeliveryClient) GetX(ctx context.Context, id int64) *HookDelivery {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *HookDeliveryClient) Hooks() []Hook {
+	hooks := c.hooks.HookDelivery
+	return append(hooks[:len(hooks):len(hooks)], hookdelivery.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *HookDeliveryClient) Interceptors() []Interceptor {
+	return c.inters.HookDelivery
+}
+
+func (c *HookDeliveryClient) mutate(ctx context.Context, m *HookDeliveryMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&HookDeliveryCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&HookDeliveryUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&HookDeliveryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&HookDeliveryDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown HookDelivery mutation op: %q", m.Op())
 	}
 }
 
@@ -7893,9 +8035,9 @@ func (c *UserWebauthnCredentialClient) mutate(ctx context.Context, m *UserWebaut
 type (
 	hooks struct {
 		Api, ApiAuditLog, Application, AuthorizationCode, DataAccessAuditLog, DictEntry,
-		DictEntryI18n, DictType, DynamicGroup, IdentityProvider, InternalMessage,
-		InternalMessageCategory, InternalMessageRecipient, Language, LoginAuditLog,
-		LoginPolicy, Menu, NotificationChannel, NotificationDelivery,
+		DictEntryI18n, DictType, DynamicGroup, HookDelivery, IdentityProvider,
+		InternalMessage, InternalMessageCategory, InternalMessageRecipient, Language,
+		LoginAuditLog, LoginPolicy, Menu, NotificationChannel, NotificationDelivery,
 		NotificationPreference, NotificationRule, NotificationTemplate, OAuthConsent,
 		OperationAuditLog, OrgUnit, Permission, PermissionApi, PermissionAuditLog,
 		PermissionGroup, PermissionMenu, PermissionPolicy, PolicyEvaluationLog,
@@ -7906,9 +8048,9 @@ type (
 	}
 	inters struct {
 		Api, ApiAuditLog, Application, AuthorizationCode, DataAccessAuditLog, DictEntry,
-		DictEntryI18n, DictType, DynamicGroup, IdentityProvider, InternalMessage,
-		InternalMessageCategory, InternalMessageRecipient, Language, LoginAuditLog,
-		LoginPolicy, Menu, NotificationChannel, NotificationDelivery,
+		DictEntryI18n, DictType, DynamicGroup, HookDelivery, IdentityProvider,
+		InternalMessage, InternalMessageCategory, InternalMessageRecipient, Language,
+		LoginAuditLog, LoginPolicy, Menu, NotificationChannel, NotificationDelivery,
 		NotificationPreference, NotificationRule, NotificationTemplate, OAuthConsent,
 		OperationAuditLog, OrgUnit, Permission, PermissionApi, PermissionAuditLog,
 		PermissionGroup, PermissionMenu, PermissionPolicy, PolicyEvaluationLog,

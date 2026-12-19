@@ -2609,6 +2609,399 @@ var _ interface {
 	ErrorName() string
 } = ListRiskEventsResponseValidationError{}
 
+// Validate checks the field values on HookDeliveryItem with the rules defined
+// in the proto definition for this message. If any rules are violated, the
+// first error encountered is returned, or nil if there are no violations.
+func (m *HookDeliveryItem) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on HookDeliveryItem with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// HookDeliveryItemMultiError, or nil if none found.
+func (m *HookDeliveryItem) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *HookDeliveryItem) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Id
+
+	// no validation rules for EventType
+
+	// no validation rules for Action
+
+	// no validation rules for TenantId
+
+	// no validation rules for ActorId
+
+	// no validation rules for SubjectId
+
+	// no validation rules for Success
+
+	// no validation rules for Error
+
+	// no validation rules for DurationMs
+
+	if all {
+		switch v := interface{}(m.GetCreatedAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, HookDeliveryItemValidationError{
+					field:  "CreatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, HookDeliveryItemValidationError{
+					field:  "CreatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetCreatedAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return HookDeliveryItemValidationError{
+				field:  "CreatedAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return HookDeliveryItemMultiError(errors)
+	}
+
+	return nil
+}
+
+// HookDeliveryItemMultiError is an error wrapping multiple validation errors
+// returned by HookDeliveryItem.ValidateAll() if the designated constraints
+// aren't met.
+type HookDeliveryItemMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m HookDeliveryItemMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m HookDeliveryItemMultiError) AllErrors() []error { return m }
+
+// HookDeliveryItemValidationError is the validation error returned by
+// HookDeliveryItem.Validate if the designated constraints aren't met.
+type HookDeliveryItemValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e HookDeliveryItemValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e HookDeliveryItemValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e HookDeliveryItemValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e HookDeliveryItemValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e HookDeliveryItemValidationError) ErrorName() string { return "HookDeliveryItemValidationError" }
+
+// Error satisfies the builtin error interface
+func (e HookDeliveryItemValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sHookDeliveryItem.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = HookDeliveryItemValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = HookDeliveryItemValidationError{}
+
+// Validate checks the field values on ListHookDeliveriesRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ListHookDeliveriesRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListHookDeliveriesRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ListHookDeliveriesRequestMultiError, or nil if none found.
+func (m *ListHookDeliveriesRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListHookDeliveriesRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for EventType
+
+	// no validation rules for Page
+
+	// no validation rules for PageSize
+
+	if len(errors) > 0 {
+		return ListHookDeliveriesRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListHookDeliveriesRequestMultiError is an error wrapping multiple validation
+// errors returned by ListHookDeliveriesRequest.ValidateAll() if the
+// designated constraints aren't met.
+type ListHookDeliveriesRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListHookDeliveriesRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListHookDeliveriesRequestMultiError) AllErrors() []error { return m }
+
+// ListHookDeliveriesRequestValidationError is the validation error returned by
+// ListHookDeliveriesRequest.Validate if the designated constraints aren't met.
+type ListHookDeliveriesRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListHookDeliveriesRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListHookDeliveriesRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListHookDeliveriesRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListHookDeliveriesRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListHookDeliveriesRequestValidationError) ErrorName() string {
+	return "ListHookDeliveriesRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListHookDeliveriesRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListHookDeliveriesRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListHookDeliveriesRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListHookDeliveriesRequestValidationError{}
+
+// Validate checks the field values on ListHookDeliveriesResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ListHookDeliveriesResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListHookDeliveriesResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ListHookDeliveriesResponseMultiError, or nil if none found.
+func (m *ListHookDeliveriesResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListHookDeliveriesResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Total
+
+	for idx, item := range m.GetItems() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, ListHookDeliveriesResponseValidationError{
+						field:  fmt.Sprintf("Items[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, ListHookDeliveriesResponseValidationError{
+						field:  fmt.Sprintf("Items[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListHookDeliveriesResponseValidationError{
+					field:  fmt.Sprintf("Items[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return ListHookDeliveriesResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListHookDeliveriesResponseMultiError is an error wrapping multiple
+// validation errors returned by ListHookDeliveriesResponse.ValidateAll() if
+// the designated constraints aren't met.
+type ListHookDeliveriesResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListHookDeliveriesResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListHookDeliveriesResponseMultiError) AllErrors() []error { return m }
+
+// ListHookDeliveriesResponseValidationError is the validation error returned
+// by ListHookDeliveriesResponse.Validate if the designated constraints aren't met.
+type ListHookDeliveriesResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListHookDeliveriesResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListHookDeliveriesResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListHookDeliveriesResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListHookDeliveriesResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListHookDeliveriesResponseValidationError) ErrorName() string {
+	return "ListHookDeliveriesResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListHookDeliveriesResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListHookDeliveriesResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListHookDeliveriesResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListHookDeliveriesResponseValidationError{}
+
 // Validate checks the field values on SsoLoginRequest with the rules defined
 // in the proto definition for this message. If any rules are violated, the
 // first error encountered is returned, or nil if there are no violations.

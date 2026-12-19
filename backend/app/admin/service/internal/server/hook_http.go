@@ -51,8 +51,11 @@ type HookSource struct {
 	Actions func() []string
 	// Stats 按动作的统计。
 	Stats func() []hook.ActionStats
-	// History 最近派发记录（limit<=0 表示全部）。
+	// History 最近派发记录（limit<=0 表示全部；进程内环形缓冲,重启即清空）。
 	History func(limit int) []hook.DeliveryRecord
+	// Deliveries 持久化派发记录查询（sys_hook_deliveries,时间倒序分页;
+	// 可选;为 nil 时端点返回空列表）。
+	Deliveries func(ctx context.Context, eventType string, page, pageSize int32) (total int64, items []map[string]any, err error)
 	// Enabled 全局开关状态。
 	Enabled func() bool
 
@@ -189,6 +192,39 @@ func RegisterHookRoutes(srv *http.Server, source *HookSource) {
 			"limit":      limit,
 			"fetched_at": time.Now().Format(time.RFC3339),
 		})
+	})
+
+	// 持久化派发记录（跨重启的事实,按事件类型过滤 + 分页）。
+	r.GET("admin/v1/hooks/deliveries", func(ctx http.Context) error {
+		http.SetOperation(ctx, OperationHookServiceHistory)
+		eventType := ctx.Query().Get("eventType")
+		page, pageSize := int32(1), int32(20)
+		if v := ctx.Query().Get("page"); v != "" {
+			if n, err := strconv.Atoi(v); err == nil && n > 0 {
+				page = int32(n)
+			}
+		}
+		if v := ctx.Query().Get("pageSize"); v != "" {
+			if n, err := strconv.Atoi(v); err == nil && n > 0 {
+				pageSize = int32(n)
+			}
+		}
+
+		h := ctx.Middleware(func(c context.Context, _ interface{}) (interface{}, error) {
+			if source.Deliveries == nil {
+				return map[string]any{"total": 0, "items": []map[string]any{}}, nil
+			}
+			total, items, err := source.Deliveries(c, eventType, page, pageSize)
+			if err != nil {
+				return nil, err
+			}
+			return map[string]any{"total": total, "items": items}, nil
+		})
+		out, err := h(ctx, nil)
+		if err != nil {
+			return err
+		}
+		return ctx.Result(200, out)
 	})
 
 	registerHookConfigRoutes(r, source, setEnabled)

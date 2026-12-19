@@ -58,6 +58,8 @@ type AuthenticationService struct {
 	loginRiskCache *data.LoginRiskCache
 	// riskEventRepo 风控判定事件落表（管理面回溯）。为 nil 时跳过落表（兼容单测）。
 	riskEventRepo *data.RiskEventRepo
+	// hookDeliveryRepo 钩子派发记录查询（管理面回溯）。为 nil 时返回空列表。
+	hookDeliveryRepo *data.HookDeliveryRepo
 
 	authenticator *data.Authenticator
 
@@ -119,6 +121,11 @@ func (s *AuthenticationService) SetLoginRiskCache(c *data.LoginRiskCache) {
 // SetRiskEventRepo 注入风控判定事件仓储（wiring 在构造完成后调用）。
 func (s *AuthenticationService) SetRiskEventRepo(r *data.RiskEventRepo) {
 	s.riskEventRepo = r
+}
+
+// SetHookDeliveryRepo 注入钩子派发记录仓储（wiring 在构造完成后调用）。
+func (s *AuthenticationService) SetHookDeliveryRepo(r *data.HookDeliveryRepo) {
+	s.hookDeliveryRepo = r
 }
 
 // evaluateLoginRisk 自适应风控：采集本次登录的上下文信号并交给 pkg/risk 评分。
@@ -1097,6 +1104,18 @@ func (s *AuthenticationService) ListRiskEvents(ctx context.Context, req *paginat
 		return &authenticationV1.ListRiskEventsResponse{}, nil
 	}
 	return s.riskEventRepo.List(ctx, req)
+}
+
+// ListHookDeliveries 查询钩子派发记录（持久化事实，时间倒序分页）。
+func (s *AuthenticationService) ListHookDeliveries(ctx context.Context, req *authenticationV1.ListHookDeliveriesRequest) (*authenticationV1.ListHookDeliveriesResponse, error) {
+	if s.hookDeliveryRepo == nil {
+		return &authenticationV1.ListHookDeliveriesResponse{}, nil
+	}
+	total, items, err := s.hookDeliveryRepo.List(ctx, req.GetEventType(), req.GetPage(), req.GetPageSize())
+	if err != nil {
+		return nil, authenticationV1.ErrorInternalServerError("list hook deliveries failed")
+	}
+	return &authenticationV1.ListHookDeliveriesResponse{Total: total, Items: items}, nil
 }
 
 // ────────────────────────── OIDC 授权同意(consent) ──────────────────────────

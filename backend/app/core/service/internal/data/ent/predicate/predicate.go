@@ -33,6 +33,9 @@ type DictType func(*sql.Selector)
 // DynamicGroup is the predicate function for dynamicgroup builders.
 type DynamicGroup func(*sql.Selector)
 
+// HookDelivery is the predicate function for hookdelivery builders.
+type HookDelivery func(*sql.Selector)
+
 // IdentityProvider is the predicate function for identityprovider builders.
 type IdentityProvider func(*sql.Selector)
 

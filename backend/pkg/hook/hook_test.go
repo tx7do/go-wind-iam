@@ -399,3 +399,46 @@ func TestHandler_UnregisterConfig(t *testing.T) {
 	// 不存在时不 panic
 	h.UnregisterConfig("nope")
 }
+
+// recordingSink 测试用持久化出口（捕获收到的派发记录）。
+type recordingSink struct {
+	records []DeliveryRecord
+}
+
+func (s *recordingSink) OnDispatch(rec DeliveryRecord) {
+	s.records = append(s.records, rec)
+}
+
+// TestHandler_Sink 派发后持久化出口收到完整记录（含触发者与各动作结果）。
+func TestHandler_Sink(t *testing.T) {
+	reg := NewRegistry()
+	h := NewHandler(reg, 0)
+	sink := &recordingSink{}
+	h.SetDeliverySink(sink)
+
+	called := false
+	require.NoError(t, reg.Register(&ActionFunc{ActionName: "persist_action",
+		Fn: func(ctx context.Context, e Event) error {
+			called = true
+			return nil
+		}}, func(e Event) bool { return e.Type == EventUserCreated }))
+
+	h.DispatchType(context.Background(), EventUserCreated, 7, 42, 1001, map[string]any{"k": "v"})
+	require.True(t, called)
+	require.Len(t, sink.records, 1)
+	rec := sink.records[0]
+	require.Equal(t, EventUserCreated, rec.EventType)
+	require.Equal(t, int64(7), rec.TenantID)
+	require.Equal(t, int64(42), rec.ActorID)
+	require.Equal(t, int64(1001), rec.SubjectID)
+	require.Len(t, rec.Results, 1)
+	require.Equal(t, "persist_action", rec.Results[0].Action)
+	require.True(t, rec.Results[0].OK)
+
+	// 替换 sink 后旧 sink 不再收到，新 sink 收到
+	other := &recordingSink{}
+	h.SetDeliverySink(other)
+	h.DispatchType(context.Background(), EventUserCreated, 7, 42, 1002, nil)
+	require.Len(t, other.records, 1)
+	require.Len(t, sink.records, 1, "旧 sink 不再收到新派发")
+}

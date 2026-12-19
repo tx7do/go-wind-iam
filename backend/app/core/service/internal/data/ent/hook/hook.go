@@ -116,6 +116,18 @@ func (f DynamicGroupFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DynamicGroupMutation", m)
 }
 
+// The HookDeliveryFunc type is an adapter to allow the use of ordinary
+// function as HookDelivery mutator.
+type HookDeliveryFunc func(context.Context, *ent.HookDeliveryMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f HookDeliveryFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.HookDeliveryMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.HookDeliveryMutation", m)
+}
+
 // The IdentityProviderFunc type is an adapter to allow the use of ordinary
 // function as IdentityProvider mutator.
 type IdentityProviderFunc func(context.Context, *ent.IdentityProviderMutation) (ent.Value, error)

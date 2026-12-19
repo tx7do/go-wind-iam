@@ -46,6 +46,7 @@ const (
 	AuthenticationService_RevokeTrustedDevice_FullMethodName     = "/authentication.service.v1.AuthenticationService/RevokeTrustedDevice"
 	AuthenticationService_RevokeAllTrustedDevices_FullMethodName = "/authentication.service.v1.AuthenticationService/RevokeAllTrustedDevices"
 	AuthenticationService_ListRiskEvents_FullMethodName          = "/authentication.service.v1.AuthenticationService/ListRiskEvents"
+	AuthenticationService_ListHookDeliveries_FullMethodName      = "/authentication.service.v1.AuthenticationService/ListHookDeliveries"
 	AuthenticationService_ListOAuthConsents_FullMethodName       = "/authentication.service.v1.AuthenticationService/ListOAuthConsents"
 	AuthenticationService_RevokeOAuthConsent_FullMethodName      = "/authentication.service.v1.AuthenticationService/RevokeOAuthConsent"
 	AuthenticationService_GetLoginLockout_FullMethodName         = "/authentication.service.v1.AuthenticationService/GetLoginLockout"
@@ -109,6 +110,8 @@ type AuthenticationServiceClient interface {
 	RevokeAllTrustedDevices(ctx context.Context, in *RevokeAllTrustedDevicesRequest, opts ...grpc.CallOption) (*RevokeTrustedDevicesResponse, error)
 	// 查询风控判定事件(分页;支持按用户/等级过滤,过滤经 paging 的 query/filter 传递)
 	ListRiskEvents(ctx context.Context, in *v1.PagingRequest, opts ...grpc.CallOption) (*ListRiskEventsResponse, error)
+	// 查询钩子派发记录(按事件类型过滤 + 分页,时间倒序)
+	ListHookDeliveries(ctx context.Context, in *ListHookDeliveriesRequest, opts ...grpc.CallOption) (*ListHookDeliveriesResponse, error)
 	// 列出用户已授权的应用
 	ListOAuthConsents(ctx context.Context, in *ListOAuthConsentsRequest, opts ...grpc.CallOption) (*ListOAuthConsentsResponse, error)
 	// 撤销对某应用的授权(下次授权重新询问)
@@ -377,6 +380,16 @@ func (c *authenticationServiceClient) ListRiskEvents(ctx context.Context, in *v1
 	return out, nil
 }
 
+func (c *authenticationServiceClient) ListHookDeliveries(ctx context.Context, in *ListHookDeliveriesRequest, opts ...grpc.CallOption) (*ListHookDeliveriesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListHookDeliveriesResponse)
+	err := c.cc.Invoke(ctx, AuthenticationService_ListHookDeliveries_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *authenticationServiceClient) ListOAuthConsents(ctx context.Context, in *ListOAuthConsentsRequest, opts ...grpc.CallOption) (*ListOAuthConsentsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListOAuthConsentsResponse)
@@ -474,6 +487,8 @@ type AuthenticationServiceServer interface {
 	RevokeAllTrustedDevices(context.Context, *RevokeAllTrustedDevicesRequest) (*RevokeTrustedDevicesResponse, error)
 	// 查询风控判定事件(分页;支持按用户/等级过滤,过滤经 paging 的 query/filter 传递)
 	ListRiskEvents(context.Context, *v1.PagingRequest) (*ListRiskEventsResponse, error)
+	// 查询钩子派发记录(按事件类型过滤 + 分页,时间倒序)
+	ListHookDeliveries(context.Context, *ListHookDeliveriesRequest) (*ListHookDeliveriesResponse, error)
 	// 列出用户已授权的应用
 	ListOAuthConsents(context.Context, *ListOAuthConsentsRequest) (*ListOAuthConsentsResponse, error)
 	// 撤销对某应用的授权(下次授权重新询问)
@@ -566,6 +581,9 @@ func (UnimplementedAuthenticationServiceServer) RevokeAllTrustedDevices(context.
 }
 func (UnimplementedAuthenticationServiceServer) ListRiskEvents(context.Context, *v1.PagingRequest) (*ListRiskEventsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListRiskEvents not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) ListHookDeliveries(context.Context, *ListHookDeliveriesRequest) (*ListHookDeliveriesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListHookDeliveries not implemented")
 }
 func (UnimplementedAuthenticationServiceServer) ListOAuthConsents(context.Context, *ListOAuthConsentsRequest) (*ListOAuthConsentsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListOAuthConsents not implemented")
@@ -1050,6 +1068,24 @@ func _AuthenticationService_ListRiskEvents_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuthenticationService_ListHookDeliveries_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListHookDeliveriesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).ListHookDeliveries(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_ListHookDeliveries_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).ListHookDeliveries(ctx, req.(*ListHookDeliveriesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AuthenticationService_ListOAuthConsents_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListOAuthConsentsRequest)
 	if err := dec(in); err != nil {
@@ -1228,6 +1264,10 @@ var AuthenticationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListRiskEvents",
 			Handler:    _AuthenticationService_ListRiskEvents_Handler,
+		},
+		{
+			MethodName: "ListHookDeliveries",
+			Handler:    _AuthenticationService_ListHookDeliveries_Handler,
 		},
 		{
 			MethodName: "ListOAuthConsents",

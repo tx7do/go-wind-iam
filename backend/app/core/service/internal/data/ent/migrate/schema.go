@@ -540,6 +540,43 @@ var (
 			},
 		},
 	}
+	// SysHookDeliveriesColumns holds the columns for the "sys_hook_deliveries" table.
+	SysHookDeliveriesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
+		{Name: "created_at", Type: field.TypeTime, Nullable: true, Comment: "创建时间"},
+		{Name: "tenant_id", Type: field.TypeInt64, Nullable: true, Comment: "租户ID", Default: 0},
+		{Name: "event_type", Type: field.TypeString, Nullable: true, Size: 64, Comment: "事件类型（user_created 等）"},
+		{Name: "action", Type: field.TypeString, Nullable: true, Size: 64, Comment: "动作名（注册的钩子动作）"},
+		{Name: "actor_id", Type: field.TypeInt64, Nullable: true, Comment: "触发事件的用户（操作者/登录者）"},
+		{Name: "subject_id", Type: field.TypeInt64, Nullable: true, Comment: "事件主体（被操作对象ID）"},
+		{Name: "success", Type: field.TypeBool, Nullable: true, Comment: "动作执行是否成功", Default: false},
+		{Name: "error", Type: field.TypeString, Nullable: true, Size: 512, Comment: "失败原因（成功为空）"},
+		{Name: "duration_ms", Type: field.TypeInt64, Nullable: true, Comment: "执行耗时（毫秒）", Default: 0},
+	}
+	// SysHookDeliveriesTable holds the schema information for the "sys_hook_deliveries" table.
+	SysHookDeliveriesTable = &schema.Table{
+		Name:       "sys_hook_deliveries",
+		Comment:    "Hook/Action 派发记录表",
+		Columns:    SysHookDeliveriesColumns,
+		PrimaryKey: []*schema.Column{SysHookDeliveriesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "idx_hook_delivery_tenant_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{SysHookDeliveriesColumns[2], SysHookDeliveriesColumns[1]},
+			},
+			{
+				Name:    "idx_hook_delivery_event_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{SysHookDeliveriesColumns[3], SysHookDeliveriesColumns[1]},
+			},
+			{
+				Name:    "idx_hook_delivery_action_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{SysHookDeliveriesColumns[4], SysHookDeliveriesColumns[1]},
+			},
+		},
+	}
 	// SysIdentityProvidersColumns holds the columns for the "sys_identity_providers" table.
 	SysIdentityProvidersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
@@ -3108,6 +3145,7 @@ var (
 		SysDictEntryI18nTable,
 		SysDictTypesTable,
 		SysDynamicGroupsTable,
+		SysHookDeliveriesTable,
 		SysIdentityProvidersTable,
 		InternalMessagesTable,
 		InternalMessageCategoriesTable,
@@ -3200,6 +3238,11 @@ func init() {
 	}
 	SysDynamicGroupsTable.Annotation = &entsql.Annotation{
 		Table:     "sys_dynamic_groups",
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	SysHookDeliveriesTable.Annotation = &entsql.Annotation{
+		Table:     "sys_hook_deliveries",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

@@ -222,6 +222,9 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	// 配置来源：configs/authenticator.yaml 的 hooks 段（hooks_json）。
 	// fail-open：配置非法时仅记日志，不阻断服务启动。
 	hookHandler := buildHookHandler(ctx)
+	// 派发历史持久化：每个动作结果落 sys_hook_deliveries（fail-open）。
+	hookDeliveryRepo := data.NewHookDeliveryRepo(ctx, entClient.Client())
+	hookHandler.SetDeliverySink(hookDeliveryRepo)
 	userService.SetHookHandler(hookHandler)
 	roleService.SetHookHandler(hookHandler)
 	dynamicGroupService.SetHookHandler(hookHandler)
@@ -256,6 +259,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	authenticationService.SetLoginRiskCache(loginRiskCache)
 	// 风控判定事件落表（管理面「风控事件」回溯;fail-open,写失败不阻断登录）。
 	authenticationService.SetRiskEventRepo(data.NewRiskEventRepo(ctx, entClient))
+	authenticationService.SetHookDeliveryRepo(hookDeliveryRepo)
 	// WebAuthn 未配置时返回 (nil, nil)：MfaService 对 nil 守卫并回明确错误，
 	// 不因缺这段配置挡住整个服务启动
 	webauthnService, waErr := service.NewWebauthnService(ctx, mfaChallengeCache, webauthnCredRepo, userRepo, webauthnConfig(authenticatorOption))

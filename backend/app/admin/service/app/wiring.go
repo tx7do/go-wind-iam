@@ -1,10 +1,11 @@
 package app
 
 import (
+	"context"
 	"os"
+	"time"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/go-kratos/kratos/v2"
 	appCrypto "github.com/tx7do/go-utils/crypto"
@@ -134,6 +135,40 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	clientType := data.NewClientType()
 	accessTokenChecker := auth.NewTokenChecker(ctx, authenticationServiceClient, clientType)
 	sseServer := server.NewSseServer(ctx)
+
+	// 钩子派发记录（持久化事实在 core 的 sys_hook_deliveries,经 gRPC 拉取）。
+	hookSource.Deliveries = func(ctx context.Context, eventType string, page, pageSize int32) (int64, []map[string]any, error) {
+		resp, err := authenticationServiceClient.ListHookDeliveries(ctx, &authenticationV1.ListHookDeliveriesRequest{
+			EventType: eventType,
+			Page:      page,
+			PageSize:  pageSize,
+		})
+		if err != nil {
+			return 0, nil, err
+		}
+		items := make([]map[string]any, 0, len(resp.GetItems()))
+		for _, it := range resp.GetItems() {
+			items = append(items, map[string]any{
+				"id":                it.GetId(),
+				"event_type":        it.GetEventType(),
+				"action":            it.GetAction(),
+				"tenant_id":         it.GetTenantId(),
+				"actor_id":          it.GetActorId(),
+				"subject_id":        it.GetSubjectId(),
+				"success":           it.GetSuccess(),
+				"error":             it.GetError(),
+				"duration_ms":       it.GetDurationMs(),
+				"created_at":        "",
+			})
+		}
+		// created_at 单独转 RFC3339（Timestamp → 前端可读）。
+		for i, it := range resp.GetItems() {
+			if ts := it.GetCreatedAt(); ts != nil {
+				items[i]["created_at"] = ts.AsTime().Format(time.RFC3339)
+			}
+		}
+		return resp.GetTotal(), items, nil
+	}
 
 	// 授权引擎:按 authz.type 装载 OPA/Casbin,策略(角色→端点快照)来自 core。
 	// 引擎在角色/权限变更后由 RoleService.ResetPolicies 热更新;配置缺失时

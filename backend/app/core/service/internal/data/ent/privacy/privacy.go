@@ -327,6 +327,30 @@ func (f DynamicGroupMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mu
 	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.DynamicGroupMutation", m)
 }
 
+// The HookDeliveryQueryRuleFunc type is an adapter to allow the use of ordinary
+// functions as a query rule.
+type HookDeliveryQueryRuleFunc func(context.Context, *ent.HookDeliveryQuery) error
+
+// EvalQuery return f(ctx, q).
+func (f HookDeliveryQueryRuleFunc) EvalQuery(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.HookDeliveryQuery); ok {
+		return f(ctx, q)
+	}
+	return Denyf("ent/privacy: unexpected query type %T, expect *ent.HookDeliveryQuery", q)
+}
+
+// The HookDeliveryMutationRuleFunc type is an adapter to allow the use of ordinary
+// functions as a mutation rule.
+type HookDeliveryMutationRuleFunc func(context.Context, *ent.HookDeliveryMutation) error
+
+// EvalMutation calls f(ctx, m).
+func (f HookDeliveryMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutation) error {
+	if m, ok := m.(*ent.HookDeliveryMutation); ok {
+		return f(ctx, m)
+	}
+	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.HookDeliveryMutation", m)
+}
+
 // The IdentityProviderQueryRuleFunc type is an adapter to allow the use of ordinary
 // functions as a query rule.
 type IdentityProviderQueryRuleFunc func(context.Context, *ent.IdentityProviderQuery) error
@@ -1436,6 +1460,8 @@ func queryFilter(q ent.Query) (Filter, error) {
 		return q.Filter(), nil
 	case *ent.DynamicGroupQuery:
 		return q.Filter(), nil
+	case *ent.HookDeliveryQuery:
+		return q.Filter(), nil
 	case *ent.IdentityProviderQuery:
 		return q.Filter(), nil
 	case *ent.InternalMessageQuery:
@@ -1548,6 +1574,8 @@ func mutationFilter(m ent.Mutation) (Filter, error) {
 	case *ent.DictTypeMutation:
 		return m.Filter(), nil
 	case *ent.DynamicGroupMutation:
+		return m.Filter(), nil
+	case *ent.HookDeliveryMutation:
 		return m.Filter(), nil
 	case *ent.IdentityProviderMutation:
 		return m.Filter(), nil

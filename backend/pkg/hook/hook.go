@@ -454,6 +454,26 @@ type Handler struct {
 	// 最近若干次派发记录（环形缓冲，供管理面观测）。
 	historyMu sync.RWMutex
 	history   []DeliveryRecord
+
+	// sink 派发历史持久化出口（进程内环形缓冲之外的落库;由装配方注入,
+	// 为 nil 时只写内存历史）。sink 内部自行 fail-open,不得阻塞派发。
+	sink DeliverySink
+}
+
+// DeliverySink 派发历史持久化接缝：每次派发结束后收到一条完整记录
+// （含各动作结果）。实现方自己兜错误，不影响分发主流程。
+type DeliverySink interface {
+	OnDispatch(rec DeliveryRecord)
+}
+
+// SetDeliverySink 注入持久化出口（wiring 在构造完成后调用）。
+func (h *Handler) SetDeliverySink(s DeliverySink) {
+	if h == nil {
+		return
+	}
+	h.historyMu.Lock()
+	defer h.historyMu.Unlock()
+	h.sink = s
 }
 
 // DeliveryRecord 一次事件派发的记录（管理面可观测用）。
@@ -462,6 +482,8 @@ type DeliveryRecord struct {
 	EventType EventType `json:"event_type"`
 	// TenantID 事件所属租户。
 	TenantID int64 `json:"tenant_id,omitempty"`
+	// ActorID 触发事件的用户（操作者/登录者）。
+	ActorID int64 `json:"actor_id,omitempty"`
 	// SubjectID 事件主体。
 	SubjectID int64 `json:"subject_id,omitempty"`
 	// OccurredAt 事件发生时间。
@@ -608,6 +630,7 @@ func (h *Handler) recordHistory(event Event, results []Result) {
 	rec := DeliveryRecord{
 		EventType:  event.Type,
 		TenantID:   event.TenantID,
+		ActorID:    event.ActorID,
 		SubjectID:  event.SubjectID,
 		OccurredAt: event.OccurredAt,
 		Results:    make([]RecordedResult, 0, len(results)),
@@ -622,10 +645,16 @@ func (h *Handler) recordHistory(event Event, results []Result) {
 	}
 
 	h.historyMu.Lock()
-	defer h.historyMu.Unlock()
+	sink := h.sink
 	h.history = append(h.history, rec)
 	if len(h.history) > historyLimit {
 		h.history = h.history[len(h.history)-historyLimit:]
+	}
+	h.historyMu.Unlock()
+
+	// 持久化出口在锁外调用（sink 自行 fail-open）。
+	if sink != nil {
+		sink.OnDispatch(rec)
 	}
 }
 

@@ -326,6 +326,17 @@ func (s *redactedAuthenticationServiceServer) ListRiskEvents(ctx context.Context
 	return res, err
 }
 
+// ListHookDeliveries is the redacted wrapper for the actual AuthenticationServiceServer.ListHookDeliveries method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) ListHookDeliveries(ctx context.Context, in *ListHookDeliveriesRequest) (*ListHookDeliveriesResponse, error) {
+	res, err := s.srv.ListHookDeliveries(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
 // ListOAuthConsents is the redacted wrapper for the actual AuthenticationServiceServer.ListOAuthConsents method
 // Unary RPC
 func (s *redactedAuthenticationServiceServer) ListOAuthConsents(ctx context.Context, in *ListOAuthConsentsRequest) (*ListOAuthConsentsResponse, error) {
@@ -648,6 +659,60 @@ func (x *RiskEvent) Redact() string {
 
 // Redact method implementation for ListRiskEventsResponse
 func (x *ListRiskEventsResponse) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Total
+
+	// Safe field: Items
+	return x.String()
+}
+
+// Redact method implementation for HookDeliveryItem
+func (x *HookDeliveryItem) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Id
+
+	// Safe field: EventType
+
+	// Safe field: Action
+
+	// Safe field: TenantId
+
+	// Safe field: ActorId
+
+	// Safe field: SubjectId
+
+	// Safe field: Success
+
+	// Safe field: Error
+
+	// Safe field: DurationMs
+
+	// Safe field: CreatedAt
+	return x.String()
+}
+
+// Redact method implementation for ListHookDeliveriesRequest
+func (x *ListHookDeliveriesRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: EventType
+
+	// Safe field: Page
+
+	// Safe field: PageSize
+	return x.String()
+}
+
+// Redact method implementation for ListHookDeliveriesResponse
+func (x *ListHookDeliveriesResponse) Redact() string {
 	if x == nil {
 		return ""
 	}

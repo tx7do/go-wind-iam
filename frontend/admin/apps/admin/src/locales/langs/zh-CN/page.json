@@ -1203,7 +1203,7 @@
     "configModuleName": "钩子配置",
     "configName": "动作名",
     "configNamePlaceholder": "动作名（唯一）",
-    "eventTypePlaceholder": "留空表示关心全部事件",
+    "eventTypePlaceholder": "按事件类型过滤(如 user.created)",
     "configUrl": "回调地址",
     "configUrlPlaceholder": "https://hooks.example.com/iam",
     "configSecret": "签名密钥",
@@ -1211,6 +1211,20 @@
     "configTimeout": "超时（毫秒）",
     "toggleOnSuccess": "已启用全部钩子",
     "toggleOffSuccess": "已停用全部钩子",
-    "toggleFailed": "切换钩子开关失败"
+    "toggleFailed": "切换钩子开关失败",
+    "deliveries": "派发记录",
+    "deliveriesTip": "持久化到 sys_hook_deliveries 的逐动作派发事实（跨重启可回溯）；上方「最近派发记录」为进程内实时快照（重启即清空）。",
+    "search": "查询",
+    "loadDeliveriesFailed": "加载派发记录失败",
+    "deliverOk": "成功",
+    "deliverFail": "失败",
+    "colTime": "时间",
+    "colEventType": "事件类型",
+    "colAction": "动作",
+    "colActor": "触发者",
+    "colSubject": "主体",
+    "colDuration": "耗时(ms)",
+    "colSuccess": "结果",
+    "colError": "错误"
   }
 }

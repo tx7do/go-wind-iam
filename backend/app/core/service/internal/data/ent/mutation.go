@@ -19,6 +19,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/dictentryi18n"
 	"go-wind-iam/app/core/service/internal/data/ent/dicttype"
 	"go-wind-iam/app/core/service/internal/data/ent/dynamicgroup"
+	"go-wind-iam/app/core/service/internal/data/ent/hookdelivery"
 	"go-wind-iam/app/core/service/internal/data/ent/identityprovider"
 	"go-wind-iam/app/core/service/internal/data/ent/internalmessage"
 	"go-wind-iam/app/core/service/internal/data/ent/internalmessagecategory"
@@ -89,6 +90,7 @@ const (
 	TypeDictEntryI18n            = "DictEntryI18n"
 	TypeDictType                 = "DictType"
 	TypeDynamicGroup             = "DynamicGroup"
+	TypeHookDelivery             = "HookDelivery"
 	TypeIdentityProvider         = "IdentityProvider"
 	TypeInternalMessage          = "InternalMessage"
 	TypeInternalMessageCategory  = "InternalMessageCategory"
@@ -14674,6 +14676,1083 @@ func (m *DynamicGroupMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *DynamicGroupMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown DynamicGroup edge %s", name)
+}
+
+// HookDeliveryMutation represents an operation that mutates the HookDelivery nodes in the graph.
+type HookDeliveryMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *int64
+	created_at     *time.Time
+	tenant_id      *int64
+	addtenant_id   *int64
+	event_type     *string
+	action         *string
+	actor_id       *int64
+	addactor_id    *int64
+	subject_id     *int64
+	addsubject_id  *int64
+	success        *bool
+	error          *string
+	duration_ms    *int64
+	addduration_ms *int64
+	clearedFields  map[string]struct{}
+	done           bool
+	oldValue       func(context.Context) (*HookDelivery, error)
+	predicates     []predicate.HookDelivery
+}
+
+var _ ent.Mutation = (*HookDeliveryMutation)(nil)
+
+// hookdeliveryOption allows management of the mutation configuration using functional options.
+type hookdeliveryOption func(*HookDeliveryMutation)
+
+// newHookDeliveryMutation creates new mutation for the HookDelivery entity.
+func newHookDeliveryMutation(c config, op Op, opts ...hookdeliveryOption) *HookDeliveryMutation {
+	m := &HookDeliveryMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeHookDelivery,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withHookDeliveryID sets the ID field of the mutation.
+func withHookDeliveryID(id int64) hookdeliveryOption {
+	return func(m *HookDeliveryMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *HookDelivery
+		)
+		m.oldValue = func(ctx context.Context) (*HookDelivery, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().HookDelivery.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withHookDelivery sets the old HookDelivery of the mutation.
+func withHookDelivery(node *HookDelivery) hookdeliveryOption {
+	return func(m *HookDeliveryMutation) {
+		m.oldValue = func(context.Context) (*HookDelivery, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m HookDeliveryMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m HookDeliveryMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of HookDelivery entities.
+func (m *HookDeliveryMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *HookDeliveryMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *HookDeliveryMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().HookDelivery.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *HookDeliveryMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *HookDeliveryMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the HookDelivery entity.
+// If the HookDelivery object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HookDeliveryMutation) OldCreatedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ClearCreatedAt clears the value of the "created_at" field.
+func (m *HookDeliveryMutation) ClearCreatedAt() {
+	m.created_at = nil
+	m.clearedFields[hookdelivery.FieldCreatedAt] = struct{}{}
+}
+
+// CreatedAtCleared returns if the "created_at" field was cleared in this mutation.
+func (m *HookDeliveryMutation) CreatedAtCleared() bool {
+	_, ok := m.clearedFields[hookdelivery.FieldCreatedAt]
+	return ok
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *HookDeliveryMutation) ResetCreatedAt() {
+	m.created_at = nil
+	delete(m.clearedFields, hookdelivery.FieldCreatedAt)
+}
+
+// SetTenantID sets the "tenant_id" field.
+func (m *HookDeliveryMutation) SetTenantID(i int64) {
+	m.tenant_id = &i
+	m.addtenant_id = nil
+}
+
+// TenantID returns the value of the "tenant_id" field in the mutation.
+func (m *HookDeliveryMutation) TenantID() (r int64, exists bool) {
+	v := m.tenant_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTenantID returns the old "tenant_id" field's value of the HookDelivery entity.
+// If the HookDelivery object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HookDeliveryMutation) OldTenantID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTenantID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
+	}
+	return oldValue.TenantID, nil
+}
+
+// AddTenantID adds i to the "tenant_id" field.
+func (m *HookDeliveryMutation) AddTenantID(i int64) {
+	if m.addtenant_id != nil {
+		*m.addtenant_id += i
+	} else {
+		m.addtenant_id = &i
+	}
+}
+
+// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
+func (m *HookDeliveryMutation) AddedTenantID() (r int64, exists bool) {
+	v := m.addtenant_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearTenantID clears the value of the "tenant_id" field.
+func (m *HookDeliveryMutation) ClearTenantID() {
+	m.tenant_id = nil
+	m.addtenant_id = nil
+	m.clearedFields[hookdelivery.FieldTenantID] = struct{}{}
+}
+
+// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
+func (m *HookDeliveryMutation) TenantIDCleared() bool {
+	_, ok := m.clearedFields[hookdelivery.FieldTenantID]
+	return ok
+}
+
+// ResetTenantID resets all changes to the "tenant_id" field.
+func (m *HookDeliveryMutation) ResetTenantID() {
+	m.tenant_id = nil
+	m.addtenant_id = nil
+	delete(m.clearedFields, hookdelivery.FieldTenantID)
+}
+
+// SetEventType sets the "event_type" field.
+func (m *HookDeliveryMutation) SetEventType(s string) {
+	m.event_type = &s
+}
+
+// EventType returns the value of the "event_type" field in the mutation.
+func (m *HookDeliveryMutation) EventType() (r string, exists bool) {
+	v := m.event_type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEventType returns the old "event_type" field's value of the HookDelivery entity.
+// If the HookDelivery object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HookDeliveryMutation) OldEventType(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEventType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEventType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEventType: %w", err)
+	}
+	return oldValue.EventType, nil
+}
+
+// ClearEventType clears the value of the "event_type" field.
+func (m *HookDeliveryMutation) ClearEventType() {
+	m.event_type = nil
+	m.clearedFields[hookdelivery.FieldEventType] = struct{}{}
+}
+
+// EventTypeCleared returns if the "event_type" field was cleared in this mutation.
+func (m *HookDeliveryMutation) EventTypeCleared() bool {
+	_, ok := m.clearedFields[hookdelivery.FieldEventType]
+	return ok
+}
+
+// ResetEventType resets all changes to the "event_type" field.
+func (m *HookDeliveryMutation) ResetEventType() {
+	m.event_type = nil
+	delete(m.clearedFields, hookdelivery.FieldEventType)
+}
+
+// SetAction sets the "action" field.
+func (m *HookDeliveryMutation) SetAction(s string) {
+	m.action = &s
+}
+
+// Action returns the value of the "action" field in the mutation.
+func (m *HookDeliveryMutation) Action() (r string, exists bool) {
+	v := m.action
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAction returns the old "action" field's value of the HookDelivery entity.
+// If the HookDelivery object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HookDeliveryMutation) OldAction(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAction is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAction requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAction: %w", err)
+	}
+	return oldValue.Action, nil
+}
+
+// ClearAction clears the value of the "action" field.
+func (m *HookDeliveryMutation) ClearAction() {
+	m.action = nil
+	m.clearedFields[hookdelivery.FieldAction] = struct{}{}
+}
+
+// ActionCleared returns if the "action" field was cleared in this mutation.
+func (m *HookDeliveryMutation) ActionCleared() bool {
+	_, ok := m.clearedFields[hookdelivery.FieldAction]
+	return ok
+}
+
+// ResetAction resets all changes to the "action" field.
+func (m *HookDeliveryMutation) ResetAction() {
+	m.action = nil
+	delete(m.clearedFields, hookdelivery.FieldAction)
+}
+
+// SetActorID sets the "actor_id" field.
+func (m *HookDeliveryMutation) SetActorID(i int64) {
+	m.actor_id = &i
+	m.addactor_id = nil
+}
+
+// ActorID returns the value of the "actor_id" field in the mutation.
+func (m *HookDeliveryMutation) ActorID() (r int64, exists bool) {
+	v := m.actor_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldActorID returns the old "actor_id" field's value of the HookDelivery entity.
+// If the HookDelivery object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HookDeliveryMutation) OldActorID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldActorID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldActorID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldActorID: %w", err)
+	}
+	return oldValue.ActorID, nil
+}
+
+// AddActorID adds i to the "actor_id" field.
+func (m *HookDeliveryMutation) AddActorID(i int64) {
+	if m.addactor_id != nil {
+		*m.addactor_id += i
+	} else {
+		m.addactor_id = &i
+	}
+}
+
+// AddedActorID returns the value that was added to the "actor_id" field in this mutation.
+func (m *HookDeliveryMutation) AddedActorID() (r int64, exists bool) {
+	v := m.addactor_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearActorID clears the value of the "actor_id" field.
+func (m *HookDeliveryMutation) ClearActorID() {
+	m.actor_id = nil
+	m.addactor_id = nil
+	m.clearedFields[hookdelivery.FieldActorID] = struct{}{}
+}
+
+// ActorIDCleared returns if the "actor_id" field was cleared in this mutation.
+func (m *HookDeliveryMutation) ActorIDCleared() bool {
+	_, ok := m.clearedFields[hookdelivery.FieldActorID]
+	return ok
+}
+
+// ResetActorID resets all changes to the "actor_id" field.
+func (m *HookDeliveryMutation) ResetActorID() {
+	m.actor_id = nil
+	m.addactor_id = nil
+	delete(m.clearedFields, hookdelivery.FieldActorID)
+}
+
+// SetSubjectID sets the "subject_id" field.
+func (m *HookDeliveryMutation) SetSubjectID(i int64) {
+	m.subject_id = &i
+	m.addsubject_id = nil
+}
+
+// SubjectID returns the value of the "subject_id" field in the mutation.
+func (m *HookDeliveryMutation) SubjectID() (r int64, exists bool) {
+	v := m.subject_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSubjectID returns the old "subject_id" field's value of the HookDelivery entity.
+// If the HookDelivery object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HookDeliveryMutation) OldSubjectID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSubjectID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSubjectID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSubjectID: %w", err)
+	}
+	return oldValue.SubjectID, nil
+}
+
+// AddSubjectID adds i to the "subject_id" field.
+func (m *HookDeliveryMutation) AddSubjectID(i int64) {
+	if m.addsubject_id != nil {
+		*m.addsubject_id += i
+	} else {
+		m.addsubject_id = &i
+	}
+}
+
+// AddedSubjectID returns the value that was added to the "subject_id" field in this mutation.
+func (m *HookDeliveryMutation) AddedSubjectID() (r int64, exists bool) {
+	v := m.addsubject_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearSubjectID clears the value of the "subject_id" field.
+func (m *HookDeliveryMutation) ClearSubjectID() {
+	m.subject_id = nil
+	m.addsubject_id = nil
+	m.clearedFields[hookdelivery.FieldSubjectID] = struct{}{}
+}
+
+// SubjectIDCleared returns if the "subject_id" field was cleared in this mutation.
+func (m *HookDeliveryMutation) SubjectIDCleared() bool {
+	_, ok := m.clearedFields[hookdelivery.FieldSubjectID]
+	return ok
+}
+
+// ResetSubjectID resets all changes to the "subject_id" field.
+func (m *HookDeliveryMutation) ResetSubjectID() {
+	m.subject_id = nil
+	m.addsubject_id = nil
+	delete(m.clearedFields, hookdelivery.FieldSubjectID)
+}
+
+// SetSuccess sets the "success" field.
+func (m *HookDeliveryMutation) SetSuccess(b bool) {
+	m.success = &b
+}
+
+// Success returns the value of the "success" field in the mutation.
+func (m *HookDeliveryMutation) Success() (r bool, exists bool) {
+	v := m.success
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSuccess returns the old "success" field's value of the HookDelivery entity.
+// If the HookDelivery object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HookDeliveryMutation) OldSuccess(ctx context.Context) (v *bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSuccess is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSuccess requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSuccess: %w", err)
+	}
+	return oldValue.Success, nil
+}
+
+// ClearSuccess clears the value of the "success" field.
+func (m *HookDeliveryMutation) ClearSuccess() {
+	m.success = nil
+	m.clearedFields[hookdelivery.FieldSuccess] = struct{}{}
+}
+
+// SuccessCleared returns if the "success" field was cleared in this mutation.
+func (m *HookDeliveryMutation) SuccessCleared() bool {
+	_, ok := m.clearedFields[hookdelivery.FieldSuccess]
+	return ok
+}
+
+// ResetSuccess resets all changes to the "success" field.
+func (m *HookDeliveryMutation) ResetSuccess() {
+	m.success = nil
+	delete(m.clearedFields, hookdelivery.FieldSuccess)
+}
+
+// SetError sets the "error" field.
+func (m *HookDeliveryMutation) SetError(s string) {
+	m.error = &s
+}
+
+// Error returns the value of the "error" field in the mutation.
+func (m *HookDeliveryMutation) Error() (r string, exists bool) {
+	v := m.error
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldError returns the old "error" field's value of the HookDelivery entity.
+// If the HookDelivery object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HookDeliveryMutation) OldError(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldError is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldError requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldError: %w", err)
+	}
+	return oldValue.Error, nil
+}
+
+// ClearError clears the value of the "error" field.
+func (m *HookDeliveryMutation) ClearError() {
+	m.error = nil
+	m.clearedFields[hookdelivery.FieldError] = struct{}{}
+}
+
+// ErrorCleared returns if the "error" field was cleared in this mutation.
+func (m *HookDeliveryMutation) ErrorCleared() bool {
+	_, ok := m.clearedFields[hookdelivery.FieldError]
+	return ok
+}
+
+// ResetError resets all changes to the "error" field.
+func (m *HookDeliveryMutation) ResetError() {
+	m.error = nil
+	delete(m.clearedFields, hookdelivery.FieldError)
+}
+
+// SetDurationMs sets the "duration_ms" field.
+func (m *HookDeliveryMutation) SetDurationMs(i int64) {
+	m.duration_ms = &i
+	m.addduration_ms = nil
+}
+
+// DurationMs returns the value of the "duration_ms" field in the mutation.
+func (m *HookDeliveryMutation) DurationMs() (r int64, exists bool) {
+	v := m.duration_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDurationMs returns the old "duration_ms" field's value of the HookDelivery entity.
+// If the HookDelivery object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HookDeliveryMutation) OldDurationMs(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDurationMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDurationMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDurationMs: %w", err)
+	}
+	return oldValue.DurationMs, nil
+}
+
+// AddDurationMs adds i to the "duration_ms" field.
+func (m *HookDeliveryMutation) AddDurationMs(i int64) {
+	if m.addduration_ms != nil {
+		*m.addduration_ms += i
+	} else {
+		m.addduration_ms = &i
+	}
+}
+
+// AddedDurationMs returns the value that was added to the "duration_ms" field in this mutation.
+func (m *HookDeliveryMutation) AddedDurationMs() (r int64, exists bool) {
+	v := m.addduration_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearDurationMs clears the value of the "duration_ms" field.
+func (m *HookDeliveryMutation) ClearDurationMs() {
+	m.duration_ms = nil
+	m.addduration_ms = nil
+	m.clearedFields[hookdelivery.FieldDurationMs] = struct{}{}
+}
+
+// DurationMsCleared returns if the "duration_ms" field was cleared in this mutation.
+func (m *HookDeliveryMutation) DurationMsCleared() bool {
+	_, ok := m.clearedFields[hookdelivery.FieldDurationMs]
+	return ok
+}
+
+// ResetDurationMs resets all changes to the "duration_ms" field.
+func (m *HookDeliveryMutation) ResetDurationMs() {
+	m.duration_ms = nil
+	m.addduration_ms = nil
+	delete(m.clearedFields, hookdelivery.FieldDurationMs)
+}
+
+// Where appends a list predicates to the HookDeliveryMutation builder.
+func (m *HookDeliveryMutation) Where(ps ...predicate.HookDelivery) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the HookDeliveryMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *HookDeliveryMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.HookDelivery, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *HookDeliveryMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *HookDeliveryMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (HookDelivery).
+func (m *HookDeliveryMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *HookDeliveryMutation) Fields() []string {
+	fields := make([]string, 0, 9)
+	if m.created_at != nil {
+		fields = append(fields, hookdelivery.FieldCreatedAt)
+	}
+	if m.tenant_id != nil {
+		fields = append(fields, hookdelivery.FieldTenantID)
+	}
+	if m.event_type != nil {
+		fields = append(fields, hookdelivery.FieldEventType)
+	}
+	if m.action != nil {
+		fields = append(fields, hookdelivery.FieldAction)
+	}
+	if m.actor_id != nil {
+		fields = append(fields, hookdelivery.FieldActorID)
+	}
+	if m.subject_id != nil {
+		fields = append(fields, hookdelivery.FieldSubjectID)
+	}
+	if m.success != nil {
+		fields = append(fields, hookdelivery.FieldSuccess)
+	}
+	if m.error != nil {
+		fields = append(fields, hookdelivery.FieldError)
+	}
+	if m.duration_ms != nil {
+		fields = append(fields, hookdelivery.FieldDurationMs)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *HookDeliveryMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case hookdelivery.FieldCreatedAt:
+		return m.CreatedAt()
+	case hookdelivery.FieldTenantID:
+		return m.TenantID()
+	case hookdelivery.FieldEventType:
+		return m.EventType()
+	case hookdelivery.FieldAction:
+		return m.Action()
+	case hookdelivery.FieldActorID:
+		return m.ActorID()
+	case hookdelivery.FieldSubjectID:
+		return m.SubjectID()
+	case hookdelivery.FieldSuccess:
+		return m.Success()
+	case hookdelivery.FieldError:
+		return m.Error()
+	case hookdelivery.FieldDurationMs:
+		return m.DurationMs()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *HookDeliveryMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case hookdelivery.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case hookdelivery.FieldTenantID:
+		return m.OldTenantID(ctx)
+	case hookdelivery.FieldEventType:
+		return m.OldEventType(ctx)
+	case hookdelivery.FieldAction:
+		return m.OldAction(ctx)
+	case hookdelivery.FieldActorID:
+		return m.OldActorID(ctx)
+	case hookdelivery.FieldSubjectID:
+		return m.OldSubjectID(ctx)
+	case hookdelivery.FieldSuccess:
+		return m.OldSuccess(ctx)
+	case hookdelivery.FieldError:
+		return m.OldError(ctx)
+	case hookdelivery.FieldDurationMs:
+		return m.OldDurationMs(ctx)
+	}
+	return nil, fmt.Errorf("unknown HookDelivery field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *HookDeliveryMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case hookdelivery.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case hookdelivery.FieldTenantID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTenantID(v)
+		return nil
+	case hookdelivery.FieldEventType:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEventType(v)
+		return nil
+	case hookdelivery.FieldAction:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAction(v)
+		return nil
+	case hookdelivery.FieldActorID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetActorID(v)
+		return nil
+	case hookdelivery.FieldSubjectID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSubjectID(v)
+		return nil
+	case hookdelivery.FieldSuccess:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSuccess(v)
+		return nil
+	case hookdelivery.FieldError:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetError(v)
+		return nil
+	case hookdelivery.FieldDurationMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDurationMs(v)
+		return nil
+	}
+	return fmt.Errorf("unknown HookDelivery field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *HookDeliveryMutation) AddedFields() []string {
+	var fields []string
+	if m.addtenant_id != nil {
+		fields = append(fields, hookdelivery.FieldTenantID)
+	}
+	if m.addactor_id != nil {
+		fields = append(fields, hookdelivery.FieldActorID)
+	}
+	if m.addsubject_id != nil {
+		fields = append(fields, hookdelivery.FieldSubjectID)
+	}
+	if m.addduration_ms != nil {
+		fields = append(fields, hookdelivery.FieldDurationMs)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *HookDeliveryMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case hookdelivery.FieldTenantID:
+		return m.AddedTenantID()
+	case hookdelivery.FieldActorID:
+		return m.AddedActorID()
+	case hookdelivery.FieldSubjectID:
+		return m.AddedSubjectID()
+	case hookdelivery.FieldDurationMs:
+		return m.AddedDurationMs()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *HookDeliveryMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case hookdelivery.FieldTenantID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTenantID(v)
+		return nil
+	case hookdelivery.FieldActorID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddActorID(v)
+		return nil
+	case hookdelivery.FieldSubjectID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSubjectID(v)
+		return nil
+	case hookdelivery.FieldDurationMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDurationMs(v)
+		return nil
+	}
+	return fmt.Errorf("unknown HookDelivery numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *HookDeliveryMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(hookdelivery.FieldCreatedAt) {
+		fields = append(fields, hookdelivery.FieldCreatedAt)
+	}
+	if m.FieldCleared(hookdelivery.FieldTenantID) {
+		fields = append(fields, hookdelivery.FieldTenantID)
+	}
+	if m.FieldCleared(hookdelivery.FieldEventType) {
+		fields = append(fields, hookdelivery.FieldEventType)
+	}
+	if m.FieldCleared(hookdelivery.FieldAction) {
+		fields = append(fields, hookdelivery.FieldAction)
+	}
+	if m.FieldCleared(hookdelivery.FieldActorID) {
+		fields = append(fields, hookdelivery.FieldActorID)
+	}
+	if m.FieldCleared(hookdelivery.FieldSubjectID) {
+		fields = append(fields, hookdelivery.FieldSubjectID)
+	}
+	if m.FieldCleared(hookdelivery.FieldSuccess) {
+		fields = append(fields, hookdelivery.FieldSuccess)
+	}
+	if m.FieldCleared(hookdelivery.FieldError) {
+		fields = append(fields, hookdelivery.FieldError)
+	}
+	if m.FieldCleared(hookdelivery.FieldDurationMs) {
+		fields = append(fields, hookdelivery.FieldDurationMs)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *HookDeliveryMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *HookDeliveryMutation) ClearField(name string) error {
+	switch name {
+	case hookdelivery.FieldCreatedAt:
+		m.ClearCreatedAt()
+		return nil
+	case hookdelivery.FieldTenantID:
+		m.ClearTenantID()
+		return nil
+	case hookdelivery.FieldEventType:
+		m.ClearEventType()
+		return nil
+	case hookdelivery.FieldAction:
+		m.ClearAction()
+		return nil
+	case hookdelivery.FieldActorID:
+		m.ClearActorID()
+		return nil
+	case hookdelivery.FieldSubjectID:
+		m.ClearSubjectID()
+		return nil
+	case hookdelivery.FieldSuccess:
+		m.ClearSuccess()
+		return nil
+	case hookdelivery.FieldError:
+		m.ClearError()
+		return nil
+	case hookdelivery.FieldDurationMs:
+		m.ClearDurationMs()
+		return nil
+	}
+	return fmt.Errorf("unknown HookDelivery nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *HookDeliveryMutation) ResetField(name string) error {
+	switch name {
+	case hookdelivery.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case hookdelivery.FieldTenantID:
+		m.ResetTenantID()
+		return nil
+	case hookdelivery.FieldEventType:
+		m.ResetEventType()
+		return nil
+	case hookdelivery.FieldAction:
+		m.ResetAction()
+		return nil
+	case hookdelivery.FieldActorID:
+		m.ResetActorID()
+		return nil
+	case hookdelivery.FieldSubjectID:
+		m.ResetSubjectID()
+		return nil
+	case hookdelivery.FieldSuccess:
+		m.ResetSuccess()
+		return nil
+	case hookdelivery.FieldError:
+		m.ResetError()
+		return nil
+	case hookdelivery.FieldDurationMs:
+		m.ResetDurationMs()
+		return nil
+	}
+	return fmt.Errorf("unknown HookDelivery field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *HookDeliveryMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *HookDeliveryMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *HookDeliveryMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *HookDeliveryMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *HookDeliveryMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *HookDeliveryMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *HookDeliveryMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown HookDelivery unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *HookDeliveryMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown HookDelivery edge %s", name)
 }
 
 // IdentityProviderMutation represents an operation that mutates the IdentityProvider nodes in the graph.

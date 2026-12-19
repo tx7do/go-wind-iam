@@ -15,6 +15,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/dictentryi18n"
 	"go-wind-iam/app/core/service/internal/data/ent/dicttype"
 	"go-wind-iam/app/core/service/internal/data/ent/dynamicgroup"
+	"go-wind-iam/app/core/service/internal/data/ent/hookdelivery"
 	"go-wind-iam/app/core/service/internal/data/ent/identityprovider"
 	"go-wind-iam/app/core/service/internal/data/ent/internalmessage"
 	"go-wind-iam/app/core/service/internal/data/ent/internalmessagecategory"
@@ -134,6 +135,7 @@ func checkColumn(t, c string) error {
 			dictentryi18n.Table:            dictentryi18n.ValidColumn,
 			dicttype.Table:                 dicttype.ValidColumn,
 			dynamicgroup.Table:             dynamicgroup.ValidColumn,
+			hookdelivery.Table:             hookdelivery.ValidColumn,
 			identityprovider.Table:         identityprovider.ValidColumn,
 			internalmessage.Table:          internalmessage.ValidColumn,
 			internalmessagecategory.Table:  internalmessagecategory.ValidColumn,

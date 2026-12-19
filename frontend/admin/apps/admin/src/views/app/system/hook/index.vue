@@ -6,17 +6,19 @@ import { computed, h, onMounted, ref } from 'vue';
 import { Page, useVbenDrawer } from '@vben/common-ui';
 import { LucideFilePenLine, LucideRefreshCw, LucideTrash2 } from '@vben/icons';
 
-import { Card, notification, Switch, Tag } from 'ant-design-vue';
+import { Button, Card, Input, notification, Switch, Tag } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
   deleteHookConfig,
   fetchHookConfigs,
+  fetchHookDeliveries,
   fetchHookHistory,
   fetchHookOverview,
   type HookActionStat,
   type HookConfig,
   type HookDeliveryRecord,
+  type HookDeliveryRow,
   type HookOverview,
   toggleHooks,
 } from '#/api';
@@ -27,6 +29,13 @@ import HookConfigDrawer from './hook-config-drawer.vue';
 
 const overview = ref<HookOverview | null>(null);
 const history = ref<HookDeliveryRecord[]>([]);
+// 持久化派发记录（sys_hook_deliveries,跨重启可回溯;按事件类型过滤分页）
+const deliveries = ref<HookDeliveryRow[]>([]);
+const deliveriesTotal = ref(0);
+const deliveriesLoading = ref(false);
+const deliveryEventType = ref('');
+const deliveryPage = ref(1);
+const deliveryPageSize = 10;
 const configs = ref<HookConfig[]>([]);
 const editable = ref(true);
 const loading = ref(false);
@@ -52,7 +61,33 @@ async function loadAll() {
   }
 }
 
-onMounted(loadAll);
+// ── 持久化派发记录 ──
+async function loadDeliveries() {
+  deliveriesLoading.value = true;
+  try {
+    const resp = await fetchHookDeliveries(
+      deliveryEventType.value.trim(),
+      deliveryPage.value,
+      deliveryPageSize,
+    );
+    deliveries.value = resp.items ?? [];
+    deliveriesTotal.value = resp.total ?? 0;
+  } catch {
+    notification.error({ message: $t('page.hook.loadDeliveriesFailed') });
+  } finally {
+    deliveriesLoading.value = false;
+  }
+}
+
+function searchDeliveries() {
+  deliveryPage.value = 1;
+  loadDeliveries();
+}
+
+onMounted(() => {
+  loadAll();
+  loadDeliveries();
+});
 
 // ── 按动作统计 ──
 const statGridOptions: VxeGridProps<HookActionStat> = {
@@ -112,6 +147,22 @@ const historyGridOptions: VxeGridProps<HookDeliveryRecord> = {
     },
   ],
 };
+
+const deliveryColumns = [
+  {
+    title: $t('page.hook.colTime'),
+    dataIndex: 'created_at',
+    key: 'createdAt',
+    width: 160,
+  },
+  { title: $t('page.hook.colEventType'), dataIndex: 'event_type', width: 150 },
+  { title: $t('page.hook.colAction'), dataIndex: 'action', width: 150 },
+  { title: $t('page.hook.colActor'), dataIndex: 'actor_id', width: 100 },
+  { title: $t('page.hook.colSubject'), dataIndex: 'subject_id', width: 100 },
+  { title: $t('page.hook.colDuration'), dataIndex: 'duration_ms', width: 100 },
+  { title: $t('page.hook.colSuccess'), key: 'success', width: 90 },
+  { title: $t('page.hook.colError'), key: 'error', ellipsis: true },
+];
 
 const [HistoryGrid, historyGridApi] = useVbenVxeGrid({
   gridOptions: historyGridOptions,
@@ -337,6 +388,66 @@ function statsColor(stat: HookActionStat) {
             </Tag>
           </template>
         </HistoryGrid>
+      </Card>
+
+      <Card :title="$t('page.hook.deliveries')">
+        <p class="text-muted-foreground mb-2 text-sm">
+          {{ $t('page.hook.deliveriesTip') }}
+        </p>
+        <div class="mb-3 flex items-center gap-2">
+          <Input
+            v-model:value="deliveryEventType"
+            :placeholder="$t('page.hook.eventTypePlaceholder')"
+            style="width: 220px"
+            @press-enter="searchDeliveries"
+          />
+          <Button size="small" type="primary" @click="searchDeliveries">
+            {{ $t('page.hook.search') }}
+          </Button>
+          <Button size="small" @click="loadDeliveries">
+            <LucideRefreshCw class="mr-1" />
+            {{ $t('page.hook.refresh') }}
+          </Button>
+        </div>
+        <a-table
+          :columns="deliveryColumns"
+          :data-source="deliveries"
+          :loading="deliveriesLoading"
+          :pagination="{
+            current: deliveryPage,
+            pageSize: deliveryPageSize,
+            total: deliveriesTotal,
+            showSizeChanger: false,
+            onChange: (p: number) => {
+              deliveryPage = p;
+              loadDeliveries();
+            },
+          }"
+          row-key="id"
+          size="middle"
+        >
+          <template #bodyCell="{ column, record }">
+            <template v-if="column.key === 'createdAt'">
+              {{ (record as HookDeliveryRow).created_at || '-' }}
+            </template>
+            <template v-else-if="column.key === 'success'">
+              <Tag
+                :color="(record as HookDeliveryRow).success ? 'green' : 'red'"
+              >
+                {{
+                  (record as HookDeliveryRow).success
+                    ? $t('page.hook.deliverOk')
+                    : $t('page.hook.deliverFail')
+                }}
+              </Tag>
+            </template>
+            <template v-else-if="column.key === 'error'">
+              <span :title="(record as HookDeliveryRow).error">
+                {{ (record as HookDeliveryRow).error || '-' }}
+              </span>
+            </template>
+          </template>
+        </a-table>
       </Card>
 
       <ConfigDrawer />

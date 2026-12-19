@@ -2,15 +2,19 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"go-wind-iam/pkg/hook"
 	"time"
 
 	"github.com/go-kratos/kratos/v2/log"
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
+	"github.com/tx7do/go-utils/trans"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
+	notificationV1 "go-wind-iam/api/gen/go/notification/service/v1"
 	permissionV1 "go-wind-iam/api/gen/go/permission/service/v1"
 
 	"go-wind-iam/app/core/service/internal/data"
@@ -40,13 +44,36 @@ type PrivilegeElevationService struct {
 	elevationRepo *data.PrivilegeElevationRepo
 	userRoleRepo  *data.UserRoleRepo
 
+	// userRepo 查申请人邮箱（到期提醒收件人）。为 nil 时跳过提醒（兼容单测）。
+	userRepo data.UserRepo
+	// notifier 到期提醒通知出口（PRIVILEGE_EXPIRING 事件，显式走 EMAIL 投递给本人）。
+	notifier Notifier
+
 	// hooks 事件钩子（Hook/Action 扩展点）。为 nil 时跳过（兼容单测）。
 	hooks *hook.Handler
+
+	// periodicStore 周期任务配置（开关管理面可停）。为 nil 时视为启用（兼容单测）。
+	periodicStore *task.PeriodicConfigStore
 }
 
 // SetHookHandler 注入事件钩子分发器（wiring 在构造完成后调用）。
 func (s *PrivilegeElevationService) SetHookHandler(h *hook.Handler) {
 	s.hooks = h
+}
+
+// SetPeriodicStore 注入周期任务配置存储（wiring 在构造完成后调用）。
+func (s *PrivilegeElevationService) SetPeriodicStore(st *task.PeriodicConfigStore) {
+	s.periodicStore = st
+}
+
+// SetUserRepo 注入用户仓储（到期提醒查收件人邮箱用，wiring 在构造完成后调用）。
+func (s *PrivilegeElevationService) SetUserRepo(r data.UserRepo) {
+	s.userRepo = r
+}
+
+// SetNotifier 注入通知出口（到期提醒用，wiring 在构造完成后调用）。
+func (s *PrivilegeElevationService) SetNotifier(n Notifier) {
+	s.notifier = n
 }
 
 // emitHook 派发事件（fail-open：失败只记日志，不影响主流程）。
@@ -367,12 +394,22 @@ func (s *PrivilegeElevationService) Expire(ctx context.Context, req *permissionV
 	return resp, nil
 }
 
+// elevationReminderWindow 到期提醒提前量：激活将在该窗口内到期时提醒本人。
+const elevationReminderWindow = 15 * time.Minute
+
 // AsyncExpire JIT 特权激活到期回收的 asynq 周期任务 handler。
 //
 // 系统级常驻定时任务（每 2 分钟），不写入 sys_tasks 表（与通知台账清扫同构）。
 // 用系统 viewer 上下文跨租户扫全部到期激活：状态置 EXPIRED 并回收临时角色绑定。
+// 到期前先做一轮「即将到期」提醒（只发一次，靠 notified_at 把关）。
 func (s *PrivilegeElevationService) AsyncExpire(taskType string, _ *task.PrivilegeElevationExpireTaskData) error {
+	if !periodicTaskEnabled(s.periodicStore, s.log, "privilege_elevation_expire") {
+		s.log.Infof("AsyncExpire(%s): disabled by config, skip", taskType)
+		return nil
+	}
 	ctx := appViewer.NewSystemViewerContext(context.Background())
+
+	s.remindExpiring(ctx)
 
 	resp, err := s.Expire(ctx, &permissionV1.ExpirePrivilegeElevationsRequest{})
 	if err != nil {
@@ -385,6 +422,61 @@ func (s *PrivilegeElevationService) AsyncExpire(taskType string, _ *task.Privile
 	}
 
 	return nil
+}
+
+// remindExpiring 给即将到期的激活发提醒（fail-open：任何失败只记日志，不影响回收主流程）。
+// 提醒只发一次：发送成功才落 notified_at；失败则下个周期重试（到期后自然不再命中）。
+func (s *PrivilegeElevationService) remindExpiring(ctx context.Context) {
+	if s.notifier == nil || s.userRepo == nil {
+		return
+	}
+
+	items, err := s.elevationRepo.ListExpiringSoon(ctx, elevationReminderWindow)
+	if err != nil {
+		s.log.Warnf("remindExpiring: list expiring elevations failed: %s", err.Error())
+		return
+	}
+	if len(items) == 0 {
+		return
+	}
+
+	for _, item := range items {
+		user, err := s.userRepo.Get(ctx, &identityV1.GetUserRequest{
+			QueryBy: &identityV1.GetUserRequest_Id{Id: item.GetUserId()},
+		})
+		if err != nil || user == nil || user.GetEmail() == "" {
+			// 没有邮箱可投（未绑定邮箱）：不打 notified_at，也不反复刷日志——
+			// 这类行到期后会被 Expire 收掉，提醒自然消失。
+			s.log.Debugf("remindExpiring: elevation %d has no reachable email", item.GetId())
+			continue
+		}
+
+		minutes := int32(0)
+		if item.GetExpiresAt() != nil {
+			minutes = int32(time.Until(item.GetExpiresAt().AsTime()).Minutes())
+			if minutes < 1 {
+				minutes = 1
+			}
+		}
+
+		if _, err = s.notifier.SendDirect(ctx, &notificationV1.SendDirectNotificationRequest{
+			EventType:       notificationV1.EventType_PRIVILEGE_EXPIRING,
+			Channel:         notificationV1.Channel_EMAIL.Enum(),
+			Target:          user.GetEmail(),
+			RecipientUserId: trans.Ptr(item.GetUserId()),
+			RelatedId:       trans.Ptr(item.GetId()),
+			Title:           "Privilege elevation expiring soon",
+			Content: fmt.Sprintf("your temporary role activation #%d (role %d) expires in about %d minute(s)",
+				item.GetId(), item.GetRoleId(), minutes),
+		}); err != nil {
+			s.log.Warnf("remindExpiring: send expiring notice for elevation %d failed: %s", item.GetId(), err.Error())
+			continue
+		}
+
+		if err = s.elevationRepo.MarkNotified(ctx, item.GetId(), time.Now()); err != nil {
+			s.log.Warnf("remindExpiring: mark notified for elevation %d failed: %s", item.GetId(), err.Error())
+		}
+	}
 }
 
 // SyncTemporaryRole 临时角色下发/回收（内部调用）。

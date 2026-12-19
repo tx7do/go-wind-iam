@@ -2,6 +2,7 @@ package app
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 	"go-wind-iam/pkg/hook"
 	oidcLib "go-wind-iam/pkg/oidc"
 	"go-wind-iam/pkg/risk"
+	"go-wind-iam/pkg/task"
 )
 
 // initApp 手写装配整个应用,是本服务的依赖注入点(替代原 google/wire 生成)。
@@ -270,6 +272,9 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	authenticationService.SetHookHandler(hookHandler)
 	// 风控告警（RISK_ALERT）经通知规则路由的渠道派发；未配通知规则时静默跳过。
 	authenticationService.SetNotifier(notificationService)
+	// JIT 特权激活「即将到期」提醒（PRIVILEGE_EXPIRING，显式走 EMAIL 投递给本人）。
+	privilegeElevationService.SetUserRepo(userRepo)
+	privilegeElevationService.SetNotifier(notificationService)
 
 	// ── register:service ── 新模块服务在此行后注册(make register 工具锚点,勿删)
 
@@ -324,8 +329,14 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		return nil, nil, err
 	}
 
+	// 周期任务配置：cron / 开关落在 authenticator.periodic 段，管理面可读可停。
+	periodicStore := task.NewPeriodicConfigStore(authenticatorConfigPath(ctx))
+	dynamicGroupService.SetPeriodicStore(periodicStore)
+	privilegeElevationService.SetPeriodicStore(periodicStore)
+	directorySyncService.SetPeriodicStore(periodicStore)
+
 	asynqServer := server.NewAsynqServer(ctx, taskService, notificationService,
-		dynamicGroupService, privilegeElevationService, directorySyncService)
+		dynamicGroupService, privilegeElevationService, directorySyncService, periodicStore)
 
 	brandingService := service.NewBrandingService(ctx, tenantRepo)
 	protocolServer := server.NewProtocolServer(ctx, oidcService, brandingService)
@@ -408,4 +419,31 @@ func hookConfigsFromOption(ctx *bootstrap.Context) ([]hook.HookConfig, bool) {
 		return nil, hooks.GetEnabled()
 	}
 	return configs, hooks.GetEnabled()
+}
+
+// authenticatorConfigPath 从启动参数定位 configs/authenticator.yaml
+// （-c/--conf 指定目录，缺省 ../../configs）；文件不存在返回空串。
+// 与 admin 侧同名函数同构（读同一份文件，供 hook/risk/periodic 的配置存储定位）。
+func authenticatorConfigPath(_ *bootstrap.Context) string {
+	dir := ""
+	for i, arg := range os.Args[1:] {
+		switch {
+		case arg == "-c" || arg == "--conf":
+			if i+2 < len(os.Args) {
+				dir = os.Args[i+2]
+			}
+		case strings.HasPrefix(arg, "-c="):
+			dir = strings.TrimPrefix(arg, "-c=")
+		case strings.HasPrefix(arg, "--conf="):
+			dir = strings.TrimPrefix(arg, "--conf=")
+		}
+	}
+	if dir == "" {
+		dir = "../../configs"
+	}
+	path := filepath.Join(dir, "authenticator.yaml")
+	if _, err := os.Stat(path); err != nil {
+		return ""
+	}
+	return path
 }

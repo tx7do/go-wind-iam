@@ -256,6 +256,39 @@ func (r *PrivilegeElevationRepo) ListByStatus(ctx context.Context, status permis
 	return items, nil
 }
 
+// ListExpiringSoon 列出将在 within 内到期、且尚未发过到期提醒的生效激活。
+// 供 JIT 到期提醒的周期任务扫描（提醒只发一次，靠 notified_at 把关）。
+func (r *PrivilegeElevationRepo) ListExpiringSoon(ctx context.Context, within time.Duration) ([]*permissionV1.PrivilegeElevation, error) {
+	now := time.Now()
+
+	rows, err := r.entClient.Client().PrivilegeElevation.Query().
+		Where(
+			privilegeelevation.StatusEQ(privilegeelevation.StatusApproved),
+			privilegeelevation.ExpiresAtNotNil(),
+			privilegeelevation.ExpiresAtGT(now),
+			privilegeelevation.ExpiresAtLTE(now.Add(within)),
+			privilegeelevation.NotifiedAtIsNil(),
+		).
+		All(ctx)
+	if err != nil {
+		r.log.Errorf("list expiring privilege elevations failed: %s", err.Error())
+		return nil, permissionV1.ErrorInternalServerError("list expiring privilege elevations failed")
+	}
+
+	items := make([]*permissionV1.PrivilegeElevation, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, r.toProto(row))
+	}
+	return items, nil
+}
+
+// MarkNotified 落「已发到期提醒」时间戳（提醒只发一次的依据）。
+func (r *PrivilegeElevationRepo) MarkNotified(ctx context.Context, id int64, at time.Time) error {
+	return r.entClient.Client().PrivilegeElevation.UpdateOneID(id).
+		SetNillableNotifiedAt(&at).
+		Exec(ctx)
+}
+
 // ListByUser 列出某用户的全部激活申请（含历史）。
 func (r *PrivilegeElevationRepo) ListByUser(ctx context.Context, userID int64) ([]*permissionV1.PrivilegeElevation, error) {
 	if userID <= 0 {

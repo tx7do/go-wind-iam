@@ -37,6 +37,14 @@ type DirectorySyncService struct {
 	roleRepo             *data.RoleRepo
 
 	log *log.Helper
+
+	// periodicStore 周期任务配置（开关管理面可停）。为 nil 时视为启用（兼容单测）。
+	periodicStore *task.PeriodicConfigStore
+}
+
+// SetPeriodicStore 注入周期任务配置存储（wiring 在构造完成后调用）。
+func (s *DirectorySyncService) SetPeriodicStore(st *task.PeriodicConfigStore) {
+	s.periodicStore = st
 }
 
 func NewDirectorySyncService(
@@ -212,6 +220,10 @@ func (s *DirectorySyncService) SyncDirectory(ctx context.Context, req *identityV
 // 系统级常驻定时任务（每小时），不写入 sys_tasks 表（与通知台账清扫同构）。
 // 扫全部租户下启用的身份源，逐个调 SyncDirectory；单个失败只记日志，不影响其他。
 func (s *DirectorySyncService) AsyncSyncAll(taskType string, _ *task.DirectorySyncTaskData) error {
+	if !periodicTaskEnabled(s.periodicStore, s.log, "directory_sync") {
+		s.log.Infof("AsyncSyncAll(%s): disabled by config, skip", taskType)
+		return nil
+	}
 	ctx := appViewer.NewSystemViewerContext(context.Background())
 
 	providers, err := s.identityProviderRepo.ListAllEnabled(ctx)

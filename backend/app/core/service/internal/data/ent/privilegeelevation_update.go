@@ -425,6 +425,26 @@ func (_u *PrivilegeElevationUpdate) ClearRequireApproval() *PrivilegeElevationUp
 	return _u
 }
 
+// SetNotifiedAt sets the "notified_at" field.
+func (_u *PrivilegeElevationUpdate) SetNotifiedAt(v time.Time) *PrivilegeElevationUpdate {
+	_u.mutation.SetNotifiedAt(v)
+	return _u
+}
+
+// SetNillableNotifiedAt sets the "notified_at" field if the given value is not nil.
+func (_u *PrivilegeElevationUpdate) SetNillableNotifiedAt(v *time.Time) *PrivilegeElevationUpdate {
+	if v != nil {
+		_u.SetNotifiedAt(*v)
+	}
+	return _u
+}
+
+// ClearNotifiedAt clears the value of the "notified_at" field.
+func (_u *PrivilegeElevationUpdate) ClearNotifiedAt() *PrivilegeElevationUpdate {
+	_u.mutation.ClearNotifiedAt()
+	return _u
+}
+
 // Mutation returns the PrivilegeElevationMutation object of the builder.
 func (_u *PrivilegeElevationUpdate) Mutation() *PrivilegeElevationMutation {
 	return _u.mutation
@@ -623,6 +643,12 @@ func (_u *PrivilegeElevationUpdate) sqlSave(ctx context.Context) (_node int, err
 	}
 	if _u.mutation.RequireApprovalCleared() {
 		_spec.ClearField(privilegeelevation.FieldRequireApproval, field.TypeBool)
+	}
+	if value, ok := _u.mutation.NotifiedAt(); ok {
+		_spec.SetField(privilegeelevation.FieldNotifiedAt, field.TypeTime, value)
+	}
+	if _u.mutation.NotifiedAtCleared() {
+		_spec.ClearField(privilegeelevation.FieldNotifiedAt, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -1042,6 +1068,26 @@ func (_u *PrivilegeElevationUpdateOne) ClearRequireApproval() *PrivilegeElevatio
 	return _u
 }
 
+// SetNotifiedAt sets the "notified_at" field.
+func (_u *PrivilegeElevationUpdateOne) SetNotifiedAt(v time.Time) *PrivilegeElevationUpdateOne {
+	_u.mutation.SetNotifiedAt(v)
+	return _u
+}
+
+// SetNillableNotifiedAt sets the "notified_at" field if the given value is not nil.
+func (_u *PrivilegeElevationUpdateOne) SetNillableNotifiedAt(v *time.Time) *PrivilegeElevationUpdateOne {
+	if v != nil {
+		_u.SetNotifiedAt(*v)
+	}
+	return _u
+}
+
+// ClearNotifiedAt clears the value of the "notified_at" field.
+func (_u *PrivilegeElevationUpdateOne) ClearNotifiedAt() *PrivilegeElevationUpdateOne {
+	_u.mutation.ClearNotifiedAt()
+	return _u
+}
+
 // Mutation returns the PrivilegeElevationMutation object of the builder.
 func (_u *PrivilegeElevationUpdateOne) Mutation() *PrivilegeElevationMutation {
 	return _u.mutation
@@ -1270,6 +1316,12 @@ func (_u *PrivilegeElevationUpdateOne) sqlSave(ctx context.Context) (_node *Priv
 	}
 	if _u.mutation.RequireApprovalCleared() {
 		_spec.ClearField(privilegeelevation.FieldRequireApproval, field.TypeBool)
+	}
+	if value, ok := _u.mutation.NotifiedAt(); ok {
+		_spec.SetField(privilegeelevation.FieldNotifiedAt, field.TypeTime, value)
+	}
+	if _u.mutation.NotifiedAtCleared() {
+		_spec.ClearField(privilegeelevation.FieldNotifiedAt, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &PrivilegeElevation{config: _u.config}

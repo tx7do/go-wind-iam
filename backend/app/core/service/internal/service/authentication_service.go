@@ -385,7 +385,8 @@ func (s *AuthenticationService) issueTrustedDeviceToken(ctx context.Context, req
 	if !req.GetRememberDevice() || s.trustedDeviceCache == nil {
 		return ""
 	}
-	token, err := s.trustedDeviceCache.Issue(ctx, user.GetTenantId(), user.GetId())
+	token, err := s.trustedDeviceCache.Issue(ctx, user.GetTenantId(), user.GetId(),
+		req.GetDeviceId(), netutil.ClientIPFromContext(ctx))
 	if err != nil {
 		s.log.Warnf("issue trusted device token failed: %v", err)
 		return ""
@@ -980,6 +981,54 @@ func (s *AuthenticationService) RevokeOidcUserSessions(ctx context.Context, req 
 	}
 	n := s.oidcService.RevokeAllSessions(ctx, tenantID, req.GetUserId(), req.GetKeepSessionId())
 	return &authenticationV1.RevokeOidcUserSessionsResponse{Revoked: int32(n)}, nil
+}
+
+// ────────────────────────── 信任设备(MFA 记住本设备) ──────────────────────────
+
+// ListTrustedDevices 列用户的信任设备(自助查看与管理员代管共用)。
+func (s *AuthenticationService) ListTrustedDevices(ctx context.Context, req *authenticationV1.ListTrustedDevicesRequest) (*authenticationV1.ListTrustedDevicesResponse, error) {
+	if s.trustedDeviceCache == nil {
+		return &authenticationV1.ListTrustedDevicesResponse{}, nil
+	}
+	tenantID, err := s.tenantOfUser(ctx, req.GetUserId())
+	if err != nil {
+		return nil, err
+	}
+	items, err := s.trustedDeviceCache.ListByUser(ctx, tenantID, req.GetUserId())
+	if err != nil {
+		return nil, err
+	}
+	return &authenticationV1.ListTrustedDevicesResponse{Items: items}, nil
+}
+
+// RevokeTrustedDevice 撤销一台信任设备(下次该设备登录重新走 MFA 挑战)。
+func (s *AuthenticationService) RevokeTrustedDevice(ctx context.Context, req *authenticationV1.RevokeTrustedDeviceRequest) (*emptypb.Empty, error) {
+	if s.trustedDeviceCache == nil {
+		return &emptypb.Empty{}, nil
+	}
+	if req.GetToken() == "" {
+		return nil, authenticationV1.ErrorBadRequest("token is required")
+	}
+	if err := s.trustedDeviceCache.Revoke(ctx, req.GetToken()); err != nil {
+		return nil, err
+	}
+	return &emptypb.Empty{}, nil
+}
+
+// RevokeAllTrustedDevices 撤销用户全部信任设备(管理面「全部重新走 MFA」)。
+func (s *AuthenticationService) RevokeAllTrustedDevices(ctx context.Context, req *authenticationV1.RevokeAllTrustedDevicesRequest) (*authenticationV1.RevokeTrustedDevicesResponse, error) {
+	if s.trustedDeviceCache == nil {
+		return &authenticationV1.RevokeTrustedDevicesResponse{}, nil
+	}
+	tenantID, err := s.tenantOfUser(ctx, req.GetUserId())
+	if err != nil {
+		return nil, err
+	}
+	n, err := s.trustedDeviceCache.RevokeAllForUser(ctx, tenantID, req.GetUserId())
+	if err != nil {
+		return nil, err
+	}
+	return &authenticationV1.RevokeTrustedDevicesResponse{Revoked: int32(n)}, nil
 }
 
 // ────────────────────────── OIDC 授权同意(consent) ──────────────────────────

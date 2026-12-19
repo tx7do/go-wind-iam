@@ -139,6 +139,11 @@ func RequireApproval(v bool) predicate.PrivilegeElevation {
 	return predicate.PrivilegeElevation(sql.FieldEQ(FieldRequireApproval, v))
 }
 
+// NotifiedAt applies equality check predicate on the "notified_at" field. It's identical to NotifiedAtEQ.
+func NotifiedAt(v time.Time) predicate.PrivilegeElevation {
+	return predicate.PrivilegeElevation(sql.FieldEQ(FieldNotifiedAt, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.PrivilegeElevation {
 	return predicate.PrivilegeElevation(sql.FieldEQ(FieldCreatedAt, v))
@@ -1037,6 +1042,56 @@ func RequireApprovalIsNil() predicate.PrivilegeElevation {
 // RequireApprovalNotNil applies the NotNil predicate on the "require_approval" field.
 func RequireApprovalNotNil() predicate.PrivilegeElevation {
 	return predicate.PrivilegeElevation(sql.FieldNotNull(FieldRequireApproval))
+}
+
+// NotifiedAtEQ applies the EQ predicate on the "notified_at" field.
+func NotifiedAtEQ(v time.Time) predicate.PrivilegeElevation {
+	return predicate.PrivilegeElevation(sql.FieldEQ(FieldNotifiedAt, v))
+}
+
+// NotifiedAtNEQ applies the NEQ predicate on the "notified_at" field.
+func NotifiedAtNEQ(v time.Time) predicate.PrivilegeElevation {
+	return predicate.PrivilegeElevation(sql.FieldNEQ(FieldNotifiedAt, v))
+}
+
+// NotifiedAtIn applies the In predicate on the "notified_at" field.
+func NotifiedAtIn(vs ...time.Time) predicate.PrivilegeElevation {
+	return predicate.PrivilegeElevation(sql.FieldIn(FieldNotifiedAt, vs...))
+}
+
+// NotifiedAtNotIn applies the NotIn predicate on the "notified_at" field.
+func NotifiedAtNotIn(vs ...time.Time) predicate.PrivilegeElevation {
+	return predicate.PrivilegeElevation(sql.FieldNotIn(FieldNotifiedAt, vs...))
+}
+
+// NotifiedAtGT applies the GT predicate on the "notified_at" field.
+func NotifiedAtGT(v time.Time) predicate.PrivilegeElevation {
+	return predicate.PrivilegeElevation(sql.FieldGT(FieldNotifiedAt, v))
+}
+
+// NotifiedAtGTE applies the GTE predicate on the "notified_at" field.
+func NotifiedAtGTE(v time.Time) predicate.PrivilegeElevation {
+	return predicate.PrivilegeElevation(sql.FieldGTE(FieldNotifiedAt, v))
+}
+
+// NotifiedAtLT applies the LT predicate on the "notified_at" field.
+func NotifiedAtLT(v time.Time) predicate.PrivilegeElevation {
+	return predicate.PrivilegeElevation(sql.FieldLT(FieldNotifiedAt, v))
+}
+
+// NotifiedAtLTE applies the LTE predicate on the "notified_at" field.
+func NotifiedAtLTE(v time.Time) predicate.PrivilegeElevation {
+	return predicate.PrivilegeElevation(sql.FieldLTE(FieldNotifiedAt, v))
+}
+
+// NotifiedAtIsNil applies the IsNil predicate on the "notified_at" field.
+func NotifiedAtIsNil() predicate.PrivilegeElevation {
+	return predicate.PrivilegeElevation(sql.FieldIsNull(FieldNotifiedAt))
+}
+
+// NotifiedAtNotNil applies the NotNil predicate on the "notified_at" field.
+func NotifiedAtNotNil() predicate.PrivilegeElevation {
+	return predicate.PrivilegeElevation(sql.FieldNotNull(FieldNotifiedAt))
 }
 
 // And groups predicates with the AND operator between them.

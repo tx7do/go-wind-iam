@@ -104,6 +104,11 @@ func (PrivilegeElevation) Fields() []ent.Field {
 			Default(true).
 			Optional().
 			Nillable(),
+
+		field.Time("notified_at").
+			Comment("到期提醒发送时间（提醒只发一次；空=未提醒）").
+			Optional().
+			Nillable(),
 	}
 }
 

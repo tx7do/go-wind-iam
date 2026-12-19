@@ -50556,6 +50556,7 @@ type PrivilegeElevationMutation struct {
 	duration_minutes    *int32
 	addduration_minutes *int32
 	require_approval    *bool
+	notified_at         *time.Time
 	clearedFields       map[string]struct{}
 	done                bool
 	oldValue            func(context.Context) (*PrivilegeElevation, error)
@@ -51716,6 +51717,55 @@ func (m *PrivilegeElevationMutation) ResetRequireApproval() {
 	delete(m.clearedFields, privilegeelevation.FieldRequireApproval)
 }
 
+// SetNotifiedAt sets the "notified_at" field.
+func (m *PrivilegeElevationMutation) SetNotifiedAt(t time.Time) {
+	m.notified_at = &t
+}
+
+// NotifiedAt returns the value of the "notified_at" field in the mutation.
+func (m *PrivilegeElevationMutation) NotifiedAt() (r time.Time, exists bool) {
+	v := m.notified_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNotifiedAt returns the old "notified_at" field's value of the PrivilegeElevation entity.
+// If the PrivilegeElevation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PrivilegeElevationMutation) OldNotifiedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNotifiedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNotifiedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNotifiedAt: %w", err)
+	}
+	return oldValue.NotifiedAt, nil
+}
+
+// ClearNotifiedAt clears the value of the "notified_at" field.
+func (m *PrivilegeElevationMutation) ClearNotifiedAt() {
+	m.notified_at = nil
+	m.clearedFields[privilegeelevation.FieldNotifiedAt] = struct{}{}
+}
+
+// NotifiedAtCleared returns if the "notified_at" field was cleared in this mutation.
+func (m *PrivilegeElevationMutation) NotifiedAtCleared() bool {
+	_, ok := m.clearedFields[privilegeelevation.FieldNotifiedAt]
+	return ok
+}
+
+// ResetNotifiedAt resets all changes to the "notified_at" field.
+func (m *PrivilegeElevationMutation) ResetNotifiedAt() {
+	m.notified_at = nil
+	delete(m.clearedFields, privilegeelevation.FieldNotifiedAt)
+}
+
 // Where appends a list predicates to the PrivilegeElevationMutation builder.
 func (m *PrivilegeElevationMutation) Where(ps ...predicate.PrivilegeElevation) {
 	m.predicates = append(m.predicates, ps...)
@@ -51750,7 +51800,7 @@ func (m *PrivilegeElevationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *PrivilegeElevationMutation) Fields() []string {
-	fields := make([]string, 0, 18)
+	fields := make([]string, 0, 19)
 	if m.created_at != nil {
 		fields = append(fields, privilegeelevation.FieldCreatedAt)
 	}
@@ -51805,6 +51855,9 @@ func (m *PrivilegeElevationMutation) Fields() []string {
 	if m.require_approval != nil {
 		fields = append(fields, privilegeelevation.FieldRequireApproval)
 	}
+	if m.notified_at != nil {
+		fields = append(fields, privilegeelevation.FieldNotifiedAt)
+	}
 	return fields
 }
 
@@ -51849,6 +51902,8 @@ func (m *PrivilegeElevationMutation) Field(name string) (ent.Value, bool) {
 		return m.DurationMinutes()
 	case privilegeelevation.FieldRequireApproval:
 		return m.RequireApproval()
+	case privilegeelevation.FieldNotifiedAt:
+		return m.NotifiedAt()
 	}
 	return nil, false
 }
@@ -51894,6 +51949,8 @@ func (m *PrivilegeElevationMutation) OldField(ctx context.Context, name string) 
 		return m.OldDurationMinutes(ctx)
 	case privilegeelevation.FieldRequireApproval:
 		return m.OldRequireApproval(ctx)
+	case privilegeelevation.FieldNotifiedAt:
+		return m.OldNotifiedAt(ctx)
 	}
 	return nil, fmt.Errorf("unknown PrivilegeElevation field %s", name)
 }
@@ -52028,6 +52085,13 @@ func (m *PrivilegeElevationMutation) SetField(name string, value ent.Value) erro
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetRequireApproval(v)
+		return nil
+	case privilegeelevation.FieldNotifiedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNotifiedAt(v)
 		return nil
 	}
 	return fmt.Errorf("unknown PrivilegeElevation field %s", name)
@@ -52212,6 +52276,9 @@ func (m *PrivilegeElevationMutation) ClearedFields() []string {
 	if m.FieldCleared(privilegeelevation.FieldRequireApproval) {
 		fields = append(fields, privilegeelevation.FieldRequireApproval)
 	}
+	if m.FieldCleared(privilegeelevation.FieldNotifiedAt) {
+		fields = append(fields, privilegeelevation.FieldNotifiedAt)
+	}
 	return fields
 }
 
@@ -52280,6 +52347,9 @@ func (m *PrivilegeElevationMutation) ClearField(name string) error {
 	case privilegeelevation.FieldRequireApproval:
 		m.ClearRequireApproval()
 		return nil
+	case privilegeelevation.FieldNotifiedAt:
+		m.ClearNotifiedAt()
+		return nil
 	}
 	return fmt.Errorf("unknown PrivilegeElevation nullable field %s", name)
 }
@@ -52341,6 +52411,9 @@ func (m *PrivilegeElevationMutation) ResetField(name string) error {
 		return nil
 	case privilegeelevation.FieldRequireApproval:
 		m.ResetRequireApproval()
+		return nil
+	case privilegeelevation.FieldNotifiedAt:
+		m.ResetNotifiedAt()
 		return nil
 	}
 	return fmt.Errorf("unknown PrivilegeElevation field %s", name)

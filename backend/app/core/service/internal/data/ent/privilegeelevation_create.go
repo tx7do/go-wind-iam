@@ -274,6 +274,20 @@ func (_c *PrivilegeElevationCreate) SetNillableRequireApproval(v *bool) *Privile
 	return _c
 }
 
+// SetNotifiedAt sets the "notified_at" field.
+func (_c *PrivilegeElevationCreate) SetNotifiedAt(v time.Time) *PrivilegeElevationCreate {
+	_c.mutation.SetNotifiedAt(v)
+	return _c
+}
+
+// SetNillableNotifiedAt sets the "notified_at" field if the given value is not nil.
+func (_c *PrivilegeElevationCreate) SetNillableNotifiedAt(v *time.Time) *PrivilegeElevationCreate {
+	if v != nil {
+		_c.SetNotifiedAt(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *PrivilegeElevationCreate) SetID(v int64) *PrivilegeElevationCreate {
 	_c.mutation.SetID(v)
@@ -455,6 +469,10 @@ func (_c *PrivilegeElevationCreate) createSpec() (*PrivilegeElevation, *sqlgraph
 	if value, ok := _c.mutation.RequireApproval(); ok {
 		_spec.SetField(privilegeelevation.FieldRequireApproval, field.TypeBool, value)
 		_node.RequireApproval = &value
+	}
+	if value, ok := _c.mutation.NotifiedAt(); ok {
+		_spec.SetField(privilegeelevation.FieldNotifiedAt, field.TypeTime, value)
+		_node.NotifiedAt = &value
 	}
 	return _node, _spec
 }
@@ -859,6 +877,24 @@ func (u *PrivilegeElevationUpsert) UpdateRequireApproval() *PrivilegeElevationUp
 // ClearRequireApproval clears the value of the "require_approval" field.
 func (u *PrivilegeElevationUpsert) ClearRequireApproval() *PrivilegeElevationUpsert {
 	u.SetNull(privilegeelevation.FieldRequireApproval)
+	return u
+}
+
+// SetNotifiedAt sets the "notified_at" field.
+func (u *PrivilegeElevationUpsert) SetNotifiedAt(v time.Time) *PrivilegeElevationUpsert {
+	u.Set(privilegeelevation.FieldNotifiedAt, v)
+	return u
+}
+
+// UpdateNotifiedAt sets the "notified_at" field to the value that was provided on create.
+func (u *PrivilegeElevationUpsert) UpdateNotifiedAt() *PrivilegeElevationUpsert {
+	u.SetExcluded(privilegeelevation.FieldNotifiedAt)
+	return u
+}
+
+// ClearNotifiedAt clears the value of the "notified_at" field.
+func (u *PrivilegeElevationUpsert) ClearNotifiedAt() *PrivilegeElevationUpsert {
+	u.SetNull(privilegeelevation.FieldNotifiedAt)
 	return u
 }
 
@@ -1323,6 +1359,27 @@ func (u *PrivilegeElevationUpsertOne) UpdateRequireApproval() *PrivilegeElevatio
 func (u *PrivilegeElevationUpsertOne) ClearRequireApproval() *PrivilegeElevationUpsertOne {
 	return u.Update(func(s *PrivilegeElevationUpsert) {
 		s.ClearRequireApproval()
+	})
+}
+
+// SetNotifiedAt sets the "notified_at" field.
+func (u *PrivilegeElevationUpsertOne) SetNotifiedAt(v time.Time) *PrivilegeElevationUpsertOne {
+	return u.Update(func(s *PrivilegeElevationUpsert) {
+		s.SetNotifiedAt(v)
+	})
+}
+
+// UpdateNotifiedAt sets the "notified_at" field to the value that was provided on create.
+func (u *PrivilegeElevationUpsertOne) UpdateNotifiedAt() *PrivilegeElevationUpsertOne {
+	return u.Update(func(s *PrivilegeElevationUpsert) {
+		s.UpdateNotifiedAt()
+	})
+}
+
+// ClearNotifiedAt clears the value of the "notified_at" field.
+func (u *PrivilegeElevationUpsertOne) ClearNotifiedAt() *PrivilegeElevationUpsertOne {
+	return u.Update(func(s *PrivilegeElevationUpsert) {
+		s.ClearNotifiedAt()
 	})
 }
 
@@ -1953,6 +2010,27 @@ func (u *PrivilegeElevationUpsertBulk) UpdateRequireApproval() *PrivilegeElevati
 func (u *PrivilegeElevationUpsertBulk) ClearRequireApproval() *PrivilegeElevationUpsertBulk {
 	return u.Update(func(s *PrivilegeElevationUpsert) {
 		s.ClearRequireApproval()
+	})
+}
+
+// SetNotifiedAt sets the "notified_at" field.
+func (u *PrivilegeElevationUpsertBulk) SetNotifiedAt(v time.Time) *PrivilegeElevationUpsertBulk {
+	return u.Update(func(s *PrivilegeElevationUpsert) {
+		s.SetNotifiedAt(v)
+	})
+}
+
+// UpdateNotifiedAt sets the "notified_at" field to the value that was provided on create.
+func (u *PrivilegeElevationUpsertBulk) UpdateNotifiedAt() *PrivilegeElevationUpsertBulk {
+	return u.Update(func(s *PrivilegeElevationUpsert) {
+		s.UpdateNotifiedAt()
+	})
+}
+
+// ClearNotifiedAt clears the value of the "notified_at" field.
+func (u *PrivilegeElevationUpsertBulk) ClearNotifiedAt() *PrivilegeElevationUpsertBulk {
+	return u.Update(func(s *PrivilegeElevationUpsert) {
+		s.ClearNotifiedAt()
 	})
 }
 

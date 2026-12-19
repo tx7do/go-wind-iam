@@ -54,7 +54,9 @@ type PrivilegeElevation struct {
 	DurationMinutes *int32 `json:"duration_minutes,omitempty"`
 	// 是否需要审批
 	RequireApproval *bool `json:"require_approval,omitempty"`
-	selectValues    sql.SelectValues
+	// 到期提醒发送时间（提醒只发一次；空=未提醒）
+	NotifiedAt   *time.Time `json:"notified_at,omitempty"`
+	selectValues sql.SelectValues
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -68,7 +70,7 @@ func (*PrivilegeElevation) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case privilegeelevation.FieldStatus, privilegeelevation.FieldReason, privilegeelevation.FieldApproveComment:
 			values[i] = new(sql.NullString)
-		case privilegeelevation.FieldCreatedAt, privilegeelevation.FieldUpdatedAt, privilegeelevation.FieldDeletedAt, privilegeelevation.FieldApprovedAt, privilegeelevation.FieldStartAt, privilegeelevation.FieldExpiresAt:
+		case privilegeelevation.FieldCreatedAt, privilegeelevation.FieldUpdatedAt, privilegeelevation.FieldDeletedAt, privilegeelevation.FieldApprovedAt, privilegeelevation.FieldStartAt, privilegeelevation.FieldExpiresAt, privilegeelevation.FieldNotifiedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -217,6 +219,13 @@ func (_m *PrivilegeElevation) assignValues(columns []string, values []any) error
 				_m.RequireApproval = new(bool)
 				*_m.RequireApproval = value.Bool
 			}
+		case privilegeelevation.FieldNotifiedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field notified_at", values[i])
+			} else if value.Valid {
+				_m.NotifiedAt = new(time.Time)
+				*_m.NotifiedAt = value.Time
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -341,6 +350,11 @@ func (_m *PrivilegeElevation) String() string {
 	if v := _m.RequireApproval; v != nil {
 		builder.WriteString("require_approval=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.NotifiedAt; v != nil {
+		builder.WriteString("notified_at=")
+		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteByte(')')
 	return builder.String()

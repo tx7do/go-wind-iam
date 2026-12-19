@@ -1023,6 +1023,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			privilegeelevation.FieldExpiresAt:       {Type: field.TypeTime, Column: privilegeelevation.FieldExpiresAt},
 			privilegeelevation.FieldDurationMinutes: {Type: field.TypeInt32, Column: privilegeelevation.FieldDurationMinutes},
 			privilegeelevation.FieldRequireApproval: {Type: field.TypeBool, Column: privilegeelevation.FieldRequireApproval},
+			privilegeelevation.FieldNotifiedAt:      {Type: field.TypeTime, Column: privilegeelevation.FieldNotifiedAt},
 		},
 	}
 	graph.Nodes[34] = &sqlgraph.Node{
@@ -5729,6 +5730,11 @@ func (f *PrivilegeElevationFilter) WhereDurationMinutes(p entql.Int32P) {
 // WhereRequireApproval applies the entql bool predicate on the require_approval field.
 func (f *PrivilegeElevationFilter) WhereRequireApproval(p entql.BoolP) {
 	f.Where(p.Field(privilegeelevation.FieldRequireApproval))
+}
+
+// WhereNotifiedAt applies the entql time.Time predicate on the notified_at field.
+func (f *PrivilegeElevationFilter) WhereNotifiedAt(p entql.TimeP) {
+	f.Where(p.Field(privilegeelevation.FieldNotifiedAt))
 }
 
 // addPredicate implements the predicateAdder interface.

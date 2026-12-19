@@ -36,7 +36,7 @@ func TestIsMfaPendingForDevice(t *testing.T) {
 
 	user := &identityV1.User{Id: trans.Ptr(int64(100)), TenantId: trans.Ptr(int64(1))}
 
-	token, err := cache.Issue(ctx, 1, 100)
+	token, err := cache.Issue(ctx, 1, 100, "device-1", "10.0.0.1")
 	require.NoError(t, err)
 
 	pending, err := svc.isMfaPendingForDevice(ctx, user, token, false)

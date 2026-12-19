@@ -1978,6 +1978,7 @@ var (
 		{Name: "expires_at", Type: field.TypeTime, Nullable: true, Comment: "到期时间"},
 		{Name: "duration_minutes", Type: field.TypeInt32, Nullable: true, Comment: "申请的最长激活时长（分钟）", Default: 60},
 		{Name: "require_approval", Type: field.TypeBool, Nullable: true, Comment: "是否需要审批", Default: true},
+		{Name: "notified_at", Type: field.TypeTime, Nullable: true, Comment: "到期提醒发送时间（提醒只发一次；空=未提醒）"},
 	}
 	// SysPrivilegeElevationsTable holds the schema information for the "sys_privilege_elevations" table.
 	SysPrivilegeElevationsTable = &schema.Table{

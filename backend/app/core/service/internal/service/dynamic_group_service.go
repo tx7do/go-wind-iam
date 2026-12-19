@@ -38,6 +38,14 @@ type DynamicGroupService struct {
 
 	// hooks 事件钩子（Hook/Action 扩展点）。为 nil 时跳过（兼容单测）。
 	hooks *hook.Handler
+
+	// periodicStore 周期任务配置（开关管理面可停）。为 nil 时视为启用（兼容单测）。
+	periodicStore *task.PeriodicConfigStore
+}
+
+// SetPeriodicStore 注入周期任务配置存储（wiring 在构造完成后调用）。
+func (s *DynamicGroupService) SetPeriodicStore(st *task.PeriodicConfigStore) {
+	s.periodicStore = st
 }
 
 // SetHookHandler 注入事件钩子分发器（wiring 在构造完成后调用）。
@@ -165,6 +173,10 @@ func (s *DynamicGroupService) ReconcileAll(ctx context.Context, req *permissionV
 // 系统级常驻定时任务（每 10 分钟），不写入 sys_tasks 表（与通知台账清扫同构）。
 // 用系统 viewer 上下文：周期任务没有登录用户，跨租户扫全部启用动态组。
 func (s *DynamicGroupService) AsyncReconcileAll(taskType string, taskData *task.DynamicGroupReconcileTaskData) error {
+	if !periodicTaskEnabled(s.periodicStore, s.log, "dynamic_group_reconcile") {
+		s.log.Infof("AsyncReconcileAll(%s): disabled by config, skip", taskType)
+		return nil
+	}
 	ctx := appViewer.NewSystemViewerContext(context.Background())
 
 	resp, err := s.ReconcileAll(ctx, &permissionV1.ReconcileAllDynamicGroupsRequest{

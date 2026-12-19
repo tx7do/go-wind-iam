@@ -49,6 +49,8 @@ const (
 	FieldDurationMinutes = "duration_minutes"
 	// FieldRequireApproval holds the string denoting the require_approval field in the database.
 	FieldRequireApproval = "require_approval"
+	// FieldNotifiedAt holds the string denoting the notified_at field in the database.
+	FieldNotifiedAt = "notified_at"
 	// Table holds the table name of the privilegeelevation in the database.
 	Table = "sys_privilege_elevations"
 )
@@ -74,6 +76,7 @@ var Columns = []string{
 	FieldExpiresAt,
 	FieldDurationMinutes,
 	FieldRequireApproval,
+	FieldNotifiedAt,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -224,4 +227,9 @@ func ByDurationMinutes(opts ...sql.OrderTermOption) OrderOption {
 // ByRequireApproval orders the results by the require_approval field.
 func ByRequireApproval(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRequireApproval, opts...).ToFunc()
+}
+
+// ByNotifiedAt orders the results by the notified_at field.
+func ByNotifiedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldNotifiedAt, opts...).ToFunc()
 }

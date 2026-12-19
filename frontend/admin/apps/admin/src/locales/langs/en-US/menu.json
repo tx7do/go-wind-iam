@@ -21,7 +21,9 @@
     "relationTuple": "Relation Tuples (ReBAC)",
     "dynamicGroup": "Dynamic Groups",
     "privilegeElevation": "Privilege Elevation (JIT)",
-    "roleTree": "Role Tree"
+    "roleTree": "Role Tree",
+    "hook": "Event Hooks",
+    "riskPolicy": "Risk Policy"
   },
   "opm": {
     "moduleName": "Organization & Personnel",

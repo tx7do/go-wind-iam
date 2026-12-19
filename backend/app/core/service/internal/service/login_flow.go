@@ -1,0 +1,169 @@
+package service
+
+import (
+	"context"
+
+	"go-wind-iam/pkg/netutil"
+
+	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
+	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
+
+	"go-wind-iam/pkg/hook"
+	"go-wind-iam/pkg/risk"
+)
+
+// 登录流程状态机（P20 重构收尾）。
+//
+// 此前「凭据验证之后的收尾链路」散在 doGrantTypePassword / SsoLogin 两处：
+// 风控判定落地（Deny/告警/观察降级）、MFA 闸门、信任设备签发、mTLS 回显、
+// 登录画像、成功钩子——两条路径各有细微不一致（如 SSO 漏了低风险告警）。
+//
+// loginFlow 把这条链路收拢为显式状态机：
+//
+//	CredentialVerified ──evaluateRisk──▶ RiskEvaluated ──finalize──▶ Completed
+//
+// 每一步只在合法的前驱状态上执行（非法推进返回错误并记日志），新增登录
+// 入口（未来的 WebAuthn/通行密钥、联邦登录增强）直接复用同一收尾链路。
+type loginFlowState int
+
+const (
+	// flowStateCredentialVerified 凭据已验证（密码校验通过,或外部 IdP 可信）。
+	flowStateCredentialVerified loginFlowState = iota
+	// flowStateRiskEvaluated 风控已判定且放行（Deny 在此步即终结流程）。
+	flowStateRiskEvaluated
+	// flowStateCompleted 令牌已签发（或已进入 MFA 挑战兑换流程）。
+	flowStateCompleted
+)
+
+// String 状态可读名（日志用）。
+func (s loginFlowState) String() string {
+	switch s {
+	case flowStateCredentialVerified:
+		return "credential_verified"
+	case flowStateRiskEvaluated:
+		return "risk_evaluated"
+	case flowStateCompleted:
+		return "completed"
+	default:
+		return "unknown"
+	}
+}
+
+// loginFlow 一次登录尝试的上下文与推进器。
+type loginFlow struct {
+	svc  *AuthenticationService
+	ctx  context.Context
+	user *identityV1.User
+
+	username          string
+	clientIP          string
+	userAgent         string
+	deviceFingerprint string
+
+	decision risk.Decision
+	state    loginFlowState
+}
+
+// newLoginFlow 从「凭据已验证」状态开始一条登录流程。
+func newLoginFlow(svc *AuthenticationService, ctx context.Context, user *identityV1.User) *loginFlow {
+	username := user.GetUsername()
+	return &loginFlow{
+		svc:               svc,
+		ctx:               ctx,
+		user:              user,
+		username:          username,
+		clientIP:          netutil.ClientIPFromContext(ctx),
+		userAgent:         clientUserAgentFromContext(ctx),
+		deviceFingerprint: "",
+		state:             flowStateCredentialVerified,
+	}
+}
+
+// evaluateRisk 推进风控阶段：评估、fail-closed、Deny 终结、统一告警。
+// 返回 false 表示流程被拒绝（调用方直接返回;流程停在 RiskEvaluated 前的终态）。
+func (f *loginFlow) evaluateRisk() (bool, error) {
+	if f.state != flowStateCredentialVerified {
+		f.svc.log.Errorf("login flow: evaluateRisk on invalid state %s", f.state)
+		return false, authenticationV1.ErrorInternalServerError("invalid login flow state")
+	}
+
+	decision, rerr := f.svc.evaluateLoginRisk(f.ctx, f.username, f.user, f.clientIP, f.userAgent, f.deviceFingerprint)
+	if rerr != nil {
+		f.svc.log.Warnf("evaluate login risk failed: %v", rerr)
+		// 判定失败 fail-closed：按「要求增强认证」处理，不放行可疑登录。
+		decision = risk.Decision{Level: risk.LevelMedium, RequireMFA: true, Reason: "evaluator_error"}
+	}
+	f.decision = decision
+
+	if decision.Deny {
+		f.svc.emitRiskAlert(f.ctx, f.user.GetTenantId(), f.user.GetId(), f.username, f.clientIP, decision.Reason, decision)
+		f.svc.emitHook(f.ctx, hook.EventLoginFailed, f.user.GetTenantId(), f.user.GetId(), f.user.GetId(), map[string]any{
+			"username":  f.username,
+			"client_ip": f.clientIP,
+			"reason":    "risk_denied:" + decision.Reason,
+		})
+		return false, authenticationV1.ErrorForbidden("登录风险过高，已被拒绝（%s）", decision.Reason)
+	}
+	// 告警统一：任何非 None 判定（含观察模式降级）都记审计+告警，
+	// 密码登录与 SSO 两条入口从此不再有遗漏差异。
+	if decision.Level >= risk.LevelLow {
+		f.svc.emitRiskAlert(f.ctx, f.user.GetTenantId(), f.user.GetId(), f.username, f.clientIP, decision.Reason, decision)
+	}
+
+	f.state = flowStateRiskEvaluated
+	return true, nil
+}
+
+// finalizeParams 签发收尾阶段的入口参数。
+type finalizeParams struct {
+	ClientType authenticationV1.ClientType
+	ClientID   string
+	DeviceID   string
+	// DeviceToken 信任设备令牌（命中即跳过 MFA 挑战;空=不校验）。
+	DeviceToken string
+	// DpopJkt DPoP 公钥指纹（非空则令牌绑定到该公钥）。
+	DpopJkt string
+	// MtlsX5TS256 mTLS 证书指纹（非空则回显到响应,客户端据此知悉绑定生效）。
+	MtlsX5TS256 string
+	// GrantType / AuthMethod 成功钩子里的登录方式标注。
+	GrantType  string
+	AuthMethod string
+	// HookExtra 成功钩子的附加字段（如 SSO 的 identity 类型）。
+	HookExtra map[string]any
+}
+
+// finalize 推进签发收尾阶段：MFA 闸门 → 令牌签发 → 画像 → 成功钩子。
+// 返回的响应可能只带 mfa_operation_id（MFA 挑战中,真 token 走 VerifyMFAChallenge 兑换）。
+func (f *loginFlow) finalize(p finalizeParams) (*authenticationV1.LoginResponse, error) {
+	if f.state != flowStateRiskEvaluated {
+		f.svc.log.Errorf("login flow: finalize on invalid state %s", f.state)
+		return nil, authenticationV1.ErrorInternalServerError("invalid login flow state")
+	}
+
+	resp, err := f.svc.issueTokensForUserWithDevice(
+		f.ctx, f.user, p.ClientType, &p.ClientID, &p.DeviceID, p.DeviceToken,
+		f.decision.RequireMFA, p.DpopJkt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	if p.MtlsX5TS256 != "" {
+		resp.MtlsX5TS256 = &p.MtlsX5TS256
+	}
+
+	f.svc.recordLoginRiskProfile(f.ctx, f.user, f.clientIP, f.userAgent, f.deviceFingerprint)
+
+	hookPayload := map[string]any{
+		"username":    f.user.GetUsername(),
+		"client_ip":   f.clientIP,
+		"grant_type":  p.GrantType,
+		"auth_method": p.AuthMethod,
+	}
+	for k, v := range p.HookExtra {
+		hookPayload[k] = v
+	}
+	f.svc.emitHook(f.ctx, hook.EventLoginSucceeded, f.user.GetTenantId(), f.user.GetId(), f.user.GetId(), hookPayload)
+
+	f.state = flowStateCompleted
+	return resp, nil
+}

@@ -519,49 +519,36 @@ func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *au
 		return nil, err
 	}
 
-	// 自适应风控：密码正确后评估本次登录的上下文信号（失败次数 / 来源 IP /
-	// 陌生设备）。Deny 直接拒绝，RequireMFA 强制走挑战（含未绑 TOTP 的用户）。
-	// 判定失败 fail-closed：按「要求增强认证」处理，不放行可疑登录。
-	decision, rerr := s.evaluateLoginRisk(ctx, username, user, clientIP, clientUserAgentFromContext(ctx), req.GetDeviceId())
-	if rerr != nil {
-		s.log.Warnf("evaluate login risk failed: %v", rerr)
-		decision = risk.Decision{Level: risk.LevelMedium, RequireMFA: true, Reason: "evaluator_error"}
-	}
-	if decision.Deny {
-		s.emitRiskAlert(ctx, user.GetTenantId(), user.GetId(), username, clientIP, decision.Reason, decision)
-		s.emitHook(ctx, hook.EventLoginFailed, user.GetTenantId(), user.GetId(), user.GetId(), map[string]any{
-			"username":  username,
-			"client_ip": clientIP,
-			"reason":    "risk_denied:" + decision.Reason,
-		})
-		return nil, authenticationV1.ErrorForbidden("登录风险过高，已被拒绝（%s）", decision.Reason)
-	}
-	if decision.Level >= risk.LevelLow {
-		s.emitRiskAlert(ctx, user.GetTenantId(), user.GetId(), username, clientIP, decision.Reason, decision)
+	// 风控 → 签发收尾走统一的登录流程状态机（密码/SSO/后续联邦入口共用）。
+	flow := newLoginFlow(s, ctx, user)
+	flow.deviceFingerprint = req.GetDeviceId()
+
+	if allowed, ferr := flow.evaluateRisk(); ferr != nil {
+		return nil, ferr
+	} else if !allowed {
+		return nil, nil // Deny 分支已携带具体错误
 	}
 
-	// 密码正确：清空账号维度的失败计数（MFA 阶段失败不计入密码锁定）
+	// 密码正确且风控放行：清账号维度失败计数（MFA 阶段失败不计入密码锁定）。
 	s.loginLockoutCache.Reset(ctx, lockoutTenantID, username)
 
-	// 信任设备令牌命中时跳过 MFA 挑战（二次登录免验证码）；
-	// 未命中则照常进入 MFA 闸门（挑战上下文由 issueTokensForUser 内写入）。
-	resp, err := s.issueTokensForUserWithDevice(ctx, user, req.GetClientType(), req.ClientId, req.DeviceId, req.GetDeviceToken(), decision.RequireMFA, req.GetDpopJkt())
+	resp, err := flow.finalize(finalizeParams{
+		ClientType:  req.GetClientType(),
+		ClientID:    req.GetClientId(),
+		DeviceID:    req.GetDeviceId(),
+		DeviceToken: req.GetDeviceToken(),
+		DpopJkt:     req.GetDpopJkt(),
+		MtlsX5TS256: req.GetMtlsX5TS256(),
+		GrantType:   "password",
+		AuthMethod:  "password",
+	})
 	if err != nil {
 		return nil, err
 	}
+	// 信任设备令牌签发（remember_device=true 时）:命中过令牌的设备二次登录免动态码。
 	if tok := s.issueTrustedDeviceToken(ctx, req, user); tok != "" {
 		resp.DeviceToken = trans.Ptr(tok)
 	}
-	if req.GetMtlsX5TS256() != "" {
-		resp.MtlsX5TS256 = trans.Ptr(req.GetMtlsX5TS256())
-	}
-	s.recordLoginRiskProfile(ctx, user, clientIP, clientUserAgentFromContext(ctx), req.GetDeviceId())
-	s.emitHook(ctx, hook.EventLoginSucceeded, user.GetTenantId(), user.GetId(), user.GetId(), map[string]any{
-		"username":    user.GetUsername(),
-		"client_ip":   clientIP,
-		"grant_type":  "password",
-		"auth_method": "password",
-	})
 	return resp, nil
 }
 
@@ -595,39 +582,27 @@ func (s *AuthenticationService) SsoLogin(ctx context.Context, req *authenticatio
 		return nil, err
 	}
 
-	// 自适应风控：单点登录同样评估（来源 IP / 陌生设备），高危直接拒绝。
-	clientIP := netutil.ClientIPFromContext(ctx)
-	userAgent := clientUserAgentFromContext(ctx)
-	decision, rerr := s.evaluateLoginRisk(ctx, user.GetUsername(), user, clientIP, userAgent, req.GetDeviceId())
-	if rerr != nil {
-		s.log.Warnf("evaluate login risk failed: %v", rerr)
-		decision = risk.Decision{Level: risk.LevelMedium, RequireMFA: true, Reason: "evaluator_error"}
-	}
-	if decision.Deny {
-		s.emitHook(ctx, hook.EventLoginFailed, user.GetTenantId(), user.GetId(), user.GetId(), map[string]any{
-			"username":  user.GetUsername(),
-			"client_ip": clientIP,
-			"reason":    "risk_denied:" + decision.Reason,
-		})
-		return nil, authenticationV1.ErrorForbidden("登录风险过高，已被拒绝（%s）", decision.Reason)
+	// 风控 → 签发收尾走统一的登录流程状态机（与密码登录同一链路,
+	// SSO 不再遗漏低风险告警与画像口径）。
+	flow := newLoginFlow(s, ctx, user)
+	flow.deviceFingerprint = req.GetDeviceId()
+
+	if allowed, ferr := flow.evaluateRisk(); ferr != nil {
+		return nil, ferr
+	} else if !allowed {
+		return nil, nil // Deny 分支已携带具体错误
 	}
 
-	resp, err := s.issueTokensForUserWithDevice(ctx, user, req.GetClientType(), trans.Ptr(req.GetClientId()), trans.Ptr(req.GetDeviceId()), "", decision.RequireMFA, req.GetDpopJkt())
-	if err != nil {
-		return nil, err
-	}
-	if req.GetMtlsX5TS256() != "" {
-		resp.MtlsX5TS256 = trans.Ptr(req.GetMtlsX5TS256())
-	}
-	s.recordLoginRiskProfile(ctx, user, clientIP, userAgent, req.GetDeviceId())
-	s.emitHook(ctx, hook.EventLoginSucceeded, user.GetTenantId(), user.GetId(), user.GetId(), map[string]any{
-		"username":    user.GetUsername(),
-		"client_ip":   clientIP,
-		"grant_type":  "sso",
-		"identity":    req.GetIdentityType(),
-		"auth_method": "sso",
+	return flow.finalize(finalizeParams{
+		ClientType:  req.GetClientType(),
+		ClientID:    req.GetClientId(),
+		DeviceID:    req.GetDeviceId(),
+		DpopJkt:     req.GetDpopJkt(),
+		MtlsX5TS256: req.GetMtlsX5TS256(),
+		GrantType:   "sso",
+		AuthMethod:  "sso",
+		HookExtra:   map[string]any{"identity": req.GetIdentityType()},
 	})
-	return resp, nil
 }
 
 // clientIPFromContext 取调用方 IP：优先网关透传的 gRPC 元数据（admin 侧写入），

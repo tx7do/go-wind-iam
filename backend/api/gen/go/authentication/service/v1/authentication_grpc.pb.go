@@ -20,31 +20,34 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AuthenticationService_Login_FullMethodName                  = "/authentication.service.v1.AuthenticationService/Login"
-	AuthenticationService_SsoLogin_FullMethodName               = "/authentication.service.v1.AuthenticationService/SsoLogin"
-	AuthenticationService_Logout_FullMethodName                 = "/authentication.service.v1.AuthenticationService/Logout"
-	AuthenticationService_RegisterUser_FullMethodName           = "/authentication.service.v1.AuthenticationService/RegisterUser"
-	AuthenticationService_SendRegisterCode_FullMethodName       = "/authentication.service.v1.AuthenticationService/SendRegisterCode"
-	AuthenticationService_RegisterByCode_FullMethodName         = "/authentication.service.v1.AuthenticationService/RegisterByCode"
-	AuthenticationService_SendPasswordResetCode_FullMethodName  = "/authentication.service.v1.AuthenticationService/SendPasswordResetCode"
-	AuthenticationService_ResetPasswordByCode_FullMethodName    = "/authentication.service.v1.AuthenticationService/ResetPasswordByCode"
-	AuthenticationService_SendEmailBindCode_FullMethodName      = "/authentication.service.v1.AuthenticationService/SendEmailBindCode"
-	AuthenticationService_ConfirmEmailBind_FullMethodName       = "/authentication.service.v1.AuthenticationService/ConfirmEmailBind"
-	AuthenticationService_SendInvitationMail_FullMethodName     = "/authentication.service.v1.AuthenticationService/SendInvitationMail"
-	AuthenticationService_RefreshToken_FullMethodName           = "/authentication.service.v1.AuthenticationService/RefreshToken"
-	AuthenticationService_ValidateToken_FullMethodName          = "/authentication.service.v1.AuthenticationService/ValidateToken"
-	AuthenticationService_GetAccessTokens_FullMethodName        = "/authentication.service.v1.AuthenticationService/GetAccessTokens"
-	AuthenticationService_RevokeTokenById_FullMethodName        = "/authentication.service.v1.AuthenticationService/RevokeTokenById"
-	AuthenticationService_BlockToken_FullMethodName             = "/authentication.service.v1.AuthenticationService/BlockToken"
-	AuthenticationService_UnblockToken_FullMethodName           = "/authentication.service.v1.AuthenticationService/UnblockToken"
-	AuthenticationService_WhoAmI_FullMethodName                 = "/authentication.service.v1.AuthenticationService/WhoAmI"
-	AuthenticationService_ListOidcSessions_FullMethodName       = "/authentication.service.v1.AuthenticationService/ListOidcSessions"
-	AuthenticationService_RevokeOidcSession_FullMethodName      = "/authentication.service.v1.AuthenticationService/RevokeOidcSession"
-	AuthenticationService_RevokeOidcUserSessions_FullMethodName = "/authentication.service.v1.AuthenticationService/RevokeOidcUserSessions"
-	AuthenticationService_ListOAuthConsents_FullMethodName      = "/authentication.service.v1.AuthenticationService/ListOAuthConsents"
-	AuthenticationService_RevokeOAuthConsent_FullMethodName     = "/authentication.service.v1.AuthenticationService/RevokeOAuthConsent"
-	AuthenticationService_GetLoginLockout_FullMethodName        = "/authentication.service.v1.AuthenticationService/GetLoginLockout"
-	AuthenticationService_UnlockLoginLockout_FullMethodName     = "/authentication.service.v1.AuthenticationService/UnlockLoginLockout"
+	AuthenticationService_Login_FullMethodName                   = "/authentication.service.v1.AuthenticationService/Login"
+	AuthenticationService_SsoLogin_FullMethodName                = "/authentication.service.v1.AuthenticationService/SsoLogin"
+	AuthenticationService_Logout_FullMethodName                  = "/authentication.service.v1.AuthenticationService/Logout"
+	AuthenticationService_RegisterUser_FullMethodName            = "/authentication.service.v1.AuthenticationService/RegisterUser"
+	AuthenticationService_SendRegisterCode_FullMethodName        = "/authentication.service.v1.AuthenticationService/SendRegisterCode"
+	AuthenticationService_RegisterByCode_FullMethodName          = "/authentication.service.v1.AuthenticationService/RegisterByCode"
+	AuthenticationService_SendPasswordResetCode_FullMethodName   = "/authentication.service.v1.AuthenticationService/SendPasswordResetCode"
+	AuthenticationService_ResetPasswordByCode_FullMethodName     = "/authentication.service.v1.AuthenticationService/ResetPasswordByCode"
+	AuthenticationService_SendEmailBindCode_FullMethodName       = "/authentication.service.v1.AuthenticationService/SendEmailBindCode"
+	AuthenticationService_ConfirmEmailBind_FullMethodName        = "/authentication.service.v1.AuthenticationService/ConfirmEmailBind"
+	AuthenticationService_SendInvitationMail_FullMethodName      = "/authentication.service.v1.AuthenticationService/SendInvitationMail"
+	AuthenticationService_RefreshToken_FullMethodName            = "/authentication.service.v1.AuthenticationService/RefreshToken"
+	AuthenticationService_ValidateToken_FullMethodName           = "/authentication.service.v1.AuthenticationService/ValidateToken"
+	AuthenticationService_GetAccessTokens_FullMethodName         = "/authentication.service.v1.AuthenticationService/GetAccessTokens"
+	AuthenticationService_RevokeTokenById_FullMethodName         = "/authentication.service.v1.AuthenticationService/RevokeTokenById"
+	AuthenticationService_BlockToken_FullMethodName              = "/authentication.service.v1.AuthenticationService/BlockToken"
+	AuthenticationService_UnblockToken_FullMethodName            = "/authentication.service.v1.AuthenticationService/UnblockToken"
+	AuthenticationService_WhoAmI_FullMethodName                  = "/authentication.service.v1.AuthenticationService/WhoAmI"
+	AuthenticationService_ListOidcSessions_FullMethodName        = "/authentication.service.v1.AuthenticationService/ListOidcSessions"
+	AuthenticationService_RevokeOidcSession_FullMethodName       = "/authentication.service.v1.AuthenticationService/RevokeOidcSession"
+	AuthenticationService_RevokeOidcUserSessions_FullMethodName  = "/authentication.service.v1.AuthenticationService/RevokeOidcUserSessions"
+	AuthenticationService_ListTrustedDevices_FullMethodName      = "/authentication.service.v1.AuthenticationService/ListTrustedDevices"
+	AuthenticationService_RevokeTrustedDevice_FullMethodName     = "/authentication.service.v1.AuthenticationService/RevokeTrustedDevice"
+	AuthenticationService_RevokeAllTrustedDevices_FullMethodName = "/authentication.service.v1.AuthenticationService/RevokeAllTrustedDevices"
+	AuthenticationService_ListOAuthConsents_FullMethodName       = "/authentication.service.v1.AuthenticationService/ListOAuthConsents"
+	AuthenticationService_RevokeOAuthConsent_FullMethodName      = "/authentication.service.v1.AuthenticationService/RevokeOAuthConsent"
+	AuthenticationService_GetLoginLockout_FullMethodName         = "/authentication.service.v1.AuthenticationService/GetLoginLockout"
+	AuthenticationService_UnlockLoginLockout_FullMethodName      = "/authentication.service.v1.AuthenticationService/UnlockLoginLockout"
 )
 
 // AuthenticationServiceClient is the client API for AuthenticationService service.
@@ -96,6 +99,12 @@ type AuthenticationServiceClient interface {
 	RevokeOidcSession(ctx context.Context, in *RevokeOidcSessionRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 踢出用户全部会话(keep_session_id 非空则保留该条)
 	RevokeOidcUserSessions(ctx context.Context, in *RevokeOidcUserSessionsRequest, opts ...grpc.CallOption) (*RevokeOidcUserSessionsResponse, error)
+	// 列用户的信任设备
+	ListTrustedDevices(ctx context.Context, in *ListTrustedDevicesRequest, opts ...grpc.CallOption) (*ListTrustedDevicesResponse, error)
+	// 撤销一台信任设备(下次该设备登录重新走 MFA 挑战)
+	RevokeTrustedDevice(ctx context.Context, in *RevokeTrustedDeviceRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// 撤销用户全部信任设备
+	RevokeAllTrustedDevices(ctx context.Context, in *RevokeAllTrustedDevicesRequest, opts ...grpc.CallOption) (*RevokeTrustedDevicesResponse, error)
 	// 列出用户已授权的应用
 	ListOAuthConsents(ctx context.Context, in *ListOAuthConsentsRequest, opts ...grpc.CallOption) (*ListOAuthConsentsResponse, error)
 	// 撤销对某应用的授权(下次授权重新询问)
@@ -324,6 +333,36 @@ func (c *authenticationServiceClient) RevokeOidcUserSessions(ctx context.Context
 	return out, nil
 }
 
+func (c *authenticationServiceClient) ListTrustedDevices(ctx context.Context, in *ListTrustedDevicesRequest, opts ...grpc.CallOption) (*ListTrustedDevicesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListTrustedDevicesResponse)
+	err := c.cc.Invoke(ctx, AuthenticationService_ListTrustedDevices_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authenticationServiceClient) RevokeTrustedDevice(ctx context.Context, in *RevokeTrustedDeviceRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, AuthenticationService_RevokeTrustedDevice_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authenticationServiceClient) RevokeAllTrustedDevices(ctx context.Context, in *RevokeAllTrustedDevicesRequest, opts ...grpc.CallOption) (*RevokeTrustedDevicesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RevokeTrustedDevicesResponse)
+	err := c.cc.Invoke(ctx, AuthenticationService_RevokeAllTrustedDevices_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *authenticationServiceClient) ListOAuthConsents(ctx context.Context, in *ListOAuthConsentsRequest, opts ...grpc.CallOption) (*ListOAuthConsentsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListOAuthConsentsResponse)
@@ -413,6 +452,12 @@ type AuthenticationServiceServer interface {
 	RevokeOidcSession(context.Context, *RevokeOidcSessionRequest) (*emptypb.Empty, error)
 	// 踢出用户全部会话(keep_session_id 非空则保留该条)
 	RevokeOidcUserSessions(context.Context, *RevokeOidcUserSessionsRequest) (*RevokeOidcUserSessionsResponse, error)
+	// 列用户的信任设备
+	ListTrustedDevices(context.Context, *ListTrustedDevicesRequest) (*ListTrustedDevicesResponse, error)
+	// 撤销一台信任设备(下次该设备登录重新走 MFA 挑战)
+	RevokeTrustedDevice(context.Context, *RevokeTrustedDeviceRequest) (*emptypb.Empty, error)
+	// 撤销用户全部信任设备
+	RevokeAllTrustedDevices(context.Context, *RevokeAllTrustedDevicesRequest) (*RevokeTrustedDevicesResponse, error)
 	// 列出用户已授权的应用
 	ListOAuthConsents(context.Context, *ListOAuthConsentsRequest) (*ListOAuthConsentsResponse, error)
 	// 撤销对某应用的授权(下次授权重新询问)
@@ -493,6 +538,15 @@ func (UnimplementedAuthenticationServiceServer) RevokeOidcSession(context.Contex
 }
 func (UnimplementedAuthenticationServiceServer) RevokeOidcUserSessions(context.Context, *RevokeOidcUserSessionsRequest) (*RevokeOidcUserSessionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RevokeOidcUserSessions not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) ListTrustedDevices(context.Context, *ListTrustedDevicesRequest) (*ListTrustedDevicesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListTrustedDevices not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) RevokeTrustedDevice(context.Context, *RevokeTrustedDeviceRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method RevokeTrustedDevice not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) RevokeAllTrustedDevices(context.Context, *RevokeAllTrustedDevicesRequest) (*RevokeTrustedDevicesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RevokeAllTrustedDevices not implemented")
 }
 func (UnimplementedAuthenticationServiceServer) ListOAuthConsents(context.Context, *ListOAuthConsentsRequest) (*ListOAuthConsentsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListOAuthConsents not implemented")
@@ -905,6 +959,60 @@ func _AuthenticationService_RevokeOidcUserSessions_Handler(srv interface{}, ctx 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuthenticationService_ListTrustedDevices_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListTrustedDevicesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).ListTrustedDevices(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_ListTrustedDevices_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).ListTrustedDevices(ctx, req.(*ListTrustedDevicesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthenticationService_RevokeTrustedDevice_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RevokeTrustedDeviceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).RevokeTrustedDevice(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_RevokeTrustedDevice_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).RevokeTrustedDevice(ctx, req.(*RevokeTrustedDeviceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthenticationService_RevokeAllTrustedDevices_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RevokeAllTrustedDevicesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).RevokeAllTrustedDevices(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_RevokeAllTrustedDevices_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).RevokeAllTrustedDevices(ctx, req.(*RevokeAllTrustedDevicesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AuthenticationService_ListOAuthConsents_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListOAuthConsentsRequest)
 	if err := dec(in); err != nil {
@@ -1067,6 +1175,18 @@ var AuthenticationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RevokeOidcUserSessions",
 			Handler:    _AuthenticationService_RevokeOidcUserSessions_Handler,
+		},
+		{
+			MethodName: "ListTrustedDevices",
+			Handler:    _AuthenticationService_ListTrustedDevices_Handler,
+		},
+		{
+			MethodName: "RevokeTrustedDevice",
+			Handler:    _AuthenticationService_RevokeTrustedDevice_Handler,
+		},
+		{
+			MethodName: "RevokeAllTrustedDevices",
+			Handler:    _AuthenticationService_RevokeAllTrustedDevices_Handler,
 		},
 		{
 			MethodName: "ListOAuthConsents",

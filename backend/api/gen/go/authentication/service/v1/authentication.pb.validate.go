@@ -1564,6 +1564,759 @@ var _ interface {
 	ErrorName() string
 } = RevokeOidcUserSessionsResponseValidationError{}
 
+// Validate checks the field values on TrustedDeviceItem with the rules defined
+// in the proto definition for this message. If any rules are violated, the
+// first error encountered is returned, or nil if there are no violations.
+func (m *TrustedDeviceItem) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on TrustedDeviceItem with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// TrustedDeviceItemMultiError, or nil if none found.
+func (m *TrustedDeviceItem) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *TrustedDeviceItem) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Token
+
+	// no validation rules for TokenPrefix
+
+	// no validation rules for DeviceId
+
+	// no validation rules for Ip
+
+	if all {
+		switch v := interface{}(m.GetIssuedAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, TrustedDeviceItemValidationError{
+					field:  "IssuedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, TrustedDeviceItemValidationError{
+					field:  "IssuedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetIssuedAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return TrustedDeviceItemValidationError{
+				field:  "IssuedAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if all {
+		switch v := interface{}(m.GetExpiresAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, TrustedDeviceItemValidationError{
+					field:  "ExpiresAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, TrustedDeviceItemValidationError{
+					field:  "ExpiresAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetExpiresAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return TrustedDeviceItemValidationError{
+				field:  "ExpiresAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if all {
+		switch v := interface{}(m.GetLastUsedAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, TrustedDeviceItemValidationError{
+					field:  "LastUsedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, TrustedDeviceItemValidationError{
+					field:  "LastUsedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetLastUsedAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return TrustedDeviceItemValidationError{
+				field:  "LastUsedAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return TrustedDeviceItemMultiError(errors)
+	}
+
+	return nil
+}
+
+// TrustedDeviceItemMultiError is an error wrapping multiple validation errors
+// returned by TrustedDeviceItem.ValidateAll() if the designated constraints
+// aren't met.
+type TrustedDeviceItemMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m TrustedDeviceItemMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m TrustedDeviceItemMultiError) AllErrors() []error { return m }
+
+// TrustedDeviceItemValidationError is the validation error returned by
+// TrustedDeviceItem.Validate if the designated constraints aren't met.
+type TrustedDeviceItemValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e TrustedDeviceItemValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e TrustedDeviceItemValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e TrustedDeviceItemValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e TrustedDeviceItemValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e TrustedDeviceItemValidationError) ErrorName() string {
+	return "TrustedDeviceItemValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e TrustedDeviceItemValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sTrustedDeviceItem.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = TrustedDeviceItemValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = TrustedDeviceItemValidationError{}
+
+// Validate checks the field values on ListTrustedDevicesRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ListTrustedDevicesRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListTrustedDevicesRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ListTrustedDevicesRequestMultiError, or nil if none found.
+func (m *ListTrustedDevicesRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListTrustedDevicesRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for UserId
+
+	if len(errors) > 0 {
+		return ListTrustedDevicesRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListTrustedDevicesRequestMultiError is an error wrapping multiple validation
+// errors returned by ListTrustedDevicesRequest.ValidateAll() if the
+// designated constraints aren't met.
+type ListTrustedDevicesRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListTrustedDevicesRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListTrustedDevicesRequestMultiError) AllErrors() []error { return m }
+
+// ListTrustedDevicesRequestValidationError is the validation error returned by
+// ListTrustedDevicesRequest.Validate if the designated constraints aren't met.
+type ListTrustedDevicesRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListTrustedDevicesRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListTrustedDevicesRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListTrustedDevicesRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListTrustedDevicesRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListTrustedDevicesRequestValidationError) ErrorName() string {
+	return "ListTrustedDevicesRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListTrustedDevicesRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListTrustedDevicesRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListTrustedDevicesRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListTrustedDevicesRequestValidationError{}
+
+// Validate checks the field values on ListTrustedDevicesResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ListTrustedDevicesResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListTrustedDevicesResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ListTrustedDevicesResponseMultiError, or nil if none found.
+func (m *ListTrustedDevicesResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListTrustedDevicesResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetItems() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, ListTrustedDevicesResponseValidationError{
+						field:  fmt.Sprintf("Items[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, ListTrustedDevicesResponseValidationError{
+						field:  fmt.Sprintf("Items[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListTrustedDevicesResponseValidationError{
+					field:  fmt.Sprintf("Items[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return ListTrustedDevicesResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListTrustedDevicesResponseMultiError is an error wrapping multiple
+// validation errors returned by ListTrustedDevicesResponse.ValidateAll() if
+// the designated constraints aren't met.
+type ListTrustedDevicesResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListTrustedDevicesResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListTrustedDevicesResponseMultiError) AllErrors() []error { return m }
+
+// ListTrustedDevicesResponseValidationError is the validation error returned
+// by ListTrustedDevicesResponse.Validate if the designated constraints aren't met.
+type ListTrustedDevicesResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListTrustedDevicesResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListTrustedDevicesResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListTrustedDevicesResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListTrustedDevicesResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListTrustedDevicesResponseValidationError) ErrorName() string {
+	return "ListTrustedDevicesResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListTrustedDevicesResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListTrustedDevicesResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListTrustedDevicesResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListTrustedDevicesResponseValidationError{}
+
+// Validate checks the field values on RevokeTrustedDeviceRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *RevokeTrustedDeviceRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on RevokeTrustedDeviceRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// RevokeTrustedDeviceRequestMultiError, or nil if none found.
+func (m *RevokeTrustedDeviceRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *RevokeTrustedDeviceRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for UserId
+
+	// no validation rules for Token
+
+	if len(errors) > 0 {
+		return RevokeTrustedDeviceRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// RevokeTrustedDeviceRequestMultiError is an error wrapping multiple
+// validation errors returned by RevokeTrustedDeviceRequest.ValidateAll() if
+// the designated constraints aren't met.
+type RevokeTrustedDeviceRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m RevokeTrustedDeviceRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m RevokeTrustedDeviceRequestMultiError) AllErrors() []error { return m }
+
+// RevokeTrustedDeviceRequestValidationError is the validation error returned
+// by RevokeTrustedDeviceRequest.Validate if the designated constraints aren't met.
+type RevokeTrustedDeviceRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e RevokeTrustedDeviceRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e RevokeTrustedDeviceRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e RevokeTrustedDeviceRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e RevokeTrustedDeviceRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e RevokeTrustedDeviceRequestValidationError) ErrorName() string {
+	return "RevokeTrustedDeviceRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e RevokeTrustedDeviceRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sRevokeTrustedDeviceRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = RevokeTrustedDeviceRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = RevokeTrustedDeviceRequestValidationError{}
+
+// Validate checks the field values on RevokeAllTrustedDevicesRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *RevokeAllTrustedDevicesRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on RevokeAllTrustedDevicesRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// RevokeAllTrustedDevicesRequestMultiError, or nil if none found.
+func (m *RevokeAllTrustedDevicesRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *RevokeAllTrustedDevicesRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for UserId
+
+	if len(errors) > 0 {
+		return RevokeAllTrustedDevicesRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// RevokeAllTrustedDevicesRequestMultiError is an error wrapping multiple
+// validation errors returned by RevokeAllTrustedDevicesRequest.ValidateAll()
+// if the designated constraints aren't met.
+type RevokeAllTrustedDevicesRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m RevokeAllTrustedDevicesRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m RevokeAllTrustedDevicesRequestMultiError) AllErrors() []error { return m }
+
+// RevokeAllTrustedDevicesRequestValidationError is the validation error
+// returned by RevokeAllTrustedDevicesRequest.Validate if the designated
+// constraints aren't met.
+type RevokeAllTrustedDevicesRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e RevokeAllTrustedDevicesRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e RevokeAllTrustedDevicesRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e RevokeAllTrustedDevicesRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e RevokeAllTrustedDevicesRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e RevokeAllTrustedDevicesRequestValidationError) ErrorName() string {
+	return "RevokeAllTrustedDevicesRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e RevokeAllTrustedDevicesRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sRevokeAllTrustedDevicesRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = RevokeAllTrustedDevicesRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = RevokeAllTrustedDevicesRequestValidationError{}
+
+// Validate checks the field values on RevokeTrustedDevicesResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *RevokeTrustedDevicesResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on RevokeTrustedDevicesResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// RevokeTrustedDevicesResponseMultiError, or nil if none found.
+func (m *RevokeTrustedDevicesResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *RevokeTrustedDevicesResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Revoked
+
+	if len(errors) > 0 {
+		return RevokeTrustedDevicesResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// RevokeTrustedDevicesResponseMultiError is an error wrapping multiple
+// validation errors returned by RevokeTrustedDevicesResponse.ValidateAll() if
+// the designated constraints aren't met.
+type RevokeTrustedDevicesResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m RevokeTrustedDevicesResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m RevokeTrustedDevicesResponseMultiError) AllErrors() []error { return m }
+
+// RevokeTrustedDevicesResponseValidationError is the validation error returned
+// by RevokeTrustedDevicesResponse.Validate if the designated constraints
+// aren't met.
+type RevokeTrustedDevicesResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e RevokeTrustedDevicesResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e RevokeTrustedDevicesResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e RevokeTrustedDevicesResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e RevokeTrustedDevicesResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e RevokeTrustedDevicesResponseValidationError) ErrorName() string {
+	return "RevokeTrustedDevicesResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e RevokeTrustedDevicesResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sRevokeTrustedDevicesResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = RevokeTrustedDevicesResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = RevokeTrustedDevicesResponseValidationError{}
+
 // Validate checks the field values on SsoLoginRequest with the rules defined
 // in the proto definition for this message. If any rules are violated, the
 // first error encountered is returned, or nil if there are no violations.

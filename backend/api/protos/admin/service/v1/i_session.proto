@@ -51,6 +51,45 @@ service SessionService {
     };
   }
 
+  // ── 信任设备(MFA 记住本设备;事实源 core Redis,这里代理) ──
+
+  // 我的信任设备
+  rpc ListMyTrustedDevices (google.protobuf.Empty) returns (ListTrustedDevicesResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/trusted-devices"
+    };
+  }
+
+  // 撤销我的一台信任设备(下次该设备登录重新走 MFA 挑战)
+  rpc RevokeMyTrustedDevice (RevokeMyTrustedDeviceRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/admin/v1/trusted-devices/{token}"
+    };
+  }
+
+  // 撤销我的全部信任设备
+  rpc RevokeAllMyTrustedDevices (google.protobuf.Empty) returns (RevokeTrustedDevicesResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/trusted-devices/revoke-all"
+      body: "*"
+    };
+  }
+
+  // 某用户的信任设备(管理员代管)
+  rpc ListUserTrustedDevices (ListUserTrustedDevicesRequest) returns (ListTrustedDevicesResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/users/{id}/trusted-devices"
+    };
+  }
+
+  // 撤销某用户的全部信任设备(管理员代管;下次登录全部重新走 MFA)
+  rpc RevokeUserTrustedDevices (RevokeUserTrustedDevicesRequest) returns (RevokeTrustedDevicesResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/users/{id}/trusted-devices/revoke"
+      body: "*"
+    };
+  }
+
   // 我的已授权应用(OIDC consent)
   rpc ListMyConsents (google.protobuf.Empty) returns (ListConsentsResponse) {
     option (google.api.http) = {
@@ -120,4 +159,39 @@ message ListConsentsResponse {
 message RevokeConsentRequest {
   // 路径参数，即 client_id
   string id = 1 [json_name = "id"];
+}
+
+// 信任设备条目(MFA 记住本设备)
+message TrustedDevice {
+  string token = 1 [json_name = "token"];
+  // 展示用前 8 位(完整 token 已在上面,前端展示请打码)
+  string token_prefix = 2 [json_name = "tokenPrefix"];
+  string device_id = 3 [json_name = "deviceId"];
+  string ip = 4 [json_name = "ip"];
+  google.protobuf.Timestamp issued_at = 5 [json_name = "issuedAt"];
+  google.protobuf.Timestamp expires_at = 6 [json_name = "expiresAt"];
+  google.protobuf.Timestamp last_used_at = 7 [json_name = "lastUsedAt"];
+}
+
+message ListTrustedDevicesResponse {
+  repeated TrustedDevice items = 1 [json_name = "items"];
+}
+
+message RevokeMyTrustedDeviceRequest {
+  // 路径参数,即完整设备令牌
+  string token = 1 [json_name = "token"];
+}
+
+message RevokeTrustedDevicesResponse {
+  int32 revoked = 1 [json_name = "revoked"];
+}
+
+message ListUserTrustedDevicesRequest {
+  // 路径参数,用户ID
+  int64 id = 1 [json_name = "id"];
+}
+
+message RevokeUserTrustedDevicesRequest {
+  // 路径参数,用户ID
+  int64 id = 1 [json_name = "id"];
 }

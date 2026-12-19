@@ -20,13 +20,18 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	SessionService_ListMySessions_FullMethodName      = "/admin.service.v1.SessionService/ListMySessions"
-	SessionService_RevokeMySession_FullMethodName     = "/admin.service.v1.SessionService/RevokeMySession"
-	SessionService_RevokeOtherSessions_FullMethodName = "/admin.service.v1.SessionService/RevokeOtherSessions"
-	SessionService_ListUserSessions_FullMethodName    = "/admin.service.v1.SessionService/ListUserSessions"
-	SessionService_RevokeUserSessions_FullMethodName  = "/admin.service.v1.SessionService/RevokeUserSessions"
-	SessionService_ListMyConsents_FullMethodName      = "/admin.service.v1.SessionService/ListMyConsents"
-	SessionService_RevokeMyConsent_FullMethodName     = "/admin.service.v1.SessionService/RevokeMyConsent"
+	SessionService_ListMySessions_FullMethodName            = "/admin.service.v1.SessionService/ListMySessions"
+	SessionService_RevokeMySession_FullMethodName           = "/admin.service.v1.SessionService/RevokeMySession"
+	SessionService_RevokeOtherSessions_FullMethodName       = "/admin.service.v1.SessionService/RevokeOtherSessions"
+	SessionService_ListUserSessions_FullMethodName          = "/admin.service.v1.SessionService/ListUserSessions"
+	SessionService_RevokeUserSessions_FullMethodName        = "/admin.service.v1.SessionService/RevokeUserSessions"
+	SessionService_ListMyTrustedDevices_FullMethodName      = "/admin.service.v1.SessionService/ListMyTrustedDevices"
+	SessionService_RevokeMyTrustedDevice_FullMethodName     = "/admin.service.v1.SessionService/RevokeMyTrustedDevice"
+	SessionService_RevokeAllMyTrustedDevices_FullMethodName = "/admin.service.v1.SessionService/RevokeAllMyTrustedDevices"
+	SessionService_ListUserTrustedDevices_FullMethodName    = "/admin.service.v1.SessionService/ListUserTrustedDevices"
+	SessionService_RevokeUserTrustedDevices_FullMethodName  = "/admin.service.v1.SessionService/RevokeUserTrustedDevices"
+	SessionService_ListMyConsents_FullMethodName            = "/admin.service.v1.SessionService/ListMyConsents"
+	SessionService_RevokeMyConsent_FullMethodName           = "/admin.service.v1.SessionService/RevokeMyConsent"
 )
 
 // SessionServiceClient is the client API for SessionService service.
@@ -49,6 +54,16 @@ type SessionServiceClient interface {
 	ListUserSessions(ctx context.Context, in *ListUserSessionsRequest, opts ...grpc.CallOption) (*ListSessionsResponse, error)
 	// 踢出某用户的全部会话(管理员代管,含强制下线)
 	RevokeUserSessions(ctx context.Context, in *RevokeUserSessionsRequest, opts ...grpc.CallOption) (*RevokeSessionsResponse, error)
+	// 我的信任设备
+	ListMyTrustedDevices(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*ListTrustedDevicesResponse, error)
+	// 撤销我的一台信任设备(下次该设备登录重新走 MFA 挑战)
+	RevokeMyTrustedDevice(ctx context.Context, in *RevokeMyTrustedDeviceRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// 撤销我的全部信任设备
+	RevokeAllMyTrustedDevices(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*RevokeTrustedDevicesResponse, error)
+	// 某用户的信任设备(管理员代管)
+	ListUserTrustedDevices(ctx context.Context, in *ListUserTrustedDevicesRequest, opts ...grpc.CallOption) (*ListTrustedDevicesResponse, error)
+	// 撤销某用户的全部信任设备(管理员代管;下次登录全部重新走 MFA)
+	RevokeUserTrustedDevices(ctx context.Context, in *RevokeUserTrustedDevicesRequest, opts ...grpc.CallOption) (*RevokeTrustedDevicesResponse, error)
 	// 我的已授权应用(OIDC consent)
 	ListMyConsents(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*ListConsentsResponse, error)
 	// 撤销我的某应用授权(下次授权重新询问)
@@ -113,6 +128,56 @@ func (c *sessionServiceClient) RevokeUserSessions(ctx context.Context, in *Revok
 	return out, nil
 }
 
+func (c *sessionServiceClient) ListMyTrustedDevices(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*ListTrustedDevicesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListTrustedDevicesResponse)
+	err := c.cc.Invoke(ctx, SessionService_ListMyTrustedDevices_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionServiceClient) RevokeMyTrustedDevice(ctx context.Context, in *RevokeMyTrustedDeviceRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, SessionService_RevokeMyTrustedDevice_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionServiceClient) RevokeAllMyTrustedDevices(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*RevokeTrustedDevicesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RevokeTrustedDevicesResponse)
+	err := c.cc.Invoke(ctx, SessionService_RevokeAllMyTrustedDevices_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionServiceClient) ListUserTrustedDevices(ctx context.Context, in *ListUserTrustedDevicesRequest, opts ...grpc.CallOption) (*ListTrustedDevicesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListTrustedDevicesResponse)
+	err := c.cc.Invoke(ctx, SessionService_ListUserTrustedDevices_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionServiceClient) RevokeUserTrustedDevices(ctx context.Context, in *RevokeUserTrustedDevicesRequest, opts ...grpc.CallOption) (*RevokeTrustedDevicesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RevokeTrustedDevicesResponse)
+	err := c.cc.Invoke(ctx, SessionService_RevokeUserTrustedDevices_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *sessionServiceClient) ListMyConsents(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*ListConsentsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListConsentsResponse)
@@ -153,6 +218,16 @@ type SessionServiceServer interface {
 	ListUserSessions(context.Context, *ListUserSessionsRequest) (*ListSessionsResponse, error)
 	// 踢出某用户的全部会话(管理员代管,含强制下线)
 	RevokeUserSessions(context.Context, *RevokeUserSessionsRequest) (*RevokeSessionsResponse, error)
+	// 我的信任设备
+	ListMyTrustedDevices(context.Context, *emptypb.Empty) (*ListTrustedDevicesResponse, error)
+	// 撤销我的一台信任设备(下次该设备登录重新走 MFA 挑战)
+	RevokeMyTrustedDevice(context.Context, *RevokeMyTrustedDeviceRequest) (*emptypb.Empty, error)
+	// 撤销我的全部信任设备
+	RevokeAllMyTrustedDevices(context.Context, *emptypb.Empty) (*RevokeTrustedDevicesResponse, error)
+	// 某用户的信任设备(管理员代管)
+	ListUserTrustedDevices(context.Context, *ListUserTrustedDevicesRequest) (*ListTrustedDevicesResponse, error)
+	// 撤销某用户的全部信任设备(管理员代管;下次登录全部重新走 MFA)
+	RevokeUserTrustedDevices(context.Context, *RevokeUserTrustedDevicesRequest) (*RevokeTrustedDevicesResponse, error)
 	// 我的已授权应用(OIDC consent)
 	ListMyConsents(context.Context, *emptypb.Empty) (*ListConsentsResponse, error)
 	// 撤销我的某应用授权(下次授权重新询问)
@@ -181,6 +256,21 @@ func (UnimplementedSessionServiceServer) ListUserSessions(context.Context, *List
 }
 func (UnimplementedSessionServiceServer) RevokeUserSessions(context.Context, *RevokeUserSessionsRequest) (*RevokeSessionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RevokeUserSessions not implemented")
+}
+func (UnimplementedSessionServiceServer) ListMyTrustedDevices(context.Context, *emptypb.Empty) (*ListTrustedDevicesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListMyTrustedDevices not implemented")
+}
+func (UnimplementedSessionServiceServer) RevokeMyTrustedDevice(context.Context, *RevokeMyTrustedDeviceRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method RevokeMyTrustedDevice not implemented")
+}
+func (UnimplementedSessionServiceServer) RevokeAllMyTrustedDevices(context.Context, *emptypb.Empty) (*RevokeTrustedDevicesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RevokeAllMyTrustedDevices not implemented")
+}
+func (UnimplementedSessionServiceServer) ListUserTrustedDevices(context.Context, *ListUserTrustedDevicesRequest) (*ListTrustedDevicesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListUserTrustedDevices not implemented")
+}
+func (UnimplementedSessionServiceServer) RevokeUserTrustedDevices(context.Context, *RevokeUserTrustedDevicesRequest) (*RevokeTrustedDevicesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RevokeUserTrustedDevices not implemented")
 }
 func (UnimplementedSessionServiceServer) ListMyConsents(context.Context, *emptypb.Empty) (*ListConsentsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListMyConsents not implemented")
@@ -299,6 +389,96 @@ func _SessionService_RevokeUserSessions_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SessionService_ListMyTrustedDevices_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).ListMyTrustedDevices(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_ListMyTrustedDevices_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).ListMyTrustedDevices(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SessionService_RevokeMyTrustedDevice_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RevokeMyTrustedDeviceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).RevokeMyTrustedDevice(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_RevokeMyTrustedDevice_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).RevokeMyTrustedDevice(ctx, req.(*RevokeMyTrustedDeviceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SessionService_RevokeAllMyTrustedDevices_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).RevokeAllMyTrustedDevices(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_RevokeAllMyTrustedDevices_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).RevokeAllMyTrustedDevices(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SessionService_ListUserTrustedDevices_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListUserTrustedDevicesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).ListUserTrustedDevices(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_ListUserTrustedDevices_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).ListUserTrustedDevices(ctx, req.(*ListUserTrustedDevicesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SessionService_RevokeUserTrustedDevices_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RevokeUserTrustedDevicesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).RevokeUserTrustedDevices(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_RevokeUserTrustedDevices_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).RevokeUserTrustedDevices(ctx, req.(*RevokeUserTrustedDevicesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SessionService_ListMyConsents_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(emptypb.Empty)
 	if err := dec(in); err != nil {
@@ -361,6 +541,26 @@ var SessionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RevokeUserSessions",
 			Handler:    _SessionService_RevokeUserSessions_Handler,
+		},
+		{
+			MethodName: "ListMyTrustedDevices",
+			Handler:    _SessionService_ListMyTrustedDevices_Handler,
+		},
+		{
+			MethodName: "RevokeMyTrustedDevice",
+			Handler:    _SessionService_RevokeMyTrustedDevice_Handler,
+		},
+		{
+			MethodName: "RevokeAllMyTrustedDevices",
+			Handler:    _SessionService_RevokeAllMyTrustedDevices_Handler,
+		},
+		{
+			MethodName: "ListUserTrustedDevices",
+			Handler:    _SessionService_ListUserTrustedDevices_Handler,
+		},
+		{
+			MethodName: "RevokeUserTrustedDevices",
+			Handler:    _SessionService_RevokeUserTrustedDevices_Handler,
 		},
 		{
 			MethodName: "ListMyConsents",

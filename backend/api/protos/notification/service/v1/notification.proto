@@ -80,6 +80,8 @@ enum EventType {
   PHONE_BIND_CODE = 7;
   // 风险告警（风控接缝判定高风险时触发，走 Webhook 通知）
   RISK_ALERT = 9;
+  // JIT 特权激活即将到期提醒（由到期回收周期任务扫描触发，显式走 EMAIL 投递给本人）
+  PRIVILEGE_EXPIRING = 10;
 }
 
 // 投递状态

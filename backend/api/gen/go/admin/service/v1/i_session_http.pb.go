@@ -22,27 +22,42 @@ const _ = http.SupportPackageIsVersion1
 
 const OperationSessionServiceListMyConsents = "/admin.service.v1.SessionService/ListMyConsents"
 const OperationSessionServiceListMySessions = "/admin.service.v1.SessionService/ListMySessions"
+const OperationSessionServiceListMyTrustedDevices = "/admin.service.v1.SessionService/ListMyTrustedDevices"
 const OperationSessionServiceListUserSessions = "/admin.service.v1.SessionService/ListUserSessions"
+const OperationSessionServiceListUserTrustedDevices = "/admin.service.v1.SessionService/ListUserTrustedDevices"
+const OperationSessionServiceRevokeAllMyTrustedDevices = "/admin.service.v1.SessionService/RevokeAllMyTrustedDevices"
 const OperationSessionServiceRevokeMyConsent = "/admin.service.v1.SessionService/RevokeMyConsent"
 const OperationSessionServiceRevokeMySession = "/admin.service.v1.SessionService/RevokeMySession"
+const OperationSessionServiceRevokeMyTrustedDevice = "/admin.service.v1.SessionService/RevokeMyTrustedDevice"
 const OperationSessionServiceRevokeOtherSessions = "/admin.service.v1.SessionService/RevokeOtherSessions"
 const OperationSessionServiceRevokeUserSessions = "/admin.service.v1.SessionService/RevokeUserSessions"
+const OperationSessionServiceRevokeUserTrustedDevices = "/admin.service.v1.SessionService/RevokeUserTrustedDevices"
 
 type SessionServiceHTTPServer interface {
 	// ListMyConsents 我的已授权应用(OIDC consent)
 	ListMyConsents(context.Context, *emptypb.Empty) (*ListConsentsResponse, error)
 	// ListMySessions 我的登录设备(最近活跃在前)
 	ListMySessions(context.Context, *emptypb.Empty) (*ListSessionsResponse, error)
+	// ListMyTrustedDevices 我的信任设备
+	ListMyTrustedDevices(context.Context, *emptypb.Empty) (*ListTrustedDevicesResponse, error)
 	// ListUserSessions 某用户的会话(管理员代管)
 	ListUserSessions(context.Context, *ListUserSessionsRequest) (*ListSessionsResponse, error)
+	// ListUserTrustedDevices 某用户的信任设备(管理员代管)
+	ListUserTrustedDevices(context.Context, *ListUserTrustedDevicesRequest) (*ListTrustedDevicesResponse, error)
+	// RevokeAllMyTrustedDevices 撤销我的全部信任设备
+	RevokeAllMyTrustedDevices(context.Context, *emptypb.Empty) (*RevokeTrustedDevicesResponse, error)
 	// RevokeMyConsent 撤销我的某应用授权(下次授权重新询问)
 	RevokeMyConsent(context.Context, *RevokeConsentRequest) (*emptypb.Empty, error)
 	// RevokeMySession 踢出指定会话(自己的)
 	RevokeMySession(context.Context, *RevokeSessionRequest) (*emptypb.Empty, error)
+	// RevokeMyTrustedDevice 撤销我的一台信任设备(下次该设备登录重新走 MFA 挑战)
+	RevokeMyTrustedDevice(context.Context, *RevokeMyTrustedDeviceRequest) (*emptypb.Empty, error)
 	// RevokeOtherSessions 踢出我的其他全部会话(保留当前这台)
 	RevokeOtherSessions(context.Context, *emptypb.Empty) (*RevokeSessionsResponse, error)
 	// RevokeUserSessions 踢出某用户的全部会话(管理员代管,含强制下线)
 	RevokeUserSessions(context.Context, *RevokeUserSessionsRequest) (*RevokeSessionsResponse, error)
+	// RevokeUserTrustedDevices 撤销某用户的全部信任设备(管理员代管;下次登录全部重新走 MFA)
+	RevokeUserTrustedDevices(context.Context, *RevokeUserTrustedDevicesRequest) (*RevokeTrustedDevicesResponse, error)
 }
 
 func RegisterSessionServiceHTTPServer(s *http.Server, srv SessionServiceHTTPServer) {
@@ -52,6 +67,11 @@ func RegisterSessionServiceHTTPServer(s *http.Server, srv SessionServiceHTTPServ
 	r.POST("/admin/v1/sessions/revoke-others", _SessionService_RevokeOtherSessions0_HTTP_Handler(srv))
 	r.GET("/admin/v1/users/{id}/sessions", _SessionService_ListUserSessions0_HTTP_Handler(srv))
 	r.POST("/admin/v1/users/{id}/sessions/revoke", _SessionService_RevokeUserSessions0_HTTP_Handler(srv))
+	r.GET("/admin/v1/trusted-devices", _SessionService_ListMyTrustedDevices0_HTTP_Handler(srv))
+	r.DELETE("/admin/v1/trusted-devices/{token}", _SessionService_RevokeMyTrustedDevice0_HTTP_Handler(srv))
+	r.POST("/admin/v1/trusted-devices/revoke-all", _SessionService_RevokeAllMyTrustedDevices0_HTTP_Handler(srv))
+	r.GET("/admin/v1/users/{id}/trusted-devices", _SessionService_ListUserTrustedDevices0_HTTP_Handler(srv))
+	r.POST("/admin/v1/users/{id}/trusted-devices/revoke", _SessionService_RevokeUserTrustedDevices0_HTTP_Handler(srv))
 	r.GET("/admin/v1/consents", _SessionService_ListMyConsents0_HTTP_Handler(srv))
 	r.DELETE("/admin/v1/consents/{id}", _SessionService_RevokeMyConsent0_HTTP_Handler(srv))
 }
@@ -166,6 +186,116 @@ func _SessionService_RevokeUserSessions0_HTTP_Handler(srv SessionServiceHTTPServ
 	}
 }
 
+func _SessionService_ListMyTrustedDevices0_HTTP_Handler(srv SessionServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in emptypb.Empty
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationSessionServiceListMyTrustedDevices)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.ListMyTrustedDevices(ctx, req.(*emptypb.Empty))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*ListTrustedDevicesResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _SessionService_RevokeMyTrustedDevice0_HTTP_Handler(srv SessionServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in RevokeMyTrustedDeviceRequest
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindVars(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationSessionServiceRevokeMyTrustedDevice)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.RevokeMyTrustedDevice(ctx, req.(*RevokeMyTrustedDeviceRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*emptypb.Empty)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _SessionService_RevokeAllMyTrustedDevices0_HTTP_Handler(srv SessionServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in emptypb.Empty
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationSessionServiceRevokeAllMyTrustedDevices)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.RevokeAllMyTrustedDevices(ctx, req.(*emptypb.Empty))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*RevokeTrustedDevicesResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _SessionService_ListUserTrustedDevices0_HTTP_Handler(srv SessionServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in ListUserTrustedDevicesRequest
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindVars(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationSessionServiceListUserTrustedDevices)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.ListUserTrustedDevices(ctx, req.(*ListUserTrustedDevicesRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*ListTrustedDevicesResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _SessionService_RevokeUserTrustedDevices0_HTTP_Handler(srv SessionServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in RevokeUserTrustedDevicesRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindVars(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationSessionServiceRevokeUserTrustedDevices)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.RevokeUserTrustedDevices(ctx, req.(*RevokeUserTrustedDevicesRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*RevokeTrustedDevicesResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
 func _SessionService_ListMyConsents0_HTTP_Handler(srv SessionServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in emptypb.Empty
@@ -212,16 +342,26 @@ type SessionServiceHTTPClient interface {
 	ListMyConsents(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *ListConsentsResponse, err error)
 	// ListMySessions 我的登录设备(最近活跃在前)
 	ListMySessions(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *ListSessionsResponse, err error)
+	// ListMyTrustedDevices 我的信任设备
+	ListMyTrustedDevices(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *ListTrustedDevicesResponse, err error)
 	// ListUserSessions 某用户的会话(管理员代管)
 	ListUserSessions(ctx context.Context, req *ListUserSessionsRequest, opts ...http.CallOption) (rsp *ListSessionsResponse, err error)
+	// ListUserTrustedDevices 某用户的信任设备(管理员代管)
+	ListUserTrustedDevices(ctx context.Context, req *ListUserTrustedDevicesRequest, opts ...http.CallOption) (rsp *ListTrustedDevicesResponse, err error)
+	// RevokeAllMyTrustedDevices 撤销我的全部信任设备
+	RevokeAllMyTrustedDevices(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *RevokeTrustedDevicesResponse, err error)
 	// RevokeMyConsent 撤销我的某应用授权(下次授权重新询问)
 	RevokeMyConsent(ctx context.Context, req *RevokeConsentRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// RevokeMySession 踢出指定会话(自己的)
 	RevokeMySession(ctx context.Context, req *RevokeSessionRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	// RevokeMyTrustedDevice 撤销我的一台信任设备(下次该设备登录重新走 MFA 挑战)
+	RevokeMyTrustedDevice(ctx context.Context, req *RevokeMyTrustedDeviceRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// RevokeOtherSessions 踢出我的其他全部会话(保留当前这台)
 	RevokeOtherSessions(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *RevokeSessionsResponse, err error)
 	// RevokeUserSessions 踢出某用户的全部会话(管理员代管,含强制下线)
 	RevokeUserSessions(ctx context.Context, req *RevokeUserSessionsRequest, opts ...http.CallOption) (rsp *RevokeSessionsResponse, err error)
+	// RevokeUserTrustedDevices 撤销某用户的全部信任设备(管理员代管;下次登录全部重新走 MFA)
+	RevokeUserTrustedDevices(ctx context.Context, req *RevokeUserTrustedDevicesRequest, opts ...http.CallOption) (rsp *RevokeTrustedDevicesResponse, err error)
 }
 
 type SessionServiceHTTPClientImpl struct {
@@ -260,6 +400,20 @@ func (c *SessionServiceHTTPClientImpl) ListMySessions(ctx context.Context, in *e
 	return &out, nil
 }
 
+// ListMyTrustedDevices 我的信任设备
+func (c *SessionServiceHTTPClientImpl) ListMyTrustedDevices(ctx context.Context, in *emptypb.Empty, opts ...http.CallOption) (*ListTrustedDevicesResponse, error) {
+	var out ListTrustedDevicesResponse
+	pattern := "/admin/v1/trusted-devices"
+	path := binding.EncodeURL(pattern, in, true)
+	opts = append(opts, http.Operation(OperationSessionServiceListMyTrustedDevices))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // ListUserSessions 某用户的会话(管理员代管)
 func (c *SessionServiceHTTPClientImpl) ListUserSessions(ctx context.Context, in *ListUserSessionsRequest, opts ...http.CallOption) (*ListSessionsResponse, error) {
 	var out ListSessionsResponse
@@ -268,6 +422,34 @@ func (c *SessionServiceHTTPClientImpl) ListUserSessions(ctx context.Context, in 
 	opts = append(opts, http.Operation(OperationSessionServiceListUserSessions))
 	opts = append(opts, http.PathTemplate(pattern))
 	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ListUserTrustedDevices 某用户的信任设备(管理员代管)
+func (c *SessionServiceHTTPClientImpl) ListUserTrustedDevices(ctx context.Context, in *ListUserTrustedDevicesRequest, opts ...http.CallOption) (*ListTrustedDevicesResponse, error) {
+	var out ListTrustedDevicesResponse
+	pattern := "/admin/v1/users/{id}/trusted-devices"
+	path := binding.EncodeURL(pattern, in, true)
+	opts = append(opts, http.Operation(OperationSessionServiceListUserTrustedDevices))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// RevokeAllMyTrustedDevices 撤销我的全部信任设备
+func (c *SessionServiceHTTPClientImpl) RevokeAllMyTrustedDevices(ctx context.Context, in *emptypb.Empty, opts ...http.CallOption) (*RevokeTrustedDevicesResponse, error) {
+	var out RevokeTrustedDevicesResponse
+	pattern := "/admin/v1/trusted-devices/revoke-all"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationSessionServiceRevokeAllMyTrustedDevices))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -302,6 +484,20 @@ func (c *SessionServiceHTTPClientImpl) RevokeMySession(ctx context.Context, in *
 	return &out, nil
 }
 
+// RevokeMyTrustedDevice 撤销我的一台信任设备(下次该设备登录重新走 MFA 挑战)
+func (c *SessionServiceHTTPClientImpl) RevokeMyTrustedDevice(ctx context.Context, in *RevokeMyTrustedDeviceRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
+	var out emptypb.Empty
+	pattern := "/admin/v1/trusted-devices/{token}"
+	path := binding.EncodeURL(pattern, in, true)
+	opts = append(opts, http.Operation(OperationSessionServiceRevokeMyTrustedDevice))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "DELETE", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // RevokeOtherSessions 踢出我的其他全部会话(保留当前这台)
 func (c *SessionServiceHTTPClientImpl) RevokeOtherSessions(ctx context.Context, in *emptypb.Empty, opts ...http.CallOption) (*RevokeSessionsResponse, error) {
 	var out RevokeSessionsResponse
@@ -322,6 +518,20 @@ func (c *SessionServiceHTTPClientImpl) RevokeUserSessions(ctx context.Context, i
 	pattern := "/admin/v1/users/{id}/sessions/revoke"
 	path := binding.EncodeURL(pattern, in, false)
 	opts = append(opts, http.Operation(OperationSessionServiceRevokeUserSessions))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// RevokeUserTrustedDevices 撤销某用户的全部信任设备(管理员代管;下次登录全部重新走 MFA)
+func (c *SessionServiceHTTPClientImpl) RevokeUserTrustedDevices(ctx context.Context, in *RevokeUserTrustedDevicesRequest, opts ...http.CallOption) (*RevokeTrustedDevicesResponse, error) {
+	var out RevokeTrustedDevicesResponse
+	pattern := "/admin/v1/users/{id}/trusted-devices/revoke"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationSessionServiceRevokeUserTrustedDevices))
 	opts = append(opts, http.PathTemplate(pattern))
 	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
 	if err != nil {

@@ -87,6 +87,17 @@ service AuthenticationService {
   // 踢出用户全部会话(keep_session_id 非空则保留该条)
   rpc RevokeOidcUserSessions (RevokeOidcUserSessionsRequest) returns (RevokeOidcUserSessionsResponse) {}
 
+  // ── 信任设备(MFA 记住本设备;admin BFF 代理调用) ──
+
+  // 列用户的信任设备
+  rpc ListTrustedDevices (ListTrustedDevicesRequest) returns (ListTrustedDevicesResponse) {}
+
+  // 撤销一台信任设备(下次该设备登录重新走 MFA 挑战)
+  rpc RevokeTrustedDevice (RevokeTrustedDeviceRequest) returns (google.protobuf.Empty) {}
+
+  // 撤销用户全部信任设备
+  rpc RevokeAllTrustedDevices (RevokeAllTrustedDevicesRequest) returns (RevokeTrustedDevicesResponse) {}
+
   // ── OIDC 授权同意(consent) ──
 
   // 列出用户已授权的应用
@@ -180,6 +191,41 @@ message RevokeOidcUserSessionsRequest {
 }
 
 message RevokeOidcUserSessionsResponse {
+  int32 revoked = 1 [json_name = "revoked"];
+}
+
+// 信任设备条目(MFA 记住本设备;事实源是 core 的 Redis 设备令牌)
+message TrustedDeviceItem {
+  string token = 1 [json_name = "token"];
+  string token_prefix = 2 [json_name = "tokenPrefix"];
+  // 登录时上报的设备唯一标识(可能为空)
+  string device_id = 3 [json_name = "deviceId"];
+  // 签发时客户端 IP(可能为空)
+  string ip = 4 [json_name = "ip"];
+  google.protobuf.Timestamp issued_at = 5 [json_name = "issuedAt"];
+  google.protobuf.Timestamp expires_at = 6 [json_name = "expiresAt"];
+  // 最近一次凭该设备令牌成功登录的时间(未再用过为空)
+  google.protobuf.Timestamp last_used_at = 7 [json_name = "lastUsedAt"];
+}
+
+message ListTrustedDevicesRequest {
+  int64 user_id = 1 [json_name = "userId"];
+}
+
+message ListTrustedDevicesResponse {
+  repeated TrustedDeviceItem items = 1 [json_name = "items"];
+}
+
+message RevokeTrustedDeviceRequest {
+  int64 user_id = 1 [json_name = "userId"];
+  string token = 2 [json_name = "token"];
+}
+
+message RevokeAllTrustedDevicesRequest {
+  int64 user_id = 1 [json_name = "userId"];
+}
+
+message RevokeTrustedDevicesResponse {
   int32 revoked = 1 [json_name = "revoked"];
 }
 

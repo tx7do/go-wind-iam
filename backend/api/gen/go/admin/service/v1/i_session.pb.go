@@ -532,6 +532,323 @@ func (x *RevokeConsentRequest) GetId() string {
 	return ""
 }
 
+// 信任设备条目(MFA 记住本设备)
+type TrustedDevice struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Token string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	// 展示用前 8 位(完整 token 已在上面,前端展示请打码)
+	TokenPrefix   string                 `protobuf:"bytes,2,opt,name=token_prefix,json=tokenPrefix,proto3" json:"token_prefix,omitempty"`
+	DeviceId      string                 `protobuf:"bytes,3,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
+	Ip            string                 `protobuf:"bytes,4,opt,name=ip,proto3" json:"ip,omitempty"`
+	IssuedAt      *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=issued_at,json=issuedAt,proto3" json:"issued_at,omitempty"`
+	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	LastUsedAt    *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=last_used_at,json=lastUsedAt,proto3" json:"last_used_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TrustedDevice) Reset() {
+	*x = TrustedDevice{}
+	mi := &file_admin_service_v1_i_session_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TrustedDevice) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TrustedDevice) ProtoMessage() {}
+
+func (x *TrustedDevice) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_service_v1_i_session_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TrustedDevice.ProtoReflect.Descriptor instead.
+func (*TrustedDevice) Descriptor() ([]byte, []int) {
+	return file_admin_service_v1_i_session_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *TrustedDevice) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+func (x *TrustedDevice) GetTokenPrefix() string {
+	if x != nil {
+		return x.TokenPrefix
+	}
+	return ""
+}
+
+func (x *TrustedDevice) GetDeviceId() string {
+	if x != nil {
+		return x.DeviceId
+	}
+	return ""
+}
+
+func (x *TrustedDevice) GetIp() string {
+	if x != nil {
+		return x.Ip
+	}
+	return ""
+}
+
+func (x *TrustedDevice) GetIssuedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.IssuedAt
+	}
+	return nil
+}
+
+func (x *TrustedDevice) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
+}
+
+func (x *TrustedDevice) GetLastUsedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastUsedAt
+	}
+	return nil
+}
+
+type ListTrustedDevicesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*TrustedDevice       `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListTrustedDevicesResponse) Reset() {
+	*x = ListTrustedDevicesResponse{}
+	mi := &file_admin_service_v1_i_session_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListTrustedDevicesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListTrustedDevicesResponse) ProtoMessage() {}
+
+func (x *ListTrustedDevicesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_service_v1_i_session_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListTrustedDevicesResponse.ProtoReflect.Descriptor instead.
+func (*ListTrustedDevicesResponse) Descriptor() ([]byte, []int) {
+	return file_admin_service_v1_i_session_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ListTrustedDevicesResponse) GetItems() []*TrustedDevice {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+type RevokeMyTrustedDeviceRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 路径参数,即完整设备令牌
+	Token         string `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RevokeMyTrustedDeviceRequest) Reset() {
+	*x = RevokeMyTrustedDeviceRequest{}
+	mi := &file_admin_service_v1_i_session_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeMyTrustedDeviceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeMyTrustedDeviceRequest) ProtoMessage() {}
+
+func (x *RevokeMyTrustedDeviceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_service_v1_i_session_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeMyTrustedDeviceRequest.ProtoReflect.Descriptor instead.
+func (*RevokeMyTrustedDeviceRequest) Descriptor() ([]byte, []int) {
+	return file_admin_service_v1_i_session_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *RevokeMyTrustedDeviceRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+type RevokeTrustedDevicesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Revoked       int32                  `protobuf:"varint,1,opt,name=revoked,proto3" json:"revoked,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RevokeTrustedDevicesResponse) Reset() {
+	*x = RevokeTrustedDevicesResponse{}
+	mi := &file_admin_service_v1_i_session_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeTrustedDevicesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeTrustedDevicesResponse) ProtoMessage() {}
+
+func (x *RevokeTrustedDevicesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_service_v1_i_session_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeTrustedDevicesResponse.ProtoReflect.Descriptor instead.
+func (*RevokeTrustedDevicesResponse) Descriptor() ([]byte, []int) {
+	return file_admin_service_v1_i_session_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *RevokeTrustedDevicesResponse) GetRevoked() int32 {
+	if x != nil {
+		return x.Revoked
+	}
+	return 0
+}
+
+type ListUserTrustedDevicesRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 路径参数,用户ID
+	Id            int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListUserTrustedDevicesRequest) Reset() {
+	*x = ListUserTrustedDevicesRequest{}
+	mi := &file_admin_service_v1_i_session_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListUserTrustedDevicesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListUserTrustedDevicesRequest) ProtoMessage() {}
+
+func (x *ListUserTrustedDevicesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_service_v1_i_session_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListUserTrustedDevicesRequest.ProtoReflect.Descriptor instead.
+func (*ListUserTrustedDevicesRequest) Descriptor() ([]byte, []int) {
+	return file_admin_service_v1_i_session_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ListUserTrustedDevicesRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+type RevokeUserTrustedDevicesRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 路径参数,用户ID
+	Id            int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RevokeUserTrustedDevicesRequest) Reset() {
+	*x = RevokeUserTrustedDevicesRequest{}
+	mi := &file_admin_service_v1_i_session_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeUserTrustedDevicesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeUserTrustedDevicesRequest) ProtoMessage() {}
+
+func (x *RevokeUserTrustedDevicesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_service_v1_i_session_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeUserTrustedDevicesRequest.ProtoReflect.Descriptor instead.
+func (*RevokeUserTrustedDevicesRequest) Descriptor() ([]byte, []int) {
+	return file_admin_service_v1_i_session_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *RevokeUserTrustedDevicesRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
 var File_admin_service_v1_i_session_proto protoreflect.FileDescriptor
 
 const file_admin_service_v1_i_session_proto_rawDesc = "" +
@@ -575,13 +892,38 @@ const file_admin_service_v1_i_session_proto_rawDesc = "" +
 	"\x14ListConsentsResponse\x12/\n" +
 	"\x05items\x18\x01 \x03(\v2\x19.admin.service.v1.ConsentR\x05items\"&\n" +
 	"\x14RevokeConsentRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id2\x89\a\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\xa7\x02\n" +
+	"\rTrustedDevice\x12\x14\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\x12!\n" +
+	"\ftoken_prefix\x18\x02 \x01(\tR\vtokenPrefix\x12\x1b\n" +
+	"\tdevice_id\x18\x03 \x01(\tR\bdeviceId\x12\x0e\n" +
+	"\x02ip\x18\x04 \x01(\tR\x02ip\x127\n" +
+	"\tissued_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\bissuedAt\x129\n" +
+	"\n" +
+	"expires_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12<\n" +
+	"\flast_used_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"lastUsedAt\"S\n" +
+	"\x1aListTrustedDevicesResponse\x125\n" +
+	"\x05items\x18\x01 \x03(\v2\x1f.admin.service.v1.TrustedDeviceR\x05items\"4\n" +
+	"\x1cRevokeMyTrustedDeviceRequest\x12\x14\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\"8\n" +
+	"\x1cRevokeTrustedDevicesResponse\x12\x18\n" +
+	"\arevoked\x18\x01 \x01(\x05R\arevoked\"/\n" +
+	"\x1dListUserTrustedDevicesRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\"1\n" +
+	"\x1fRevokeUserTrustedDevicesRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id2\x8e\r\n" +
 	"\x0eSessionService\x12l\n" +
 	"\x0eListMySessions\x12\x16.google.protobuf.Empty\x1a&.admin.service.v1.ListSessionsResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/admin/v1/sessions\x12r\n" +
 	"\x0fRevokeMySession\x12&.admin.service.v1.RevokeSessionRequest\x1a\x16.google.protobuf.Empty\"\x1f\x82\xd3\xe4\x93\x02\x19*\x17/admin/v1/sessions/{id}\x12\x84\x01\n" +
 	"\x13RevokeOtherSessions\x12\x16.google.protobuf.Empty\x1a(.admin.service.v1.RevokeSessionsResponse\"+\x82\xd3\xe4\x93\x02%:\x01*\" /admin/v1/sessions/revoke-others\x12\x8c\x01\n" +
 	"\x10ListUserSessions\x12).admin.service.v1.ListUserSessionsRequest\x1a&.admin.service.v1.ListSessionsResponse\"%\x82\xd3\xe4\x93\x02\x1f\x12\x1d/admin/v1/users/{id}/sessions\x12\x9c\x01\n" +
-	"\x12RevokeUserSessions\x12+.admin.service.v1.RevokeUserSessionsRequest\x1a(.admin.service.v1.RevokeSessionsResponse\"/\x82\xd3\xe4\x93\x02):\x01*\"$/admin/v1/users/{id}/sessions/revoke\x12l\n" +
+	"\x12RevokeUserSessions\x12+.admin.service.v1.RevokeUserSessionsRequest\x1a(.admin.service.v1.RevokeSessionsResponse\"/\x82\xd3\xe4\x93\x02):\x01*\"$/admin/v1/users/{id}/sessions/revoke\x12\x7f\n" +
+	"\x14ListMyTrustedDevices\x12\x16.google.protobuf.Empty\x1a,.admin.service.v1.ListTrustedDevicesResponse\"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/admin/v1/trusted-devices\x12\x8a\x01\n" +
+	"\x15RevokeMyTrustedDevice\x12..admin.service.v1.RevokeMyTrustedDeviceRequest\x1a\x16.google.protobuf.Empty\")\x82\xd3\xe4\x93\x02#*!/admin/v1/trusted-devices/{token}\x12\x94\x01\n" +
+	"\x19RevokeAllMyTrustedDevices\x12\x16.google.protobuf.Empty\x1a..admin.service.v1.RevokeTrustedDevicesResponse\"/\x82\xd3\xe4\x93\x02):\x01*\"$/admin/v1/trusted-devices/revoke-all\x12\xa5\x01\n" +
+	"\x16ListUserTrustedDevices\x12/.admin.service.v1.ListUserTrustedDevicesRequest\x1a,.admin.service.v1.ListTrustedDevicesResponse\",\x82\xd3\xe4\x93\x02&\x12$/admin/v1/users/{id}/trusted-devices\x12\xb5\x01\n" +
+	"\x18RevokeUserTrustedDevices\x121.admin.service.v1.RevokeUserTrustedDevicesRequest\x1a..admin.service.v1.RevokeTrustedDevicesResponse\"6\x82\xd3\xe4\x93\x020:\x01*\"+/admin/v1/users/{id}/trusted-devices/revoke\x12l\n" +
 	"\x0eListMyConsents\x12\x16.google.protobuf.Empty\x1a&.admin.service.v1.ListConsentsResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/admin/v1/consents\x12r\n" +
 	"\x0fRevokeMyConsent\x12&.admin.service.v1.RevokeConsentRequest\x1a\x16.google.protobuf.Empty\"\x1f\x82\xd3\xe4\x93\x02\x19*\x17/admin/v1/consents/{id}B\xb8\x01\n" +
 	"\x14com.admin.service.v1B\rISessionProtoP\x01Z/go-wind-iam/api/gen/go/admin/service/v1;adminpb\xa2\x02\x03ASX\xaa\x02\x10Admin.Service.V1\xca\x02\x10Admin\\Service\\V1\xe2\x02\x1cAdmin\\Service\\V1\\GPBMetadata\xea\x02\x12Admin::Service::V1b\x06proto3"
@@ -598,45 +940,65 @@ func file_admin_service_v1_i_session_proto_rawDescGZIP() []byte {
 	return file_admin_service_v1_i_session_proto_rawDescData
 }
 
-var file_admin_service_v1_i_session_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_admin_service_v1_i_session_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_admin_service_v1_i_session_proto_goTypes = []any{
-	(*Session)(nil),                   // 0: admin.service.v1.Session
-	(*ListSessionsResponse)(nil),      // 1: admin.service.v1.ListSessionsResponse
-	(*RevokeSessionRequest)(nil),      // 2: admin.service.v1.RevokeSessionRequest
-	(*RevokeSessionsResponse)(nil),    // 3: admin.service.v1.RevokeSessionsResponse
-	(*ListUserSessionsRequest)(nil),   // 4: admin.service.v1.ListUserSessionsRequest
-	(*RevokeUserSessionsRequest)(nil), // 5: admin.service.v1.RevokeUserSessionsRequest
-	(*Consent)(nil),                   // 6: admin.service.v1.Consent
-	(*ListConsentsResponse)(nil),      // 7: admin.service.v1.ListConsentsResponse
-	(*RevokeConsentRequest)(nil),      // 8: admin.service.v1.RevokeConsentRequest
-	(*timestamppb.Timestamp)(nil),     // 9: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),             // 10: google.protobuf.Empty
+	(*Session)(nil),                         // 0: admin.service.v1.Session
+	(*ListSessionsResponse)(nil),            // 1: admin.service.v1.ListSessionsResponse
+	(*RevokeSessionRequest)(nil),            // 2: admin.service.v1.RevokeSessionRequest
+	(*RevokeSessionsResponse)(nil),          // 3: admin.service.v1.RevokeSessionsResponse
+	(*ListUserSessionsRequest)(nil),         // 4: admin.service.v1.ListUserSessionsRequest
+	(*RevokeUserSessionsRequest)(nil),       // 5: admin.service.v1.RevokeUserSessionsRequest
+	(*Consent)(nil),                         // 6: admin.service.v1.Consent
+	(*ListConsentsResponse)(nil),            // 7: admin.service.v1.ListConsentsResponse
+	(*RevokeConsentRequest)(nil),            // 8: admin.service.v1.RevokeConsentRequest
+	(*TrustedDevice)(nil),                   // 9: admin.service.v1.TrustedDevice
+	(*ListTrustedDevicesResponse)(nil),      // 10: admin.service.v1.ListTrustedDevicesResponse
+	(*RevokeMyTrustedDeviceRequest)(nil),    // 11: admin.service.v1.RevokeMyTrustedDeviceRequest
+	(*RevokeTrustedDevicesResponse)(nil),    // 12: admin.service.v1.RevokeTrustedDevicesResponse
+	(*ListUserTrustedDevicesRequest)(nil),   // 13: admin.service.v1.ListUserTrustedDevicesRequest
+	(*RevokeUserTrustedDevicesRequest)(nil), // 14: admin.service.v1.RevokeUserTrustedDevicesRequest
+	(*timestamppb.Timestamp)(nil),           // 15: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),                   // 16: google.protobuf.Empty
 }
 var file_admin_service_v1_i_session_proto_depIdxs = []int32{
-	9,  // 0: admin.service.v1.Session.created_at:type_name -> google.protobuf.Timestamp
-	9,  // 1: admin.service.v1.Session.last_seen:type_name -> google.protobuf.Timestamp
+	15, // 0: admin.service.v1.Session.created_at:type_name -> google.protobuf.Timestamp
+	15, // 1: admin.service.v1.Session.last_seen:type_name -> google.protobuf.Timestamp
 	0,  // 2: admin.service.v1.ListSessionsResponse.items:type_name -> admin.service.v1.Session
-	9,  // 3: admin.service.v1.Consent.granted_at:type_name -> google.protobuf.Timestamp
+	15, // 3: admin.service.v1.Consent.granted_at:type_name -> google.protobuf.Timestamp
 	6,  // 4: admin.service.v1.ListConsentsResponse.items:type_name -> admin.service.v1.Consent
-	10, // 5: admin.service.v1.SessionService.ListMySessions:input_type -> google.protobuf.Empty
-	2,  // 6: admin.service.v1.SessionService.RevokeMySession:input_type -> admin.service.v1.RevokeSessionRequest
-	10, // 7: admin.service.v1.SessionService.RevokeOtherSessions:input_type -> google.protobuf.Empty
-	4,  // 8: admin.service.v1.SessionService.ListUserSessions:input_type -> admin.service.v1.ListUserSessionsRequest
-	5,  // 9: admin.service.v1.SessionService.RevokeUserSessions:input_type -> admin.service.v1.RevokeUserSessionsRequest
-	10, // 10: admin.service.v1.SessionService.ListMyConsents:input_type -> google.protobuf.Empty
-	8,  // 11: admin.service.v1.SessionService.RevokeMyConsent:input_type -> admin.service.v1.RevokeConsentRequest
-	1,  // 12: admin.service.v1.SessionService.ListMySessions:output_type -> admin.service.v1.ListSessionsResponse
-	10, // 13: admin.service.v1.SessionService.RevokeMySession:output_type -> google.protobuf.Empty
-	3,  // 14: admin.service.v1.SessionService.RevokeOtherSessions:output_type -> admin.service.v1.RevokeSessionsResponse
-	1,  // 15: admin.service.v1.SessionService.ListUserSessions:output_type -> admin.service.v1.ListSessionsResponse
-	3,  // 16: admin.service.v1.SessionService.RevokeUserSessions:output_type -> admin.service.v1.RevokeSessionsResponse
-	7,  // 17: admin.service.v1.SessionService.ListMyConsents:output_type -> admin.service.v1.ListConsentsResponse
-	10, // 18: admin.service.v1.SessionService.RevokeMyConsent:output_type -> google.protobuf.Empty
-	12, // [12:19] is the sub-list for method output_type
-	5,  // [5:12] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	15, // 5: admin.service.v1.TrustedDevice.issued_at:type_name -> google.protobuf.Timestamp
+	15, // 6: admin.service.v1.TrustedDevice.expires_at:type_name -> google.protobuf.Timestamp
+	15, // 7: admin.service.v1.TrustedDevice.last_used_at:type_name -> google.protobuf.Timestamp
+	9,  // 8: admin.service.v1.ListTrustedDevicesResponse.items:type_name -> admin.service.v1.TrustedDevice
+	16, // 9: admin.service.v1.SessionService.ListMySessions:input_type -> google.protobuf.Empty
+	2,  // 10: admin.service.v1.SessionService.RevokeMySession:input_type -> admin.service.v1.RevokeSessionRequest
+	16, // 11: admin.service.v1.SessionService.RevokeOtherSessions:input_type -> google.protobuf.Empty
+	4,  // 12: admin.service.v1.SessionService.ListUserSessions:input_type -> admin.service.v1.ListUserSessionsRequest
+	5,  // 13: admin.service.v1.SessionService.RevokeUserSessions:input_type -> admin.service.v1.RevokeUserSessionsRequest
+	16, // 14: admin.service.v1.SessionService.ListMyTrustedDevices:input_type -> google.protobuf.Empty
+	11, // 15: admin.service.v1.SessionService.RevokeMyTrustedDevice:input_type -> admin.service.v1.RevokeMyTrustedDeviceRequest
+	16, // 16: admin.service.v1.SessionService.RevokeAllMyTrustedDevices:input_type -> google.protobuf.Empty
+	13, // 17: admin.service.v1.SessionService.ListUserTrustedDevices:input_type -> admin.service.v1.ListUserTrustedDevicesRequest
+	14, // 18: admin.service.v1.SessionService.RevokeUserTrustedDevices:input_type -> admin.service.v1.RevokeUserTrustedDevicesRequest
+	16, // 19: admin.service.v1.SessionService.ListMyConsents:input_type -> google.protobuf.Empty
+	8,  // 20: admin.service.v1.SessionService.RevokeMyConsent:input_type -> admin.service.v1.RevokeConsentRequest
+	1,  // 21: admin.service.v1.SessionService.ListMySessions:output_type -> admin.service.v1.ListSessionsResponse
+	16, // 22: admin.service.v1.SessionService.RevokeMySession:output_type -> google.protobuf.Empty
+	3,  // 23: admin.service.v1.SessionService.RevokeOtherSessions:output_type -> admin.service.v1.RevokeSessionsResponse
+	1,  // 24: admin.service.v1.SessionService.ListUserSessions:output_type -> admin.service.v1.ListSessionsResponse
+	3,  // 25: admin.service.v1.SessionService.RevokeUserSessions:output_type -> admin.service.v1.RevokeSessionsResponse
+	10, // 26: admin.service.v1.SessionService.ListMyTrustedDevices:output_type -> admin.service.v1.ListTrustedDevicesResponse
+	16, // 27: admin.service.v1.SessionService.RevokeMyTrustedDevice:output_type -> google.protobuf.Empty
+	12, // 28: admin.service.v1.SessionService.RevokeAllMyTrustedDevices:output_type -> admin.service.v1.RevokeTrustedDevicesResponse
+	10, // 29: admin.service.v1.SessionService.ListUserTrustedDevices:output_type -> admin.service.v1.ListTrustedDevicesResponse
+	12, // 30: admin.service.v1.SessionService.RevokeUserTrustedDevices:output_type -> admin.service.v1.RevokeTrustedDevicesResponse
+	7,  // 31: admin.service.v1.SessionService.ListMyConsents:output_type -> admin.service.v1.ListConsentsResponse
+	16, // 32: admin.service.v1.SessionService.RevokeMyConsent:output_type -> google.protobuf.Empty
+	21, // [21:33] is the sub-list for method output_type
+	9,  // [9:21] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_admin_service_v1_i_session_proto_init() }
@@ -650,7 +1012,7 @@ func file_admin_service_v1_i_session_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_admin_service_v1_i_session_proto_rawDesc), len(file_admin_service_v1_i_session_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

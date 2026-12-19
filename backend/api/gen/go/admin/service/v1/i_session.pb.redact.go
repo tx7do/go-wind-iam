@@ -99,6 +99,61 @@ func (s *redactedSessionServiceServer) RevokeUserSessions(ctx context.Context, i
 	return res, err
 }
 
+// ListMyTrustedDevices is the redacted wrapper for the actual SessionServiceServer.ListMyTrustedDevices method
+// Unary RPC
+func (s *redactedSessionServiceServer) ListMyTrustedDevices(ctx context.Context, in *emptypb.Empty) (*ListTrustedDevicesResponse, error) {
+	res, err := s.srv.ListMyTrustedDevices(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// RevokeMyTrustedDevice is the redacted wrapper for the actual SessionServiceServer.RevokeMyTrustedDevice method
+// Unary RPC
+func (s *redactedSessionServiceServer) RevokeMyTrustedDevice(ctx context.Context, in *RevokeMyTrustedDeviceRequest) (*emptypb.Empty, error) {
+	res, err := s.srv.RevokeMyTrustedDevice(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// RevokeAllMyTrustedDevices is the redacted wrapper for the actual SessionServiceServer.RevokeAllMyTrustedDevices method
+// Unary RPC
+func (s *redactedSessionServiceServer) RevokeAllMyTrustedDevices(ctx context.Context, in *emptypb.Empty) (*RevokeTrustedDevicesResponse, error) {
+	res, err := s.srv.RevokeAllMyTrustedDevices(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// ListUserTrustedDevices is the redacted wrapper for the actual SessionServiceServer.ListUserTrustedDevices method
+// Unary RPC
+func (s *redactedSessionServiceServer) ListUserTrustedDevices(ctx context.Context, in *ListUserTrustedDevicesRequest) (*ListTrustedDevicesResponse, error) {
+	res, err := s.srv.ListUserTrustedDevices(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// RevokeUserTrustedDevices is the redacted wrapper for the actual SessionServiceServer.RevokeUserTrustedDevices method
+// Unary RPC
+func (s *redactedSessionServiceServer) RevokeUserTrustedDevices(ctx context.Context, in *RevokeUserTrustedDevicesRequest) (*RevokeTrustedDevicesResponse, error) {
+	res, err := s.srv.RevokeUserTrustedDevices(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
 // ListMyConsents is the redacted wrapper for the actual SessionServiceServer.ListMyConsents method
 // Unary RPC
 func (s *redactedSessionServiceServer) ListMyConsents(ctx context.Context, in *emptypb.Empty) (*ListConsentsResponse, error) {
@@ -229,6 +284,78 @@ func (x *ListConsentsResponse) Redact() string {
 
 // Redact method implementation for RevokeConsentRequest
 func (x *RevokeConsentRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Id
+	return x.String()
+}
+
+// Redact method implementation for TrustedDevice
+func (x *TrustedDevice) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Token
+
+	// Safe field: TokenPrefix
+
+	// Safe field: DeviceId
+
+	// Safe field: Ip
+
+	// Safe field: IssuedAt
+
+	// Safe field: ExpiresAt
+
+	// Safe field: LastUsedAt
+	return x.String()
+}
+
+// Redact method implementation for ListTrustedDevicesResponse
+func (x *ListTrustedDevicesResponse) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Items
+	return x.String()
+}
+
+// Redact method implementation for RevokeMyTrustedDeviceRequest
+func (x *RevokeMyTrustedDeviceRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Token
+	return x.String()
+}
+
+// Redact method implementation for RevokeTrustedDevicesResponse
+func (x *RevokeTrustedDevicesResponse) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Revoked
+	return x.String()
+}
+
+// Redact method implementation for ListUserTrustedDevicesRequest
+func (x *ListUserTrustedDevicesRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Id
+	return x.String()
+}
+
+// Redact method implementation for RevokeUserTrustedDevicesRequest
+func (x *RevokeUserTrustedDevicesRequest) Redact() string {
 	if x == nil {
 		return ""
 	}

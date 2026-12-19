@@ -21,7 +21,8 @@
     "dynamicGroup": "Dynamic Groups",
     "privilegeElevation": "Privilege Elevation (JIT)",
     "riskPolicy": "Risk Policy",
-    "hook": "Event Hooks"
+    "hook": "Event Hooks",
+    "roleTree": "Role Tree"
   },
   "opm": {
     "moduleName": "Organization & Personnel",

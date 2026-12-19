@@ -4,7 +4,12 @@ import type { VxeGridListeners, VxeGridProps } from '#/adapter/vxe-table';
 import { h, ref, watch } from 'vue';
 
 import { useVbenDrawer, type VbenFormProps } from '@vben/common-ui';
-import { LucideFilePenLine, LucideInfo, LucideTrash2 } from '@vben/icons';
+import {
+  LucideFilePenLine,
+  LucideInfo,
+  LucideSmartphone,
+  LucideTrash2,
+} from '@vben/icons';
 import { isEqual } from '@vben/utils';
 
 import { notification } from 'ant-design-vue';
@@ -30,6 +35,7 @@ import { useUserViewStore } from '#/views/app/opm/user/user-view.state';
 import UserDrawer from './user-drawer.vue';
 import UserImportModal from './user-import-modal.vue';
 import UserInviteModal from './user-invite-modal.vue';
+import UserTrustedDevicesDrawer from './user-trusted-devices-drawer.vue';
 
 const userViewStore = useUserViewStore();
 
@@ -274,6 +280,14 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
 /* 批量导入弹窗 */
 const importOpen = ref(false);
+const [TrustedDevicesDrawer, trustedDevicesDrawerApi] = useVbenDrawer({
+  connectedComponent: UserTrustedDevicesDrawer,
+});
+
+function handleTrustedDevices(row: User) {
+  trustedDevicesDrawerApi.setData({ row });
+  trustedDevicesDrawerApi.open();
+}
 const inviteOpen = ref(false);
 
 /* 打开模态窗口 */
@@ -410,6 +424,12 @@ watch(
         :icon="h(LucideFilePenLine)"
         @click.stop="handleEdit(row)"
       />
+      <a-button
+        type="link"
+        :icon="h(LucideSmartphone)"
+        :title="$t('page.user.trustedTitle', { name: row.username ?? '' })"
+        @click.stop="handleTrustedDevices(row)"
+      />
       <a-popconfirm
         :cancel-text="$t('ui.button.cancel')"
         :ok-text="$t('ui.button.ok')"
@@ -426,6 +446,7 @@ watch(
   </Grid>
   <Drawer />
   <UserImportModal v-model:open="importOpen" @success="gridApi.reload()" />
+  <TrustedDevicesDrawer />
   <UserInviteModal v-model:open="inviteOpen" />
 </template>
 

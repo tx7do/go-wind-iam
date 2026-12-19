@@ -21,7 +21,8 @@
     "dynamicGroup": "动态组",
     "privilegeElevation": "特权激活（JIT）",
     "riskPolicy": "风控策略",
-    "hook": "事件钩子（Hook）"
+    "hook": "事件钩子（Hook）",
+    "roleTree": "角色树"
   },
   "opm": {
     "moduleName": "组织人员",

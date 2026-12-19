@@ -414,7 +414,23 @@
         "lastLoginAt": "最后登录时间",
         "lastLoginIp": "最后登录IP"
       }
-    }
+    },
+    "trustedTitle": "信任设备 - {name}",
+    "trustedDevice": "设备标识",
+    "trustedToken": "令牌",
+    "trustedIp": "签发 IP",
+    "trustedIssued": "信任于",
+    "trustedExpires": "到期",
+    "trustedRevoke": "取消信任",
+    "trustedRevokeAll": "全部取消信任",
+    "trustedRevokeAllConfirm": "将撤销该用户全部信任设备（下次登录全部重新走动态码），确定？",
+    "trustedRevokeConfirm": "撤销后该设备下次登录需重新验证动态码，确定？",
+    "trustedRevokeOk": "已撤销",
+    "trustedRevokeAllOk": "已撤销 {n} 台设备",
+    "trustedRevokeFailed": "操作失败",
+    "trustedLoadFailed": "加载信任设备失败",
+    "trustedEmpty": "该用户暂无信任设备",
+    "trustedNoDevice": "未上报设备标识"
   },
   "role": {
     "moduleName": "角色",
@@ -1237,5 +1253,19 @@
     "colDuration": "耗时(ms)",
     "colSuccess": "结果",
     "colError": "错误"
+  },
+  "roleTree": {
+    "moduleName": "角色树",
+    "tip": "父子角色层级可视化：子角色自动继承父角色的权限集（令牌/端点快照/菜单可见性统一沿父链展开）。挂靠调整由后端做同租户 + 权限集包含 + 防环三重校验。",
+    "refresh": "刷新",
+    "empty": "暂无角色",
+    "orphan": "父角色缺失",
+    "move": "调整挂靠",
+    "moveTitle": "调整「{name}」的父角色",
+    "parentPlaceholder": "选择父角色（不选 = 顶级角色）",
+    "moveTip": "改为顶级角色即清除 parent_id；若目标父角色的权限集不是本角色权限集的超集，或会形成环，后端将拒绝。",
+    "moveSuccess": "挂靠已更新",
+    "moveFailed": "更新失败（可能触发了防环/权限集校验）",
+    "openRoleEdit": "打开角色编辑抽屉"
   }
 }

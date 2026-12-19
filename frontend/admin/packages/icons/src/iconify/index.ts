@@ -33,6 +33,8 @@ export const LucideFilePenLine = createIconifyIcon('lucide:file-pen-line');
 
 export const LucideInfo = createIconifyIcon('lucide:info');
 
+export const LucideSmartphone = createIconifyIcon('lucide:smartphone');
+
 export const LucideEllipsisVertical = createIconifyIcon(
   'lucide:ellipsis-vertical',
 );
@@ -101,7 +103,9 @@ export const LucideMegaphone = createIconifyIcon('lucide:megaphone');
 export const LucideTarget = createIconifyIcon('lucide:target');
 export const LucideRocket = createIconifyIcon('lucide:rocket');
 
-export const LucideMousePointerClick = createIconifyIcon('lucide:mouse-pointer-click');
+export const LucideMousePointerClick = createIconifyIcon(
+  'lucide:mouse-pointer-click',
+);
 export const LucideCrosshair = createIconifyIcon('lucide:crosshair');
 
 export const LucideMonitorPlay = createIconifyIcon('lucide:monitor-play');

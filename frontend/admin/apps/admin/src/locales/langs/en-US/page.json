@@ -414,7 +414,23 @@
         "lastLoginAt": "Last Login At",
         "lastLoginIp": "Last Login IP"
       }
-    }
+    },
+    "trustedTitle": "Trusted Devices - {name}",
+    "trustedDevice": "Device ID",
+    "trustedToken": "Token",
+    "trustedIp": "Issued IP",
+    "trustedIssued": "Trusted At",
+    "trustedExpires": "Expires",
+    "trustedRevoke": "Revoke",
+    "trustedRevokeAll": "Revoke All",
+    "trustedRevokeAllConfirm": "Revoke ALL trusted devices of this user (next login requires MFA again)?",
+    "trustedRevokeConfirm": "This device will require MFA on next login. Continue?",
+    "trustedRevokeOk": "Revoked",
+    "trustedRevokeAllOk": "Revoked {n} devices",
+    "trustedRevokeFailed": "Operation failed",
+    "trustedLoadFailed": "Failed to load trusted devices",
+    "trustedEmpty": "No trusted devices",
+    "trustedNoDevice": "No device id reported"
   },
   "role": {
     "moduleName": "Role",
@@ -1234,5 +1250,19 @@
     "colDuration": "Duration (ms)",
     "colSuccess": "Result",
     "colError": "Error"
+  },
+  "roleTree": {
+    "moduleName": "Role Tree",
+    "tip": "Visualizes the parent-child role hierarchy: child roles inherit the parent's permission set along the chain. Re-parenting is validated server-side (same tenant, permission-set containment, cycle prevention).",
+    "refresh": "Refresh",
+    "empty": "No roles",
+    "orphan": "Parent missing",
+    "move": "Re-parent",
+    "moveTitle": "Change parent of \"{name}\"",
+    "parentPlaceholder": "Select parent role (empty = top-level)",
+    "moveTip": "Clearing the parent makes it a top-level role. The server rejects a parent whose permission set is not a superset, or that would form a cycle.",
+    "moveSuccess": "Parent updated",
+    "moveFailed": "Update failed (cycle or permission-set validation)",
+    "openRoleEdit": "Open role editor"
   }
 }

@@ -127,6 +127,18 @@ const system: RouteRecordRaw[] = [
             component: () => import('#/views/app/permission/role/index.vue'),
           },
           {
+            path: 'role-tree',
+            name: 'RoleTreeManagement',
+            meta: {
+              order: 3,
+              icon: 'lucide:network',
+              title: $t('menu.permission.roleTree'),
+              authority: AUTH,
+            },
+            component: () =>
+              import('#/views/app/permission/role/role-tree.vue'),
+          },
+          {
             path: 'permission-policies',
             name: 'PermissionPolicyManagement',
             meta: {

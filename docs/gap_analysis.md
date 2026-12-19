@@ -99,7 +99,7 @@
 
 ## 2. 差距结论
 
-**总账**：能力矩阵已**全绿**（A/B/C 级缺口全部补齐，P11–P18 路线图已落地，P19 运维收尾三项亦已闭环，无 🟡）：
+**总账**：能力矩阵已**全绿**（A/B/C 级缺口全部补齐，P11–P18 路线图已落地，P19 运维收尾与 P20 代码侧清偿亦已闭环，无 🟡）：
 
 1. **条件访问 / 自适应风控**（C）已补齐：`pkg/risk` 接缝之上实现社区版评分型评估器
    （失败次数 / 多来源 IP / 陌生设备 / 陌生 IP 累加打分，达阈值要求 MFA 或直接拒绝），
@@ -1093,6 +1093,60 @@ JIT 特权激活此前到期即被回收，本人无感知；本轮在到期前 
   notified_at 落库后不重复 / 发送失败不落 notified_at / 复用既有 stub）。
 
 **P19 全部完成**：信任设备管理面、周期任务 cron/开关可配置化与管理面、JIT 到期提醒。
+
+### P20 — 代码侧收尾：各阶段「未做」清单全量清偿 — ✅ 已完成
+
+把 P18/P19 各阶段「未做（留待后续）」里**代码侧可落地**的项全部做完（9 批，逐批验证提交）：
+
+#### P20-1 风控增强 — ✅ a1652ae
+- 仅观察模式（`observe_only`：判定命中也放行,仅打标记供审计）与按租户例外
+  （`tenant_overrides`:单独开关/观察模式,`EffectiveFor` 合成）
+- 设备指纹信号：登录透传 device_id,陌生设备判定优先比指纹（稳定）,缺失回退 UA；
+  画像四段编解码兼容旧三段
+- 风控事件落独立审计表 `sys_risk_events` + `ListRiskEvents` RPC + 管理页事件表
+#### P20-2 钩子派发历史持久化 — ✅ 54bdeb1
+- `sys_hook_deliveries` 新表（每动作一行）+ `DeliverySink` 接缝（fail-open）
+- `GET /admin/v1/hooks/deliveries` 按事件类型过滤分页;前端「派发记录」卡片
+#### P20-3 ReBAC 批量导入/导出/反向查询 — ✅ c38b3fd
+- `BulkWrite`（幂等去重,单批 ≤1000）/`Export`/`ListUsersForObject`
+  （直接主体 + userset 组展开 + parent 继承,深度 8 防环）
+- 前端「批量导入」（object#relation@user 多行粘贴）与「按对象查主体」弹窗
+#### P20-4 ABAC 收尾 — ✅ dc1bdc6
+- 修复 `Engine()` 包装时机缺口：包装层恒生效 + 条件索引 `condsFn` 动态获取
+  （此前装配期捕获的包装层不随 ResetPolicies 更新,且条件为空时整层被绕过）
+- `cache_ttl` 结果缓存全链路：RoleApiEndpoint.cache_ttl → ConditionEntry.TTL →
+  按「主体+资源+动作+上下文指纹（含分钟截断时间窗）」TTL 缓存收窄结果
+- OPA 策略数据携带 condition 字段（内省用;条件 DSL 统一由 Go 包装层求值,
+  对 OPA/Casbin 语义一致,rego 不重复实现）
+#### P20-5 协议三项 — ✅ 485663a
+- DPoP-Nonce 挑战（RFC 9449 §5）：nonce 声明解析 + 进程内一次性 nonce 存储 +
+  中间件强制模式（缺失/重放 → `USE_DPOP_NONCE`;多副本可换 Redis 实现）
+- mTLS TLS 直连兜底（RFC 8705）：转发头优先,`r.TLS.PeerCertificates` 兜底
+- Token Exchange 支持 `refresh_token` 类型 subject_token（按刷新登记反查,
+  不消费不旋转,client 绑定校验）
+#### P20-6 目录同步收尾 — ✅ 56b6322
+- 增量水位：Redis `directory:watermark:<id>`,成功推高、Pull 传入 since
+  （连接器可忽略回退全量）;响应新增 since/fullSync
+- 结果落操作审计（resource_type=directory_sync,after_data 记增量摘要,
+  周期任务与手动路径统一可见）
+#### P20-7 动态组嵌套 — ✅ 045c516
+- 规则 DSL 新字段 `in_group`：用户是否为某动态组成员（已物化 DYNAMIC 绑定反查,
+  不递归展开,循环引用经周期重算收敛）;`GroupMembershipResolver` 接缝注入
+#### P20-8 管理面前端补齐 — ✅ 3c5cad5
+- 角色树管理页 `/permission/role-tree`（层级可视化 + 孤儿标记 + 挂靠调整,
+  后端防环/权限集校验兜底）
+- 用户列表「信任设备」管理员代管抽屉（单台/全部撤销,泄露止血）
+#### P20-9 登录流程状态机对象化 — ✅ ba93160
+- `loginFlow` 状态机（CredentialVerified → RiskEvaluated → Completed）收拢
+  密码/SSO 两份手写收尾副本;非法状态转移报错;统一 SSO 此前遗漏的低风险告警;
+  锁定计数重置时机保持原语义;新登录入口直接复用
+
+**明确不做（需部署/安全决策,非代码侧）**：白标主题资源上传（需对象存储选型）、
+独立登录域名路由（需 DNS/网关配置约定）、Token Exchange 跨租户 actor_token 委托
+（租户边界安全决策,默认禁止）、钩子 core/admin 双进程配置热同步（当前写同一份
+yaml,重启各自生效;跨进程通知机制属架构决策）。
+
+**P20 全部完成**：代码侧待办清零;能力矩阵与运维清单均无遗留。
 
 
 ---

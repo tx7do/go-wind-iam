@@ -2,6 +2,7 @@ package risk
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -55,6 +56,42 @@ type ScoringPolicy struct {
 	NewDeviceWeight int
 	// NewIPWeight 陌生 IP 的分值。
 	NewIPWeight int
+	// ObserveOnly 仅观察模式：判定照常打分与告警，但 MFA/Deny 降级为放行
+	// （「仅记录不拦截」，用于灰度观察阈值是否误伤）。
+	ObserveOnly bool
+	// TenantOverrides 按租户的开关/观察模式例外（key = 租户ID 十进制串）。
+	// 命中例外的租户用例外的值，未列出的租户用全局值。
+	TenantOverrides map[string]TenantRiskOverride
+}
+
+// TenantRiskOverride 单个租户的风控例外（nil 字段沿用全局策略）。
+type TenantRiskOverride struct {
+	// Enabled 为该租户单独启停风控（false = 该租户恒放行）。
+	Enabled *bool
+	// ObserveOnly 为该租户单独开关观察模式。
+	ObserveOnly *bool
+}
+
+// EffectiveFor 返回对指定租户生效的策略（全局值 + 租户例外合成）。
+// 返回副本，调用方改动不影响当前策略。
+func (p ScoringPolicy) EffectiveFor(tenantID int64) ScoringPolicy {
+	if len(p.TenantOverrides) == 0 || tenantID <= 0 {
+		return p
+	}
+	ov, ok := p.TenantOverrides[strconv.FormatInt(tenantID, 10)]
+	if !ok {
+		return p
+	}
+	out := p
+	if ov.Enabled != nil {
+		out.Enabled = *ov.Enabled
+	}
+	if ov.ObserveOnly != nil {
+		out.ObserveOnly = *ov.ObserveOnly
+	}
+	// 副本不带例外表：EffectiveFor 的结果就是「这一租户的最终策略」。
+	out.TenantOverrides = nil
+	return out
 }
 
 // DefaultScoringPolicy 社区版默认策略：保守，只有明显异常才升级到 MFA。
@@ -148,6 +185,13 @@ func (p ScoringPolicy) Decide(s Signals) Decision {
 	default:
 		d.Level = LevelLow
 	}
+
+	// 仅观察模式：MFA/Deny 降级为放行，Level 与标记保留供审计告警。
+	if p.ObserveOnly && (d.Deny || d.RequireMFA) {
+		d.ObserveOnly = true
+		d.Deny = false
+		d.RequireMFA = false
+	}
 	return d
 }
 
@@ -186,7 +230,8 @@ type ScoringEvaluator struct {
 
 // Evaluate 实现 Evaluator。
 func (e *ScoringEvaluator) Evaluate(ctx context.Context, a Attempt) (Decision, error) {
-	policy := e.CurrentPolicy()
+	// 租户例外优先：命中租户覆盖时用合成后的策略（enabled / observe_only 可单独翻转）。
+	policy := e.CurrentPolicy().EffectiveFor(a.TenantID)
 	if !policy.normalize().Enabled {
 		return Decision{Level: LevelNone}, nil
 	}
@@ -245,6 +290,9 @@ type SignalSnapshot struct {
 	NewDevice      bool
 	NewIP          bool
 	AuthAt         time.Time
+	// DeviceFingerprint 本次登录上报的设备指纹（device_id）；采集侧优先用它
+	// 与最近成功登录的指纹比较（稳定），缺失时回退比较 UserAgent。
+	DeviceFingerprint string
 }
 
 // ToSignals 转成评分用的 Signals。

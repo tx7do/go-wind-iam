@@ -82,6 +82,8 @@ type Tx struct {
 	PrivilegeElevation *PrivilegeElevationClient
 	// RelationTuple is the client for interacting with the RelationTuple builders.
 	RelationTuple *RelationTupleClient
+	// RiskEvent is the client for interacting with the RiskEvent builders.
+	RiskEvent *RiskEventClient
 	// Role is the client for interacting with the Role builders.
 	Role *RoleClient
 	// RoleMetadata is the client for interacting with the RoleMetadata builders.
@@ -282,6 +284,7 @@ func (tx *Tx) init() {
 	tx.Position = NewPositionClient(tx.config)
 	tx.PrivilegeElevation = NewPrivilegeElevationClient(tx.config)
 	tx.RelationTuple = NewRelationTupleClient(tx.config)
+	tx.RiskEvent = NewRiskEventClient(tx.config)
 	tx.Role = NewRoleClient(tx.config)
 	tx.RoleMetadata = NewRoleMetadataClient(tx.config)
 	tx.RolePermission = NewRolePermissionClient(tx.config)

@@ -206,6 +206,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	taskService := service.NewTaskService(ctx, taskServiceClient)
 	authenticationService := service.NewAuthenticationService(ctx, authenticationServiceClient, userServiceClient)
 	sessionService := service.NewSessionService(ctx, authenticationServiceClient)
+	riskEventService := service.NewRiskEventService(ctx, authenticationServiceClient)
 	loginPolicyService := service.NewLoginPolicyService(ctx, loginPolicyServiceClient)
 	dictTypeService := service.NewDictTypeService(ctx, dictTypeServiceClient)
 	dictEntryService := service.NewDictEntryService(ctx, dictEntryServiceClient)
@@ -277,6 +278,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		dataAccessAuditLogService,
 		loginAuditLogService,
 		policyEvaluationLogService,
+		riskEventService,
 		permissionPolicyService,
 		relationTupleService,
 		dynamicGroupService,

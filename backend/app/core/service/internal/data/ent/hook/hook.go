@@ -428,6 +428,18 @@ func (f RelationTupleFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Valu
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.RelationTupleMutation", m)
 }
 
+// The RiskEventFunc type is an adapter to allow the use of ordinary
+// function as RiskEvent mutator.
+type RiskEventFunc func(context.Context, *ent.RiskEventMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f RiskEventFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.RiskEventMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.RiskEventMutation", m)
+}
+
 // The RoleFunc type is an adapter to allow the use of ordinary
 // function as Role mutator.
 type RoleFunc func(context.Context, *ent.RoleMutation) (ent.Value, error)

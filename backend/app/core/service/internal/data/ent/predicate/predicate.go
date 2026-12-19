@@ -111,6 +111,9 @@ type PrivilegeElevation func(*sql.Selector)
 // RelationTuple is the predicate function for relationtuple builders.
 type RelationTuple func(*sql.Selector)
 
+// RiskEvent is the predicate function for riskevent builders.
+type RiskEvent func(*sql.Selector)
+
 // Role is the predicate function for role builders.
 type Role func(*sql.Selector)
 

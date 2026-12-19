@@ -2317,6 +2317,298 @@ var _ interface {
 	ErrorName() string
 } = RevokeTrustedDevicesResponseValidationError{}
 
+// Validate checks the field values on RiskEvent with the rules defined in the
+// proto definition for this message. If any rules are violated, the first
+// error encountered is returned, or nil if there are no violations.
+func (m *RiskEvent) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on RiskEvent with the rules defined in
+// the proto definition for this message. If any rules are violated, the
+// result is a list of violation errors wrapped in RiskEventMultiError, or nil
+// if none found.
+func (m *RiskEvent) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *RiskEvent) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Id
+
+	// no validation rules for TenantId
+
+	// no validation rules for UserId
+
+	// no validation rules for Username
+
+	// no validation rules for Ip
+
+	// no validation rules for UserAgent
+
+	// no validation rules for DeviceFingerprint
+
+	// no validation rules for Level
+
+	// no validation rules for Score
+
+	// no validation rules for Reason
+
+	// no validation rules for Deny
+
+	// no validation rules for RequireMfa
+
+	// no validation rules for ObserveOnly
+
+	if all {
+		switch v := interface{}(m.GetCreatedAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, RiskEventValidationError{
+					field:  "CreatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, RiskEventValidationError{
+					field:  "CreatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetCreatedAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return RiskEventValidationError{
+				field:  "CreatedAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return RiskEventMultiError(errors)
+	}
+
+	return nil
+}
+
+// RiskEventMultiError is an error wrapping multiple validation errors returned
+// by RiskEvent.ValidateAll() if the designated constraints aren't met.
+type RiskEventMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m RiskEventMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m RiskEventMultiError) AllErrors() []error { return m }
+
+// RiskEventValidationError is the validation error returned by
+// RiskEvent.Validate if the designated constraints aren't met.
+type RiskEventValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e RiskEventValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e RiskEventValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e RiskEventValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e RiskEventValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e RiskEventValidationError) ErrorName() string { return "RiskEventValidationError" }
+
+// Error satisfies the builtin error interface
+func (e RiskEventValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sRiskEvent.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = RiskEventValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = RiskEventValidationError{}
+
+// Validate checks the field values on ListRiskEventsResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ListRiskEventsResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListRiskEventsResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ListRiskEventsResponseMultiError, or nil if none found.
+func (m *ListRiskEventsResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListRiskEventsResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Total
+
+	for idx, item := range m.GetItems() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, ListRiskEventsResponseValidationError{
+						field:  fmt.Sprintf("Items[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, ListRiskEventsResponseValidationError{
+						field:  fmt.Sprintf("Items[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListRiskEventsResponseValidationError{
+					field:  fmt.Sprintf("Items[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return ListRiskEventsResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListRiskEventsResponseMultiError is an error wrapping multiple validation
+// errors returned by ListRiskEventsResponse.ValidateAll() if the designated
+// constraints aren't met.
+type ListRiskEventsResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListRiskEventsResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListRiskEventsResponseMultiError) AllErrors() []error { return m }
+
+// ListRiskEventsResponseValidationError is the validation error returned by
+// ListRiskEventsResponse.Validate if the designated constraints aren't met.
+type ListRiskEventsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListRiskEventsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListRiskEventsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListRiskEventsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListRiskEventsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListRiskEventsResponseValidationError) ErrorName() string {
+	return "ListRiskEventsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListRiskEventsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListRiskEventsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListRiskEventsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListRiskEventsResponseValidationError{}
+
 // Validate checks the field values on SsoLoginRequest with the rules defined
 // in the proto definition for this message. If any rules are violated, the
 // first error encountered is returned, or nil if there are no violations.

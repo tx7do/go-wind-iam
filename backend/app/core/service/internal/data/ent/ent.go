@@ -41,6 +41,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/position"
 	"go-wind-iam/app/core/service/internal/data/ent/privilegeelevation"
 	"go-wind-iam/app/core/service/internal/data/ent/relationtuple"
+	"go-wind-iam/app/core/service/internal/data/ent/riskevent"
 	"go-wind-iam/app/core/service/internal/data/ent/role"
 	"go-wind-iam/app/core/service/internal/data/ent/rolemetadata"
 	"go-wind-iam/app/core/service/internal/data/ent/rolepermission"
@@ -159,6 +160,7 @@ func checkColumn(t, c string) error {
 			position.Table:                 position.ValidColumn,
 			privilegeelevation.Table:       privilegeelevation.ValidColumn,
 			relationtuple.Table:            relationtuple.ValidColumn,
+			riskevent.Table:                riskevent.ValidColumn,
 			role.Table:                     role.ValidColumn,
 			rolemetadata.Table:             rolemetadata.ValidColumn,
 			rolepermission.Table:           rolepermission.ValidColumn,

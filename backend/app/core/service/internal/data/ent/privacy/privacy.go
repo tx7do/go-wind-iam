@@ -951,6 +951,30 @@ func (f RelationTupleMutationRuleFunc) EvalMutation(ctx context.Context, m ent.M
 	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.RelationTupleMutation", m)
 }
 
+// The RiskEventQueryRuleFunc type is an adapter to allow the use of ordinary
+// functions as a query rule.
+type RiskEventQueryRuleFunc func(context.Context, *ent.RiskEventQuery) error
+
+// EvalQuery return f(ctx, q).
+func (f RiskEventQueryRuleFunc) EvalQuery(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.RiskEventQuery); ok {
+		return f(ctx, q)
+	}
+	return Denyf("ent/privacy: unexpected query type %T, expect *ent.RiskEventQuery", q)
+}
+
+// The RiskEventMutationRuleFunc type is an adapter to allow the use of ordinary
+// functions as a mutation rule.
+type RiskEventMutationRuleFunc func(context.Context, *ent.RiskEventMutation) error
+
+// EvalMutation calls f(ctx, m).
+func (f RiskEventMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutation) error {
+	if m, ok := m.(*ent.RiskEventMutation); ok {
+		return f(ctx, m)
+	}
+	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.RiskEventMutation", m)
+}
+
 // The RoleQueryRuleFunc type is an adapter to allow the use of ordinary
 // functions as a query rule.
 type RoleQueryRuleFunc func(context.Context, *ent.RoleQuery) error
@@ -1464,6 +1488,8 @@ func queryFilter(q ent.Query) (Filter, error) {
 		return q.Filter(), nil
 	case *ent.RelationTupleQuery:
 		return q.Filter(), nil
+	case *ent.RiskEventQuery:
+		return q.Filter(), nil
 	case *ent.RoleQuery:
 		return q.Filter(), nil
 	case *ent.RoleMetadataQuery:
@@ -1574,6 +1600,8 @@ func mutationFilter(m ent.Mutation) (Filter, error) {
 	case *ent.PrivilegeElevationMutation:
 		return m.Filter(), nil
 	case *ent.RelationTupleMutation:
+		return m.Filter(), nil
+	case *ent.RiskEventMutation:
 		return m.Filter(), nil
 	case *ent.RoleMutation:
 		return m.Filter(), nil

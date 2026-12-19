@@ -151,6 +151,8 @@ func NewRestServer(
 	dataAccessAuditLogService *service.DataAccessAuditLogService,
 	loginAuditLogService *service.LoginAuditLogService,
 	policyEvaluationLogService *service.PolicyEvaluationLogService,
+	// riskEventService 风控判定事件管理 BFF(代理 core)。
+	riskEventService *service.RiskEventService,
 	permissionPolicyService *service.PermissionPolicyService,
 	relationTupleService *service.RelationTupleService,
 	dynamicGroupService *service.DynamicGroupService,
@@ -243,6 +245,7 @@ func NewRestServer(
 	adminV1.RegisterNotificationPreferenceServiceHTTPServer(srv, notificationPreferenceBffService)
 	adminV1.RegisterNotificationChannelServiceHTTPServer(srv, notificationChannelBffService)
 	adminV1.RegisterPolicyEvaluationLogServiceHTTPServer(srv, policyEvaluationLogService)
+	adminV1.RegisterRiskEventServiceHTTPServer(srv, riskEventService)
 	adminV1.RegisterPermissionPolicyServiceHTTPServer(srv, permissionPolicyService)
 	adminV1.RegisterRelationTupleServiceHTTPServer(srv, relationTupleService)
 	adminV1.RegisterDynamicGroupServiceHTTPServer(srv, dynamicGroupService)

@@ -6,6 +6,7 @@ package authenticationpb
 import (
 	context "context"
 	redact "github.com/menta2k/protoc-gen-redact/v3/redact/v3"
+	pagination "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 	identitypb "go-wind-iam/api/gen/go/identity/service/v1"
 	annotations "google.golang.org/genproto/googleapis/api/annotations"
 	grpc "google.golang.org/grpc"
@@ -29,6 +30,7 @@ var (
 	_ annotations.FieldBehavior
 	_ redact.FieldRules
 	_ identitypb.User
+	_ pagination.Sorting
 )
 
 // RegisterRedactedAuthenticationServiceServer wraps the AuthenticationServiceServer with the redacted server and registers the service in GRPC
@@ -306,6 +308,17 @@ func (s *redactedAuthenticationServiceServer) RevokeTrustedDevice(ctx context.Co
 // Unary RPC
 func (s *redactedAuthenticationServiceServer) RevokeAllTrustedDevices(ctx context.Context, in *RevokeAllTrustedDevicesRequest) (*RevokeTrustedDevicesResponse, error) {
 	res, err := s.srv.RevokeAllTrustedDevices(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// ListRiskEvents is the redacted wrapper for the actual AuthenticationServiceServer.ListRiskEvents method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) ListRiskEvents(ctx context.Context, in *pagination.PagingRequest) (*ListRiskEventsResponse, error) {
+	res, err := s.srv.ListRiskEvents(ctx, in)
 	if !s.bypass.CheckInternal(ctx) {
 		// Apply redaction to the response
 		redact.Apply(res)
@@ -594,6 +607,54 @@ func (x *RevokeTrustedDevicesResponse) Redact() string {
 	}
 
 	// Safe field: Revoked
+	return x.String()
+}
+
+// Redact method implementation for RiskEvent
+func (x *RiskEvent) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Id
+
+	// Safe field: TenantId
+
+	// Safe field: UserId
+
+	// Safe field: Username
+
+	// Safe field: Ip
+
+	// Safe field: UserAgent
+
+	// Safe field: DeviceFingerprint
+
+	// Safe field: Level
+
+	// Safe field: Score
+
+	// Safe field: Reason
+
+	// Safe field: Deny
+
+	// Safe field: RequireMfa
+
+	// Safe field: ObserveOnly
+
+	// Safe field: CreatedAt
+	return x.String()
+}
+
+// Redact method implementation for ListRiskEventsResponse
+func (x *ListRiskEventsResponse) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Total
+
+	// Safe field: Items
 	return x.String()
 }
 

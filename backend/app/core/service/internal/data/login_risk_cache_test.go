@@ -44,7 +44,7 @@ func TestLoginRiskCache_LastLogin(t *testing.T) {
 
 	require.Nil(t, c.LastLogin(ctx, 1, "alice"), "无画像返回 nil")
 
-	c.RecordLogin(ctx, 1, "alice", "10.0.0.1", "Mozilla/5.0 (X11)")
+	c.RecordLogin(ctx, 1, "alice", "10.0.0.1", "Mozilla/5.0 (X11)", "")
 	last := c.LastLogin(ctx, 1, "alice")
 	require.NotNil(t, last)
 	require.Equal(t, "10.0.0.1", last.IP)
@@ -65,7 +65,7 @@ func TestLoginRiskCache_Clear(t *testing.T) {
 	ctx := context.Background()
 
 	c.RecordIP(ctx, 1, "alice", "10.0.0.1")
-	c.RecordLogin(ctx, 1, "alice", "10.0.0.1", "UA")
+	c.RecordLogin(ctx, 1, "alice", "10.0.0.1", "UA", "")
 
 	c.Clear(ctx, 1, "alice")
 	require.Equal(t, 0, c.DistinctIPCount(ctx, 1, "alice"))
@@ -80,7 +80,7 @@ func TestLoginRiskCache_NilSafe(t *testing.T) {
 	require.Equal(t, 0, c.RecordIP(ctx, 1, "alice", "10.0.0.1"))
 	require.Equal(t, 0, c.DistinctIPCount(ctx, 1, "alice"))
 	require.Nil(t, c.LastLogin(ctx, 1, "alice"))
-	c.RecordLogin(ctx, 1, "alice", "10.0.0.1", "UA")
+	c.RecordLogin(ctx, 1, "alice", "10.0.0.1", "UA", "")
 	c.Clear(ctx, 1, "alice")
 
 	c2, _ := newLoginRiskCacheForTest(t)

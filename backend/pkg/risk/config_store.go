@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -86,6 +87,18 @@ func (s *ConfigStore) Save(p ScoringPolicy) error {
 		root = map[string]any{}
 		doc["authenticator"] = root
 	}
+	overrides := map[string]any{}
+	for tid, ov := range p.TenantOverrides {
+		entry := map[string]any{}
+		if ov.Enabled != nil {
+			entry["enabled"] = *ov.Enabled
+		}
+		if ov.ObserveOnly != nil {
+			entry["observe_only"] = *ov.ObserveOnly
+		}
+		overrides[tid] = entry
+	}
+
 	root["risk"] = map[string]any{
 		"enabled":            p.Enabled,
 		"threshold_mfa":      p.ThresholdMFA,
@@ -95,6 +108,10 @@ func (s *ConfigStore) Save(p ScoringPolicy) error {
 		"distinct_ip_weight": p.DistinctIPWeight,
 		"new_device_weight":  p.NewDeviceWeight,
 		"new_ip_weight":      p.NewIPWeight,
+		"observe_only":       p.ObserveOnly,
+	}
+	if len(overrides) > 0 {
+		root["risk"].(map[string]any)["tenant_overrides"] = overrides
 	}
 
 	out, err := yaml.Marshal(doc)
@@ -181,6 +198,14 @@ func ValidatePolicy(p ScoringPolicy) error {
 	if p.FailCap < 0 {
 		return errors.New("risk: fail_cap must not be negative")
 	}
+	for tid, ov := range p.TenantOverrides {
+		if _, err := strconv.ParseInt(tid, 10, 64); err != nil || tid == "" {
+			return fmt.Errorf("risk: tenant override key %q must be a tenant id", tid)
+		}
+		if ov.Enabled == nil && ov.ObserveOnly == nil {
+			return fmt.Errorf("risk: tenant override %q has no effect", tid)
+		}
+	}
 	return nil
 }
 
@@ -206,7 +231,7 @@ func policyFromYAML(doc map[string]any) ScoringPolicy {
 	if !ok {
 		return ScoringPolicy{}
 	}
-	return ScoringPolicy{
+	policy := ScoringPolicy{
 		Enabled:          boolOf(r["enabled"]),
 		ThresholdMFA:     intOf(r["threshold_mfa"]),
 		ThresholdDeny:    intOf(r["threshold_deny"]),
@@ -215,7 +240,29 @@ func policyFromYAML(doc map[string]any) ScoringPolicy {
 		DistinctIPWeight: intOf(r["distinct_ip_weight"]),
 		NewDeviceWeight:  intOf(r["new_device_weight"]),
 		NewIPWeight:      intOf(r["new_ip_weight"]),
+		ObserveOnly:      boolOf(r["observe_only"]),
 	}
+	if rawOv, ok := r["tenant_overrides"].(map[string]any); ok {
+		ov := map[string]TenantRiskOverride{}
+		for tid, v := range rawOv {
+			m, ok := v.(map[string]any)
+			if !ok {
+				continue
+			}
+			entry := TenantRiskOverride{}
+			if enabled, ok := m["enabled"].(bool); ok {
+				entry.Enabled = &enabled
+			}
+			if observe, ok := m["observe_only"].(bool); ok {
+				entry.ObserveOnly = &observe
+			}
+			ov[tid] = entry
+		}
+		if len(ov) > 0 {
+			policy.TenantOverrides = ov
+		}
+	}
+	return policy
 }
 
 func boolOf(v any) bool {

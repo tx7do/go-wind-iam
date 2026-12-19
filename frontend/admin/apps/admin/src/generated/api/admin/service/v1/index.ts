@@ -7919,6 +7919,115 @@ export type permissionservicev1_CheckRelationTupleResponse = {
   allowed: boolean | undefined;
 };
 
+// 风控判定事件管理服务（自适应风控审计回溯;事实源 core,这里代理）。
+export interface RiskEventService {
+  // 查询风控判定事件列表(分页;过滤经 paging 的 query/filter 传递)
+  List(
+    request: pagination_PagingRequest,
+  ): Promise<authenticationservicev1_ListRiskEventsResponse>;
+}
+
+export function createRiskEventServiceClient(
+  transport: ClientTransport,
+): RiskEventService {
+  return {
+    List(request) {
+      const path = `/admin/v1/risk/events`;
+      const body = null;
+      const queryParams: string[] = [];
+      if (request.page) {
+        queryParams.push(
+          `page=${encodeURIComponent(request.page.toString())}`,
+        );
+      }
+      if (request.pageSize) {
+        queryParams.push(
+          `pageSize=${encodeURIComponent(request.pageSize.toString())}`,
+        );
+      }
+      if (request.offset) {
+        queryParams.push(
+          `offset=${encodeURIComponent(request.offset.toString())}`,
+        );
+      }
+      if (request.limit) {
+        queryParams.push(
+          `limit=${encodeURIComponent(request.limit.toString())}`,
+        );
+      }
+      if (request.token) {
+        queryParams.push(
+          `token=${encodeURIComponent(request.token.toString())}`,
+        );
+      }
+      if (request.noPaging) {
+        queryParams.push(
+          `noPaging=${encodeURIComponent(request.noPaging.toString())}`,
+        );
+      }
+      if (request.query) {
+        queryParams.push(
+          `query=${encodeURIComponent(request.query.toString())}`,
+        );
+      }
+      if (request.filter) {
+        queryParams.push(
+          `filter=${encodeURIComponent(request.filter.toString())}`,
+        );
+      }
+      if (request.filterExpr?.type) {
+        queryParams.push(
+          `filterExpr.type=${encodeURIComponent(request.filterExpr.type.toString())}`,
+        );
+      }
+      if (request.orderBy) {
+        queryParams.push(
+          `orderBy=${encodeURIComponent(request.orderBy.toString())}`,
+        );
+      }
+      if (request.fieldMask) {
+        queryParams.push(
+          `fieldMask=${encodeURIComponent(request.fieldMask.toString())}`,
+        );
+      }
+      let uri = path;
+      if (queryParams.length > 0) {
+        uri += `?${queryParams.join('&')}`;
+      }
+      return transport.unary(uri, 'GET', body, {
+        service: 'RiskEventService',
+        method: 'List',
+      }) as Promise<authenticationservicev1_ListRiskEventsResponse>;
+    },
+  };
+}
+export type authenticationservicev1_ListRiskEventsResponse = {
+  items: authenticationservicev1_RiskEvent[] | undefined;
+  total: number | undefined;
+};
+
+// 风控判定事件条目（Level > None 的判定各落一行）
+export type authenticationservicev1_RiskEvent = {
+  createdAt: undefined | wellKnownTimestamp;
+  deny: boolean | undefined;
+  deviceFingerprint: string | undefined;
+  id: string | undefined;
+  ip: string | undefined;
+  // 风险等级: none/low/medium/high
+  level: string | undefined;
+  // 仅观察模式降级（判定命中但放行）
+  observeOnly: boolean | undefined;
+  // 命中信号（failed_attempts,distinct_ips,new_device,new_ip）
+  reason: string | undefined;
+  requireMfa: boolean | undefined;
+  // 评分（社区版评分型评估器;企业版评估器可为 0）
+  score: number | undefined;
+  tenantId: string | undefined;
+  userAgent: string | undefined;
+  userId: string | undefined;
+  username: string | undefined;
+};
+
 // 角色管理服务
 export interface RoleService {
   // 查询角色列表
@@ -10002,6 +10111,7 @@ export class ApiClient {
   private _positionService?: PositionService;
   private _privilegeElevationService?: PrivilegeElevationService;
   private _relationTupleService?: RelationTupleService;
+  private _riskEventService?: RiskEventService;
   private _roleService?: RoleService;
   private _scimTokenService?: ScimTokenService;
   private _sessionService?: SessionService;
@@ -10153,6 +10263,10 @@ export class ApiClient {
 
   get relationTupleService(): RelationTupleService {
     return this._relationTupleService ??= createRelationTupleServiceClient(this._transport);
+  }
+
+  get riskEventService(): RiskEventService {
+    return this._riskEventService ??= createRiskEventServiceClient(this._transport);
   }
 
   get roleService(): RoleService {

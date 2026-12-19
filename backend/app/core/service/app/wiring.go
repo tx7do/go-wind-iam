@@ -254,6 +254,8 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	transactionalMailer := &service.TransactionMailer{TemplateRepo: notificationTemplateRepo}
 	authenticationService := service.NewAuthenticationService(ctx, authenticator, userCredentialRepo, userRepo, roleRepo, mfaChallengeCache, trustedDeviceCache, loginLockoutCache, mfaFactorRepo, tenantRepo, permissionRepo, oidcService, verificationCodeCache, notificationChannelRepo, transactionalMailer)
 	authenticationService.SetLoginRiskCache(loginRiskCache)
+	// 风控判定事件落表（管理面「风控事件」回溯;fail-open,写失败不阻断登录）。
+	authenticationService.SetRiskEventRepo(data.NewRiskEventRepo(ctx, entClient))
 	// WebAuthn 未配置时返回 (nil, nil)：MfaService 对 nil 守卫并回明确错误，
 	// 不因缺这段配置挡住整个服务启动
 	webauthnService, waErr := service.NewWebauthnService(ctx, mfaChallengeCache, webauthnCredRepo, userRepo, webauthnConfig(authenticatorOption))

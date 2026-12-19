@@ -136,3 +136,61 @@ func TestSignalSnapshot_ToSignals(t *testing.T) {
 	got := s.ToSignals()
 	require.Equal(t, Signals{FailedAttempts: 2, DistinctIPs: 3, NewDevice: true, NewIP: false}, got)
 }
+
+// TestDecide_ObserveOnly 仅观察模式：判定命中也放行，仅打标记。
+func TestDecide_ObserveOnly(t *testing.T) {
+	p := DefaultScoringPolicy()
+	p.ObserveOnly = true
+
+	// 阈值会命中 Deny 的信号（失败 3 次 = 30 + 新设备 25 = 55 ≥ 40 MFA；再加 IP 到 80+）
+	hot := Signals{FailedAttempts: 3, NewDevice: true, DistinctIPs: 2}
+	d := p.Decide(hot)
+	require.True(t, d.ObserveOnly, "观察模式应打标记")
+	require.False(t, d.Deny, "观察模式不拦截")
+	require.False(t, d.RequireMFA, "观察模式不强制 MFA")
+	require.NotEqual(t, LevelNone, d.Level, "等级保留供审计")
+
+	// 未命中判定时无标记
+	require.False(t, p.Decide(Signals{}).ObserveOnly)
+
+	// 全局关闭观察模式恢复正常拦截
+	p.ObserveOnly = false
+	require.False(t, p.Decide(hot).ObserveOnly)
+}
+
+// TestEffectiveFor 租户例外合成：覆盖 enabled / observe_only，未命中租户用全局。
+func TestEffectiveFor(t *testing.T) {
+	p := DefaultScoringPolicy()
+	off := false
+	on := true
+	p.TenantOverrides = map[string]TenantRiskOverride{
+		"1": {Enabled: &off},
+		"2": {ObserveOnly: &on},
+	}
+
+	t1 := p.EffectiveFor(1)
+	require.False(t, t1.Enabled, "租户 1 关闭风控")
+	require.Equal(t, p.ObserveOnly, t1.ObserveOnly)
+	require.Nil(t, t1.TenantOverrides, "合成结果不带例外表")
+
+	t2 := p.EffectiveFor(2)
+	require.True(t, t2.Enabled)
+	require.True(t, t2.ObserveOnly, "租户 2 开观察模式")
+
+	t3 := p.EffectiveFor(3)
+	require.Equal(t, p.Enabled, t3.Enabled)
+	require.Equal(t, p.ObserveOnly, t3.ObserveOnly)
+
+	// 租户 1 关闭后 Evaluate 恒放行（经评估器路径）
+	e := NewScoringEvaluator(p, nil)
+	ctx := WithSignals(context.Background(), Signals{FailedAttempts: 3, NewDevice: true, DistinctIPs: 2})
+	d, err := e.Evaluate(ctx, Attempt{TenantID: 1})
+	require.NoError(t, err)
+	require.Equal(t, LevelNone, d.Level)
+
+	// 租户 2 观察模式生效
+	d, err = e.Evaluate(ctx, Attempt{TenantID: 2})
+	require.NoError(t, err)
+	require.True(t, d.ObserveOnly)
+	require.False(t, d.Deny)
+}

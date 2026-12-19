@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package admin.service.v1;
+
+import "google/api/annotations.proto";
+
+import "pagination/v1/pagination.proto";
+
+import "authentication/service/v1/authentication.proto";
+
+// 风控判定事件管理服务（自适应风控审计回溯;事实源 core,这里代理）。
+service RiskEventService {
+  // 查询风控判定事件列表(分页;过滤经 paging 的 query/filter 传递)
+  rpc List (pagination.PagingRequest) returns (authentication.service.v1.ListRiskEventsResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/risk/events"
+    };
+  }
+}

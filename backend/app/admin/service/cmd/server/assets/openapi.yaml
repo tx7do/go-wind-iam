@@ -5335,6 +5335,84 @@ paths:
                 "200":
                     description: OK
                     content: {}
+    /admin/v1/risk/events:
+        get:
+            tags:
+                - RiskEventService
+            description: 查询风控判定事件列表(分页;过滤经 paging 的 query/filter 传递)
+            operationId: RiskEventService_List
+            parameters:
+                - name: page
+                  in: query
+                  description: 当前页码（从1开始，默认1）
+                  schema:
+                    type: integer
+                    format: uint32
+                - name: pageSize
+                  in: query
+                  description: 每页条数（默认10，建议设置上限如100）
+                  schema:
+                    type: integer
+                    format: uint32
+                - name: offset
+                  in: query
+                  description: 跳过的记录数（从0开始，默认0）
+                  schema:
+                    type: string
+                - name: limit
+                  in: query
+                  description: 最多返回的记录数（默认10，建议设置上限如100）
+                  schema:
+                    type: integer
+                    format: uint32
+                - name: token
+                  in: query
+                  description: 上一页最后一条记录的游标（如ID/时间戳+ID，首次请求为空）
+                  schema:
+                    type: string
+                - name: noPaging
+                  in: query
+                  description: 是否不分页，如果为true，则page和pageSize参数无效。
+                  schema:
+                    type: boolean
+                - name: query
+                  in: query
+                  description: JSON字符串过滤条件，基础语法：{"field1":"val1", "field2___icontains":"val2"}，具体请参见：https://github.com/tx7do/go-crud/tree/main/pagination/filter/README.md
+                  schema:
+                    type: string
+                - name: filter
+                  in: query
+                  description: Google AIP规范字符串过滤条件
+                  schema:
+                    type: string
+                - name: filterExpr.type
+                  in: query
+                  description: 过滤表达式类型
+                  schema:
+                    enum:
+                        - EXPR_TYPE_UNSPECIFIED
+                        - AND
+                        - OR
+                    type: string
+                    format: enum
+                - name: orderBy
+                  in: query
+                  description: 排序条件
+                  schema:
+                    type: string
+                - name: fieldMask
+                  in: query
+                  description: 字段掩码，其作用为SELECT中的字段，其语法为使用逗号分隔字段名，例如：id,realName,userName。如果为空则选中所有字段，即SELECT *。
+                  schema:
+                    type: string
+                    format: field-mask
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListRiskEventsResponse'
     /admin/v1/roles:
         get:
             tags:
@@ -8666,6 +8744,16 @@ components:
                     type: integer
                     format: uint32
             description: 关系元组列表
+        ListRiskEventsResponse:
+            type: object
+            properties:
+                total:
+                    type: integer
+                    format: uint32
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/RiskEvent'
         ListRoleResponse:
             type: object
             properties:
@@ -10578,6 +10666,44 @@ components:
                 id:
                     type: string
                     description: 路径参数,用户ID
+        RiskEvent:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenantId:
+                    type: string
+                userId:
+                    type: string
+                username:
+                    type: string
+                ip:
+                    type: string
+                userAgent:
+                    type: string
+                deviceFingerprint:
+                    type: string
+                level:
+                    type: string
+                    description: '风险等级: none/low/medium/high'
+                score:
+                    type: integer
+                    description: 评分（社区版评分型评估器;企业版评估器可为 0）
+                    format: int32
+                reason:
+                    type: string
+                    description: 命中信号（failed_attempts,distinct_ips,new_device,new_ip）
+                deny:
+                    type: boolean
+                requireMfa:
+                    type: boolean
+                observeOnly:
+                    type: boolean
+                    description: 仅观察模式降级（判定命中但放行）
+                createdAt:
+                    type: string
+                    format: date-time
+            description: 风控判定事件条目（Level > None 的判定各落一行）
         Role:
             type: object
             properties:
@@ -11957,6 +12083,8 @@ tags:
       description: 特权激活服务（JIT / PIM 式）
     - name: RelationTupleService
       description: 关系元组服务（ReBAC / Zanzibar 子集）
+    - name: RiskEventService
+      description: 风控判定事件管理服务（自适应风控审计回溯;事实源 core,这里代理）。
     - name: RoleService
       description: 角色管理服务
     - name: ScimTokenService

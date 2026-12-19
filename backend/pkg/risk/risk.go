@@ -24,6 +24,20 @@ const (
 	LevelHigh                    // 高(建议拒绝)
 )
 
+// String 风险等级的可读名（审计表 / 日志用）。
+func (l RiskLevel) String() string {
+	switch l {
+	case LevelLow:
+		return "low"
+	case LevelMedium:
+		return "medium"
+	case LevelHigh:
+		return "high"
+	default:
+		return "none"
+	}
+}
+
 // Attempt 一次登录尝试的上下文快照。
 type Attempt struct {
 	// TenantID/UserID 凭证校验通过后的主体;预认证探测(如未知用户名)时为零值。
@@ -47,6 +61,10 @@ type Decision struct {
 	RequireMFA bool
 	// Deny 直接拒绝本次登录(高危)。
 	Deny bool
+	// ObserveOnly 仅观察模式:判定本身命中了 MFA/Deny,但策略配置为
+	// 「只记录不拦截」,Deny/RequireMFA 已被降级为 false,Level 保留原值。
+	// 审计与告警照常,登录放行。社区版评分型评估器设置;企业版可自行复用。
+	ObserveOnly bool
 }
 
 // Evaluator 风险判定器。实现必须保证并发安全。

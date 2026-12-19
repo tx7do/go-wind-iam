@@ -46,6 +46,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/position"
 	"go-wind-iam/app/core/service/internal/data/ent/privilegeelevation"
 	"go-wind-iam/app/core/service/internal/data/ent/relationtuple"
+	"go-wind-iam/app/core/service/internal/data/ent/riskevent"
 	"go-wind-iam/app/core/service/internal/data/ent/role"
 	"go-wind-iam/app/core/service/internal/data/ent/rolemetadata"
 	"go-wind-iam/app/core/service/internal/data/ent/rolepermission"
@@ -145,6 +146,8 @@ type Client struct {
 	PrivilegeElevation *PrivilegeElevationClient
 	// RelationTuple is the client for interacting with the RelationTuple builders.
 	RelationTuple *RelationTupleClient
+	// RiskEvent is the client for interacting with the RiskEvent builders.
+	RiskEvent *RiskEventClient
 	// Role is the client for interacting with the Role builders.
 	Role *RoleClient
 	// RoleMetadata is the client for interacting with the RoleMetadata builders.
@@ -225,6 +228,7 @@ func (c *Client) init() {
 	c.Position = NewPositionClient(c.config)
 	c.PrivilegeElevation = NewPrivilegeElevationClient(c.config)
 	c.RelationTuple = NewRelationTupleClient(c.config)
+	c.RiskEvent = NewRiskEventClient(c.config)
 	c.Role = NewRoleClient(c.config)
 	c.RoleMetadata = NewRoleMetadataClient(c.config)
 	c.RolePermission = NewRolePermissionClient(c.config)
@@ -369,6 +373,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Position:                 NewPositionClient(cfg),
 		PrivilegeElevation:       NewPrivilegeElevationClient(cfg),
 		RelationTuple:            NewRelationTupleClient(cfg),
+		RiskEvent:                NewRiskEventClient(cfg),
 		Role:                     NewRoleClient(cfg),
 		RoleMetadata:             NewRoleMetadataClient(cfg),
 		RolePermission:           NewRolePermissionClient(cfg),
@@ -440,6 +445,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Position:                 NewPositionClient(cfg),
 		PrivilegeElevation:       NewPrivilegeElevationClient(cfg),
 		RelationTuple:            NewRelationTupleClient(cfg),
+		RiskEvent:                NewRiskEventClient(cfg),
 		Role:                     NewRoleClient(cfg),
 		RoleMetadata:             NewRoleMetadataClient(cfg),
 		RolePermission:           NewRolePermissionClient(cfg),
@@ -494,7 +500,7 @@ func (c *Client) Use(hooks ...Hook) {
 		c.NotificationTemplate, c.OAuthConsent, c.OperationAuditLog, c.OrgUnit,
 		c.Permission, c.PermissionApi, c.PermissionAuditLog, c.PermissionGroup,
 		c.PermissionMenu, c.PermissionPolicy, c.PolicyEvaluationLog, c.Position,
-		c.PrivilegeElevation, c.RelationTuple, c.Role, c.RoleMetadata,
+		c.PrivilegeElevation, c.RelationTuple, c.RiskEvent, c.Role, c.RoleMetadata,
 		c.RolePermission, c.ScimExternalID, c.ScimProvisionTarget, c.ScimToken, c.Task,
 		c.Tenant, c.User, c.UserBackupCode, c.UserCredential, c.UserIdentity,
 		c.UserMfaFactor, c.UserOrgUnit, c.UserPosition, c.UserRole,
@@ -516,7 +522,7 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.NotificationTemplate, c.OAuthConsent, c.OperationAuditLog, c.OrgUnit,
 		c.Permission, c.PermissionApi, c.PermissionAuditLog, c.PermissionGroup,
 		c.PermissionMenu, c.PermissionPolicy, c.PolicyEvaluationLog, c.Position,
-		c.PrivilegeElevation, c.RelationTuple, c.Role, c.RoleMetadata,
+		c.PrivilegeElevation, c.RelationTuple, c.RiskEvent, c.Role, c.RoleMetadata,
 		c.RolePermission, c.ScimExternalID, c.ScimProvisionTarget, c.ScimToken, c.Task,
 		c.Tenant, c.User, c.UserBackupCode, c.UserCredential, c.UserIdentity,
 		c.UserMfaFactor, c.UserOrgUnit, c.UserPosition, c.UserRole,
@@ -599,6 +605,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.PrivilegeElevation.mutate(ctx, m)
 	case *RelationTupleMutation:
 		return c.RelationTuple.mutate(ctx, m)
+	case *RiskEventMutation:
+		return c.RiskEvent.mutate(ctx, m)
 	case *RoleMutation:
 		return c.Role.mutate(ctx, m)
 	case *RoleMetadataMutation:
@@ -5470,6 +5478,140 @@ func (c *RelationTupleClient) mutate(ctx context.Context, m *RelationTupleMutati
 	}
 }
 
+// RiskEventClient is a client for the RiskEvent schema.
+type RiskEventClient struct {
+	config
+}
+
+// NewRiskEventClient returns a client for the RiskEvent from the given config.
+func NewRiskEventClient(c config) *RiskEventClient {
+	return &RiskEventClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `riskevent.Hooks(f(g(h())))`.
+func (c *RiskEventClient) Use(hooks ...Hook) {
+	c.hooks.RiskEvent = append(c.hooks.RiskEvent, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `riskevent.Intercept(f(g(h())))`.
+func (c *RiskEventClient) Intercept(interceptors ...Interceptor) {
+	c.inters.RiskEvent = append(c.inters.RiskEvent, interceptors...)
+}
+
+// Create returns a builder for creating a RiskEvent entity.
+func (c *RiskEventClient) Create() *RiskEventCreate {
+	mutation := newRiskEventMutation(c.config, OpCreate)
+	return &RiskEventCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of RiskEvent entities.
+func (c *RiskEventClient) CreateBulk(builders ...*RiskEventCreate) *RiskEventCreateBulk {
+	return &RiskEventCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *RiskEventClient) MapCreateBulk(slice any, setFunc func(*RiskEventCreate, int)) *RiskEventCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &RiskEventCreateBulk{err: fmt.Errorf("calling to RiskEventClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*RiskEventCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &RiskEventCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for RiskEvent.
+func (c *RiskEventClient) Update() *RiskEventUpdate {
+	mutation := newRiskEventMutation(c.config, OpUpdate)
+	return &RiskEventUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *RiskEventClient) UpdateOne(_m *RiskEvent) *RiskEventUpdateOne {
+	mutation := newRiskEventMutation(c.config, OpUpdateOne, withRiskEvent(_m))
+	return &RiskEventUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *RiskEventClient) UpdateOneID(id int64) *RiskEventUpdateOne {
+	mutation := newRiskEventMutation(c.config, OpUpdateOne, withRiskEventID(id))
+	return &RiskEventUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for RiskEvent.
+func (c *RiskEventClient) Delete() *RiskEventDelete {
+	mutation := newRiskEventMutation(c.config, OpDelete)
+	return &RiskEventDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *RiskEventClient) DeleteOne(_m *RiskEvent) *RiskEventDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *RiskEventClient) DeleteOneID(id int64) *RiskEventDeleteOne {
+	builder := c.Delete().Where(riskevent.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &RiskEventDeleteOne{builder}
+}
+
+// Query returns a query builder for RiskEvent.
+func (c *RiskEventClient) Query() *RiskEventQuery {
+	return &RiskEventQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeRiskEvent},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a RiskEvent entity by its id.
+func (c *RiskEventClient) Get(ctx context.Context, id int64) (*RiskEvent, error) {
+	return c.Query().Where(riskevent.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *RiskEventClient) GetX(ctx context.Context, id int64) *RiskEvent {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *RiskEventClient) Hooks() []Hook {
+	hooks := c.hooks.RiskEvent
+	return append(hooks[:len(hooks):len(hooks)], riskevent.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *RiskEventClient) Interceptors() []Interceptor {
+	return c.inters.RiskEvent
+}
+
+func (c *RiskEventClient) mutate(ctx context.Context, m *RiskEventMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&RiskEventCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&RiskEventUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&RiskEventUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&RiskEventDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown RiskEvent mutation op: %q", m.Op())
+	}
+}
+
 // RoleClient is a client for the Role schema.
 type RoleClient struct {
 	config
@@ -7757,7 +7899,7 @@ type (
 		NotificationPreference, NotificationRule, NotificationTemplate, OAuthConsent,
 		OperationAuditLog, OrgUnit, Permission, PermissionApi, PermissionAuditLog,
 		PermissionGroup, PermissionMenu, PermissionPolicy, PolicyEvaluationLog,
-		Position, PrivilegeElevation, RelationTuple, Role, RoleMetadata,
+		Position, PrivilegeElevation, RelationTuple, RiskEvent, Role, RoleMetadata,
 		RolePermission, ScimExternalID, ScimProvisionTarget, ScimToken, Task, Tenant,
 		User, UserBackupCode, UserCredential, UserIdentity, UserMfaFactor, UserOrgUnit,
 		UserPosition, UserRole, UserWebauthnCredential []ent.Hook
@@ -7770,7 +7912,7 @@ type (
 		NotificationPreference, NotificationRule, NotificationTemplate, OAuthConsent,
 		OperationAuditLog, OrgUnit, Permission, PermissionApi, PermissionAuditLog,
 		PermissionGroup, PermissionMenu, PermissionPolicy, PolicyEvaluationLog,
-		Position, PrivilegeElevation, RelationTuple, Role, RoleMetadata,
+		Position, PrivilegeElevation, RelationTuple, RiskEvent, Role, RoleMetadata,
 		RolePermission, ScimExternalID, ScimProvisionTarget, ScimToken, Task, Tenant,
 		User, UserBackupCode, UserCredential, UserIdentity, UserMfaFactor, UserOrgUnit,
 		UserPosition, UserRole, UserWebauthnCredential []ent.Interceptor

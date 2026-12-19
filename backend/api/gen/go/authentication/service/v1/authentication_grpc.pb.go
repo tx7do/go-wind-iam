@@ -8,6 +8,7 @@ package authenticationpb
 
 import (
 	context "context"
+	v1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
@@ -44,6 +45,7 @@ const (
 	AuthenticationService_ListTrustedDevices_FullMethodName      = "/authentication.service.v1.AuthenticationService/ListTrustedDevices"
 	AuthenticationService_RevokeTrustedDevice_FullMethodName     = "/authentication.service.v1.AuthenticationService/RevokeTrustedDevice"
 	AuthenticationService_RevokeAllTrustedDevices_FullMethodName = "/authentication.service.v1.AuthenticationService/RevokeAllTrustedDevices"
+	AuthenticationService_ListRiskEvents_FullMethodName          = "/authentication.service.v1.AuthenticationService/ListRiskEvents"
 	AuthenticationService_ListOAuthConsents_FullMethodName       = "/authentication.service.v1.AuthenticationService/ListOAuthConsents"
 	AuthenticationService_RevokeOAuthConsent_FullMethodName      = "/authentication.service.v1.AuthenticationService/RevokeOAuthConsent"
 	AuthenticationService_GetLoginLockout_FullMethodName         = "/authentication.service.v1.AuthenticationService/GetLoginLockout"
@@ -105,6 +107,8 @@ type AuthenticationServiceClient interface {
 	RevokeTrustedDevice(ctx context.Context, in *RevokeTrustedDeviceRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 撤销用户全部信任设备
 	RevokeAllTrustedDevices(ctx context.Context, in *RevokeAllTrustedDevicesRequest, opts ...grpc.CallOption) (*RevokeTrustedDevicesResponse, error)
+	// 查询风控判定事件(分页;支持按用户/等级过滤,过滤经 paging 的 query/filter 传递)
+	ListRiskEvents(ctx context.Context, in *v1.PagingRequest, opts ...grpc.CallOption) (*ListRiskEventsResponse, error)
 	// 列出用户已授权的应用
 	ListOAuthConsents(ctx context.Context, in *ListOAuthConsentsRequest, opts ...grpc.CallOption) (*ListOAuthConsentsResponse, error)
 	// 撤销对某应用的授权(下次授权重新询问)
@@ -363,6 +367,16 @@ func (c *authenticationServiceClient) RevokeAllTrustedDevices(ctx context.Contex
 	return out, nil
 }
 
+func (c *authenticationServiceClient) ListRiskEvents(ctx context.Context, in *v1.PagingRequest, opts ...grpc.CallOption) (*ListRiskEventsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListRiskEventsResponse)
+	err := c.cc.Invoke(ctx, AuthenticationService_ListRiskEvents_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *authenticationServiceClient) ListOAuthConsents(ctx context.Context, in *ListOAuthConsentsRequest, opts ...grpc.CallOption) (*ListOAuthConsentsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListOAuthConsentsResponse)
@@ -458,6 +472,8 @@ type AuthenticationServiceServer interface {
 	RevokeTrustedDevice(context.Context, *RevokeTrustedDeviceRequest) (*emptypb.Empty, error)
 	// 撤销用户全部信任设备
 	RevokeAllTrustedDevices(context.Context, *RevokeAllTrustedDevicesRequest) (*RevokeTrustedDevicesResponse, error)
+	// 查询风控判定事件(分页;支持按用户/等级过滤,过滤经 paging 的 query/filter 传递)
+	ListRiskEvents(context.Context, *v1.PagingRequest) (*ListRiskEventsResponse, error)
 	// 列出用户已授权的应用
 	ListOAuthConsents(context.Context, *ListOAuthConsentsRequest) (*ListOAuthConsentsResponse, error)
 	// 撤销对某应用的授权(下次授权重新询问)
@@ -547,6 +563,9 @@ func (UnimplementedAuthenticationServiceServer) RevokeTrustedDevice(context.Cont
 }
 func (UnimplementedAuthenticationServiceServer) RevokeAllTrustedDevices(context.Context, *RevokeAllTrustedDevicesRequest) (*RevokeTrustedDevicesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RevokeAllTrustedDevices not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) ListRiskEvents(context.Context, *v1.PagingRequest) (*ListRiskEventsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListRiskEvents not implemented")
 }
 func (UnimplementedAuthenticationServiceServer) ListOAuthConsents(context.Context, *ListOAuthConsentsRequest) (*ListOAuthConsentsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListOAuthConsents not implemented")
@@ -1013,6 +1032,24 @@ func _AuthenticationService_RevokeAllTrustedDevices_Handler(srv interface{}, ctx
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuthenticationService_ListRiskEvents_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v1.PagingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).ListRiskEvents(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_ListRiskEvents_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).ListRiskEvents(ctx, req.(*v1.PagingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AuthenticationService_ListOAuthConsents_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListOAuthConsentsRequest)
 	if err := dec(in); err != nil {
@@ -1187,6 +1224,10 @@ var AuthenticationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RevokeAllTrustedDevices",
 			Handler:    _AuthenticationService_RevokeAllTrustedDevices_Handler,
+		},
+		{
+			MethodName: "ListRiskEvents",
+			Handler:    _AuthenticationService_ListRiskEvents_Handler,
 		},
 		{
 			MethodName: "ListOAuthConsents",

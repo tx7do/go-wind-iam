@@ -44,7 +44,7 @@ func TestEvaluateLoginRisk_NotConfigured(t *testing.T) {
 	svc, _ := newLoginRiskSvcForTest(t)
 	user := &identityV1.User{Id: trans.Ptr(int64(100)), TenantId: trans.Ptr(int64(1)), Username: trans.Ptr("alice")}
 
-	d, err := svc.evaluateLoginRisk(context.Background(), "alice", user, "10.0.0.1", "UA")
+	d, err := svc.evaluateLoginRisk(context.Background(), "alice", user, "10.0.0.1", "UA", "")
 	require.NoError(t, err)
 	require.Equal(t, risk.LevelNone, d.Level)
 	require.False(t, d.RequireMFA)
@@ -61,28 +61,28 @@ func TestEvaluateLoginRisk_Signals(t *testing.T) {
 	user := &identityV1.User{Id: trans.Ptr(int64(100)), TenantId: trans.Ptr(int64(1)), Username: trans.Ptr("alice")}
 
 	// 首次登录：无画像 → 无信号 → 放行（来源 IP 集合 {10.0.0.1} = 1 个，不计分）
-	d, err := svc.evaluateLoginRisk(ctx, "alice", user, "10.0.0.1", "UA-A")
+	d, err := svc.evaluateLoginRisk(ctx, "alice", user, "10.0.0.1", "UA-A", "")
 	require.NoError(t, err)
 	require.Equal(t, risk.LevelNone, d.Level)
 
 	// 设定上次成功登录画像：IP 10.0.0.9 / UA-BASE
 	riskCache.Clear(ctx, 1, "alice")
-	riskCache.RecordLogin(ctx, 1, "alice", "10.0.0.9", "UA-BASE")
+	riskCache.RecordLogin(ctx, 1, "alice", "10.0.0.9", "UA-BASE", "")
 
 	// 同 IP 同 UA：无新信号 → 放行（集合 {10.0.0.9} = 1 个，不计分）
-	d, err = svc.evaluateLoginRisk(ctx, "alice", user, "10.0.0.9", "UA-BASE")
+	d, err = svc.evaluateLoginRisk(ctx, "alice", user, "10.0.0.9", "UA-BASE", "")
 	require.NoError(t, err)
 	require.Equal(t, risk.LevelNone, d.Level)
 
 	// 只换 UA（同 IP）：NewDevice(25) < 40 → 低风险，放行
-	d, err = svc.evaluateLoginRisk(ctx, "alice", user, "10.0.0.9", "UA-B")
+	d, err = svc.evaluateLoginRisk(ctx, "alice", user, "10.0.0.9", "UA-B", "")
 	require.NoError(t, err)
 	require.Equal(t, risk.LevelLow, d.Level)
 	require.False(t, d.RequireMFA)
 
 	// 换 IP + 换 UA：NewIP(15) + NewDevice(25) = 40 → 达到 MFA 阈值；
 	// 此时来源 IP 集合 {10.0.0.9, 10.0.0.2} = 2 个 → 额外 +15 → 总分 55，仍 Medium。
-	d, err = svc.evaluateLoginRisk(ctx, "alice", user, "10.0.0.2", "UA-B")
+	d, err = svc.evaluateLoginRisk(ctx, "alice", user, "10.0.0.2", "UA-B", "")
 	require.NoError(t, err)
 	require.Equal(t, risk.LevelMedium, d.Level)
 	require.True(t, d.RequireMFA)
@@ -92,7 +92,7 @@ func TestEvaluateLoginRisk_Signals(t *testing.T) {
 	for i := 0; i < 3; i++ {
 		svc.loginLockoutCache.RecordFailure(ctx, 0, "alice", "10.0.0.2", data.LockoutPolicy{MaxFailures: 5})
 	}
-	d, err = svc.evaluateLoginRisk(ctx, "alice", user, "10.0.0.3", "UA-C")
+	d, err = svc.evaluateLoginRisk(ctx, "alice", user, "10.0.0.3", "UA-C", "")
 	require.NoError(t, err)
 	require.Equal(t, risk.LevelHigh, d.Level)
 	require.True(t, d.RequireMFA)

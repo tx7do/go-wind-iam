@@ -20,6 +20,8 @@ import (
 	"go-wind-iam/app/core/service/internal/data"
 	"go-wind-iam/app/core/service/internal/data/ent/privacy"
 
+	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
+
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
 	notificationV1 "go-wind-iam/api/gen/go/notification/service/v1"
@@ -54,6 +56,8 @@ type AuthenticationService struct {
 	// loginRiskCache 自适应风控信号（来源 IP 集合 / 最近登录画像）。
 	// 为 nil 时不采集信号（兼容单测）。
 	loginRiskCache *data.LoginRiskCache
+	// riskEventRepo 风控判定事件落表（管理面回溯）。为 nil 时跳过落表（兼容单测）。
+	riskEventRepo *data.RiskEventRepo
 
 	authenticator *data.Authenticator
 
@@ -112,6 +116,11 @@ func (s *AuthenticationService) SetLoginRiskCache(c *data.LoginRiskCache) {
 	s.loginRiskCache = c
 }
 
+// SetRiskEventRepo 注入风控判定事件仓储（wiring 在构造完成后调用）。
+func (s *AuthenticationService) SetRiskEventRepo(r *data.RiskEventRepo) {
+	s.riskEventRepo = r
+}
+
 // evaluateLoginRisk 自适应风控：采集本次登录的上下文信号并交给 pkg/risk 评分。
 //
 // 判定语义：
@@ -120,7 +129,7 @@ func (s *AuthenticationService) SetLoginRiskCache(c *data.LoginRiskCache) {
 //   - 其余           → 放行（LevelNone/LevelLow 不改变既有登录行为）。
 //
 // 未装配评估器（AllowAllEvaluator，社区默认）时恒放行，不产生任何副作用。
-func (s *AuthenticationService) evaluateLoginRisk(ctx context.Context, username string, user *identityV1.User, clientIP, userAgent string) (risk.Decision, error) {
+func (s *AuthenticationService) evaluateLoginRisk(ctx context.Context, username string, user *identityV1.User, clientIP, userAgent, deviceFingerprint string) (risk.Decision, error) {
 	if !risk.IsConfigured() {
 		return risk.Decision{Level: risk.LevelNone}, nil
 	}
@@ -133,13 +142,17 @@ func (s *AuthenticationService) evaluateLoginRisk(ctx context.Context, username 
 		}
 	}
 
-	snap := risk.SignalSnapshot{AuthAt: time.Now()}
+	snap := risk.SignalSnapshot{AuthAt: time.Now(), DeviceFingerprint: deviceFingerprint}
 	if s.loginRiskCache != nil && username != "" {
 		snap.FailedAttempts = s.loginLockoutCache.FailureCount(ctx, 0, username)
 		snap.DistinctIPs = s.loginRiskCache.RecordIP(ctx, tenantID, username, clientIP)
 		if last := s.loginRiskCache.LastLogin(ctx, tenantID, username); last != nil {
-			if last.UserAgent != "" && userAgent != "" && last.UserAgent != userAgent {
-				snap.NewDevice = true
+			// 陌生设备判定：优先比设备指纹（device_id 稳定，UA 会随浏览器升级漂移）；
+			// 指纹缺失（旧画像/未上报）时回退比较 UserAgent。
+			if deviceFingerprint != "" && last.DeviceFingerprint != "" {
+				snap.NewDevice = last.DeviceFingerprint != deviceFingerprint
+			} else if last.UserAgent != "" && userAgent != "" {
+				snap.NewDevice = last.UserAgent != userAgent
 			}
 			if last.IP != "" && clientIP != "" && last.IP != clientIP {
 				snap.NewIP = true
@@ -150,22 +163,64 @@ func (s *AuthenticationService) evaluateLoginRisk(ctx context.Context, username 
 	// 信号经 context 交给判定器：社区版 ScoringEvaluator 会从 context 读回快照
 	// 并按策略评分；企业版可自行实现 Evaluator（如接设备指纹服务）覆盖。
 	d, err := risk.Evaluate(risk.WithSignals(ctx, snap.ToSignals()), risk.Attempt{
-		TenantID:  tenantID,
-		UserID:    userID,
-		Username:  username,
-		IP:        clientIP,
-		UserAgent: userAgent,
-		AuthAt:    snap.AuthAt,
+		TenantID:          tenantID,
+		UserID:            userID,
+		Username:          username,
+		IP:                clientIP,
+		UserAgent:         userAgent,
+		DeviceFingerprint: deviceFingerprint,
+		AuthAt:            snap.AuthAt,
 	})
+	if err == nil {
+		// 判定命中（Level > None）落风控事件表（fail-open，不阻断登录）。
+		s.recordRiskEvent(ctx, tenantID, userID, username, clientIP, userAgent, deviceFingerprint, d, snap)
+	}
 	return d, err
 }
 
-// recordLoginRiskProfile 登录成功后记录画像（IP / UA），供下次「陌生设备」判定用。
-func (s *AuthenticationService) recordLoginRiskProfile(ctx context.Context, user *identityV1.User, clientIP, userAgent string) {
+// recordRiskEvent 风控判定落审计表（fail-open：仓储未装配或写失败只记日志）。
+func (s *AuthenticationService) recordRiskEvent(ctx context.Context, tenantID, userID int64, username, clientIP, userAgent, deviceFingerprint string, d risk.Decision, snap risk.SignalSnapshot) {
+	if s.riskEventRepo == nil || d.Level <= risk.LevelNone {
+		return
+	}
+	score := 0
+	// 社区版评分型评估器的分值：直接按当前策略对信号重算（仅审计展示用）。
+	if se, ok := risk.Current().(*risk.ScoringEvaluator); ok {
+		score = se.CurrentPolicy().EffectiveFor(tenantID).Score(snap.ToSignals())
+	}
+	ua := userAgent
+	if len(ua) > 512 {
+		ua = ua[:512]
+	}
+	reason := d.Reason
+	if len(reason) > 256 {
+		reason = reason[:256]
+	}
+	item := &authenticationV1.RiskEvent{
+		TenantId:          tenantID,
+		UserId:            userID,
+		Username:          username,
+		Ip:                clientIP,
+		UserAgent:         ua,
+		DeviceFingerprint: deviceFingerprint,
+		Level:             d.Level.String(),
+		Score:             int32(score),
+		Reason:            reason,
+		Deny:              d.Deny,
+		RequireMfa:        d.RequireMFA,
+		ObserveOnly:       d.ObserveOnly,
+	}
+	if err := s.riskEventRepo.Create(ctx, item); err != nil {
+		s.log.Warnf("record risk event failed: %v", err)
+	}
+}
+
+// recordLoginRiskProfile 登录成功后记录画像（IP / UA / 设备指纹），供下次「陌生设备」判定用。
+func (s *AuthenticationService) recordLoginRiskProfile(ctx context.Context, user *identityV1.User, clientIP, userAgent, deviceFingerprint string) {
 	if s.loginRiskCache == nil || user == nil || user.GetUsername() == "" {
 		return
 	}
-	s.loginRiskCache.RecordLogin(ctx, user.GetTenantId(), user.GetUsername(), clientIP, userAgent)
+	s.loginRiskCache.RecordLogin(ctx, user.GetTenantId(), user.GetUsername(), clientIP, userAgent, deviceFingerprint)
 }
 
 // Login 登录
@@ -195,8 +250,9 @@ func (s *AuthenticationService) emitRiskAlert(ctx context.Context, tenantID, use
 		level = "high"
 	}
 
-	s.log.Warnf("login risk alert: user=[%s] tenant=[%d] level=[%s] reason=[%s] ip=[%s] deny=[%v] require_mfa=[%v]",
-		username, tenantID, level, reason, clientIP, decision.Deny, decision.RequireMFA)
+	observeOnly := decision.ObserveOnly
+	s.log.Warnf("login risk alert: user=[%s] tenant=[%d] level=[%s] reason=[%s] ip=[%s] deny=[%v] require_mfa=[%v] observe_only=[%v]",
+		username, tenantID, level, reason, clientIP, decision.Deny, decision.RequireMFA, observeOnly)
 
 	if s.notifier == nil {
 		return
@@ -206,7 +262,8 @@ func (s *AuthenticationService) emitRiskAlert(ctx context.Context, tenantID, use
 	content := "login risk alert: level=" + level + " reason=" + reason +
 		" username=" + username + " ip=" + clientIP +
 		" deny=" + strconv.FormatBool(decision.Deny) +
-		" require_mfa=" + strconv.FormatBool(decision.RequireMFA)
+		" require_mfa=" + strconv.FormatBool(decision.RequireMFA) +
+		" observe_only=" + strconv.FormatBool(observeOnly)
 
 	_, err := s.notifier.SendDirect(ctx, &notificationV1.SendDirectNotificationRequest{
 		EventType: notificationV1.EventType_RISK_ALERT,
@@ -458,7 +515,7 @@ func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *au
 	// 自适应风控：密码正确后评估本次登录的上下文信号（失败次数 / 来源 IP /
 	// 陌生设备）。Deny 直接拒绝，RequireMFA 强制走挑战（含未绑 TOTP 的用户）。
 	// 判定失败 fail-closed：按「要求增强认证」处理，不放行可疑登录。
-	decision, rerr := s.evaluateLoginRisk(ctx, username, user, clientIP, clientUserAgentFromContext(ctx))
+	decision, rerr := s.evaluateLoginRisk(ctx, username, user, clientIP, clientUserAgentFromContext(ctx), req.GetDeviceId())
 	if rerr != nil {
 		s.log.Warnf("evaluate login risk failed: %v", rerr)
 		decision = risk.Decision{Level: risk.LevelMedium, RequireMFA: true, Reason: "evaluator_error"}
@@ -491,7 +548,7 @@ func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *au
 	if req.GetMtlsX5TS256() != "" {
 		resp.MtlsX5TS256 = trans.Ptr(req.GetMtlsX5TS256())
 	}
-	s.recordLoginRiskProfile(ctx, user, clientIP, clientUserAgentFromContext(ctx))
+	s.recordLoginRiskProfile(ctx, user, clientIP, clientUserAgentFromContext(ctx), req.GetDeviceId())
 	s.emitHook(ctx, hook.EventLoginSucceeded, user.GetTenantId(), user.GetId(), user.GetId(), map[string]any{
 		"username":    user.GetUsername(),
 		"client_ip":   clientIP,
@@ -534,7 +591,7 @@ func (s *AuthenticationService) SsoLogin(ctx context.Context, req *authenticatio
 	// 自适应风控：单点登录同样评估（来源 IP / 陌生设备），高危直接拒绝。
 	clientIP := netutil.ClientIPFromContext(ctx)
 	userAgent := clientUserAgentFromContext(ctx)
-	decision, rerr := s.evaluateLoginRisk(ctx, user.GetUsername(), user, clientIP, userAgent)
+	decision, rerr := s.evaluateLoginRisk(ctx, user.GetUsername(), user, clientIP, userAgent, req.GetDeviceId())
 	if rerr != nil {
 		s.log.Warnf("evaluate login risk failed: %v", rerr)
 		decision = risk.Decision{Level: risk.LevelMedium, RequireMFA: true, Reason: "evaluator_error"}
@@ -555,7 +612,7 @@ func (s *AuthenticationService) SsoLogin(ctx context.Context, req *authenticatio
 	if req.GetMtlsX5TS256() != "" {
 		resp.MtlsX5TS256 = trans.Ptr(req.GetMtlsX5TS256())
 	}
-	s.recordLoginRiskProfile(ctx, user, clientIP, userAgent)
+	s.recordLoginRiskProfile(ctx, user, clientIP, userAgent, req.GetDeviceId())
 	s.emitHook(ctx, hook.EventLoginSucceeded, user.GetTenantId(), user.GetId(), user.GetId(), map[string]any{
 		"username":    user.GetUsername(),
 		"client_ip":   clientIP,
@@ -1029,6 +1086,17 @@ func (s *AuthenticationService) RevokeAllTrustedDevices(ctx context.Context, req
 		return nil, err
 	}
 	return &authenticationV1.RevokeTrustedDevicesResponse{Revoked: int32(n)}, nil
+}
+
+// ────────────────────────── 风控判定事件(管理面回溯) ──────────────────────────
+
+// ListRiskEvents 查询风控判定事件（分页，过滤经 paging 的 query/filter 传递；
+// 租户隔离由数据层 viewer 保证）。
+func (s *AuthenticationService) ListRiskEvents(ctx context.Context, req *paginationV1.PagingRequest) (*authenticationV1.ListRiskEventsResponse, error) {
+	if s.riskEventRepo == nil {
+		return &authenticationV1.ListRiskEventsResponse{}, nil
+	}
+	return s.riskEventRepo.List(ctx, req)
 }
 
 // ────────────────────────── OIDC 授权同意(consent) ──────────────────────────

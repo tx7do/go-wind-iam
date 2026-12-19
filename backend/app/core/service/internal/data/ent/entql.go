@@ -39,6 +39,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/predicate"
 	"go-wind-iam/app/core/service/internal/data/ent/privilegeelevation"
 	"go-wind-iam/app/core/service/internal/data/ent/relationtuple"
+	"go-wind-iam/app/core/service/internal/data/ent/riskevent"
 	"go-wind-iam/app/core/service/internal/data/ent/role"
 	"go-wind-iam/app/core/service/internal/data/ent/rolemetadata"
 	"go-wind-iam/app/core/service/internal/data/ent/rolepermission"
@@ -65,7 +66,7 @@ import (
 
 // schemaGraph holds a representation of ent/schema at runtime.
 var schemaGraph = func() *sqlgraph.Schema {
-	graph := &sqlgraph.Schema{Nodes: make([]*sqlgraph.Node, 52)}
+	graph := &sqlgraph.Schema{Nodes: make([]*sqlgraph.Node, 53)}
 	graph.Nodes[0] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   api.Table,
@@ -1052,6 +1053,32 @@ var schemaGraph = func() *sqlgraph.Schema {
 	}
 	graph.Nodes[35] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
+			Table:   riskevent.Table,
+			Columns: riskevent.Columns,
+			ID: &sqlgraph.FieldSpec{
+				Type:   field.TypeInt64,
+				Column: riskevent.FieldID,
+			},
+		},
+		Type: "RiskEvent",
+		Fields: map[string]*sqlgraph.FieldSpec{
+			riskevent.FieldCreatedAt:         {Type: field.TypeTime, Column: riskevent.FieldCreatedAt},
+			riskevent.FieldTenantID:          {Type: field.TypeInt64, Column: riskevent.FieldTenantID},
+			riskevent.FieldUserID:            {Type: field.TypeInt64, Column: riskevent.FieldUserID},
+			riskevent.FieldUsername:          {Type: field.TypeString, Column: riskevent.FieldUsername},
+			riskevent.FieldIP:                {Type: field.TypeString, Column: riskevent.FieldIP},
+			riskevent.FieldUserAgent:         {Type: field.TypeString, Column: riskevent.FieldUserAgent},
+			riskevent.FieldDeviceFingerprint: {Type: field.TypeString, Column: riskevent.FieldDeviceFingerprint},
+			riskevent.FieldLevel:             {Type: field.TypeString, Column: riskevent.FieldLevel},
+			riskevent.FieldScore:             {Type: field.TypeInt32, Column: riskevent.FieldScore},
+			riskevent.FieldReason:            {Type: field.TypeString, Column: riskevent.FieldReason},
+			riskevent.FieldDeny:              {Type: field.TypeBool, Column: riskevent.FieldDeny},
+			riskevent.FieldRequireMfa:        {Type: field.TypeBool, Column: riskevent.FieldRequireMfa},
+			riskevent.FieldObserveOnly:       {Type: field.TypeBool, Column: riskevent.FieldObserveOnly},
+		},
+	}
+	graph.Nodes[36] = &sqlgraph.Node{
+		NodeSpec: sqlgraph.NodeSpec{
 			Table:   role.Table,
 			Columns: role.Columns,
 			ID: &sqlgraph.FieldSpec{
@@ -1079,7 +1106,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			role.FieldParentID:    {Type: field.TypeInt64, Column: role.FieldParentID},
 		},
 	}
-	graph.Nodes[36] = &sqlgraph.Node{
+	graph.Nodes[37] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   rolemetadata.Table,
 			Columns: rolemetadata.Columns,
@@ -1108,7 +1135,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			rolemetadata.FieldCustomOverrides:   {Type: field.TypeJSON, Column: rolemetadata.FieldCustomOverrides},
 		},
 	}
-	graph.Nodes[37] = &sqlgraph.Node{
+	graph.Nodes[38] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   rolepermission.Table,
 			Columns: rolepermission.Columns,
@@ -1133,7 +1160,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			rolepermission.FieldPriority:     {Type: field.TypeInt32, Column: rolepermission.FieldPriority},
 		},
 	}
-	graph.Nodes[38] = &sqlgraph.Node{
+	graph.Nodes[39] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   scimexternalid.Table,
 			Columns: scimexternalid.Columns,
@@ -1153,7 +1180,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			scimexternalid.FieldExternalID:   {Type: field.TypeString, Column: scimexternalid.FieldExternalID},
 		},
 	}
-	graph.Nodes[39] = &sqlgraph.Node{
+	graph.Nodes[40] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   scimprovisiontarget.Table,
 			Columns: scimprovisiontarget.Columns,
@@ -1177,7 +1204,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			scimprovisiontarget.FieldOrgUnitID:    {Type: field.TypeInt64, Column: scimprovisiontarget.FieldOrgUnitID},
 		},
 	}
-	graph.Nodes[40] = &sqlgraph.Node{
+	graph.Nodes[41] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   scimtoken.Table,
 			Columns: scimtoken.Columns,
@@ -1200,7 +1227,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			scimtoken.FieldExpiresAt:   {Type: field.TypeTime, Column: scimtoken.FieldExpiresAt},
 		},
 	}
-	graph.Nodes[41] = &sqlgraph.Node{
+	graph.Nodes[42] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   task.Table,
 			Columns: task.Columns,
@@ -1227,7 +1254,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			task.FieldEnable:      {Type: field.TypeBool, Column: task.FieldEnable},
 		},
 	}
-	graph.Nodes[42] = &sqlgraph.Node{
+	graph.Nodes[43] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   tenant.Table,
 			Columns: tenant.Columns,
@@ -1263,7 +1290,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			tenant.FieldBrandLoginDomain:  {Type: field.TypeString, Column: tenant.FieldBrandLoginDomain},
 		},
 	}
-	graph.Nodes[43] = &sqlgraph.Node{
+	graph.Nodes[44] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   user.Table,
 			Columns: user.Columns,
@@ -1299,7 +1326,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			user.FieldStatus:      {Type: field.TypeEnum, Column: user.FieldStatus},
 		},
 	}
-	graph.Nodes[44] = &sqlgraph.Node{
+	graph.Nodes[45] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   userbackupcode.Table,
 			Columns: userbackupcode.Columns,
@@ -1320,7 +1347,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			userbackupcode.FieldUsedAt:    {Type: field.TypeTime, Column: userbackupcode.FieldUsedAt},
 		},
 	}
-	graph.Nodes[45] = &sqlgraph.Node{
+	graph.Nodes[46] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   usercredential.Table,
 			Columns: usercredential.Columns,
@@ -1353,7 +1380,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			usercredential.FieldResetTokenUsedAt:       {Type: field.TypeTime, Column: usercredential.FieldResetTokenUsedAt},
 		},
 	}
-	graph.Nodes[46] = &sqlgraph.Node{
+	graph.Nodes[47] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   useridentity.Table,
 			Columns: useridentity.Columns,
@@ -1380,7 +1407,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			useridentity.FieldLastLoginAt: {Type: field.TypeTime, Column: useridentity.FieldLastLoginAt},
 		},
 	}
-	graph.Nodes[47] = &sqlgraph.Node{
+	graph.Nodes[48] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   usermfafactor.Table,
 			Columns: usermfafactor.Columns,
@@ -1403,7 +1430,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			usermfafactor.FieldLastUsedAt:  {Type: field.TypeTime, Column: usermfafactor.FieldLastUsedAt},
 		},
 	}
-	graph.Nodes[48] = &sqlgraph.Node{
+	graph.Nodes[49] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   userorgunit.Table,
 			Columns: userorgunit.Columns,
@@ -1433,7 +1460,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			userorgunit.FieldStatus:     {Type: field.TypeEnum, Column: userorgunit.FieldStatus},
 		},
 	}
-	graph.Nodes[49] = &sqlgraph.Node{
+	graph.Nodes[50] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   userposition.Table,
 			Columns: userposition.Columns,
@@ -1462,7 +1489,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			userposition.FieldStatus:     {Type: field.TypeEnum, Column: userposition.FieldStatus},
 		},
 	}
-	graph.Nodes[50] = &sqlgraph.Node{
+	graph.Nodes[51] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   userrole.Table,
 			Columns: userrole.Columns,
@@ -1491,7 +1518,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			userrole.FieldSource:     {Type: field.TypeEnum, Column: userrole.FieldSource},
 		},
 	}
-	graph.Nodes[51] = &sqlgraph.Node{
+	graph.Nodes[52] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   userwebauthncredential.Table,
 			Columns: userwebauthncredential.Columns,
@@ -5833,6 +5860,111 @@ func (f *RelationTupleFilter) WhereTenantID(p entql.Int64P) {
 }
 
 // addPredicate implements the predicateAdder interface.
+func (_q *RiskEventQuery) addPredicate(pred func(s *sql.Selector)) {
+	_q.predicates = append(_q.predicates, pred)
+}
+
+// Filter returns a Filter implementation to apply filters on the RiskEventQuery builder.
+func (_q *RiskEventQuery) Filter() *RiskEventFilter {
+	return &RiskEventFilter{config: _q.config, predicateAdder: _q}
+}
+
+// addPredicate implements the predicateAdder interface.
+func (m *RiskEventMutation) addPredicate(pred func(s *sql.Selector)) {
+	m.predicates = append(m.predicates, pred)
+}
+
+// Filter returns an entql.Where implementation to apply filters on the RiskEventMutation builder.
+func (m *RiskEventMutation) Filter() *RiskEventFilter {
+	return &RiskEventFilter{config: m.config, predicateAdder: m}
+}
+
+// RiskEventFilter provides a generic filtering capability at runtime for RiskEventQuery.
+type RiskEventFilter struct {
+	predicateAdder
+	config
+}
+
+// Where applies the entql predicate on the query filter.
+func (f *RiskEventFilter) Where(p entql.P) {
+	f.addPredicate(func(s *sql.Selector) {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[35].Type, p, s); err != nil {
+			s.AddError(err)
+		}
+	})
+}
+
+// WhereID applies the entql int64 predicate on the id field.
+func (f *RiskEventFilter) WhereID(p entql.Int64P) {
+	f.Where(p.Field(riskevent.FieldID))
+}
+
+// WhereCreatedAt applies the entql time.Time predicate on the created_at field.
+func (f *RiskEventFilter) WhereCreatedAt(p entql.TimeP) {
+	f.Where(p.Field(riskevent.FieldCreatedAt))
+}
+
+// WhereTenantID applies the entql int64 predicate on the tenant_id field.
+func (f *RiskEventFilter) WhereTenantID(p entql.Int64P) {
+	f.Where(p.Field(riskevent.FieldTenantID))
+}
+
+// WhereUserID applies the entql int64 predicate on the user_id field.
+func (f *RiskEventFilter) WhereUserID(p entql.Int64P) {
+	f.Where(p.Field(riskevent.FieldUserID))
+}
+
+// WhereUsername applies the entql string predicate on the username field.
+func (f *RiskEventFilter) WhereUsername(p entql.StringP) {
+	f.Where(p.Field(riskevent.FieldUsername))
+}
+
+// WhereIP applies the entql string predicate on the ip field.
+func (f *RiskEventFilter) WhereIP(p entql.StringP) {
+	f.Where(p.Field(riskevent.FieldIP))
+}
+
+// WhereUserAgent applies the entql string predicate on the user_agent field.
+func (f *RiskEventFilter) WhereUserAgent(p entql.StringP) {
+	f.Where(p.Field(riskevent.FieldUserAgent))
+}
+
+// WhereDeviceFingerprint applies the entql string predicate on the device_fingerprint field.
+func (f *RiskEventFilter) WhereDeviceFingerprint(p entql.StringP) {
+	f.Where(p.Field(riskevent.FieldDeviceFingerprint))
+}
+
+// WhereLevel applies the entql string predicate on the level field.
+func (f *RiskEventFilter) WhereLevel(p entql.StringP) {
+	f.Where(p.Field(riskevent.FieldLevel))
+}
+
+// WhereScore applies the entql int32 predicate on the score field.
+func (f *RiskEventFilter) WhereScore(p entql.Int32P) {
+	f.Where(p.Field(riskevent.FieldScore))
+}
+
+// WhereReason applies the entql string predicate on the reason field.
+func (f *RiskEventFilter) WhereReason(p entql.StringP) {
+	f.Where(p.Field(riskevent.FieldReason))
+}
+
+// WhereDeny applies the entql bool predicate on the deny field.
+func (f *RiskEventFilter) WhereDeny(p entql.BoolP) {
+	f.Where(p.Field(riskevent.FieldDeny))
+}
+
+// WhereRequireMfa applies the entql bool predicate on the require_mfa field.
+func (f *RiskEventFilter) WhereRequireMfa(p entql.BoolP) {
+	f.Where(p.Field(riskevent.FieldRequireMfa))
+}
+
+// WhereObserveOnly applies the entql bool predicate on the observe_only field.
+func (f *RiskEventFilter) WhereObserveOnly(p entql.BoolP) {
+	f.Where(p.Field(riskevent.FieldObserveOnly))
+}
+
+// addPredicate implements the predicateAdder interface.
 func (_q *RoleQuery) addPredicate(pred func(s *sql.Selector)) {
 	_q.predicates = append(_q.predicates, pred)
 }
@@ -5861,7 +5993,7 @@ type RoleFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *RoleFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[35].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[36].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -5981,7 +6113,7 @@ type RoleMetadataFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *RoleMetadataFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[36].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[37].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -6101,7 +6233,7 @@ type RolePermissionFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *RolePermissionFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[37].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[38].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -6201,7 +6333,7 @@ type ScimExternalIDFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *ScimExternalIDFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[38].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[39].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -6276,7 +6408,7 @@ type ScimProvisionTargetFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *ScimProvisionTargetFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[39].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[40].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -6371,7 +6503,7 @@ type ScimTokenFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *ScimTokenFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[40].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[41].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -6461,7 +6593,7 @@ type TaskFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *TaskFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[41].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[42].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -6571,7 +6703,7 @@ type TenantFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *TenantFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[42].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[43].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -6726,7 +6858,7 @@ type UserFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *UserFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[43].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[44].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -6881,7 +7013,7 @@ type UserBackupCodeFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *UserBackupCodeFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[44].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[45].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -6961,7 +7093,7 @@ type UserCredentialFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *UserCredentialFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[45].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[46].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -7101,7 +7233,7 @@ type UserIdentityFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *UserIdentityFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[46].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[47].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -7211,7 +7343,7 @@ type UserMfaFactorFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *UserMfaFactorFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[47].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[48].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -7301,7 +7433,7 @@ type UserOrgUnitFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *UserOrgUnitFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[48].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[49].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -7426,7 +7558,7 @@ type UserPositionFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *UserPositionFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[49].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[50].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -7546,7 +7678,7 @@ type UserRoleFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *UserRoleFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[50].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[51].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -7666,7 +7798,7 @@ type UserWebauthnCredentialFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *UserWebauthnCredentialFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[51].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[52].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})

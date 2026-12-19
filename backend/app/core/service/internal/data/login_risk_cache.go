@@ -35,7 +35,10 @@ const (
 type LastLoginProfile struct {
 	IP        string    `json:"ip"`
 	UserAgent string    `json:"ua"`
-	At        time.Time `json:"at"`
+	// DeviceFingerprint 最近一次成功登录上报的设备指纹（device_id，可空；
+	// 旧数据三段编码没有该字段，解析为空串后走 UA 兜底比较）。
+	DeviceFingerprint string    `json:"-"`
+	At                time.Time `json:"at"`
 }
 
 // LoginRiskCache 登录风控信号存储（Redis）。
@@ -106,24 +109,24 @@ func (c *LoginRiskCache) LastLogin(ctx context.Context, tenantID int64, username
 		return nil
 	}
 	p := &LastLoginProfile{}
-	// 极简解析：避免为两个字段引入 JSON 编解码依赖（值由本包写入，格式可控）
-	ip, ua, at := parseLastLogin(raw)
+	// 极简解析：避免为多个字段引入 JSON 编解码依赖（值由本包写入，格式可控）
+	ip, ua, fp, at := parseLastLogin(raw)
 	if ip == "" && ua == "" {
 		return nil
 	}
-	p.IP, p.UserAgent = ip, ua
+	p.IP, p.UserAgent, p.DeviceFingerprint = ip, ua, fp
 	if at > 0 {
 		p.At = time.Unix(at, 0)
 	}
 	return p
 }
 
-// RecordLogin 记录一次成功登录的画像（IP / UA）。
-func (c *LoginRiskCache) RecordLogin(ctx context.Context, tenantID int64, username, ip, ua string) {
+// RecordLogin 记录一次成功登录的画像（IP / UA / 设备指纹）。
+func (c *LoginRiskCache) RecordLogin(ctx context.Context, tenantID int64, username, ip, ua, fingerprint string) {
 	if c.rdb == nil || username == "" {
 		return
 	}
-	val := encodeLastLogin(ip, ua, time.Now().Unix())
+	val := encodeLastLogin(ip, ua, fingerprint, time.Now().Unix())
 	if err := c.rdb.Set(ctx, fmt.Sprintf(riskLastLoginKeyFmt, tenantID, username), val, riskLastLoginTTL).Err(); err != nil {
 		c.log.Warnf("record login profile failed: %v", err)
 	}
@@ -140,24 +143,30 @@ func (c *LoginRiskCache) Clear(ctx context.Context, tenantID int64, username str
 	)
 }
 
-// ── 极简编解码（ip|ua|unix 三段，用 \x1f 分隔避免 UA 里的空格干扰） ──
+// ── 极简编解码（ip|ua|fingerprint|unix 四段，用 \x1f 分隔避免 UA 里的空格干扰；
+// 旧数据为三段（无指纹），解析按段数兼容） ──
 
 const lastLoginSep = "\x1f"
 
-func encodeLastLogin(ip, ua string, at int64) string {
-	return ip + lastLoginSep + ua + lastLoginSep + strconv.FormatInt(at, 10)
+func encodeLastLogin(ip, ua, fingerprint string, at int64) string {
+	return ip + lastLoginSep + ua + lastLoginSep + fingerprint + lastLoginSep + strconv.FormatInt(at, 10)
 }
 
-func parseLastLogin(raw string) (ip, ua string, at int64) {
-	// 手写切分，避免 strings.Split 在三段中某段含分隔符时的歧义
-	parts := splitN(raw, lastLoginSep, 3)
+func parseLastLogin(raw string) (ip, ua, fingerprint string, at int64) {
+	// 手写切分，避免 strings.Split 在某段含分隔符时的歧义
+	parts := splitN(raw, lastLoginSep, 4)
 	if len(parts) >= 1 {
 		ip = parts[0]
 	}
 	if len(parts) >= 2 {
 		ua = parts[1]
 	}
-	if len(parts) >= 3 {
+	if len(parts) >= 4 {
+		// 四段（新格式）：ua | fp | at
+		fingerprint = parts[2]
+		at, _ = strconv.ParseInt(parts[3], 10, 64)
+	} else if len(parts) >= 3 {
+		// 三段（旧格式）：at
 		at, _ = strconv.ParseInt(parts[2], 10, 64)
 	}
 	return

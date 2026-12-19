@@ -46,6 +46,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/predicate"
 	"go-wind-iam/app/core/service/internal/data/ent/privilegeelevation"
 	"go-wind-iam/app/core/service/internal/data/ent/relationtuple"
+	"go-wind-iam/app/core/service/internal/data/ent/riskevent"
 	"go-wind-iam/app/core/service/internal/data/ent/role"
 	"go-wind-iam/app/core/service/internal/data/ent/rolemetadata"
 	"go-wind-iam/app/core/service/internal/data/ent/rolepermission"
@@ -114,6 +115,7 @@ const (
 	TypePosition                 = "Position"
 	TypePrivilegeElevation       = "PrivilegeElevation"
 	TypeRelationTuple            = "RelationTuple"
+	TypeRiskEvent                = "RiskEvent"
 	TypeRole                     = "Role"
 	TypeRoleMetadata             = "RoleMetadata"
 	TypeRolePermission           = "RolePermission"
@@ -53612,6 +53614,1341 @@ func (m *RelationTupleMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *RelationTupleMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown RelationTuple edge %s", name)
+}
+
+// RiskEventMutation represents an operation that mutates the RiskEvent nodes in the graph.
+type RiskEventMutation struct {
+	config
+	op                 Op
+	typ                string
+	id                 *int64
+	created_at         *time.Time
+	tenant_id          *int64
+	addtenant_id       *int64
+	user_id            *int64
+	adduser_id         *int64
+	username           *string
+	ip                 *string
+	user_agent         *string
+	device_fingerprint *string
+	level              *string
+	score              *int32
+	addscore           *int32
+	reason             *string
+	deny               *bool
+	require_mfa        *bool
+	observe_only       *bool
+	clearedFields      map[string]struct{}
+	done               bool
+	oldValue           func(context.Context) (*RiskEvent, error)
+	predicates         []predicate.RiskEvent
+}
+
+var _ ent.Mutation = (*RiskEventMutation)(nil)
+
+// riskeventOption allows management of the mutation configuration using functional options.
+type riskeventOption func(*RiskEventMutation)
+
+// newRiskEventMutation creates new mutation for the RiskEvent entity.
+func newRiskEventMutation(c config, op Op, opts ...riskeventOption) *RiskEventMutation {
+	m := &RiskEventMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeRiskEvent,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withRiskEventID sets the ID field of the mutation.
+func withRiskEventID(id int64) riskeventOption {
+	return func(m *RiskEventMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *RiskEvent
+		)
+		m.oldValue = func(ctx context.Context) (*RiskEvent, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().RiskEvent.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withRiskEvent sets the old RiskEvent of the mutation.
+func withRiskEvent(node *RiskEvent) riskeventOption {
+	return func(m *RiskEventMutation) {
+		m.oldValue = func(context.Context) (*RiskEvent, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m RiskEventMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m RiskEventMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of RiskEvent entities.
+func (m *RiskEventMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *RiskEventMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *RiskEventMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().RiskEvent.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *RiskEventMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *RiskEventMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the RiskEvent entity.
+// If the RiskEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RiskEventMutation) OldCreatedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ClearCreatedAt clears the value of the "created_at" field.
+func (m *RiskEventMutation) ClearCreatedAt() {
+	m.created_at = nil
+	m.clearedFields[riskevent.FieldCreatedAt] = struct{}{}
+}
+
+// CreatedAtCleared returns if the "created_at" field was cleared in this mutation.
+func (m *RiskEventMutation) CreatedAtCleared() bool {
+	_, ok := m.clearedFields[riskevent.FieldCreatedAt]
+	return ok
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *RiskEventMutation) ResetCreatedAt() {
+	m.created_at = nil
+	delete(m.clearedFields, riskevent.FieldCreatedAt)
+}
+
+// SetTenantID sets the "tenant_id" field.
+func (m *RiskEventMutation) SetTenantID(i int64) {
+	m.tenant_id = &i
+	m.addtenant_id = nil
+}
+
+// TenantID returns the value of the "tenant_id" field in the mutation.
+func (m *RiskEventMutation) TenantID() (r int64, exists bool) {
+	v := m.tenant_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTenantID returns the old "tenant_id" field's value of the RiskEvent entity.
+// If the RiskEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RiskEventMutation) OldTenantID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTenantID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
+	}
+	return oldValue.TenantID, nil
+}
+
+// AddTenantID adds i to the "tenant_id" field.
+func (m *RiskEventMutation) AddTenantID(i int64) {
+	if m.addtenant_id != nil {
+		*m.addtenant_id += i
+	} else {
+		m.addtenant_id = &i
+	}
+}
+
+// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
+func (m *RiskEventMutation) AddedTenantID() (r int64, exists bool) {
+	v := m.addtenant_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearTenantID clears the value of the "tenant_id" field.
+func (m *RiskEventMutation) ClearTenantID() {
+	m.tenant_id = nil
+	m.addtenant_id = nil
+	m.clearedFields[riskevent.FieldTenantID] = struct{}{}
+}
+
+// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
+func (m *RiskEventMutation) TenantIDCleared() bool {
+	_, ok := m.clearedFields[riskevent.FieldTenantID]
+	return ok
+}
+
+// ResetTenantID resets all changes to the "tenant_id" field.
+func (m *RiskEventMutation) ResetTenantID() {
+	m.tenant_id = nil
+	m.addtenant_id = nil
+	delete(m.clearedFields, riskevent.FieldTenantID)
+}
+
+// SetUserID sets the "user_id" field.
+func (m *RiskEventMutation) SetUserID(i int64) {
+	m.user_id = &i
+	m.adduser_id = nil
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *RiskEventMutation) UserID() (r int64, exists bool) {
+	v := m.user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the RiskEvent entity.
+// If the RiskEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RiskEventMutation) OldUserID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// AddUserID adds i to the "user_id" field.
+func (m *RiskEventMutation) AddUserID(i int64) {
+	if m.adduser_id != nil {
+		*m.adduser_id += i
+	} else {
+		m.adduser_id = &i
+	}
+}
+
+// AddedUserID returns the value that was added to the "user_id" field in this mutation.
+func (m *RiskEventMutation) AddedUserID() (r int64, exists bool) {
+	v := m.adduser_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearUserID clears the value of the "user_id" field.
+func (m *RiskEventMutation) ClearUserID() {
+	m.user_id = nil
+	m.adduser_id = nil
+	m.clearedFields[riskevent.FieldUserID] = struct{}{}
+}
+
+// UserIDCleared returns if the "user_id" field was cleared in this mutation.
+func (m *RiskEventMutation) UserIDCleared() bool {
+	_, ok := m.clearedFields[riskevent.FieldUserID]
+	return ok
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *RiskEventMutation) ResetUserID() {
+	m.user_id = nil
+	m.adduser_id = nil
+	delete(m.clearedFields, riskevent.FieldUserID)
+}
+
+// SetUsername sets the "username" field.
+func (m *RiskEventMutation) SetUsername(s string) {
+	m.username = &s
+}
+
+// Username returns the value of the "username" field in the mutation.
+func (m *RiskEventMutation) Username() (r string, exists bool) {
+	v := m.username
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUsername returns the old "username" field's value of the RiskEvent entity.
+// If the RiskEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RiskEventMutation) OldUsername(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUsername is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUsername requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUsername: %w", err)
+	}
+	return oldValue.Username, nil
+}
+
+// ClearUsername clears the value of the "username" field.
+func (m *RiskEventMutation) ClearUsername() {
+	m.username = nil
+	m.clearedFields[riskevent.FieldUsername] = struct{}{}
+}
+
+// UsernameCleared returns if the "username" field was cleared in this mutation.
+func (m *RiskEventMutation) UsernameCleared() bool {
+	_, ok := m.clearedFields[riskevent.FieldUsername]
+	return ok
+}
+
+// ResetUsername resets all changes to the "username" field.
+func (m *RiskEventMutation) ResetUsername() {
+	m.username = nil
+	delete(m.clearedFields, riskevent.FieldUsername)
+}
+
+// SetIP sets the "ip" field.
+func (m *RiskEventMutation) SetIP(s string) {
+	m.ip = &s
+}
+
+// IP returns the value of the "ip" field in the mutation.
+func (m *RiskEventMutation) IP() (r string, exists bool) {
+	v := m.ip
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIP returns the old "ip" field's value of the RiskEvent entity.
+// If the RiskEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RiskEventMutation) OldIP(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIP is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIP requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIP: %w", err)
+	}
+	return oldValue.IP, nil
+}
+
+// ClearIP clears the value of the "ip" field.
+func (m *RiskEventMutation) ClearIP() {
+	m.ip = nil
+	m.clearedFields[riskevent.FieldIP] = struct{}{}
+}
+
+// IPCleared returns if the "ip" field was cleared in this mutation.
+func (m *RiskEventMutation) IPCleared() bool {
+	_, ok := m.clearedFields[riskevent.FieldIP]
+	return ok
+}
+
+// ResetIP resets all changes to the "ip" field.
+func (m *RiskEventMutation) ResetIP() {
+	m.ip = nil
+	delete(m.clearedFields, riskevent.FieldIP)
+}
+
+// SetUserAgent sets the "user_agent" field.
+func (m *RiskEventMutation) SetUserAgent(s string) {
+	m.user_agent = &s
+}
+
+// UserAgent returns the value of the "user_agent" field in the mutation.
+func (m *RiskEventMutation) UserAgent() (r string, exists bool) {
+	v := m.user_agent
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserAgent returns the old "user_agent" field's value of the RiskEvent entity.
+// If the RiskEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RiskEventMutation) OldUserAgent(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserAgent is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserAgent requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserAgent: %w", err)
+	}
+	return oldValue.UserAgent, nil
+}
+
+// ClearUserAgent clears the value of the "user_agent" field.
+func (m *RiskEventMutation) ClearUserAgent() {
+	m.user_agent = nil
+	m.clearedFields[riskevent.FieldUserAgent] = struct{}{}
+}
+
+// UserAgentCleared returns if the "user_agent" field was cleared in this mutation.
+func (m *RiskEventMutation) UserAgentCleared() bool {
+	_, ok := m.clearedFields[riskevent.FieldUserAgent]
+	return ok
+}
+
+// ResetUserAgent resets all changes to the "user_agent" field.
+func (m *RiskEventMutation) ResetUserAgent() {
+	m.user_agent = nil
+	delete(m.clearedFields, riskevent.FieldUserAgent)
+}
+
+// SetDeviceFingerprint sets the "device_fingerprint" field.
+func (m *RiskEventMutation) SetDeviceFingerprint(s string) {
+	m.device_fingerprint = &s
+}
+
+// DeviceFingerprint returns the value of the "device_fingerprint" field in the mutation.
+func (m *RiskEventMutation) DeviceFingerprint() (r string, exists bool) {
+	v := m.device_fingerprint
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeviceFingerprint returns the old "device_fingerprint" field's value of the RiskEvent entity.
+// If the RiskEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RiskEventMutation) OldDeviceFingerprint(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeviceFingerprint is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeviceFingerprint requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeviceFingerprint: %w", err)
+	}
+	return oldValue.DeviceFingerprint, nil
+}
+
+// ClearDeviceFingerprint clears the value of the "device_fingerprint" field.
+func (m *RiskEventMutation) ClearDeviceFingerprint() {
+	m.device_fingerprint = nil
+	m.clearedFields[riskevent.FieldDeviceFingerprint] = struct{}{}
+}
+
+// DeviceFingerprintCleared returns if the "device_fingerprint" field was cleared in this mutation.
+func (m *RiskEventMutation) DeviceFingerprintCleared() bool {
+	_, ok := m.clearedFields[riskevent.FieldDeviceFingerprint]
+	return ok
+}
+
+// ResetDeviceFingerprint resets all changes to the "device_fingerprint" field.
+func (m *RiskEventMutation) ResetDeviceFingerprint() {
+	m.device_fingerprint = nil
+	delete(m.clearedFields, riskevent.FieldDeviceFingerprint)
+}
+
+// SetLevel sets the "level" field.
+func (m *RiskEventMutation) SetLevel(s string) {
+	m.level = &s
+}
+
+// Level returns the value of the "level" field in the mutation.
+func (m *RiskEventMutation) Level() (r string, exists bool) {
+	v := m.level
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLevel returns the old "level" field's value of the RiskEvent entity.
+// If the RiskEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RiskEventMutation) OldLevel(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLevel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLevel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLevel: %w", err)
+	}
+	return oldValue.Level, nil
+}
+
+// ClearLevel clears the value of the "level" field.
+func (m *RiskEventMutation) ClearLevel() {
+	m.level = nil
+	m.clearedFields[riskevent.FieldLevel] = struct{}{}
+}
+
+// LevelCleared returns if the "level" field was cleared in this mutation.
+func (m *RiskEventMutation) LevelCleared() bool {
+	_, ok := m.clearedFields[riskevent.FieldLevel]
+	return ok
+}
+
+// ResetLevel resets all changes to the "level" field.
+func (m *RiskEventMutation) ResetLevel() {
+	m.level = nil
+	delete(m.clearedFields, riskevent.FieldLevel)
+}
+
+// SetScore sets the "score" field.
+func (m *RiskEventMutation) SetScore(i int32) {
+	m.score = &i
+	m.addscore = nil
+}
+
+// Score returns the value of the "score" field in the mutation.
+func (m *RiskEventMutation) Score() (r int32, exists bool) {
+	v := m.score
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldScore returns the old "score" field's value of the RiskEvent entity.
+// If the RiskEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RiskEventMutation) OldScore(ctx context.Context) (v *int32, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldScore is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldScore requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldScore: %w", err)
+	}
+	return oldValue.Score, nil
+}
+
+// AddScore adds i to the "score" field.
+func (m *RiskEventMutation) AddScore(i int32) {
+	if m.addscore != nil {
+		*m.addscore += i
+	} else {
+		m.addscore = &i
+	}
+}
+
+// AddedScore returns the value that was added to the "score" field in this mutation.
+func (m *RiskEventMutation) AddedScore() (r int32, exists bool) {
+	v := m.addscore
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearScore clears the value of the "score" field.
+func (m *RiskEventMutation) ClearScore() {
+	m.score = nil
+	m.addscore = nil
+	m.clearedFields[riskevent.FieldScore] = struct{}{}
+}
+
+// ScoreCleared returns if the "score" field was cleared in this mutation.
+func (m *RiskEventMutation) ScoreCleared() bool {
+	_, ok := m.clearedFields[riskevent.FieldScore]
+	return ok
+}
+
+// ResetScore resets all changes to the "score" field.
+func (m *RiskEventMutation) ResetScore() {
+	m.score = nil
+	m.addscore = nil
+	delete(m.clearedFields, riskevent.FieldScore)
+}
+
+// SetReason sets the "reason" field.
+func (m *RiskEventMutation) SetReason(s string) {
+	m.reason = &s
+}
+
+// Reason returns the value of the "reason" field in the mutation.
+func (m *RiskEventMutation) Reason() (r string, exists bool) {
+	v := m.reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReason returns the old "reason" field's value of the RiskEvent entity.
+// If the RiskEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RiskEventMutation) OldReason(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReason: %w", err)
+	}
+	return oldValue.Reason, nil
+}
+
+// ClearReason clears the value of the "reason" field.
+func (m *RiskEventMutation) ClearReason() {
+	m.reason = nil
+	m.clearedFields[riskevent.FieldReason] = struct{}{}
+}
+
+// ReasonCleared returns if the "reason" field was cleared in this mutation.
+func (m *RiskEventMutation) ReasonCleared() bool {
+	_, ok := m.clearedFields[riskevent.FieldReason]
+	return ok
+}
+
+// ResetReason resets all changes to the "reason" field.
+func (m *RiskEventMutation) ResetReason() {
+	m.reason = nil
+	delete(m.clearedFields, riskevent.FieldReason)
+}
+
+// SetDeny sets the "deny" field.
+func (m *RiskEventMutation) SetDeny(b bool) {
+	m.deny = &b
+}
+
+// Deny returns the value of the "deny" field in the mutation.
+func (m *RiskEventMutation) Deny() (r bool, exists bool) {
+	v := m.deny
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeny returns the old "deny" field's value of the RiskEvent entity.
+// If the RiskEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RiskEventMutation) OldDeny(ctx context.Context) (v *bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeny is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeny requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeny: %w", err)
+	}
+	return oldValue.Deny, nil
+}
+
+// ClearDeny clears the value of the "deny" field.
+func (m *RiskEventMutation) ClearDeny() {
+	m.deny = nil
+	m.clearedFields[riskevent.FieldDeny] = struct{}{}
+}
+
+// DenyCleared returns if the "deny" field was cleared in this mutation.
+func (m *RiskEventMutation) DenyCleared() bool {
+	_, ok := m.clearedFields[riskevent.FieldDeny]
+	return ok
+}
+
+// ResetDeny resets all changes to the "deny" field.
+func (m *RiskEventMutation) ResetDeny() {
+	m.deny = nil
+	delete(m.clearedFields, riskevent.FieldDeny)
+}
+
+// SetRequireMfa sets the "require_mfa" field.
+func (m *RiskEventMutation) SetRequireMfa(b bool) {
+	m.require_mfa = &b
+}
+
+// RequireMfa returns the value of the "require_mfa" field in the mutation.
+func (m *RiskEventMutation) RequireMfa() (r bool, exists bool) {
+	v := m.require_mfa
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequireMfa returns the old "require_mfa" field's value of the RiskEvent entity.
+// If the RiskEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RiskEventMutation) OldRequireMfa(ctx context.Context) (v *bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequireMfa is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequireMfa requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequireMfa: %w", err)
+	}
+	return oldValue.RequireMfa, nil
+}
+
+// ClearRequireMfa clears the value of the "require_mfa" field.
+func (m *RiskEventMutation) ClearRequireMfa() {
+	m.require_mfa = nil
+	m.clearedFields[riskevent.FieldRequireMfa] = struct{}{}
+}
+
+// RequireMfaCleared returns if the "require_mfa" field was cleared in this mutation.
+func (m *RiskEventMutation) RequireMfaCleared() bool {
+	_, ok := m.clearedFields[riskevent.FieldRequireMfa]
+	return ok
+}
+
+// ResetRequireMfa resets all changes to the "require_mfa" field.
+func (m *RiskEventMutation) ResetRequireMfa() {
+	m.require_mfa = nil
+	delete(m.clearedFields, riskevent.FieldRequireMfa)
+}
+
+// SetObserveOnly sets the "observe_only" field.
+func (m *RiskEventMutation) SetObserveOnly(b bool) {
+	m.observe_only = &b
+}
+
+// ObserveOnly returns the value of the "observe_only" field in the mutation.
+func (m *RiskEventMutation) ObserveOnly() (r bool, exists bool) {
+	v := m.observe_only
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldObserveOnly returns the old "observe_only" field's value of the RiskEvent entity.
+// If the RiskEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RiskEventMutation) OldObserveOnly(ctx context.Context) (v *bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldObserveOnly is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldObserveOnly requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldObserveOnly: %w", err)
+	}
+	return oldValue.ObserveOnly, nil
+}
+
+// ClearObserveOnly clears the value of the "observe_only" field.
+func (m *RiskEventMutation) ClearObserveOnly() {
+	m.observe_only = nil
+	m.clearedFields[riskevent.FieldObserveOnly] = struct{}{}
+}
+
+// ObserveOnlyCleared returns if the "observe_only" field was cleared in this mutation.
+func (m *RiskEventMutation) ObserveOnlyCleared() bool {
+	_, ok := m.clearedFields[riskevent.FieldObserveOnly]
+	return ok
+}
+
+// ResetObserveOnly resets all changes to the "observe_only" field.
+func (m *RiskEventMutation) ResetObserveOnly() {
+	m.observe_only = nil
+	delete(m.clearedFields, riskevent.FieldObserveOnly)
+}
+
+// Where appends a list predicates to the RiskEventMutation builder.
+func (m *RiskEventMutation) Where(ps ...predicate.RiskEvent) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the RiskEventMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *RiskEventMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.RiskEvent, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *RiskEventMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *RiskEventMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (RiskEvent).
+func (m *RiskEventMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *RiskEventMutation) Fields() []string {
+	fields := make([]string, 0, 13)
+	if m.created_at != nil {
+		fields = append(fields, riskevent.FieldCreatedAt)
+	}
+	if m.tenant_id != nil {
+		fields = append(fields, riskevent.FieldTenantID)
+	}
+	if m.user_id != nil {
+		fields = append(fields, riskevent.FieldUserID)
+	}
+	if m.username != nil {
+		fields = append(fields, riskevent.FieldUsername)
+	}
+	if m.ip != nil {
+		fields = append(fields, riskevent.FieldIP)
+	}
+	if m.user_agent != nil {
+		fields = append(fields, riskevent.FieldUserAgent)
+	}
+	if m.device_fingerprint != nil {
+		fields = append(fields, riskevent.FieldDeviceFingerprint)
+	}
+	if m.level != nil {
+		fields = append(fields, riskevent.FieldLevel)
+	}
+	if m.score != nil {
+		fields = append(fields, riskevent.FieldScore)
+	}
+	if m.reason != nil {
+		fields = append(fields, riskevent.FieldReason)
+	}
+	if m.deny != nil {
+		fields = append(fields, riskevent.FieldDeny)
+	}
+	if m.require_mfa != nil {
+		fields = append(fields, riskevent.FieldRequireMfa)
+	}
+	if m.observe_only != nil {
+		fields = append(fields, riskevent.FieldObserveOnly)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *RiskEventMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case riskevent.FieldCreatedAt:
+		return m.CreatedAt()
+	case riskevent.FieldTenantID:
+		return m.TenantID()
+	case riskevent.FieldUserID:
+		return m.UserID()
+	case riskevent.FieldUsername:
+		return m.Username()
+	case riskevent.FieldIP:
+		return m.IP()
+	case riskevent.FieldUserAgent:
+		return m.UserAgent()
+	case riskevent.FieldDeviceFingerprint:
+		return m.DeviceFingerprint()
+	case riskevent.FieldLevel:
+		return m.Level()
+	case riskevent.FieldScore:
+		return m.Score()
+	case riskevent.FieldReason:
+		return m.Reason()
+	case riskevent.FieldDeny:
+		return m.Deny()
+	case riskevent.FieldRequireMfa:
+		return m.RequireMfa()
+	case riskevent.FieldObserveOnly:
+		return m.ObserveOnly()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *RiskEventMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case riskevent.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case riskevent.FieldTenantID:
+		return m.OldTenantID(ctx)
+	case riskevent.FieldUserID:
+		return m.OldUserID(ctx)
+	case riskevent.FieldUsername:
+		return m.OldUsername(ctx)
+	case riskevent.FieldIP:
+		return m.OldIP(ctx)
+	case riskevent.FieldUserAgent:
+		return m.OldUserAgent(ctx)
+	case riskevent.FieldDeviceFingerprint:
+		return m.OldDeviceFingerprint(ctx)
+	case riskevent.FieldLevel:
+		return m.OldLevel(ctx)
+	case riskevent.FieldScore:
+		return m.OldScore(ctx)
+	case riskevent.FieldReason:
+		return m.OldReason(ctx)
+	case riskevent.FieldDeny:
+		return m.OldDeny(ctx)
+	case riskevent.FieldRequireMfa:
+		return m.OldRequireMfa(ctx)
+	case riskevent.FieldObserveOnly:
+		return m.OldObserveOnly(ctx)
+	}
+	return nil, fmt.Errorf("unknown RiskEvent field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *RiskEventMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case riskevent.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case riskevent.FieldTenantID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTenantID(v)
+		return nil
+	case riskevent.FieldUserID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case riskevent.FieldUsername:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUsername(v)
+		return nil
+	case riskevent.FieldIP:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIP(v)
+		return nil
+	case riskevent.FieldUserAgent:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserAgent(v)
+		return nil
+	case riskevent.FieldDeviceFingerprint:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeviceFingerprint(v)
+		return nil
+	case riskevent.FieldLevel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLevel(v)
+		return nil
+	case riskevent.FieldScore:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetScore(v)
+		return nil
+	case riskevent.FieldReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReason(v)
+		return nil
+	case riskevent.FieldDeny:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeny(v)
+		return nil
+	case riskevent.FieldRequireMfa:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequireMfa(v)
+		return nil
+	case riskevent.FieldObserveOnly:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetObserveOnly(v)
+		return nil
+	}
+	return fmt.Errorf("unknown RiskEvent field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *RiskEventMutation) AddedFields() []string {
+	var fields []string
+	if m.addtenant_id != nil {
+		fields = append(fields, riskevent.FieldTenantID)
+	}
+	if m.adduser_id != nil {
+		fields = append(fields, riskevent.FieldUserID)
+	}
+	if m.addscore != nil {
+		fields = append(fields, riskevent.FieldScore)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *RiskEventMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case riskevent.FieldTenantID:
+		return m.AddedTenantID()
+	case riskevent.FieldUserID:
+		return m.AddedUserID()
+	case riskevent.FieldScore:
+		return m.AddedScore()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *RiskEventMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case riskevent.FieldTenantID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTenantID(v)
+		return nil
+	case riskevent.FieldUserID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUserID(v)
+		return nil
+	case riskevent.FieldScore:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddScore(v)
+		return nil
+	}
+	return fmt.Errorf("unknown RiskEvent numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *RiskEventMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(riskevent.FieldCreatedAt) {
+		fields = append(fields, riskevent.FieldCreatedAt)
+	}
+	if m.FieldCleared(riskevent.FieldTenantID) {
+		fields = append(fields, riskevent.FieldTenantID)
+	}
+	if m.FieldCleared(riskevent.FieldUserID) {
+		fields = append(fields, riskevent.FieldUserID)
+	}
+	if m.FieldCleared(riskevent.FieldUsername) {
+		fields = append(fields, riskevent.FieldUsername)
+	}
+	if m.FieldCleared(riskevent.FieldIP) {
+		fields = append(fields, riskevent.FieldIP)
+	}
+	if m.FieldCleared(riskevent.FieldUserAgent) {
+		fields = append(fields, riskevent.FieldUserAgent)
+	}
+	if m.FieldCleared(riskevent.FieldDeviceFingerprint) {
+		fields = append(fields, riskevent.FieldDeviceFingerprint)
+	}
+	if m.FieldCleared(riskevent.FieldLevel) {
+		fields = append(fields, riskevent.FieldLevel)
+	}
+	if m.FieldCleared(riskevent.FieldScore) {
+		fields = append(fields, riskevent.FieldScore)
+	}
+	if m.FieldCleared(riskevent.FieldReason) {
+		fields = append(fields, riskevent.FieldReason)
+	}
+	if m.FieldCleared(riskevent.FieldDeny) {
+		fields = append(fields, riskevent.FieldDeny)
+	}
+	if m.FieldCleared(riskevent.FieldRequireMfa) {
+		fields = append(fields, riskevent.FieldRequireMfa)
+	}
+	if m.FieldCleared(riskevent.FieldObserveOnly) {
+		fields = append(fields, riskevent.FieldObserveOnly)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *RiskEventMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *RiskEventMutation) ClearField(name string) error {
+	switch name {
+	case riskevent.FieldCreatedAt:
+		m.ClearCreatedAt()
+		return nil
+	case riskevent.FieldTenantID:
+		m.ClearTenantID()
+		return nil
+	case riskevent.FieldUserID:
+		m.ClearUserID()
+		return nil
+	case riskevent.FieldUsername:
+		m.ClearUsername()
+		return nil
+	case riskevent.FieldIP:
+		m.ClearIP()
+		return nil
+	case riskevent.FieldUserAgent:
+		m.ClearUserAgent()
+		return nil
+	case riskevent.FieldDeviceFingerprint:
+		m.ClearDeviceFingerprint()
+		return nil
+	case riskevent.FieldLevel:
+		m.ClearLevel()
+		return nil
+	case riskevent.FieldScore:
+		m.ClearScore()
+		return nil
+	case riskevent.FieldReason:
+		m.ClearReason()
+		return nil
+	case riskevent.FieldDeny:
+		m.ClearDeny()
+		return nil
+	case riskevent.FieldRequireMfa:
+		m.ClearRequireMfa()
+		return nil
+	case riskevent.FieldObserveOnly:
+		m.ClearObserveOnly()
+		return nil
+	}
+	return fmt.Errorf("unknown RiskEvent nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *RiskEventMutation) ResetField(name string) error {
+	switch name {
+	case riskevent.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case riskevent.FieldTenantID:
+		m.ResetTenantID()
+		return nil
+	case riskevent.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case riskevent.FieldUsername:
+		m.ResetUsername()
+		return nil
+	case riskevent.FieldIP:
+		m.ResetIP()
+		return nil
+	case riskevent.FieldUserAgent:
+		m.ResetUserAgent()
+		return nil
+	case riskevent.FieldDeviceFingerprint:
+		m.ResetDeviceFingerprint()
+		return nil
+	case riskevent.FieldLevel:
+		m.ResetLevel()
+		return nil
+	case riskevent.FieldScore:
+		m.ResetScore()
+		return nil
+	case riskevent.FieldReason:
+		m.ResetReason()
+		return nil
+	case riskevent.FieldDeny:
+		m.ResetDeny()
+		return nil
+	case riskevent.FieldRequireMfa:
+		m.ResetRequireMfa()
+		return nil
+	case riskevent.FieldObserveOnly:
+		m.ResetObserveOnly()
+		return nil
+	}
+	return fmt.Errorf("unknown RiskEvent field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *RiskEventMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *RiskEventMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *RiskEventMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *RiskEventMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *RiskEventMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *RiskEventMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *RiskEventMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown RiskEvent unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *RiskEventMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown RiskEvent edge %s", name)
 }
 
 // RoleMutation represents an operation that mutates the Role nodes in the graph.

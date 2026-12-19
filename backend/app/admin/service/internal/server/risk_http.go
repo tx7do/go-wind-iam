@@ -49,6 +49,10 @@ type riskPolicyPayload struct {
 	DistinctIPWeight int  `json:"distinct_ip_weight"`
 	NewDeviceWeight  int  `json:"new_device_weight"`
 	NewIPWeight      int  `json:"new_ip_weight"`
+	// ObserveOnly 仅观察模式：判定照常记审计与告警，但 MFA/Deny 降级为放行。
+	ObserveOnly bool `json:"observe_only"`
+	// TenantOverrides 按租户例外（key = 租户ID 十进制串）。
+	TenantOverrides map[string]risk.TenantRiskOverride `json:"tenant_overrides,omitempty"`
 }
 
 func riskPolicyToPayload(p risk.ScoringPolicy) riskPolicyPayload {
@@ -61,6 +65,8 @@ func riskPolicyToPayload(p risk.ScoringPolicy) riskPolicyPayload {
 		DistinctIPWeight: p.DistinctIPWeight,
 		NewDeviceWeight:  p.NewDeviceWeight,
 		NewIPWeight:      p.NewIPWeight,
+		ObserveOnly:      p.ObserveOnly,
+		TenantOverrides:  p.TenantOverrides,
 	}
 }
 
@@ -74,6 +80,8 @@ func (p riskPolicyPayload) toPolicy() risk.ScoringPolicy {
 		DistinctIPWeight: p.DistinctIPWeight,
 		NewDeviceWeight:  p.NewDeviceWeight,
 		NewIPWeight:      p.NewIPWeight,
+		ObserveOnly:      p.ObserveOnly,
+		TenantOverrides:  p.TenantOverrides,
 	}
 }
 

@@ -111,3 +111,30 @@ func TestReloadScoringPolicy(t *testing.T) {
 	SetEvaluator(AllowAllEvaluator{})
 	require.False(t, ReloadScoringPolicy(ScoringPolicy{Enabled: true}))
 }
+
+// TestConfigStore_TenantOverridesAndObserveOnly 观察模式与租户例外读写回环。
+func TestConfigStore_TenantOverridesAndObserveOnly(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "authenticator.yaml")
+	initial := "authenticator:\n  risk:\n    enabled: true\n    threshold_mfa: 50\n"
+	require.NoError(t, os.WriteFile(path, []byte(initial), 0o644))
+	store := NewConfigStore(path)
+
+	policy := DefaultScoringPolicy()
+	policy.ObserveOnly = true
+	off := false
+	policy.TenantOverrides = map[string]TenantRiskOverride{
+		"1": {Enabled: &off},
+		"2": {ObserveOnly: &policy.ObserveOnly},
+	}
+	require.NoError(t, ValidatePolicy(policy))
+	require.NoError(t, store.Save(policy))
+
+	got, err := store.Load()
+	require.NoError(t, err)
+	require.True(t, got.ObserveOnly)
+	require.Len(t, got.TenantOverrides, 2)
+	require.NotNil(t, got.TenantOverrides["1"].Enabled)
+	require.False(t, *got.TenantOverrides["1"].Enabled)
+	require.True(t, got.EffectiveFor(2).ObserveOnly)
+	require.False(t, got.EffectiveFor(1).Enabled)
+}

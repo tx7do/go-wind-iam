@@ -15,6 +15,8 @@ import "redact/v3/redact.proto";
 
 import "identity/service/v1/user.proto";
 
+import "pagination/v1/pagination.proto";
+
 import "authentication/service/v1/user_token.proto";
 
 // 用户登录认证服务
@@ -97,6 +99,11 @@ service AuthenticationService {
 
   // 撤销用户全部信任设备
   rpc RevokeAllTrustedDevices (RevokeAllTrustedDevicesRequest) returns (RevokeTrustedDevicesResponse) {}
+
+  // ── 风控判定事件(自适应风控每次命中落一行,管理面回溯用) ──
+
+  // 查询风控判定事件(分页;支持按用户/等级过滤,过滤经 paging 的 query/filter 传递)
+  rpc ListRiskEvents (pagination.PagingRequest) returns (ListRiskEventsResponse) {}
 
   // ── OIDC 授权同意(consent) ──
 
@@ -227,6 +234,33 @@ message RevokeAllTrustedDevicesRequest {
 
 message RevokeTrustedDevicesResponse {
   int32 revoked = 1 [json_name = "revoked"];
+}
+
+// 风控判定事件条目（Level > None 的判定各落一行）
+message RiskEvent {
+  int64 id = 1 [json_name = "id"];
+  int64 tenant_id = 2 [json_name = "tenantId"];
+  int64 user_id = 3 [json_name = "userId"];
+  string username = 4 [json_name = "username"];
+  string ip = 5 [json_name = "ip"];
+  string user_agent = 6 [json_name = "userAgent"];
+  string device_fingerprint = 7 [json_name = "deviceFingerprint"];
+  // 风险等级: none/low/medium/high
+  string level = 8 [json_name = "level"];
+  // 评分（社区版评分型评估器;企业版评估器可为 0）
+  int32 score = 9 [json_name = "score"];
+  // 命中信号（failed_attempts,distinct_ips,new_device,new_ip）
+  string reason = 10 [json_name = "reason"];
+  bool deny = 11 [json_name = "deny"];
+  bool require_mfa = 12 [json_name = "requireMfa"];
+  // 仅观察模式降级（判定命中但放行）
+  bool observe_only = 13 [json_name = "observeOnly"];
+  google.protobuf.Timestamp created_at = 14 [json_name = "createdAt"];
+}
+
+message ListRiskEventsResponse {
+  uint32 total = 1 [json_name = "total"];
+  repeated RiskEvent items = 2 [json_name = "items"];
 }
 
 // 单点登录换取令牌 - 请求

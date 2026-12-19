@@ -2048,6 +2048,47 @@ var (
 			},
 		},
 	}
+	// SysRiskEventsColumns holds the columns for the "sys_risk_events" table.
+	SysRiskEventsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
+		{Name: "created_at", Type: field.TypeTime, Nullable: true, Comment: "创建时间"},
+		{Name: "tenant_id", Type: field.TypeInt64, Nullable: true, Comment: "租户ID", Default: 0},
+		{Name: "user_id", Type: field.TypeInt64, Nullable: true, Comment: "用户ID（预认证探测可为 0）"},
+		{Name: "username", Type: field.TypeString, Nullable: true, Size: 191, Comment: "登录标识（用户名/邮箱/手机号）"},
+		{Name: "ip", Type: field.TypeString, Nullable: true, Size: 64, Comment: "来源 IP"},
+		{Name: "user_agent", Type: field.TypeString, Nullable: true, Size: 512, Comment: "客户端 UA（截断存储）"},
+		{Name: "device_fingerprint", Type: field.TypeString, Nullable: true, Size: 128, Comment: "设备指纹（device_id，可空）"},
+		{Name: "level", Type: field.TypeString, Nullable: true, Size: 16, Comment: "风险等级: none/low/medium/high"},
+		{Name: "score", Type: field.TypeInt32, Nullable: true, Comment: "评分（社区版评分型评估器；企业版可为 0）", Default: 0},
+		{Name: "reason", Type: field.TypeString, Nullable: true, Size: 256, Comment: "命中信号（failed_attempts,distinct_ips,...）"},
+		{Name: "deny", Type: field.TypeBool, Nullable: true, Comment: "本次登录被拒绝", Default: false},
+		{Name: "require_mfa", Type: field.TypeBool, Nullable: true, Comment: "本次登录要求增强认证", Default: false},
+		{Name: "observe_only", Type: field.TypeBool, Nullable: true, Comment: "仅观察模式降级（判定命中但放行）", Default: false},
+	}
+	// SysRiskEventsTable holds the schema information for the "sys_risk_events" table.
+	SysRiskEventsTable = &schema.Table{
+		Name:       "sys_risk_events",
+		Comment:    "自适应风控判定事件表",
+		Columns:    SysRiskEventsColumns,
+		PrimaryKey: []*schema.Column{SysRiskEventsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "idx_risk_event_tenant_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{SysRiskEventsColumns[2], SysRiskEventsColumns[1]},
+			},
+			{
+				Name:    "idx_risk_event_tenant_user_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{SysRiskEventsColumns[2], SysRiskEventsColumns[3], SysRiskEventsColumns[1]},
+			},
+			{
+				Name:    "idx_risk_event_tenant_level_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{SysRiskEventsColumns[2], SysRiskEventsColumns[8], SysRiskEventsColumns[1]},
+			},
+		},
+	}
 	// SysRolesColumns holds the columns for the "sys_roles" table.
 	SysRolesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
@@ -3093,6 +3134,7 @@ var (
 		SysPositionsTable,
 		SysPrivilegeElevationsTable,
 		SysRelationTuplesTable,
+		SysRiskEventsTable,
 		SysRolesTable,
 		SysRoleMetadataTable,
 		SysRolePermissionsTable,
@@ -3291,6 +3333,11 @@ func init() {
 	}
 	SysRelationTuplesTable.Annotation = &entsql.Annotation{
 		Table:     "sys_relation_tuples",
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	SysRiskEventsTable.Annotation = &entsql.Annotation{
+		Table:     "sys_risk_events",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

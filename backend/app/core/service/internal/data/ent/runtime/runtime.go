@@ -40,6 +40,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/position"
 	"go-wind-iam/app/core/service/internal/data/ent/privilegeelevation"
 	"go-wind-iam/app/core/service/internal/data/ent/relationtuple"
+	"go-wind-iam/app/core/service/internal/data/ent/riskevent"
 	"go-wind-iam/app/core/service/internal/data/ent/role"
 	"go-wind-iam/app/core/service/internal/data/ent/rolemetadata"
 	"go-wind-iam/app/core/service/internal/data/ent/rolepermission"
@@ -1107,6 +1108,70 @@ func init() {
 	relationtupleDescID := relationtupleMixinFields0[0].Descriptor()
 	// relationtuple.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	relationtuple.IDValidator = relationtupleDescID.Validators[0].(func(int64) error)
+	riskeventMixin := schema.RiskEvent{}.Mixin()
+	riskevent.Policy = privacy.NewPolicies(riskeventMixin[2], schema.RiskEvent{})
+	riskevent.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := riskevent.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	riskeventMixinFields0 := riskeventMixin[0].Fields()
+	_ = riskeventMixinFields0
+	riskeventMixinFields2 := riskeventMixin[2].Fields()
+	_ = riskeventMixinFields2
+	riskeventFields := schema.RiskEvent{}.Fields()
+	_ = riskeventFields
+	// riskeventDescTenantID is the schema descriptor for tenant_id field.
+	riskeventDescTenantID := riskeventMixinFields2[0].Descriptor()
+	// riskevent.DefaultTenantID holds the default value on creation for the tenant_id field.
+	riskevent.DefaultTenantID = riskeventDescTenantID.Default.(int64)
+	// riskeventDescUsername is the schema descriptor for username field.
+	riskeventDescUsername := riskeventFields[1].Descriptor()
+	// riskevent.UsernameValidator is a validator for the "username" field. It is called by the builders before save.
+	riskevent.UsernameValidator = riskeventDescUsername.Validators[0].(func(string) error)
+	// riskeventDescIP is the schema descriptor for ip field.
+	riskeventDescIP := riskeventFields[2].Descriptor()
+	// riskevent.IPValidator is a validator for the "ip" field. It is called by the builders before save.
+	riskevent.IPValidator = riskeventDescIP.Validators[0].(func(string) error)
+	// riskeventDescUserAgent is the schema descriptor for user_agent field.
+	riskeventDescUserAgent := riskeventFields[3].Descriptor()
+	// riskevent.UserAgentValidator is a validator for the "user_agent" field. It is called by the builders before save.
+	riskevent.UserAgentValidator = riskeventDescUserAgent.Validators[0].(func(string) error)
+	// riskeventDescDeviceFingerprint is the schema descriptor for device_fingerprint field.
+	riskeventDescDeviceFingerprint := riskeventFields[4].Descriptor()
+	// riskevent.DeviceFingerprintValidator is a validator for the "device_fingerprint" field. It is called by the builders before save.
+	riskevent.DeviceFingerprintValidator = riskeventDescDeviceFingerprint.Validators[0].(func(string) error)
+	// riskeventDescLevel is the schema descriptor for level field.
+	riskeventDescLevel := riskeventFields[5].Descriptor()
+	// riskevent.LevelValidator is a validator for the "level" field. It is called by the builders before save.
+	riskevent.LevelValidator = riskeventDescLevel.Validators[0].(func(string) error)
+	// riskeventDescScore is the schema descriptor for score field.
+	riskeventDescScore := riskeventFields[6].Descriptor()
+	// riskevent.DefaultScore holds the default value on creation for the score field.
+	riskevent.DefaultScore = riskeventDescScore.Default.(int32)
+	// riskeventDescReason is the schema descriptor for reason field.
+	riskeventDescReason := riskeventFields[7].Descriptor()
+	// riskevent.ReasonValidator is a validator for the "reason" field. It is called by the builders before save.
+	riskevent.ReasonValidator = riskeventDescReason.Validators[0].(func(string) error)
+	// riskeventDescDeny is the schema descriptor for deny field.
+	riskeventDescDeny := riskeventFields[8].Descriptor()
+	// riskevent.DefaultDeny holds the default value on creation for the deny field.
+	riskevent.DefaultDeny = riskeventDescDeny.Default.(bool)
+	// riskeventDescRequireMfa is the schema descriptor for require_mfa field.
+	riskeventDescRequireMfa := riskeventFields[9].Descriptor()
+	// riskevent.DefaultRequireMfa holds the default value on creation for the require_mfa field.
+	riskevent.DefaultRequireMfa = riskeventDescRequireMfa.Default.(bool)
+	// riskeventDescObserveOnly is the schema descriptor for observe_only field.
+	riskeventDescObserveOnly := riskeventFields[10].Descriptor()
+	// riskevent.DefaultObserveOnly holds the default value on creation for the observe_only field.
+	riskevent.DefaultObserveOnly = riskeventDescObserveOnly.Default.(bool)
+	// riskeventDescID is the schema descriptor for id field.
+	riskeventDescID := riskeventMixinFields0[0].Descriptor()
+	// riskevent.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	riskevent.IDValidator = riskeventDescID.Validators[0].(func(int64) error)
 	roleMixin := schema.Role{}.Mixin()
 	role.Policy = privacy.NewPolicies(roleMixin[6], schema.Role{})
 	role.Hooks[0] = func(next ent.Mutator) ent.Mutator {

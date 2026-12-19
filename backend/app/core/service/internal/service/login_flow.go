@@ -80,11 +80,12 @@ func newLoginFlow(svc *AuthenticationService, ctx context.Context, user *identit
 }
 
 // evaluateRisk 推进风控阶段：评估、fail-closed、Deny 终结、统一告警。
-// 返回 false 表示流程被拒绝（调用方直接返回;流程停在 RiskEvaluated 前的终态）。
-func (f *loginFlow) evaluateRisk() (bool, error) {
+// 返回 nil 表示放行（流程进入 RiskEvaluated）;返回错误即流程终结
+// （拒绝/内部错误），调用方直接透传——不存在「false 但无错误」的歧义态。
+func (f *loginFlow) evaluateRisk() error {
 	if f.state != flowStateCredentialVerified {
 		f.svc.log.Errorf("login flow: evaluateRisk on invalid state %s", f.state)
-		return false, authenticationV1.ErrorInternalServerError("invalid login flow state")
+		return authenticationV1.ErrorInternalServerError("invalid login flow state")
 	}
 
 	decision, rerr := f.svc.evaluateLoginRisk(f.ctx, f.username, f.user, f.clientIP, f.userAgent, f.deviceFingerprint)
@@ -102,7 +103,7 @@ func (f *loginFlow) evaluateRisk() (bool, error) {
 			"client_ip": f.clientIP,
 			"reason":    "risk_denied:" + decision.Reason,
 		})
-		return false, authenticationV1.ErrorForbidden("登录风险过高，已被拒绝（%s）", decision.Reason)
+		return authenticationV1.ErrorForbidden("登录风险过高，已被拒绝（%s）", decision.Reason)
 	}
 	// 告警统一：任何非 None 判定（含观察模式降级）都记审计+告警，
 	// 密码登录与 SSO 两条入口从此不再有遗漏差异。
@@ -111,7 +112,7 @@ func (f *loginFlow) evaluateRisk() (bool, error) {
 	}
 
 	f.state = flowStateRiskEvaluated
-	return true, nil
+	return nil
 }
 
 // finalizeParams 签发收尾阶段的入口参数。

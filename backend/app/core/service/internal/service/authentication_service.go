@@ -527,10 +527,8 @@ func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *au
 	flow := newLoginFlow(s, ctx, user)
 	flow.deviceFingerprint = req.GetDeviceId()
 
-	if allowed, ferr := flow.evaluateRisk(); ferr != nil {
-		return nil, ferr
-	} else if !allowed {
-		return nil, nil // Deny 分支已携带具体错误
+	if ferr := flow.evaluateRisk(); ferr != nil {
+		return nil, ferr // 拒绝/内部错误已携带具体错误,不存在空响应歧义态
 	}
 
 	// 密码正确且风控放行：清账号维度失败计数（MFA 阶段失败不计入密码锁定）。
@@ -595,10 +593,8 @@ func (s *AuthenticationService) SsoLogin(ctx context.Context, req *authenticatio
 	flow := newLoginFlow(s, ctx, user)
 	flow.deviceFingerprint = req.GetDeviceId()
 
-	if allowed, ferr := flow.evaluateRisk(); ferr != nil {
+	if ferr := flow.evaluateRisk(); ferr != nil {
 		return nil, ferr
-	} else if !allowed {
-		return nil, nil // Deny 分支已携带具体错误
 	}
 
 	return flow.finalize(finalizeParams{

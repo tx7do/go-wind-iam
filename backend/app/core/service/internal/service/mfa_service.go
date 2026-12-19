@@ -70,10 +70,50 @@ type MfaService struct {
 	webauthnCredRepo *data.UserWebauthnCredentialRepo
 }
 
-// loginRateLimiter 登录限流器接口（未接入限流时 wiring 传 nil，nil 守卫已存在）。
+// loginRateLimiter 登录限流器接口（MFA 挑战错码的在线爆破防线）。
 type loginRateLimiter interface {
 	CheckAndIncr(ctx context.Context, ip, username string) (bool, bool, int, error)
 	Reset(ctx context.Context, ip, username string)
+}
+
+// mfaRateLimiter 把登录锁定缓存（LoginLockoutCache）适配为 MFA 挑战限流器。
+//
+// 审计修复：此前 wiring 传 nil,限流守卫全部短路——已拿到 operation_id 的
+// 攻击者（只偷到密码）可对 6 位 TOTP 在线无限试错。适配后错码计入
+// 账号+IP 双维度锁定（复用密码登录同一套策略与阈值,配置热更随取）；
+// 挑战通过后调用方 Reset 清零账号维度。
+// MfaRateLimiter 导出的限流器（wiring 构造注入;字段公开便于装配）。
+type MfaRateLimiter struct {
+	Cache  *data.LoginLockoutCache
+	Policy func() data.LockoutPolicy // 现取现用（锁定策略可被管理面热更）
+}
+
+func (a *MfaRateLimiter) CheckAndIncr(ctx context.Context, ip, username string) (bool, bool, int, error) {
+	if a == nil || a.Cache == nil {
+		return false, false, 0, nil
+	}
+	policy := a.Policy()
+
+	// 已在锁定期内：快速失败,不再累加计数（锁定 TTL 不被试错续期）
+	if remain, locked := a.Cache.Locked(ctx, 0, username, ip); locked {
+		_ = remain
+		return true, true, 0, nil
+	}
+
+	locked := a.Cache.RecordFailure(ctx, 0, username, ip, policy)
+	count := a.Cache.FailureCount(ctx, 0, username)
+	remaining := 0
+	if policy.MaxFailures > uint32(count) {
+		remaining = int(policy.MaxFailures) - count
+	}
+	return locked, locked, remaining, nil
+}
+
+func (a *MfaRateLimiter) Reset(ctx context.Context, ip, username string) {
+	if a == nil || a.Cache == nil {
+		return
+	}
+	a.Cache.Reset(ctx, 0, username)
 }
 
 func NewMfaService(

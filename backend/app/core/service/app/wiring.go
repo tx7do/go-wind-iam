@@ -266,7 +266,13 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	if waErr != nil {
 		ctx.NewLoggerHelper("app/wiring").Warnf("init webauthn service failed, passkey disabled: %s", waErr.Error())
 	}
-	mfaService := service.NewMfaService(ctx, mfaFactorRepo, mfaChallengeCache, authenticator, nil, userRepo, oidcService, backupCodeRepo, webauthnService, webauthnCredRepo)
+	// MFA 挑战限流器：错码计入账号+IP 双维度锁定（审计修复——此前传 nil,
+	// 已获 operation_id 的攻击者可对 6 位 TOTP 在线无限试错）。
+	mfaRateLimiter := &service.MfaRateLimiter{
+		Cache:  loginLockoutCache,
+		Policy: authenticator.LockoutPolicy,
+	}
+	mfaService := service.NewMfaService(ctx, mfaFactorRepo, mfaChallengeCache, authenticator, mfaRateLimiter, userRepo, oidcService, backupCodeRepo, webauthnService, webauthnCredRepo)
 	federationService := service.NewFederationService(identityProviderRepo, userIdentityRepo, federationStateCache, userRepo, roleRepo, authenticationService, authenticatorOption.GetFederation(), ctx.NewLoggerHelper("federation/service").Logger())
 	scimProvisionTargetRepo := data.NewScimProvisionTargetRepo(ctx, entClient)
 	scimService := service.NewScimService(scimTokenRepo, scimExternalIDRepo, userRepo, orgUnitRepo, userOrgUnitRepo, scimProvisionTargetRepo, ctx.NewLoggerHelper("scim/service").Logger())

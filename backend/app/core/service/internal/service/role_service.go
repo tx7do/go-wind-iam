@@ -478,8 +478,10 @@ func (s *RoleService) ListRoleApiEndpointPolicies(ctx context.Context, req *perm
 			continue
 		}
 
-		// ABAC 条件收窄：同一权限点下启用策略的 condition 合并后挂到端点上。
+		// ABAC 条件收窄：同一权限点下启用策略的 condition 合并后挂到端点上
+		//（cache_ttl 取合并组里最小的非零值,任一策略禁缓存则整组为 0）。
 		conditions := s.loadPolicyConditions(ctx)
+		condTTLs := s.loadPolicyConditionTTLs(ctx)
 		pbEndpoints := make([]*permissionV1.RoleApiEndpoint, 0, len(entries))
 		for _, e := range entries {
 			if e.Path == "" || e.Method == "" {
@@ -491,6 +493,9 @@ func (s *RoleService) ListRoleApiEndpointPolicies(ctx context.Context, req *perm
 			}
 			if cond := conditions[e.PermissionID]; cond != "" {
 				ep.Condition = trans.Ptr(cond)
+				if ttl := condTTLs[e.PermissionID]; ttl > 0 {
+					ep.CacheTtl = trans.Ptr(ttl)
+				}
 			}
 			pbEndpoints = append(pbEndpoints, ep)
 		}
@@ -913,6 +918,36 @@ func (s *RoleService) loadPolicyConditions(ctx context.Context) map[int64]string
 		}
 		if merged != "" {
 			result[permID] = merged
+		}
+	}
+	return result
+}
+
+// loadPolicyConditionTTLs 各权限点合并条件的结果缓存 TTL：
+// 取该权限点下启用策略的最小非零 cache_ttl；任一策略为 0（禁缓存）则整组为 0。
+func (s *RoleService) loadPolicyConditionTTLs(ctx context.Context) map[int64]uint32 {
+	result := make(map[int64]uint32)
+	if s.permissionPolicyRepo == nil {
+		return result
+	}
+
+	policies, err := s.permissionPolicyRepo.ListAllEnabled(ctx)
+	if err != nil {
+		s.log.Warnf("load permission policy cache ttl failed: %v", err)
+		return result
+	}
+
+	for _, p := range policies {
+		if p == nil || p.GetPermissionId() <= 0 {
+			continue
+		}
+		ttl := p.GetCacheTtl()
+		if cur, seen := result[p.GetPermissionId()]; !seen {
+			result[p.GetPermissionId()] = ttl
+		} else if ttl == 0 {
+			result[p.GetPermissionId()] = 0
+		} else if cur > 0 && ttl < cur {
+			result[p.GetPermissionId()] = ttl
 		}
 	}
 	return result

@@ -2563,9 +2563,10 @@ func (*ListRoleApiEndpointPoliciesRequest) Descriptor() ([]byte, []int) {
 // 角色 API 端点快照（授权执行键）
 type RoleApiEndpoint struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Path          string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`                 // 路由路径模板
-	Method        string                 `protobuf:"bytes,2,opt,name=method,proto3" json:"method,omitempty"`             // HTTP 方法
-	Condition     *string                `protobuf:"bytes,3,opt,name=condition,proto3,oneof" json:"condition,omitempty"` // ABAC 条件收窄表达式（空 = 无附加条件）
+	Path          string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`                                // 路由路径模板
+	Method        string                 `protobuf:"bytes,2,opt,name=method,proto3" json:"method,omitempty"`                            // HTTP 方法
+	Condition     *string                `protobuf:"bytes,3,opt,name=condition,proto3,oneof" json:"condition,omitempty"`                // ABAC 条件收窄表达式（空 = 无附加条件）
+	CacheTtl      *uint32                `protobuf:"varint,4,opt,name=cache_ttl,json=cacheTtl,proto3,oneof" json:"cache_ttl,omitempty"` // 条件收窄结果缓存秒数（0 = 禁缓存）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2619,6 +2620,13 @@ func (x *RoleApiEndpoint) GetCondition() string {
 		return *x.Condition
 	}
 	return ""
+}
+
+func (x *RoleApiEndpoint) GetCacheTtl() uint32 {
+	if x != nil && x.CacheTtl != nil {
+		return *x.CacheTtl
+	}
+	return 0
 }
 
 // 角色的 API 端点策略
@@ -3120,13 +3128,16 @@ const file_permission_service_v1_role_proto_rawDesc = "" +
 	"\x1dUnassignUsersFromRoleResponse\x12b\n" +
 	"\x10removed_user_ids\x18\x01 \x03(\x03B8\xbaG5\x92\x022成功被移除的用户ID列表（可能为空）R\x0eremovedUserIds\x12\x88\x01\n" +
 	"\x12not_found_user_ids\x18\x02 \x03(\x03B[\xbaGX\x92\x02U部分失败时返回每个失败项的详细信息（如 DB 锁、权限不足等）R\x0fnotFoundUserIds\"$\n" +
-	"\"ListRoleApiEndpointPoliciesRequest\"\xd8\x01\n" +
+	"\"ListRoleApiEndpointPoliciesRequest\"\xe6\x02\n" +
 	"\x0fRoleApiEndpoint\x12,\n" +
 	"\x04path\x18\x01 \x01(\tB\x18\xbaG\x15\x92\x02\x12路由路径模板R\x04path\x12)\n" +
 	"\x06method\x18\x02 \x01(\tB\x11\xbaG\x0e\x92\x02\vHTTP 方法R\x06method\x12^\n" +
-	"\tcondition\x18\x03 \x01(\tB;\xbaG8\x92\x025ABAC 条件收窄表达式（空 = 无附加条件）H\x00R\tcondition\x88\x01\x01B\f\n" +
+	"\tcondition\x18\x03 \x01(\tB;\xbaG8\x92\x025ABAC 条件收窄表达式（空 = 无附加条件）H\x00R\tcondition\x88\x01\x01\x12~\n" +
+	"\tcache_ttl\x18\x04 \x01(\rB\\\xbaGY\x92\x02V条件收窄结果缓存秒数（0 = 禁缓存;取合并策略中的最小非零值）H\x01R\bcacheTtl\x88\x01\x01B\f\n" +
 	"\n" +
-	"_condition\"\x9b\x02\n" +
+	"_conditionB\f\n" +
+	"\n" +
+	"_cache_ttl\"\x9b\x02\n" +
 	"\x15RoleApiEndpointPolicy\x12\\\n" +
 	"\trole_code\x18\x01 \x01(\tB?\xbaG<\x92\x029角色编码（token 的角色 claim，策略装载键）R\broleCode\x120\n" +
 	"\ttenant_id\x18\x02 \x01(\x03B\x0e\xbaG\v\x92\x02\b租户IDH\x00R\btenantId\x88\x01\x01\x12d\n" +

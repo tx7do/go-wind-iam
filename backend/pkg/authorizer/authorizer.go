@@ -68,15 +68,18 @@ func (a *Authorizer) init(ctx context.Context, cfg *EngineConfig) {
 	a.engine = a.newEngine(ctx, cfg)
 }
 
-// Engine 返回授权引擎；已配置 ABAC 条件时返回条件收窄包装层。
+// Engine 返回授权引擎（恒经 ABAC 条件收窄包装层,对 OPA/Casbin 两种引擎都生效）。
+//
+// 包装层内部动态取条件索引（condsFn 每次判定时读 a.conds），因此无论
+// Engine() 在 ResetPolicies 之前还是之后被装配捕获，条件收窄都随策略
+// 重载保持最新——不会出现「装配期条件为空 → 恒放行」的时序缺口。
+// 条件为空时包装层直接透传内层引擎,无额外开销。
 func (a *Authorizer) Engine() authzEngine.Engine {
 	if a.engine == nil {
 		return nil
 	}
-	if a.conds == nil || a.conds.Empty() {
-		return a.engine
-	}
-	return &abacEngine{Authorizer: NewABACAwareAuthorizer(a.engine, a.conds), writer: a.engine}
+	condsFn := func() *ConditionIndex { return a.conds }
+	return &abacEngine{Authorizer: NewABACAwareAuthorizer(a.engine, condsFn), writer: a.engine}
 }
 
 // abacEngine 让条件收窄包装层同时满足 authzEngine.Engine（Writer 透传内层）。
@@ -101,12 +104,13 @@ func (a *Authorizer) ResetPolicies(ctx context.Context) error {
 		return err
 	}
 
-	// ABAC 条件索引：每次重载策略时随 Provider 结果重建。
+	// ABAC 条件索引：每次重载策略时随 Provider 结果重建（携带各策略的
+	// cache_ttl,供包装层的结果缓存使用）。
 	conds := NewConditionIndex()
 	for subject, apis := range result {
 		for _, api := range apis {
 			if cond := api.Condition; cond != "" {
-				conds.Add(subject, api.Path, api.Method, api.Domain, cond)
+				conds.Add(subject, api.Path, api.Method, api.Domain, cond, api.CacheTTL)
 			}
 		}
 	}
@@ -186,6 +190,10 @@ func (a *Authorizer) generateOpaPolicies(data PermissionDataMap) (authzEngine.Po
 	type OpaPolicyPath struct {
 		Pattern string `json:"pattern"`
 		Method  string `json:"method"`
+		// Condition ABAC 条件收窄表达式（空=无）。OPA 内置 rbac.rego 不在
+		// rego 层重复实现条件 DSL——条件统一由 Go 包装层收窄（对 OPA/Casbin
+		// 一致）;该字段仅供策略数据内省与自定义 rego 参考使用。
+		Condition string `json:"condition,omitempty"`
 	}
 
 	policies := make(authzEngine.PolicyMap, len(data))
@@ -195,8 +203,9 @@ func (a *Authorizer) generateOpaPolicies(data PermissionDataMap) (authzEngine.Po
 
 		for _, api := range aRule {
 			paths = append(paths, OpaPolicyPath{
-				Pattern: api.Path,
-				Method:  api.Method,
+				Pattern:   api.Path,
+				Method:    api.Method,
+				Condition: api.Condition,
 			})
 		}
 

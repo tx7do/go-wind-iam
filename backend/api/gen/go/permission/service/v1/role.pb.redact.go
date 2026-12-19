@@ -754,6 +754,8 @@ func (x *RoleApiEndpoint) Redact() string {
 	// Safe field: Method
 
 	// Safe field: Condition
+
+	// Safe field: CacheTtl
 	return x.String()
 }
 

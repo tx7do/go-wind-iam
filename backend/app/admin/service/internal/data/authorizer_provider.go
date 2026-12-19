@@ -81,6 +81,7 @@ func (p *AuthorizerProvider) ProvidePolicies(ctx context.Context) (authorizer.Pe
 				Path:      e.GetPath(),
 				Method:    e.GetMethod(),
 				Condition: e.GetCondition(),
+				CacheTTL:  e.GetCacheTtl(),
 			})
 		}
 		if len(dataArray) > 0 {

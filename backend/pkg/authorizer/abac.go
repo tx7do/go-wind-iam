@@ -3,8 +3,10 @@ package authorizer
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	authzEngine "github.com/tx7do/kratos-authz/engine"
@@ -325,19 +327,100 @@ func IsAuthorizedWithCondition(
 // ConditionIndex 装载），则还要求上下文条件通过才放行。
 type abacAwareAuthorizer struct {
 	inner authzEngine.Authorizer
-	conds *ConditionIndex
+	// condsFn 动态取条件索引（每次判定时调用）,随 ResetPolicies 的索引
+	// 重建保持最新——包装层不再持有构造期快照。
+	condsFn func() *ConditionIndex
+
+	// resultCache 条件收窄结果 TTL 缓存（cache_ttl > 0 的策略启用）。
+	resultCache *abacResultCache
+}
+
+// abacCacheEntry 条件收窄结果缓存条目。
+type abacCacheEntry struct {
+	allowed bool
+	expires time.Time
+}
+
+// abacResultCache 收窄结果 TTL 缓存（并发安全;TTL 来自策略 cache_ttl;
+// 上限 4096 条,写入时顺带清过期）。
+type abacResultCache struct {
+	mu      sync.Mutex
+	entries map[string]abacCacheEntry
+}
+
+func newABACResultCache() *abacResultCache {
+	return &abacResultCache{entries: make(map[string]abacCacheEntry)}
+}
+
+func (c *abacResultCache) get(key string) (bool, bool) {
+	if c == nil {
+		return false, false
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	e, ok := c.entries[key]
+	if !ok || time.Now().After(e.expires) {
+		if ok {
+			delete(c.entries, key)
+		}
+		return false, false
+	}
+	return e.allowed, true
+}
+
+func (c *abacResultCache) put(key string, allowed bool, ttl time.Duration) {
+	if c == nil || ttl <= 0 {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	now := time.Now()
+	if len(c.entries) >= 4096 {
+		for k, e := range c.entries {
+			if now.After(e.expires) {
+				delete(c.entries, k)
+			}
+		}
+	}
+	c.entries[key] = abacCacheEntry{allowed: allowed, expires: now.Add(ttl)}
+}
+
+// contextFingerprint 上下文指纹：条件求值随上下文（时间窗/IP/属性）变化,
+// 缓存键必须并入这些维度。时间按分钟截断（时间窗条件的最细粒度）。
+func contextFingerprint(ac *AuthContext) string {
+	if ac == nil {
+		return "nil"
+	}
+	minute := ac.Time.Truncate(time.Minute).Unix()
+	attrs := ""
+	if len(ac.Attributes) > 0 {
+		keys := make([]string, 0, len(ac.Attributes))
+		for k := range ac.Attributes {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		var b strings.Builder
+		for _, k := range keys {
+			b.WriteString(k)
+			b.WriteByte('=')
+			b.WriteString(ac.Attributes[k])
+			b.WriteByte(';')
+		}
+		attrs = b.String()
+	}
+	return fmt.Sprintf("%d|%d|%s|%s|%s|%d|%s", ac.TenantID, ac.UserID, ac.IP, ac.Method, ac.Path, minute, attrs)
 }
 
 // NewABACAwareAuthorizer 包装引擎为「RBAC + ABAC 条件收窄」。
-// conds 为 nil 时等价于原引擎（无附加条件）。
-func NewABACAwareAuthorizer(inner authzEngine.Authorizer, conds *ConditionIndex) authzEngine.Authorizer {
+// condsFn 动态取条件索引（每次判定时调用）;传 nil 按空索引处理（无条件直通）。
+func NewABACAwareAuthorizer(inner authzEngine.Authorizer, condsFn func() *ConditionIndex) authzEngine.Authorizer {
 	if inner == nil {
 		return nil
 	}
-	if conds == nil {
-		conds = NewConditionIndex()
+	if condsFn == nil {
+		condsFn = func() *ConditionIndex { return nil }
 	}
-	return &abacAwareAuthorizer{inner: inner, conds: conds}
+	return &abacAwareAuthorizer{inner: inner, condsFn: condsFn, resultCache: newABACResultCache()}
 }
 
 func (a *abacAwareAuthorizer) Name() string {
@@ -353,22 +436,53 @@ func (a *abacAwareAuthorizer) IsAuthorized(ctx context.Context, subject authzEng
 }
 
 // checkConditions 对全部主体检查条件：任一主体无条件或条件通过即放行。
+// 整组条件都有 cache_ttl 时先查结果缓存（键含上下文指纹,时间按分钟截断）。
 func (a *abacAwareAuthorizer) checkConditions(ctx context.Context, subjects []authzEngine.Subject, action authzEngine.Action, resource authzEngine.Resource, project authzEngine.Project) (bool, error) {
+	conds := a.condsFn()
+	if conds == nil {
+		conds = NewConditionIndex()
+	}
+	ac := AuthContextFromContext(ctx)
+
 	for _, sub := range subjects {
-		exprs := a.conds.Lookup(string(sub), string(resource), string(action), string(project))
-		if len(exprs) == 0 {
+		entries := conds.LookupEntries(string(sub), string(resource), string(action), string(project))
+		if len(entries) == 0 {
 			return true, nil
 		}
-		ac := AuthContextFromContext(ctx)
 		if ac == nil {
 			continue
 		}
+
+		// TTL：取整组里最小的非零 cache_ttl；任一条为 0（禁缓存）则整组不缓存。
+		var ttl time.Duration
+		cacheable := true
+		for _, e := range entries {
+			if e.TTL <= 0 {
+				cacheable = false
+				break
+			}
+			d := time.Duration(e.TTL) * time.Second
+			if ttl == 0 || d < ttl {
+				ttl = d
+			}
+		}
+		cacheKey := ""
+		if cacheable && ttl > 0 {
+			cacheKey = string(sub) + "\x00" + string(resource) + "\x00" + string(action) + "\x00" + string(project) + "\x00" + contextFingerprint(ac)
+			if allowed, hit := a.resultCache.get(cacheKey); hit {
+				return allowed, nil
+			}
+		}
+
 		ok := true
-		for _, expr := range exprs {
-			if !EvaluateConditionExpr(expr, ac) {
+		for _, e := range entries {
+			if !EvaluateConditionExpr(e.Expr, ac) {
 				ok = false
 				break
 			}
+		}
+		if cacheable && ttl > 0 {
+			a.resultCache.put(cacheKey, ok, ttl)
 		}
 		if ok {
 			return true, nil
@@ -417,44 +531,65 @@ func (a *abacAwareAuthorizer) FilterAuthorizedProjects(ctx context.Context, subj
 	return a.inner.FilterAuthorizedProjects(ctx, subjects)
 }
 
+// ConditionEntry 一条条件及其结果缓存 TTL（秒;0=禁缓存）。
+type ConditionEntry struct {
+	Expr string
+	TTL  uint32
+}
+
 // ConditionIndex 条件索引：按 (subject, resource, action) 查 ABAC 条件表达式。
 type ConditionIndex struct {
-	// entries 键为 subject\x00resource\x00action\x00project，值为条件表达式列表。
-	entries map[string][]string
+	// entries 键为 subject\x00resource\x00action\x00project，值为条件列表。
+	entries map[string][]ConditionEntry
 	// byKey 键为 resource\x00action\x00project（忽略主体，用于无 subject 命中的兜底）。
-	byKey map[string][]string
+	byKey map[string][]ConditionEntry
 }
 
 // NewConditionIndex 创建空索引。
 func NewConditionIndex() *ConditionIndex {
 	return &ConditionIndex{
-		entries: make(map[string][]string),
-		byKey:   make(map[string][]string),
+		entries: make(map[string][]ConditionEntry),
+		byKey:   make(map[string][]ConditionEntry),
 	}
 }
 
-// Add 注册一条条件；同一键多条条件以 AND 关系并存。
-func (c *ConditionIndex) Add(subject, resource, action, project, expr string) {
+// Add 注册一条条件（ttl = 该策略的结果缓存秒数,0=禁缓存）；
+// 同一键多条条件以 AND 关系并存。
+func (c *ConditionIndex) Add(subject, resource, action, project, expr string, ttl uint32) {
 	if expr == "" {
 		return
 	}
+	entry := ConditionEntry{Expr: expr, TTL: ttl}
 	k := subject + "\x00" + resource + "\x00" + action + "\x00" + project
-	c.entries[k] = append(c.entries[k], expr)
+	c.entries[k] = append(c.entries[k], entry)
 	ck := resource + "\x00" + action + "\x00" + project
-	c.byKey[ck] = append(c.byKey[ck], expr)
+	c.byKey[ck] = append(c.byKey[ck], entry)
 }
 
 // Lookup 查某主体在 (resource, action, project) 上的条件表达式。
 // 先按主体精确查，再退到按资源+动作查（角色粒度条件）。
 func (c *ConditionIndex) Lookup(subject, resource, action, project string) []string {
+	entries := c.LookupEntries(subject, resource, action, project)
+	if len(entries) == 0 {
+		return nil
+	}
+	exprs := make([]string, 0, len(entries))
+	for _, e := range entries {
+		exprs = append(exprs, e.Expr)
+	}
+	return exprs
+}
+
+// LookupEntries 查条件（含 TTL），解析顺序同 Lookup。
+func (c *ConditionIndex) LookupEntries(subject, resource, action, project string) []ConditionEntry {
 	if c == nil {
 		return nil
 	}
-	if exprs := c.entries[subject+"\x00"+resource+"\x00"+action+"\x00"+project]; len(exprs) > 0 {
-		return exprs
+	if entries := c.entries[subject+"\x00"+resource+"\x00"+action+"\x00"+project]; len(entries) > 0 {
+		return entries
 	}
-	if exprs := c.entries[subject+"\x00"+resource+"\x00"+action+"\x00"+"*"]; len(exprs) > 0 {
-		return exprs
+	if entries := c.entries[subject+"\x00"+resource+"\x00"+action+"\x00"+"*"]; len(entries) > 0 {
+		return entries
 	}
 	return c.byKey[resource+"\x00"+action+"\x00"+project]
 }

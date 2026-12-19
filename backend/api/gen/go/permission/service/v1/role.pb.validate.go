@@ -4580,6 +4580,10 @@ func (m *RoleApiEndpoint) validate(all bool) error {
 		// no validation rules for Condition
 	}
 
+	if m.CacheTtl != nil {
+		// no validation rules for CacheTtl
+	}
+
 	if len(errors) > 0 {
 		return RoleApiEndpointMultiError(errors)
 	}

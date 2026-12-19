@@ -9,6 +9,8 @@ type PermissionData struct {
 	Domain string
 	// Condition ABAC 条件收窄表达式（空 = 无附加条件）。
 	Condition string
+	// CacheTTL 该条件的结果缓存秒数（0 = 禁缓存;来自策略的 cache_ttl）。
+	CacheTTL uint32
 }
 
 type PermissionDataArray []PermissionData

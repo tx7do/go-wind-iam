@@ -713,6 +713,10 @@ message RoleApiEndpoint {
     json_name = "condition",
     (gnostic.openapi.v3.property) = {description: "ABAC 条件收窄表达式（空 = 无附加条件）"}
   ]; // ABAC 条件收窄表达式（空 = 无附加条件）
+  optional uint32 cache_ttl = 4 [
+    json_name = "cacheTtl",
+    (gnostic.openapi.v3.property) = {description: "条件收窄结果缓存秒数（0 = 禁缓存;取合并策略中的最小非零值）"}
+  ]; // 条件收窄结果缓存秒数（0 = 禁缓存）
 }
 
 // 角色的 API 端点策略

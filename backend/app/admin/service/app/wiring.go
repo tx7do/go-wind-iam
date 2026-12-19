@@ -298,6 +298,21 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		ctx.NewLoggerHelper("authorizer/wiring").Warnf("initial policy load failed: %v", err)
 	}
 
+	// 启动竞态自愈（实测场景）：core 的 syncSystemPermissionBindings 与 admin 的
+	// ResetPolicies 并发执行——admin 可能加载到「权限-API 重绑完成前」的旧快照，
+	// 且该快照会一直用到下次重启。这里延迟复核一次：绑定集已收敛时快照即被
+	// 修正；幂等（ResetPolicies 就是全量重建），失败仅记日志。
+	go func() {
+		time.Sleep(5 * time.Second)
+		cctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		if err := authorizerEngine.ResetPolicies(cctx); err != nil {
+			ctx.NewLoggerHelper("authorizer/wiring").Warnf("deferred policy reload failed: %v", err)
+		} else {
+			ctx.NewLoggerHelper("authorizer/wiring").Info("deferred policy reload ok (startup race self-heal)")
+		}
+	}()
+
 	// ── register:service ── 新模块服务在此行后注册(make register 工具锚点,勿删)
 
 	// ═══════════════════════ 四、传输层(internal/server) ═══════════════════════

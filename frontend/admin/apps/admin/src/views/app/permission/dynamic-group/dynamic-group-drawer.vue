@@ -66,7 +66,9 @@ const [BaseForm, baseFormApi] = useVbenForm({
       fieldName: 'rule',
       label: $t('page.dynamicGroup.rule'),
       componentProps: {
-        placeholder: $t('page.dynamicGroup.rulePlaceholder'),
+        // JSON 语法示例不走 i18n：vue-i18n 会把 {..} 当插值占位符编译报错
+        placeholder:
+          '{"match":"all","conditions":[{"field":"department","op":"eq","value":"eng"}]}',
         rows: 4,
       },
       rules: 'required',

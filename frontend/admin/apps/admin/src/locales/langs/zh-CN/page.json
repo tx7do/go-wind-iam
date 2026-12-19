@@ -1059,7 +1059,6 @@
     "name": "名称",
     "code": "编码",
     "rule": "成员规则",
-    "rulePlaceholder": "{\"match\":\"all\",\"conditions\":[{\"field\":\"department\",\"op\":\"eq\",\"value\":\"eng\"}]}",
     "roleId": "绑定角色 ID",
     "memberCount": "成员数",
     "status": "状态",

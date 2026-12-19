@@ -1056,7 +1056,6 @@
     "name": "Name",
     "code": "Code",
     "rule": "Rule",
-    "rulePlaceholder": "{\"match\":\"all\",\"conditions\":[{\"field\":\"department\",\"op\":\"eq\",\"value\":\"eng\"}]}",
     "roleId": "Role ID",
     "memberCount": "Members",
     "status": "Status",

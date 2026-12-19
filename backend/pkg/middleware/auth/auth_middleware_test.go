@@ -2,9 +2,18 @@ package auth
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
+	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-kratos/kratos/v2/errors"
 	kratosTransport "github.com/go-kratos/kratos/v2/transport"
@@ -20,6 +29,7 @@ import (
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
 
 	"go-wind-iam/pkg/metadata"
+	oidcLib "go-wind-iam/pkg/oidc"
 )
 
 // fakeTransporter 最小实现的 kratos 服务端传输器,用于模拟 gRPC 形态请求
@@ -426,4 +436,199 @@ func TestAuthzClaimsDefaultsShape(t *testing.T) {
 	// 断言默认 Action 常量:非 HTTP 传输一律 ANY(读/写/删共用一个宽动作,
 	// 细粒度交给 Resource 上的策略)。
 	assert.Equal(t, authzEngine.Action("ANY"), defaultAction)
+}
+
+// dpopChecker 返回带 cnf.jkt 绑定的令牌载荷（模拟 DPoP 绑定令牌）。
+func dpopChecker(jkt string) AccessTokenChecker {
+	return NewAccessTokenCheckerFromFuncs(
+		func(_ context.Context, _ string, _ bool) (bool, *authenticationV1.UserTokenPayload) {
+			p := testPayload()
+			p.DpopJkt = trans.Ptr(jkt)
+			return true, p
+		},
+		nil,
+	)
+}
+
+// DPoP 持有者绑定：令牌带 cnf.jkt 时请求必须携带匹配的 DPoP 证明。
+func TestServerMiddleware_DPoPBinding(t *testing.T) {
+	const jkt = "test-jkt-thumbprint"
+
+	// 走真实 HTTP 上下文，构造 htm/htu 匹配的 DPoP 证明。
+	newProof := func(method, uri string) string {
+		key, err := oidcLib.NewDPoPKey()
+		require.NoError(t, err)
+		// 用同一把密钥签发，返回 proof 与 jkt
+		proof, err := oidcLib.SignDPoPProof(key, method, uri, "jti-"+method, "", time.Now())
+		require.NoError(t, err)
+		got, err := oidcLib.JWKThumbprint(key.Public())
+		require.NoError(t, err)
+		return proof + "|" + got
+	}
+
+	run := func(t *testing.T, checker AccessTokenChecker, proof string) error {
+		t.Helper()
+		srv := khttp.NewServer()
+		var callErr error
+		srv.HandleFunc("/iam/v1/dpop-test", func(w http.ResponseWriter, r *http.Request) {
+			mw := Server(
+				WithAccessTokenChecker(checker),
+				WithEnableAuthority(false),
+				WithInjectEnt(false),
+				WithInjectMetadata(false),
+				WithDPoPEnabled(true),
+			)
+			_, callErr = mw(func(ctx context.Context, _ any) (any, error) {
+				return "ok", nil
+			})(r.Context(), &struct{}{})
+		})
+		req := httptest.NewRequest(http.MethodGet, "/iam/v1/dpop-test", nil)
+		req.Header.Set("Authorization", "Bearer good-token")
+		if proof != "" {
+			req.Header.Set(oidcLib.HeaderDPoP, proof)
+		}
+		srv.ServeHTTP(httptest.NewRecorder(), req)
+		return callErr
+	}
+
+	t.Run("缺DPoP证明头", func(t *testing.T) {
+		err := run(t, dpopChecker(jkt), "")
+		require.Error(t, err)
+		assert.True(t, errors.IsUnauthorized(err))
+	})
+
+	t.Run("证明公钥指纹不匹配", func(t *testing.T) {
+		proof := newProof(http.MethodGet, "http://example.com/iam/v1/dpop-test")
+		parts := strings.SplitN(proof, "|", 2)
+		err := run(t, dpopChecker("other-jkt"), parts[0])
+		require.Error(t, err)
+		assert.True(t, errors.IsUnauthorized(err))
+	})
+
+	t.Run("DPoP未启用时绑定令牌被拒", func(t *testing.T) {
+		srv := khttp.NewServer()
+		var callErr error
+		srv.HandleFunc("/iam/v1/dpop-test", func(w http.ResponseWriter, r *http.Request) {
+			mw := Server(
+				WithAccessTokenChecker(dpopChecker(jkt)),
+				WithEnableAuthority(false),
+				WithInjectEnt(false),
+				WithInjectMetadata(false),
+			)
+			_, callErr = mw(func(ctx context.Context, _ any) (any, error) { return "ok", nil })(r.Context(), &struct{}{})
+		})
+		req := httptest.NewRequest(http.MethodGet, "/iam/v1/dpop-test", nil)
+		req.Header.Set("Authorization", "Bearer good-token")
+		srv.ServeHTTP(httptest.NewRecorder(), req)
+		require.Error(t, callErr)
+		assert.True(t, errors.IsUnauthorized(callErr))
+	})
+
+	t.Run("匹配的证明放行", func(t *testing.T) {
+		key, err := oidcLib.NewDPoPKey()
+		require.NoError(t, err)
+		jkt2, err := oidcLib.JWKThumbprint(key.Public())
+		require.NoError(t, err)
+		proof, err := oidcLib.SignDPoPProof(key, http.MethodGet, "http://example.com/iam/v1/dpop-test", "jti-ok", "", time.Now())
+		require.NoError(t, err)
+		err = run(t, dpopChecker(jkt2), proof)
+		require.NoError(t, err)
+	})
+}
+
+// mtlsChecker 返回带 cnf.x5t#S256 绑定的令牌载荷。
+func mtlsChecker(thumb string) AccessTokenChecker {
+	return NewAccessTokenCheckerFromFuncs(
+		func(_ context.Context, _ string, _ bool) (bool, *authenticationV1.UserTokenPayload) {
+			p := testPayload()
+			p.MtlsX5TS256 = trans.Ptr(thumb)
+			return true, p
+		},
+		nil,
+	)
+}
+
+// mTLS 证书绑定：令牌带 cnf.x5t#S256 时请求必须携带指纹一致的客户端证书。
+func TestServerMiddleware_MTLSBinding(t *testing.T) {
+	// 生成测试证书
+	der, pemStr := testClientCert(t)
+	thumb := oidcLib.CertThumbprint(der)
+
+	run := func(t *testing.T, checker AccessTokenChecker, header, value string) error {
+		t.Helper()
+		srv := khttp.NewServer()
+		var callErr error
+		srv.HandleFunc("/iam/v1/mtls-test", func(w http.ResponseWriter, r *http.Request) {
+			mw := Server(
+				WithAccessTokenChecker(checker),
+				WithEnableAuthority(false),
+				WithInjectEnt(false),
+				WithInjectMetadata(false),
+				WithDPoPEnabled(true),
+			)
+			_, callErr = mw(func(ctx context.Context, _ any) (any, error) { return "ok", nil })(r.Context(), &struct{}{})
+		})
+		req := httptest.NewRequest(http.MethodGet, "/iam/v1/mtls-test", nil)
+		req.Header.Set("Authorization", "Bearer good-token")
+		if header != "" {
+			req.Header.Set(header, value)
+		}
+		srv.ServeHTTP(httptest.NewRecorder(), req)
+		return callErr
+	}
+
+	t.Run("缺证书头", func(t *testing.T) {
+		err := run(t, mtlsChecker(thumb), "", "")
+		require.Error(t, err)
+		assert.True(t, errors.IsUnauthorized(err))
+	})
+
+	t.Run("证书指纹不匹配", func(t *testing.T) {
+		otherDer, otherPEM := testClientCert(t)
+		_ = otherDer
+		err := run(t, mtlsChecker(thumb), oidcLib.HeaderClientCert, otherPEM)
+		require.Error(t, err)
+		assert.True(t, errors.IsUnauthorized(err))
+	})
+
+	t.Run("X-Client-Cert 匹配放行", func(t *testing.T) {
+		err := run(t, mtlsChecker(thumb), oidcLib.HeaderClientCert, pemStr)
+		require.NoError(t, err)
+	})
+
+	t.Run("未启用绑定时拒绝", func(t *testing.T) {
+		srv := khttp.NewServer()
+		var callErr error
+		srv.HandleFunc("/iam/v1/mtls-test", func(w http.ResponseWriter, r *http.Request) {
+			mw := Server(
+				WithAccessTokenChecker(mtlsChecker(thumb)),
+				WithEnableAuthority(false),
+				WithInjectEnt(false),
+				WithInjectMetadata(false),
+			)
+			_, callErr = mw(func(ctx context.Context, _ any) (any, error) { return "ok", nil })(r.Context(), &struct{}{})
+		})
+		req := httptest.NewRequest(http.MethodGet, "/iam/v1/mtls-test", nil)
+		req.Header.Set("Authorization", "Bearer good-token")
+		req.Header.Set(oidcLib.HeaderClientCert, pemStr)
+		srv.ServeHTTP(httptest.NewRecorder(), req)
+		require.Error(t, callErr)
+		assert.True(t, errors.IsUnauthorized(callErr))
+	})
+}
+
+// testClientCert 生成自签测试证书，返回 DER 与 PEM。
+func testClientCert(t *testing.T) ([]byte, string) {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	require.NoError(t, err)
+	tpl := &x509.Certificate{
+		SerialNumber: big.NewInt(time.Now().UnixNano()),
+		Subject:      pkix.Name{CommonName: "client.example.com"},
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(time.Hour),
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tpl, tpl, &key.PublicKey, key)
+	require.NoError(t, err)
+	return der, string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}))
 }

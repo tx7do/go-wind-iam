@@ -25,6 +25,11 @@ type Authorizer struct {
 
 	engine   authzEngine.Engine
 	provider Provider
+
+	// conds ABAC 条件索引（按 subject/resource/action 存条件表达式）。
+	// 每次 ResetPolicies 重建，Engine() 返回的引擎经 NewABACAwareAuthorizer
+	// 包装后按该索引做条件收窄。
+	conds *ConditionIndex
 }
 
 // NewAuthorizer 创建权限管理器。
@@ -47,6 +52,7 @@ func NewAuthorizer(
 	a := &Authorizer{
 		logger:   log.NewHelper(log.With(logger, "module", "authorizer")),
 		provider: provider,
+		conds:    NewConditionIndex(),
 	}
 
 	a.init(ctx, cfg)
@@ -62,8 +68,25 @@ func (a *Authorizer) init(ctx context.Context, cfg *EngineConfig) {
 	a.engine = a.newEngine(ctx, cfg)
 }
 
+// Engine 返回授权引擎；已配置 ABAC 条件时返回条件收窄包装层。
 func (a *Authorizer) Engine() authzEngine.Engine {
-	return a.engine
+	if a.engine == nil {
+		return nil
+	}
+	if a.conds == nil || a.conds.Empty() {
+		return a.engine
+	}
+	return &abacEngine{Authorizer: NewABACAwareAuthorizer(a.engine, a.conds), writer: a.engine}
+}
+
+// abacEngine 让条件收窄包装层同时满足 authzEngine.Engine（Writer 透传内层）。
+type abacEngine struct {
+	authzEngine.Authorizer
+	writer authzEngine.Writer
+}
+
+func (e *abacEngine) SetPolicies(ctx context.Context, policies authzEngine.PolicyMap, roles authzEngine.RoleMap) error {
+	return e.writer.SetPolicies(ctx, policies, roles)
 }
 
 // ResetPolicies 重置策略
@@ -77,6 +100,17 @@ func (a *Authorizer) ResetPolicies(ctx context.Context) error {
 		a.logger.Errorf("provide authorizer data error: %v", err)
 		return err
 	}
+
+	// ABAC 条件索引：每次重载策略时随 Provider 结果重建。
+	conds := NewConditionIndex()
+	for subject, apis := range result {
+		for _, api := range apis {
+			if cond := api.Condition; cond != "" {
+				conds.Add(subject, api.Path, api.Method, api.Domain, cond)
+			}
+		}
+	}
+	a.conds = conds
 
 	var policies authzEngine.PolicyMap
 
@@ -92,6 +126,17 @@ func (a *Authorizer) ResetPolicies(ctx context.Context) error {
 			a.logger.Errorf("generate OPA policies error: %v", err)
 			return err
 		}
+
+	case "zanzibar":
+		// 关系元组 + 角色路由映射均经 policies/roles 装载。
+		tuples := a.generateZanzibarTuples(result)
+		roles := a.generateZanzibarRoles(result)
+		if err = a.engine.SetPolicies(ctx, authzEngine.PolicyMap{"tuples": tuples}, roles); err != nil {
+			a.logger.Errorf("set zanzibar policies error: %v", err)
+			return err
+		}
+		a.logger.Infof("reloaded zanzibar tuples [%d] successfully", len(tuples))
+		return nil
 
 	case "noop":
 		return nil
@@ -180,9 +225,9 @@ func (a *Authorizer) newEngine(ctx context.Context, cfg *EngineConfig) authzEngi
 	}
 }
 
-// newEngineZanzibar 创建 Zanzibar 引擎（未实现）
+// newEngineZanzibar 创建 Zanzibar（ReBAC）引擎。
 func (a *Authorizer) newEngineZanzibar(_ context.Context) authzEngine.Engine {
-	return nil
+	return NewZanzibarEngine()
 }
 
 // newEngineNoop 创建 Noop 引擎

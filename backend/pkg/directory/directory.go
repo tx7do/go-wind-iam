@@ -78,6 +78,13 @@ func GetConnector(name string) Connector {
 	return connectors[name]
 }
 
+// Register 显式注册一个连接器实例（等价 SetConnector；连接器自带 Name()）。
+// 开源构建在进程启动时注册内置的 LDAP 连接器，企业版可追加自有连接器。
+func Register(c Connector) { SetConnector(c) }
+
+// Registered 报告指定名称的连接器是否已注册。
+func Registered(name string) bool { return GetConnector(name) != nil }
+
 // Names 返回已注册连接器名清单,已排序保证稳定输出。
 func Names() []string {
 	mu.RLock()

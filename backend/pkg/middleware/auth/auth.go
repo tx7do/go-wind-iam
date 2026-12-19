@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"time"
 
 	"github.com/go-kratos/kratos/v2/log"
 	"github.com/go-kratos/kratos/v2/middleware"
@@ -18,6 +19,7 @@ import (
 
 	appViewer "go-wind-iam/pkg/entgo/viewer"
 	"go-wind-iam/pkg/metadata"
+	oidcLib "go-wind-iam/pkg/oidc"
 )
 
 var defaultAction = authzEngine.Action("ANY")
@@ -65,6 +67,51 @@ func Server(opts ...Option) middleware.Middleware {
 			}
 
 			ctx = NewContext(ctx, tokenPayload)
+
+			// DPoP 持有者绑定（RFC 9449 §4.3）：令牌带 cnf.jkt 时，请求必须携带
+			// 与令牌公钥指纹匹配的 DPoP 证明，且 htm/htu 与实际请求一致。
+			if tokenPayload.GetDpopJkt() != "" {
+				if !op.dpopEnabled {
+					op.log.Errorf("auth middleware: dpop-bound token rejected (dpop disabled)")
+					return nil, ErrInvalidDPoPProof
+				}
+				if htr, ok := tr.(*http.Transport); ok && htr.Request() != nil {
+					req := htr.Request()
+					proof := req.Header.Get(oidcLib.HeaderDPoP)
+					if proof == "" {
+						return nil, ErrMissingDPoPProof
+					}
+					parsed, perr := oidcLib.ParseDPoPProof(proof, req.Method, requestURL(req), time.Now())
+					if perr != nil {
+						op.log.Errorf("auth middleware: invalid dpop proof: %v", perr)
+						return nil, ErrInvalidDPoPProof
+					}
+					if parsed.JKT != tokenPayload.GetDpopJkt() {
+						op.log.Errorf("auth middleware: dpop proof key mismatch")
+						return nil, ErrDPoPKeyMismatch
+					}
+				}
+			}
+
+			// mTLS 证书绑定（RFC 8705 §3）：令牌带 cnf.x5t#S256 时，请求必须
+			// 携带指纹一致的客户端证书（经网关转发头提供）。
+			if tokenPayload.GetMtlsX5TS256() != "" {
+				if !op.dpopEnabled {
+					op.log.Errorf("auth middleware: mtls-bound token rejected (binding disabled)")
+					return nil, ErrInvalidClientCert
+				}
+				if htr, ok := tr.(*http.Transport); ok && htr.Request() != nil {
+					req := htr.Request()
+					presented, cerr := oidcLib.ClientCertThumbprintFromHeaders(req.Header.Get)
+					if cerr != nil || presented == "" {
+						return nil, ErrMissingClientCert
+					}
+					if !oidcLib.VerifyCertThumbprint(tokenPayload.GetMtlsX5TS256(), presented) {
+						op.log.Errorf("auth middleware: client certificate thumbprint mismatch")
+						return nil, ErrClientCertMismatch
+					}
+				}
+			}
 
 			if op.injectOperatorId {
 				if err = setRequestOperationId(req, tokenPayload); err != nil {

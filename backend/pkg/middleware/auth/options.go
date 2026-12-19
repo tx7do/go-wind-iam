@@ -68,6 +68,10 @@ type options struct {
 
 	enableAuthz bool // 是否启用鉴权
 
+	// dpopEnabled 是否接受带 DPoP 持有者绑定（cnf.jkt）的令牌。
+	// 默认关闭：未启用时，绑定令牌在缺少 DPoP 证明校验的情况下不被信任。
+	dpopEnabled bool
+
 	injectOperatorId bool
 	injectTenantId   bool
 	injectEnt        bool
@@ -127,6 +131,13 @@ func WithInjectEnt(enable bool) Option {
 func WithInjectMetadata(enable bool) Option {
 	return func(opts *options) {
 		opts.injectMetadata = enable
+	}
+}
+
+// WithDPoPEnabled 启用 DPoP 持有者绑定校验（RFC 9449）。
+func WithDPoPEnabled(enable bool) Option {
+	return func(opts *options) {
+		opts.dpopEnabled = enable
 	}
 }
 

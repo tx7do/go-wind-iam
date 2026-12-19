@@ -7,6 +7,8 @@ type PermissionData struct {
 	Path   string
 	Method string
 	Domain string
+	// Condition ABAC 条件收窄表达式（空 = 无附加条件）。
+	Condition string
 }
 
 type PermissionDataArray []PermissionData
@@ -25,3 +27,8 @@ type Provider interface {
 	// ProvidePolicies 提供策略数据
 	ProvidePolicies(ctx context.Context) (PermissionDataMap, error)
 }
+
+// ZanzibarTuplesKey 保留键：PermissionDataMap 中以该键挂 ReBAC 关系元组，
+// 由 zanzibar 引擎装载路径提取（元组编码在 PermissionData.Path，形如
+// `object#relation@user`），不占角色编码空间。
+const ZanzibarTuplesKey = "zanzibar-tuples"

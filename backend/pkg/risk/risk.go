@@ -101,3 +101,20 @@ func IsConfigured() bool {
 func Evaluate(ctx context.Context, attempt Attempt) (Decision, error) {
 	return Current().Evaluate(ctx, attempt)
 }
+
+// ReloadScoringPolicy 热更新当前评分型评估器的策略。
+//
+// 返回 true 表示当前判定器是 *ScoringEvaluator 且策略已替换；
+// 返回 false 表示当前判定器是其它实现（如企业版）或未装配，由调用方决定是否重置。
+func ReloadScoringPolicy(p ScoringPolicy) bool {
+	mu.RLock()
+	cur := current
+	mu.RUnlock()
+
+	se, ok := cur.(*ScoringEvaluator)
+	if !ok {
+		return false
+	}
+	se.SetPolicy(p)
+	return true
+}

@@ -17,6 +17,11 @@ type DiscoveryDocument struct {
 	CodeChallengeMethodsSupported    []string `json:"code_challenge_methods_supported"`
 
 	ClaimsSupported []string `json:"claims_supported"`
+
+	// TokenExchange / RFC 8693 扩展声明。
+	TokenEndpointAuthMethodsSupported []string `json:"token_endpoint_auth_methods_supported,omitempty"`
+	TokenExchangeSupported            bool     `json:"token_exchange_supported,omitempty"`
+	TokenTypesSupported               []string `json:"token_types_supported,omitempty"`
 }
 
 // EndpointPaths 规范路径常量(discovery 与 protocol_server 共用,漂移即编译错)。
@@ -26,9 +31,13 @@ const (
 	PathAuthorize = "/oauth2/v2/authorize"
 	PathToken     = "/oauth2/v2/token"
 	PathUserinfo  = "/userinfo"
-	PathLogin     = "/oauth2/v2/login"  // 内置登录页表单提交端点(非协议端点)
-	PathLogout    = "/oauth2/v2/logout" // RP 发起的单点登出(front-channel 简化版)
+	PathLogin     = "/oauth2/v2/login"   // 内置登录页表单提交端点(非协议端点)
+	PathLogout    = "/oauth2/v2/logout"  // RP 发起的单点登出(front-channel 简化版)
 	PathConsent   = "/oauth2/v2/consent" // 授权同意页(非协议端点)
+
+	// PathBranding 公开品牌查询端点(登录前匿名可读):按 ?tenant=<code> 返回白标主题
+	// (展示名/Logo/主色/登录域名),供前端登录页在渲染前拉取品牌。
+	PathBranding = "/oauth2/v2/branding"
 )
 
 // StandardEndpointPrefix issuer 前缀下的标准端点相对路径。
@@ -51,6 +60,10 @@ func NewDiscoveryDocument(issuer string) *DiscoveryDocument {
 		IDTokenSigningAlgValuesSupported: []string{"RS256"},
 		ScopesSupported:                  SupportedScopes(),
 		CodeChallengeMethodsSupported:    SupportedCodeChallengeMethods(),
+
+		TokenEndpointAuthMethodsSupported: []string{"client_secret_post", "client_secret_basic"},
+		TokenExchangeSupported:            true,
+		TokenTypesSupported:               []string{TokenTypeAccessToken},
 
 		ClaimsSupported: []string{
 			"iss", "sub", "aud", "exp", "iat", "auth_time", "nonce",

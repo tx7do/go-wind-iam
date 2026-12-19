@@ -55,7 +55,7 @@ func SupportedResponseTypes() []string {
 
 // SupportedGrantTypes 返回社区版支持的 grant_type 集合。
 func SupportedGrantTypes() []string {
-	return []string{GrantTypeAuthorizationCode, GrantTypeRefreshToken}
+	return []string{GrantTypeAuthorizationCode, GrantTypeRefreshToken, GrantTypeTokenExchange}
 }
 
 // SupportedCodeChallengeMethods 返回社区版支持的 PKCE 方法集合

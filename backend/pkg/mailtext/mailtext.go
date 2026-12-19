@@ -46,6 +46,8 @@ type mailCopy struct {
 	passwordResetBody  string
 	contactBindTitle   string
 	contactBindBody    string
+	invitationTitle    string
+	invitationBody     string
 	channelTestTitle   string
 	channelTestBody    string
 	ruleTestTitle      string
@@ -69,6 +71,8 @@ var tables = map[Locale]mailCopy{
 		passwordResetBody:  "您的密码重置验证码是：%s\n\n10 分钟内有效。若非本人操作请忽略本邮件。\n",
 		contactBindTitle:   "GoWind Admin 邮箱绑定验证码",
 		contactBindBody:    "您的邮箱绑定验证码是：%s\n\n10 分钟内有效。若非本人操作请忽略本邮件。\n",
+		invitationTitle:    "GoWind Admin 成员邀请",
+		invitationBody:     "您被邀请加入 GoWind Admin。\n\n邀请人：%s\n点击以下链接接受邀请（7 天内有效）：\n%s\n\n若非本人操作请忽略本邮件。\n",
 		channelTestTitle:   "GoWind Admin 通知渠道测试邮件",
 		channelTestBody:    "这是一封来自 GoWind Admin 的测试邮件。\n如果您收到了它，说明渠道 [%d] 配置可用。\n操作人用户 ID: %d\n",
 		ruleTestTitle:      "GoWind Admin 通知路由测试投递",
@@ -90,6 +94,8 @@ var tables = map[Locale]mailCopy{
 		passwordResetBody:  "Your password reset code is %s.\n\nIt expires in 10 minutes. Ignore this email if you did not request it.\n",
 		contactBindTitle:   "GoWind Admin email binding code",
 		contactBindBody:    "Your email binding code is %s.\n\nIt expires in 10 minutes. Ignore this email if you did not request it.\n",
+		invitationTitle:    "GoWind Admin member invitation",
+		invitationBody:     "You are invited to join GoWind Admin.\n\nInvited by: %s\nAccept the invitation via this link (valid for 7 days):\n%s\n\nIgnore this email if you were not expecting it.\n",
 		channelTestTitle:   "GoWind Admin notification channel test email",
 		channelTestBody:    "This is a test email from GoWind Admin.\nReceiving it means channel [%d] is configured correctly.\nOperator user ID: %d\n",
 		ruleTestTitle:      "GoWind Admin notification routing test delivery",
@@ -177,6 +183,12 @@ func EmailChangedNotice(ctx context.Context, oldEmail, newEmail string) (title, 
 func PasswordResetCode(ctx context.Context, code string) (title, content string) {
 	t := tableOf(ctx)
 	return t.passwordResetTitle, fmt.Sprintf(t.passwordResetBody, code)
+}
+
+// Invitation 成员邀请邮件。inviter 为邀请人展示名，link 为接受邀请的完整 URL。
+func Invitation(ctx context.Context, inviter, link string) (title, content string) {
+	t := tableOf(ctx)
+	return t.invitationTitle, fmt.Sprintf(t.invitationBody, inviter, link)
 }
 
 // ContactBindCode 邮箱绑定验证码邮件，对应 EventType_CONTACT_BIND_CODE。

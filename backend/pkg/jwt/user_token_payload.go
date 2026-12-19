@@ -23,6 +23,9 @@ const (
 	ClaimFieldRoleCodes = "roc"                   // 角色码列表
 	ClaimFieldDataScope = "ds"                    // 数据范围
 	ClaimFieldOrgUnitID = "ouid"                  // 组织单元 ID
+	// ClaimFieldConfirmation RFC 7800 / RFC 9449：令牌持有者绑定（DPoP / mTLS）。
+	// 值为 JSON 对象 {"jkt": "<JWK thumbprint>"}（DPoP）或 {"x5t#S256": "..."}（mTLS）。
+	ClaimFieldConfirmation = "cnf"
 )
 
 const (
@@ -94,6 +97,16 @@ func NewUserTokenAuthClaims(
 	}
 	if tokenPayload.OrgUnitId != nil {
 		authClaims[ClaimFieldOrgUnitID] = tokenPayload.GetOrgUnitId()
+	}
+	if tokenPayload.GetDpopJkt() != "" || tokenPayload.GetMtlsX5TS256() != "" {
+		cnf := map[string]interface{}{}
+		if tokenPayload.GetDpopJkt() != "" {
+			cnf["jkt"] = tokenPayload.GetDpopJkt()
+		}
+		if tokenPayload.GetMtlsX5TS256() != "" {
+			cnf["x5t#S256"] = tokenPayload.GetMtlsX5TS256()
+		}
+		authClaims[ClaimFieldConfirmation] = cnf
 	}
 
 	return &authClaims
@@ -178,6 +191,18 @@ func NewUserTokenPayloadWithClaims(claims *authn.AuthClaims) (*authenticationV1.
 		payload.OrgUnitId = trans.Ptr(orgUnitID)
 	}
 
+	// cnf（RFC 7800 确认声明）：持有者绑定。
+	// jkt → DPoP 公钥指纹（RFC 9449）；x5t#S256 → mTLS 证书指纹（RFC 8705）。
+	// 类型不符跳过而非崩溃（与其余字段一致的两值断言策略）。
+	if cnf, ok := (*claims)[ClaimFieldConfirmation].(map[string]interface{}); ok {
+		if jkt, ok := cnf["jkt"].(string); ok && jkt != "" {
+			payload.DpopJkt = trans.Ptr(jkt)
+		}
+		if tp, ok := cnf["x5t#S256"].(string); ok && tp != "" {
+			payload.MtlsX5TS256 = trans.Ptr(tp)
+		}
+	}
+
 	return payload, nil
 }
 
@@ -226,6 +251,15 @@ func NewUserTokenPayloadWithJwtMapClaims(claims jwt.MapClaims) (*authenticationV
 	orgUnitID, _ := claims[ClaimFieldOrgUnitID]
 	if v, ok := orgUnitID.(float64); ok {
 		payload.OrgUnitId = trans.Ptr(int64(v))
+	}
+
+	// cnf.jkt（RFC 7800 确认声明）：DPoP 持有者绑定指纹。
+	// 同样用两值断言，类型不符跳过而非崩溃。
+	cnf, _ := claims[ClaimFieldConfirmation]
+	if m, ok := cnf.(map[string]interface{}); ok {
+		if jkt, ok := m["jkt"].(string); ok && jkt != "" {
+			payload.DpopJkt = trans.Ptr(jkt)
+		}
 	}
 
 	roleCodes, _ := claims[ClaimFieldRoleCodes]

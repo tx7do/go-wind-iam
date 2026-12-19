@@ -6,8 +6,9 @@
 |---|---|
 | [iam_products_analysis.md](./iam_products_analysis.md) | 设计任何身份/授权功能前——主流 IAM 产品的领域模型、授权语义与协议要点，及十条设计启示 |
 | [project_structure.md](./project_structure.md) | 动手写代码前——产品定位、Open-Core 边界、仓库结构、接缝设计与实施路线图 |
+| [gap_analysis.md](./gap_analysis.md) | 排任何迭代前——能力矩阵对标与 P11 起路线图（含每阶段实现要点与遗留清单） |
 
-## 实施进展（P0–P6 已交付，详见 backend/AGENTS.md）
+## 实施进展（P0–P18 已交付，详见 backend/AGENTS.md 与 gap_analysis.md）
 
 | 阶段 | 内容 |
 |---|---|
@@ -23,13 +24,26 @@
 | P8 | 通知/站内信域全量恢复（E2E 全通） |
 | P9 | MFA 管理面 + 二段式登录页（enroll/解绑/挑战兑换，浏览器 E2E 全通） |
 | P10 | OIDC 内置登录页接入 MFA 因子表（修复协议链路绕过 TOTP，E2E 全通） |
+| P11 | 会话与设备可见性（设备列表/吊销会话） |
+| P12 | 自助注册与找回密码闭环（注册页/找回页/验证码缓存） |
+| P13 | 备份码 + WebAuthn/Passkey（MFA 完备性） |
+| P14 | 身份联邦：社交登录 + SAML 2.0 SP + 成员邀请 |
+| P15 | 同意管理 + 失败锁定（合规与抗爆破） |
+| P16 | SCIM 2.0 出入向 + 企业目录同步（LDAP/AD 连接器） |
+| P17 | 生命周期与治理（品牌白标、批量导入、账号注销、健康/就绪/指标端点） |
+| P18 | 差异化：ABAC 条件、ReBAC（Zanzibar 子集）、Token Exchange、DPoP、mTLS、动态组、JIT 特权激活、Hook 扩展点、角色继承、自适应风控、信任设备、asynq 周期任务与对应管理前端页 |
 | — | **2026-12-17 起纯开源定位**：原 Open-Core 企业功能全部并入本仓，接缝转为模块化扩展点 |
 
-## 待办（P7+）
+## 待办（下一批：各阶段「未做（留待后续）」运维类增强）
 
-- WebAuthn/Passkey 与备份码（proto 已留，MFA 目前仅 TOTP）
-- 登录 flow 状态机对象化（当前散在 authentication_service / mfa_service）
-- back-channel 通知 E2E 复验（本地 mock 端口环境）+ web SDK typecheck（需 node）
+见 [gap_analysis.md](./gap_analysis.md) 各阶段末尾的「未做」清单，归并后的重点：
+
+- 钩子派发历史持久化 + 按事件类型过滤与分页；core/admin 两进程配置热同步
+- 风控按租户开关、「仅记录不拦截」观察模式、设备指纹绑定信号、独立审计表
+- 动态组/目录同步的 cron 与开关可配置化（管理页可见可控）、目录同步结果落审计
+- 信任设备管理面（列表/撤销）；角色树管理页
+- ReBAC 元组批量导入导出与反向查询；ABAC 条件可视化编辑器
+- DPoP-Nonce 挑战；mTLS TLS 直连兜底；JIT 到期提醒通知
 
 ## 规划中的文档（随实施补充）
 

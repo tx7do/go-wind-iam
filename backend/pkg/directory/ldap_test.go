@@ -1,6 +1,14 @@
 package directory
 
-import "testing"
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/go-ldap/ldap/v3"
+	"github.com/stretchr/testify/require"
+)
 
 func TestLDAPConnector_Name(t *testing.T) {
 	c := NewLDAPConnector(LDAPConfig{URL: "ldap://127.0.0.1:389"})
@@ -53,4 +61,66 @@ func TestRegistry(t *testing.T) {
 	if got := GetConnector("no-such-connector"); got != nil {
 		t.Errorf("GetConnector(no-such) = %v, want nil", got)
 	}
+}
+
+// stubConnector 测试用连接器（可注入 Pull 行为）。
+type stubConnector struct {
+	name string
+	err  error
+}
+
+func (c *stubConnector) Name() string { return c.name }
+func (c *stubConnector) Pull(context.Context, time.Time) (Snapshot, error) {
+	if c.err != nil {
+		return Snapshot{}, c.err
+	}
+	return Snapshot{Users: []RemoteUser{{Username: "u1"}}, OrgUnits: []RemoteOrgUnit{{Name: "ou1"}}}, nil
+}
+
+// TestConnectorRegistry 注册/替换/注销与清单排序（0% 缺口补齐）。
+func TestConnectorRegistry(t *testing.T) {
+	SetConnector(&stubConnector{name: "ldap"})
+	SetConnector(&stubConnector{name: "ad"})
+	require.True(t, Registered("ldap"))
+	require.True(t, Registered("ad"))
+	require.Equal(t, []string{"ad", "ldap"}, Names())
+
+	// 覆盖注册
+	SetConnector(&stubConnector{name: "ldap", err: errors.New("down")})
+	conn := GetConnector("ldap")
+	require.NotNil(t, conn)
+	_, err := conn.Pull(context.Background(), time.Time{})
+	require.Error(t, err, "替换后的实例生效")
+
+	// nil / 空名不注册
+	SetConnector(nil)
+	SetConnector(&stubConnector{name: ""})
+	require.True(t, Registered("ldap"))
+
+	// 未知名称
+	require.False(t, Registered("feishu"))
+	require.Nil(t, GetConnector("feishu"))
+}
+
+// TestEntryUUIDOrDN 外部 ID 提取：entryUUID 优先 → objectGUID 兜底 → DN 兜底。
+func TestEntryUUIDOrDN(t *testing.T) {
+	withUUID := ldap.NewEntry("dn-1", map[string][]string{"entryUUID": {"uuid-9"}})
+	require.Equal(t, "uuid-9", entryUUIDOrDN(withUUID))
+
+	withGUID := ldap.NewEntry("dn-2", map[string][]string{"objectGUID": {"guid-7"}})
+	require.Equal(t, "guid-7", entryUUIDOrDN(withGUID))
+
+	onlyDN := ldap.NewEntry("dn-3", nil)
+	require.Equal(t, "dn-3", entryUUIDOrDN(onlyDN), "无属性时回退 DN")
+}
+
+// TestLDAPConnector_DialFail 连不上 LDAP 时 Pull 报错且错误带上下文。
+func TestLDAPConnector_DialFail(t *testing.T) {
+	conn := NewLDAPConnector(LDAPConfig{
+		URL: "ldap://127.0.0.1:1", // 不可达端口
+		BaseDN: "dc=x", TimeoutSeconds: 1,
+	})
+	_, err := conn.Pull(context.Background(), time.Time{})
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "ldap connect")
 }

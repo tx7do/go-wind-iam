@@ -213,12 +213,14 @@ func (p *oidcProvider) Exchange(ctx context.Context, params map[string]string) (
 		if verr != nil {
 			return nil, verr
 		}
-		// id_token 的声明优先于 userinfo（更权威），但 userinfo 有的字段保留
-		for k, v := range idClaims {
-			if _, exists := claims[k]; !exists {
-				claims[k] = v
+		// id_token 的声明优先于 userinfo（更权威:它是 IdP 签发的身份断言），
+		// userinfo 独有的字段补齐保留（审计修正:原实现方向反了,与注释意图相悖）。
+		for k, v := range claims {
+			if _, exists := idClaims[k]; !exists {
+				idClaims[k] = v
 			}
 		}
+		claims = idClaims
 	}
 
 	return p.extractIdentity(claims, tok.IDToken)

@@ -136,3 +136,83 @@ func TestTablesAreComplete(t *testing.T) {
 
 // pair 把 (title, content) 双返回值收成切片，便于放进 map 字面量批量断言。
 func pair(title, content string) []string { return []string{title, content} }
+
+// TestWithLocaleAndTagLanguage 显式 locale 覆盖请求头;BCP-47 标签归一;未知语言回默认。
+func TestWithLocaleAndTagLanguage(t *testing.T) {
+	// WithLocale 注入优先于请求头
+	ctx := WithLocale(context.Background(), LocaleEnUS)
+	title, content := RegisterCode(ctx, "246810")
+	require.Contains(t, title, "GoWind", "英文语表标题")
+	require.Contains(t, content, "246810", "验证码必须出现在正文里")
+
+	// LocaleOfTag 归一
+	loc, ok := LocaleOfTag("zh-CN")
+	require.True(t, ok)
+	require.Equal(t, LocaleZhCN, loc)
+	loc, ok = LocaleOfTag("en")
+	require.True(t, ok)
+	require.Equal(t, LocaleEnUS, loc)
+	loc, ok = LocaleOfTag("fr-FR")
+	require.False(t, ok, "不受支持的语言返回 false")
+	require.Equal(t, defaultLocale, loc)
+}
+
+// TestFullMailSuite 全部模板函数冒烟：非空、参数注入、语言分支。
+func TestFullMailSuite(t *testing.T) {
+	ctx := context.Background()
+	ctxEn := WithLocale(context.Background(), LocaleEnUS)
+
+	check := func(t *testing.T, title, content string, wantSub ...string) {
+		t.Helper()
+		require.NotEmpty(t, title)
+		require.NotEmpty(t, content)
+		for _, s := range wantSub {
+			require.Contains(t, title+content, s)
+		}
+	}
+
+	t.Run("注册验证码", func(t *testing.T) {
+		title, content := RegisterCode(ctx, "112233")
+		check(t, title, content, "112233")
+	})
+	t.Run("找回密码验证码", func(t *testing.T) {
+		title, content := PasswordResetCode(ctx, "445566")
+		check(t, title, content, "445566")
+	})
+	t.Run("邮箱换绑通知", func(t *testing.T) {
+		title, content := EmailChangedNotice(ctx, "old@x.com", "new@x.com")
+		check(t, title, content, "old@x.com", "new@x.com")
+	})
+	t.Run("成员邀请", func(t *testing.T) {
+		title, content := Invitation(ctx, "张三", "https://x/invite/tok")
+		check(t, title, content, "张三", "https://x/invite/tok")
+	})
+	t.Run("邮箱绑定验证码", func(t *testing.T) {
+		title, content := ContactBindCode(ctx, "778899")
+		check(t, title, content, "778899")
+	})
+	t.Run("渠道测试邮件", func(t *testing.T) {
+		title, content := ChannelTestEmail(ctx, 9, 10)
+		check(t, title, content, "9", "10")
+	})
+	t.Run("通知规则测试投递", func(t *testing.T) {
+		title, content := RuleTestNotification(ctx, 5, "PASSWORD_RESET_CODE")
+		check(t, title, content, "5", "PASSWORD_RESET_CODE")
+	})
+	t.Run("短信找回验证码", func(t *testing.T) {
+		title, content := SmsPasswordResetCode(ctx, "616263")
+		check(t, title, content, "616263")
+	})
+	t.Run("短信绑定验证码", func(t *testing.T) {
+		title, content := PhoneBindCode(ctx, "646566")
+		check(t, title, content, "646566")
+	})
+	t.Run("短信渠道测试", func(t *testing.T) {
+		title, content := ChannelTestSms(ctx, 3, 4)
+		check(t, title, content, "3", "4")
+	})
+	t.Run("英文语表", func(t *testing.T) {
+		title, content := RegisterCode(ctxEn, "112233")
+		check(t, title, content, "112233")
+	})
+}

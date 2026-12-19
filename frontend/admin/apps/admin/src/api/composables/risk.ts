@@ -5,7 +5,7 @@ import type { RiskPolicy } from '#/generated/api/admin/service/v1';
 import { useQuery } from '@tanstack/vue-query';
 
 import { apiClient } from '#/api/client';
-import { requestApi } from '#/transport/rest';
+import { PaginationQuery } from '#/transport/rest';
 
 // ==============================
 // 自适应风控策略（管理面）
@@ -89,18 +89,13 @@ export interface RiskEventListResponse {
   items: RiskEvent[];
 }
 
-/** 查询风控判定事件（分页;username 模糊过滤） */
+/** 查询风控判定事件（分页;username 模糊过滤走标准 query 参数） */
 export async function fetchRiskEvents(params: RiskEventQuery = {}) {
-  const search = new URLSearchParams();
-  if (params.page) search.set('page', String(params.page));
-  if (params.pageSize) search.set('pageSize', String(params.pageSize));
-  if (params.username) search.set('query', params.username);
-  const qs = search.toString();
-  const resp = await requestApi({
-    path: `/admin/v1/risk/events${qs ? `?${qs}` : ''}`,
-    method: 'GET',
-    body: null,
+  const query = new PaginationQuery({
+    paging: { page: params.page ?? 1, pageSize: params.pageSize ?? 20 },
+    formValues: params.username ? { username: params.username } : null,
   });
+  const resp = await apiClient.riskEventService.List(query.toRawParams());
   return resp as unknown as RiskEventListResponse;
 }
 

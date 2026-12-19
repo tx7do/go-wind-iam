@@ -1262,6 +1262,14 @@
     "moveTip": "Clearing the parent makes it a top-level role. The server rejects a parent whose permission set is not a superset, or that would form a cycle.",
     "moveSuccess": "Parent updated",
     "moveFailed": "Update failed (cycle or permission-set validation)",
-    "openRoleEdit": "Open role editor"
+    "openRoleEdit": "Open role editor",
+    "selected": "Role: {name}",
+    "colCode": "Code",
+    "colParent": "Parent",
+    "colStatus": "Status",
+    "colDesc": "Description",
+    "topLevel": "Top-level role",
+    "pickHint": "Role Details",
+    "pickEmpty": "Pick a role in the tree to view details and re-parent"
   }
 }

@@ -1265,6 +1265,14 @@
     "moveTip": "改为顶级角色即清除 parent_id；若目标父角色的权限集不是本角色权限集的超集，或会形成环，后端将拒绝。",
     "moveSuccess": "挂靠已更新",
     "moveFailed": "更新失败（可能触发了防环/权限集校验）",
-    "openRoleEdit": "打开角色编辑抽屉"
+    "openRoleEdit": "打开角色编辑抽屉",
+    "selected": "角色：{name}",
+    "colCode": "角色值",
+    "colParent": "父角色",
+    "colStatus": "状态",
+    "colDesc": "描述",
+    "topLevel": "顶级角色",
+    "pickHint": "角色详情",
+    "pickEmpty": "在左侧树中选择一个角色查看详情与挂靠调整"
   }
 }

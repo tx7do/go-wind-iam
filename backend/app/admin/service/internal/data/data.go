@@ -257,6 +257,42 @@ func NewPolicyEvaluationLogServiceClient(ctx *bootstrap.Context, r registry.Disc
 	return permissionV1.NewPolicyEvaluationLogServiceClient(cli)
 }
 
+func NewPermissionPolicyServiceClient(ctx *bootstrap.Context, r registry.Discovery) permissionV1.PermissionPolicyServiceClient {
+	cli, err := rpc.CreateGrpcClient(ctx.Context(), r, serviceid.NewDiscoveryName(serviceid.CoreService), ctx.GetConfig())
+	if err != nil {
+		return nil
+	}
+
+	return permissionV1.NewPermissionPolicyServiceClient(cli)
+}
+
+func NewRelationTupleServiceClient(ctx *bootstrap.Context, r registry.Discovery) permissionV1.RelationTupleServiceClient {
+	cli, err := rpc.CreateGrpcClient(ctx.Context(), r, serviceid.NewDiscoveryName(serviceid.CoreService), ctx.GetConfig())
+	if err != nil {
+		return nil
+	}
+
+	return permissionV1.NewRelationTupleServiceClient(cli)
+}
+
+func NewDynamicGroupServiceClient(ctx *bootstrap.Context, r registry.Discovery) permissionV1.DynamicGroupServiceClient {
+	cli, err := rpc.CreateGrpcClient(ctx.Context(), r, serviceid.NewDiscoveryName(serviceid.CoreService), ctx.GetConfig())
+	if err != nil {
+		return nil
+	}
+
+	return permissionV1.NewDynamicGroupServiceClient(cli)
+}
+
+func NewPrivilegeElevationServiceClient(ctx *bootstrap.Context, r registry.Discovery) permissionV1.PrivilegeElevationServiceClient {
+	cli, err := rpc.CreateGrpcClient(ctx.Context(), r, serviceid.NewDiscoveryName(serviceid.CoreService), ctx.GetConfig())
+	if err != nil {
+		return nil
+	}
+
+	return permissionV1.NewPrivilegeElevationServiceClient(cli)
+}
+
 func NewApiAuditLogServiceClient(ctx *bootstrap.Context, r registry.Discovery) auditV1.ApiAuditLogServiceClient {
 	cli, err := rpc.CreateGrpcClient(ctx.Context(), r, serviceid.NewDiscoveryName(serviceid.CoreService), ctx.GetConfig())
 	if err != nil {

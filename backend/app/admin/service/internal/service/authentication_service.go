@@ -62,9 +62,9 @@ func (s *AuthenticationService) Login(ctx context.Context, req *authenticationV1
 		req.UserId = trans.Ptr(operator.GetUserId())
 	}
 
-	// 把真实客户端 IP 透传给 core：core 侧只有 gRPC 上下文，取不到 HTTP 头，
-	// 否则设备会话的 IP/地理位置永远是空的。
-	ctx = withClientIP(ctx)
+	// 把真实客户端 IP/UA 透传给 core：core 侧只有 gRPC 上下文，取不到 HTTP 头，
+	// 否则设备会话的 IP/地理位置/UA 永远是空的。
+	ctx = withClientMeta(ctx)
 
 	resp, err := s.authenticationServiceClient.Login(ctx, req)
 	if err != nil {
@@ -83,17 +83,25 @@ func (s *AuthenticationService) Login(ctx context.Context, req *authenticationV1
 // clientIPMetadataKey 承载真实客户端 IP 的 gRPC 元数据键（与 core 侧约定）。
 const clientIPMetadataKey = "x-client-real-ip"
 
-// withClientIP 从入站 HTTP 请求取真实 IP 并写入出站 gRPC 元数据；取不到则原样返回。
-func withClientIP(ctx context.Context) context.Context {
+// clientUserAgentMetadataKey 承载客户端 UA 的 gRPC 元数据键（与 core 侧约定）。
+// 与 IP 同理：core 侧只有 gRPC 上下文，取不到入站 HTTP 的 User-Agent 头，
+// 不在此透传的话设备会话的 UA 永远为空。
+const clientUserAgentMetadataKey = "x-client-user-agent"
+
+// withClientMeta 从入站 HTTP 请求取真实 IP 与 UA 并写入出站 gRPC 元数据；
+// 两者都取不到则原样返回。
+func withClientMeta(ctx context.Context) context.Context {
 	htr, ok := kratosHttp.RequestFromServerContext(ctx)
 	if !ok || htr == nil {
 		return ctx
 	}
-	ip := applogging.ClientRealIP(htr)
-	if ip == "" {
-		return ctx
+	if ip := applogging.ClientRealIP(htr); ip != "" {
+		ctx = metadata.AppendToOutgoingContext(ctx, clientIPMetadataKey, ip)
 	}
-	return metadata.AppendToOutgoingContext(ctx, clientIPMetadataKey, ip)
+	if ua := htr.Header.Get(applogging.HeaderKeyUserAgent); ua != "" {
+		ctx = metadata.AppendToOutgoingContext(ctx, clientUserAgentMetadataKey, ua)
+	}
+	return ctx
 }
 
 // recordUserLastLogin 记录用户最后登录时间与 IP。

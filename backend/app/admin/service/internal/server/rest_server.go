@@ -62,6 +62,11 @@ func NewRestMiddleware(
 		adminV1.OperationFederationServiceAuthorize,
 		adminV1.OperationFederationServiceCallback,
 		adminV1.OperationFederationServiceCallbackGet,
+		// 成员邀请：邀请落地页与接受邀请（公开，受邀人未登录）
+		adminV1.OperationInvitationServiceGetInvitation,
+		adminV1.OperationInvitationServiceAcceptInvitation,
+		// 登录页品牌（公开，登录前拉取白标主题）
+		adminV1.OperationTenantServiceGetBranding,
 		// SCIM 2.0 目录同步端点（用 SCIM Token 自校验，不走平台 JWT）
 		service.OperationScimUsersList,
 		service.OperationScimUsersCreate,
@@ -100,6 +105,7 @@ func NewRestMiddleware(
 			auth.WithAccessTokenChecker(accessTokenChecker),
 			auth.WithInjectMetadata(true),
 			auth.WithInjectEnt(true),
+			auth.WithDPoPEnabled(true),
 		),
 		authz.Server(authorizer),
 	).Match(rpc.NewRestWhiteListMatcher()).Build())
@@ -135,6 +141,7 @@ func NewRestServer(
 	federationService *service.FederationService,
 	scimService *service.ScimService,
 	directorySyncService *service.DirectorySyncService,
+	invitationService *service.InvitationService,
 
 	dictTypeService *service.DictTypeService,
 	dictEntryService *service.DictEntryService,
@@ -144,6 +151,10 @@ func NewRestServer(
 	dataAccessAuditLogService *service.DataAccessAuditLogService,
 	loginAuditLogService *service.LoginAuditLogService,
 	policyEvaluationLogService *service.PolicyEvaluationLogService,
+	permissionPolicyService *service.PermissionPolicyService,
+	relationTupleService *service.RelationTupleService,
+	dynamicGroupService *service.DynamicGroupService,
+	privilegeElevationService *service.PrivilegeElevationService,
 	operationAuditLogService *service.OperationAuditLogService,
 	permissionAuditLogService *service.PermissionAuditLogService,
 	applicationService *service.ApplicationService,
@@ -157,6 +168,12 @@ func NewRestServer(
 	notificationTemplateBffService *service.NotificationTemplateService,
 	notificationPreferenceBffService *service.NotificationPreferenceService,
 	notificationChannelBffService *service.NotificationChannelService,
+
+	// hookSource 钩子运行时可观测快照源（由 wiring 注入，可为 nil）。
+	hookSource *HookSource,
+
+	// riskPolicySource 风控策略读写接缝（由 wiring 注入，可为 nil）。
+	riskPolicySource *RiskPolicySource,
 
 	// register:rest-param ── 新模块服务形参在此行后追加(make register 工具锚点,勿删)
 ) *http.Server {
@@ -185,6 +202,7 @@ func NewRestServer(
 	// SCIM 令牌管理端点（/admin/v1/scim/tokens，走平台 JWT + OPA）
 	adminV1.RegisterScimTokenServiceHTTPServer(srv, scimService)
 	adminV1.RegisterDirectorySyncServiceHTTPServer(srv, directorySyncService)
+	adminV1.RegisterInvitationServiceHTTPServer(srv, invitationService)
 
 	adminV1.RegisterUserProfileServiceHTTPServer(srv, userProfileService)
 	adminV1.RegisterUserServiceHTTPServer(srv, userService)
@@ -223,6 +241,10 @@ func NewRestServer(
 	adminV1.RegisterNotificationPreferenceServiceHTTPServer(srv, notificationPreferenceBffService)
 	adminV1.RegisterNotificationChannelServiceHTTPServer(srv, notificationChannelBffService)
 	adminV1.RegisterPolicyEvaluationLogServiceHTTPServer(srv, policyEvaluationLogService)
+	adminV1.RegisterPermissionPolicyServiceHTTPServer(srv, permissionPolicyService)
+	adminV1.RegisterRelationTupleServiceHTTPServer(srv, relationTupleService)
+	adminV1.RegisterDynamicGroupServiceHTTPServer(srv, dynamicGroupService)
+	adminV1.RegisterPrivilegeElevationServiceHTTPServer(srv, privilegeElevationService)
 
 	// 服务端全量导出（:export 手动锚点）：生成 Handler 走 JSON 编码器无法输出文件
 	// 字节流，手动注册，鉴权/审计照走中间件链（见 export_http.go）。
@@ -233,6 +255,10 @@ func NewRestServer(
 		dataAccessAuditLogService,
 		permissionAuditLogService,
 	)
+
+	// 钩子可观测性端点（/admin/v1/hooks、/admin/v1/hooks/stats、/admin/v1/hooks/history）
+	RegisterHookRoutes(srv, hookSource)
+	RegisterRiskRoutes(srv, riskPolicySource)
 
 	// register:rest-route ── 新模块服务路由在此行后注册(make register 工具锚点,勿删)
 

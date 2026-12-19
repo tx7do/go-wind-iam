@@ -77,13 +77,29 @@ func (p *AuthorizerProvider) ProvidePolicies(ctx context.Context) (authorizer.Pe
 				continue
 			}
 			dataArray = append(dataArray, authorizer.PermissionData{
-				Domain: strconv.FormatInt(item.GetTenantId(), 10),
-				Path:   e.GetPath(),
-				Method: e.GetMethod(),
+				Domain:    strconv.FormatInt(item.GetTenantId(), 10),
+				Path:      e.GetPath(),
+				Method:    e.GetMethod(),
+				Condition: e.GetCondition(),
 			})
 		}
 		if len(dataArray) > 0 {
 			result[item.GetRoleCode()] = dataArray
+		}
+	}
+
+	// ReBAC 关系元组：挂在 `zanzibar-tuples` 保留键下，由 Authorizer 的
+	// zanzibar 装载路径提取（不占角色编码空间）。
+	if tuples := resp.GetRelationTuples(); len(tuples) > 0 {
+		arr := make(authorizer.PermissionDataArray, 0, len(tuples))
+		for _, t := range tuples {
+			if t == "" {
+				continue
+			}
+			arr = append(arr, authorizer.PermissionData{Path: t})
+		}
+		if len(arr) > 0 {
+			result[authorizer.ZanzibarTuplesKey] = arr
 		}
 	}
 

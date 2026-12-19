@@ -16,6 +16,8 @@ import (
 	_ "github.com/tx7do/kratos-bootstrap/registry/etcd"
 	_ "github.com/tx7do/kratos-bootstrap/tracer"
 
+	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
+
 	"go-wind-iam/pkg/serviceid"
 )
 
@@ -40,5 +42,9 @@ func RunApp(version string) error {
 			Version: version,
 		},
 	)
+
+	// admin 侧读取同一份 configs/authenticator.yaml（钩子可观测快照源用）。
+	ctx.RegisterCustomConfig("Authenticator", &authenticationV1.AuthenticatorOptionWrapper{})
+
 	return bootstrap.RunApp(ctx, initApp)
 }

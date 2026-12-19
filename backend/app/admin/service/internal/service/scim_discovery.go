@@ -17,7 +17,7 @@ func (s *ScimService) handleServiceProviderConfig(ctx http.Context) error {
 	}
 
 	return s.writeScimJSON(ctx, 200, map[string]any{
-		"schemas": []string{"urn:ietf:params:scim:schemas:core:2.0:ServiceProviderConfig"},
+		"schemas":          []string{"urn:ietf:params:scim:schemas:core:2.0:ServiceProviderConfig"},
 		"documentationUri": "https://github.com/go-wind-iam",
 		"patch":            map[string]any{"supported": true},
 		"bulk":             map[string]any{"supported": false, "maxOperations": 0, "maxPayloadSize": 0},
@@ -47,12 +47,12 @@ func (s *ScimService) handleResourceTypes(ctx http.Context) error {
 
 	types := []map[string]any{
 		{
-			"schemas":      []string{"urn:ietf:params:scim:schemas:core:2.0:ResourceType"},
-			"id":           "User",
-			"name":         "User",
-			"endpoint":     "/Users",
-			"description":  "User Account",
-			"schema":       scim.SchemaUser,
+			"schemas":          []string{"urn:ietf:params:scim:schemas:core:2.0:ResourceType"},
+			"id":               "User",
+			"name":             "User",
+			"endpoint":         "/Users",
+			"description":      "User Account",
+			"schema":           scim.SchemaUser,
 			"schemaExtensions": []map[string]any{},
 			"meta": map[string]any{
 				"resourceType": "ResourceType",
@@ -60,12 +60,12 @@ func (s *ScimService) handleResourceTypes(ctx http.Context) error {
 			},
 		},
 		{
-			"schemas":      []string{"urn:ietf:params:scim:schemas:core:2.0:ResourceType"},
-			"id":           "Group",
-			"name":         "Group",
-			"endpoint":     "/Groups",
-			"description":  "Group",
-			"schema":       scim.SchemaGroup,
+			"schemas":          []string{"urn:ietf:params:scim:schemas:core:2.0:ResourceType"},
+			"id":               "Group",
+			"name":             "Group",
+			"endpoint":         "/Groups",
+			"description":      "Group",
+			"schema":           scim.SchemaGroup,
 			"schemaExtensions": []map[string]any{},
 			"meta": map[string]any{
 				"resourceType": "ResourceType",
@@ -84,10 +84,10 @@ func (s *ScimService) handleSchemas(ctx http.Context) error {
 
 	schemas := []map[string]any{
 		{
-			"schemas":      []string{"urn:ietf:params:scim:schemas:core:2.0:Schema"},
-			"id":           scim.SchemaUser,
-			"name":         "User",
-			"description":  "User Account",
+			"schemas":     []string{"urn:ietf:params:scim:schemas:core:2.0:Schema"},
+			"id":          scim.SchemaUser,
+			"name":        "User",
+			"description": "User Account",
 			"attributes": []map[string]any{
 				{"name": "userName", "type": "string", "multiValued": false, "required": true, "caseExact": false, "mutability": "readWrite", "returned": "default", "uniqueness": "server"},
 				{"name": "displayName", "type": "string", "multiValued": false, "required": false, "mutability": "readWrite", "returned": "default"},
@@ -113,10 +113,10 @@ func (s *ScimService) handleSchemas(ctx http.Context) error {
 			},
 		},
 		{
-			"schemas":      []string{"urn:ietf:params:scim:schemas:core:2.0:Schema"},
-			"id":           scim.SchemaGroup,
-			"name":         "Group",
-			"description":  "Group",
+			"schemas":     []string{"urn:ietf:params:scim:schemas:core:2.0:Schema"},
+			"id":          scim.SchemaGroup,
+			"name":        "Group",
+			"description": "Group",
 			"attributes": []map[string]any{
 				{"name": "displayName", "type": "string", "multiValued": false, "required": true, "mutability": "readWrite", "returned": "default", "uniqueness": "server"},
 				{"name": "externalId", "type": "string", "multiValued": false, "required": false, "mutability": "readWrite", "returned": "default"},

@@ -139,6 +139,33 @@ func (s *TenantService) TenantExists(ctx context.Context, req *identityV1.Tenant
 	return s.tenantServiceClient.TenantExists(ctx, req)
 }
 
+// GetBranding 查询登录页品牌（公开接口；按 ?code=<租户编码> 返回租户的白标主题字段）。
+//
+// 只暴露展示类字段（展示名/Logo/主色/登录域名），不含任何敏感配置；
+// 租户不存在时返回空对象，前端回退默认主题（不报错，避免登录页白屏）。
+func (s *TenantService) GetBranding(ctx context.Context, req *adminV1.GetBrandingRequest) (*identityV1.Tenant, error) {
+	if req == nil || req.GetCode() == "" {
+		return &identityV1.Tenant{}, nil
+	}
+
+	tenant, err := s.tenantServiceClient.Get(ctx, &identityV1.GetTenantRequest{
+		QueryBy: &identityV1.GetTenantRequest_Code{Code: req.GetCode()},
+	})
+	if err != nil || tenant == nil {
+		return &identityV1.Tenant{}, nil
+	}
+
+	return &identityV1.Tenant{
+		Id:                tenant.Id,
+		Name:              tenant.Name,
+		Code:              tenant.Code,
+		LogoUrl:           tenant.LogoUrl,
+		BrandDisplayName:  tenant.BrandDisplayName,
+		BrandPrimaryColor: tenant.BrandPrimaryColor,
+		BrandLoginDomain:  tenant.BrandLoginDomain,
+	}, nil
+}
+
 func (s *TenantService) CreateTenantWithAdminUser(ctx context.Context, req *identityV1.CreateTenantWithAdminUserRequest) (*emptypb.Empty, error) {
 	if err := requirePlatformAdmin(ctx, s.log, "tenant management"); err != nil {
 		return nil, err

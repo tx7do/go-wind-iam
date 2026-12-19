@@ -2,15 +2,22 @@ package app
 
 import (
 	"os"
+	"path/filepath"
+	"strings"
+	"time"
 
 	"github.com/go-kratos/kratos/v2"
 	appCrypto "github.com/tx7do/go-utils/crypto"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
+	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
+
 	"go-wind-iam/app/admin/service/internal/data"
 	"go-wind-iam/app/admin/service/internal/server"
 	"go-wind-iam/app/admin/service/internal/service"
 	"go-wind-iam/pkg/authorizer"
+	"go-wind-iam/pkg/hook"
 	"go-wind-iam/pkg/middleware/auth"
+	"go-wind-iam/pkg/risk"
 )
 
 // initApp 手写装配整个应用,是本服务的依赖注入点(替代原 google/wire 生成)。
@@ -55,6 +62,62 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	} else {
 		ctx.NewLoggerHelper("crypto/wiring").Warnf(
 			"ENCRYPTION_KEY not set: credential encryption DISABLED (secrets stored in plaintext)")
+	}
+
+	// Redis 客户端（admin BFF 侧：成员邀请等短生命周期事实）
+	redisClient, cleanupRedis, err := data.NewRedisClient(ctx)
+	if err != nil {
+		rollback()
+		return nil, nil, err
+	}
+	cleanups = append(cleanups, cleanupRedis)
+
+	invitationCache := data.NewInvitationCache(ctx, redisClient)
+
+	// 事件钩子（Hook / Action 扩展点）：admin BFF 侧做「可观测 + 配置管理」，
+	// 实际派发在 core-service（app/core/service/app/wiring.go）。
+	// 配置来源：configs/authenticator.yaml 的 hooks 段（hooks_json）。
+	hookHandler := buildHookHandler(ctx)
+	hookStore := hook.NewConfigStore(authenticatorConfigPath(ctx))
+	hookConfigs, hookEnabled, loadErr := hookStore.LoadWithEnabled()
+	if loadErr != nil {
+		ctx.NewLoggerHelper("hook/wiring").Warnf("load hook config file failed: %s", loadErr.Error())
+	}
+	if len(hookConfigs) == 0 {
+		if fromOption, optEnabled := hookConfigsFromOption(ctx); len(fromOption) > 0 {
+			hookConfigs = fromOption
+			hookEnabled = optEnabled
+		}
+	}
+	hookConfigMgr := hook.NewConfigManagerWithEnabled(hookConfigs, hookStore, hookEnabled)
+	hookHandler.SetEnabled(hookEnabled)
+	hookSource := server.NewHookSourceFromHandler(hookHandler)
+	hookSource.SetEnabled = func(enabled bool) {
+		_ = hookConfigMgr.UpdateEnabled(enabled)
+		hookHandler.SetEnabled(enabled)
+	}
+	hookSource.Configs = hookConfigMgr.List
+	hookSource.CreateConfig = hookConfigMgr.Create
+	hookSource.UpdateConfig = hookConfigMgr.Update
+	hookSource.DeleteConfig = hookConfigMgr.Delete
+	hookSource.Reload = func() error {
+		return hookHandler.ReplaceConfigs(hookConfigMgr.List())
+	}
+
+	// 风控策略（configs/authenticator.yaml 的 risk 段）：admin 侧读写配置并热更新
+	// 本进程的评分型评估器；core-service 重启后读同一份 yaml。
+	riskStore := risk.NewConfigStore(authenticatorConfigPath(ctx))
+	riskPolicy, riskErr := riskStore.Load()
+	if riskErr != nil {
+		ctx.NewLoggerHelper("risk/wiring").Warnf("load risk policy failed: %s", riskErr.Error())
+	}
+	riskConfigMgr := risk.NewConfigManager(riskPolicy, riskStore, func(p risk.ScoringPolicy) {
+		risk.ReloadScoringPolicy(p)
+	})
+	riskPolicySource := &server.RiskPolicySource{
+		Get:      riskConfigMgr.Get,
+		Update:   riskConfigMgr.Update,
+		Editable: true,
 	}
 
 	discovery := data.NewDiscovery(ctx)
@@ -102,6 +165,10 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	languageServiceClient := data.NewLanguageServiceClient(ctx, discovery)
 	dataAccessAuditLogServiceClient := data.NewDataAccessAuditLogServiceClient(ctx, discovery)
 	policyEvaluationLogServiceClient := data.NewPolicyEvaluationLogServiceClient(ctx, discovery)
+	permissionPolicyServiceClient := data.NewPermissionPolicyServiceClient(ctx, discovery)
+	relationTupleServiceClient := data.NewRelationTupleServiceClient(ctx, discovery)
+	dynamicGroupServiceClient := data.NewDynamicGroupServiceClient(ctx, discovery)
+	privilegeElevationServiceClient := data.NewPrivilegeElevationServiceClient(ctx, discovery)
 	operationAuditLogServiceClient := data.NewOperationAuditLogServiceClient(ctx, discovery)
 	permissionAuditLogServiceClient := data.NewPermissionAuditLogServiceClient(ctx, discovery)
 	federationServiceClient := data.NewFederationServiceClient(ctx, discovery)
@@ -138,6 +205,10 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	dataAccessAuditLogService := service.NewDataAccessAuditLogService(ctx, dataAccessAuditLogServiceClient)
 	loginAuditLogService := service.NewLoginAuditLogService(ctx, loginAuditLogServiceClient)
 	policyEvaluationLogService := service.NewPolicyEvaluationLogService(ctx, policyEvaluationLogServiceClient)
+	permissionPolicyService := service.NewPermissionPolicyService(ctx, permissionPolicyServiceClient, roleService)
+	relationTupleService := service.NewRelationTupleService(ctx, relationTupleServiceClient, roleService)
+	dynamicGroupService := service.NewDynamicGroupService(ctx, dynamicGroupServiceClient, roleService)
+	privilegeElevationService := service.NewPrivilegeElevationService(ctx, privilegeElevationServiceClient, roleService)
 	operationAuditLogService := service.NewOperationAuditLogService(ctx, operationAuditLogServiceClient)
 	permissionAuditLogService := service.NewPermissionAuditLogService(ctx, permissionAuditLogServiceClient)
 	applicationService := service.NewApplicationService(ctx, applicationServiceClient)
@@ -153,6 +224,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	federationBffService := service.NewFederationService(ctx, federationServiceClient)
 	scimBffService := service.NewScimService(ctx, scimServiceClient)
 	directorySyncBffService := service.NewDirectorySyncService(ctx, directorySyncServiceClient)
+	invitationBffService := service.NewInvitationService(ctx, invitationCache, userServiceClient, tenantServiceClient, authenticationServiceClient)
 
 	// 策略装载(位置约束):必须晚于 apiService 构造——apiService.init 启动期
 	// 同步 sys_apis(空库首次),core 侧随之收敛模板权限端点绑定;此时装载才能
@@ -188,6 +260,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		federationBffService,
 		scimBffService,
 		directorySyncBffService,
+		invitationBffService,
 		dictTypeService,
 		dictEntryService,
 		languageService,
@@ -195,6 +268,10 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		dataAccessAuditLogService,
 		loginAuditLogService,
 		policyEvaluationLogService,
+		permissionPolicyService,
+		relationTupleService,
+		dynamicGroupService,
+		privilegeElevationService,
 		operationAuditLogService,
 		permissionAuditLogService,
 		applicationService,
@@ -207,8 +284,90 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		notificationTemplateBffService,
 		notificationPreferenceBffService,
 		notificationChannelBffService,
+		hookSource,
+
+		riskPolicySource,
 		// register:rest-arg ── 新模块服务实参在此行后追加(make register 工具锚点,勿删)
 	)
 
 	return newApp(ctx, httpServer, sseServer), rollback, nil
+}
+
+// buildHookHandler 按 configs/authenticator.yaml 的 hooks 段构建事件钩子分发器
+// （admin 侧只读快照源）。
+//
+// fail-open：配置解析失败时记录警告并返回空注册表，保证钩子配置问题不会导致服务起不来。
+func buildHookHandler(ctx *bootstrap.Context) *hook.Handler {
+	logger := ctx.NewLoggerHelper("hook/wiring")
+
+	configs, enabled := hookConfigsFromOption(ctx)
+
+	registry, err := hook.BuildRegistry(configs)
+	if err != nil {
+		logger.Warnf("build hook registry failed, hooks disabled: %s", err.Error())
+		return hook.NewHandler(hook.NewRegistry(), 10*time.Second)
+	}
+
+	if len(configs) > 0 {
+		logger.Infof("registered %d event hook(s), enabled=%v", len(configs), enabled)
+	}
+
+	h := hook.NewHandler(registry, 10*time.Second)
+	h.SetEnabled(enabled)
+	return h
+}
+
+// authenticatorConfigPath 返回 configs/authenticator.yaml 的路径。
+//
+// 依据进程启动参数里的 -c / --conf 定位配置目录；未显式指定时按
+// kratos-bootstrap 的默认值（../../configs，相对服务目录）推断。
+// 路径不存在时返回空串（ConfigStore 退化为内存态，不落盘）。
+func authenticatorConfigPath(_ *bootstrap.Context) string {
+	dir := ""
+	for i, arg := range os.Args[1:] {
+		switch {
+		case arg == "-c" || arg == "--conf":
+			if i+2 < len(os.Args) {
+				dir = os.Args[i+2]
+			}
+		case strings.HasPrefix(arg, "-c="):
+			dir = strings.TrimPrefix(arg, "-c=")
+		case strings.HasPrefix(arg, "--conf="):
+			dir = strings.TrimPrefix(arg, "--conf=")
+		}
+	}
+	if dir == "" {
+		dir = "../../configs"
+	}
+	path := filepath.Join(dir, "authenticator.yaml")
+	if _, err := os.Stat(path); err != nil {
+		return ""
+	}
+	return path
+}
+
+// hookConfigsFromOption 从认证配置的 hooks 段读出钩子配置列表。
+// 未配置或解析失败返回 nil（等同不注册任何钩子）。
+func hookConfigsFromOption(ctx *bootstrap.Context) ([]hook.HookConfig, bool) {
+	raw, ok := ctx.GetCustomConfig("Authenticator")
+	if !ok {
+		return nil, true
+	}
+	wrapper, ok := raw.(*authenticationV1.AuthenticatorOptionWrapper)
+	if !ok || wrapper.GetAuthenticator() == nil {
+		return nil, true
+	}
+	hooks := wrapper.GetAuthenticator().GetHooks()
+	if hooks == nil {
+		return nil, true
+	}
+	if hooks.GetHooksJson() == "" {
+		return nil, hooks.GetEnabled()
+	}
+	configs, err := hook.LoadConfigs(hooks.GetHooksJson())
+	if err != nil {
+		ctx.NewLoggerHelper("hook/wiring").Warnf("load hook config failed, hooks disabled: %s", err.Error())
+		return nil, hooks.GetEnabled()
+	}
+	return configs, hooks.GetEnabled()
 }

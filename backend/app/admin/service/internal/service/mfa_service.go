@@ -63,13 +63,13 @@ func (s *MfaService) DisableMFA(ctx context.Context, req *authenticationV1.Disab
 
 // StartMFAChallenge 发起登录阶段挑战（免鉴权入口，直接转发）。
 func (s *MfaService) StartMFAChallenge(ctx context.Context, req *authenticationV1.StartMFAChallengeRequest) (*authenticationV1.StartMFAChallengeResponse, error) {
-	return s.mfaServiceClient.StartMFAChallenge(withClientIP(ctx), req)
+	return s.mfaServiceClient.StartMFAChallenge(withClientMeta(ctx), req)
 }
 
 // VerifyMFAChallenge 登录挑战验证:免鉴权入口(白名单),直接转发。
 func (s *MfaService) VerifyMFAChallenge(ctx context.Context, req *authenticationV1.VerifyMFAChallengeRequest) (*authenticationV1.VerifyMFAChallengeResponse, error) {
-	// 同 Login：把真实客户端 IP 透传给 core，供设备会话记录 IP/地理位置
-	return s.mfaServiceClient.VerifyMFAChallenge(withClientIP(ctx), req)
+	// 同 Login：把真实客户端 IP/UA 透传给 core，供设备会话记录 IP/地理位置/UA
+	return s.mfaServiceClient.VerifyMFAChallenge(withClientMeta(ctx), req)
 }
 
 // GenerateBackupCodes 生成一批备份码（明文仅返回一次）。

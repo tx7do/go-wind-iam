@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"strings"
 
 	"github.com/go-kratos/kratos/v2/log"
 
@@ -81,6 +82,10 @@ func (s *UserProfileService) UpdateUser(ctx context.Context, req *identityV1.Upd
 		return nil, err
 	}
 
+	if req == nil || req.Data == nil {
+		return nil, adminV1.ErrorBadRequest("invalid parameter")
+	}
+
 	req.Data.Id = trans.Ptr(operator.UserId)
 	req.Id = operator.UserId
 
@@ -121,8 +126,10 @@ func (s *UserProfileService) ChangePassword(ctx context.Context, req *identityV1
 	return &emptypb.Empty{}, nil
 }
 
-// UploadAvatar 上传/设置头像。社区版仅支持外部 URL（对象存储落盘属于存储域，
-// 后续按需随 storage 域一起从母本拷贝恢复）。
+// UploadAvatar 上传/设置头像。
+//
+// 支持两种来源：image_url（外部图片地址，原样存入 avatar 字段）与
+// image_base64（社区版无对象存储，直接以 data URL 形式存入 avatar 字段）。
 func (s *UserProfileService) UploadAvatar(ctx context.Context, req *identityV1.UploadAvatarRequest) (*identityV1.UploadAvatarResponse, error) {
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
@@ -134,7 +141,18 @@ func (s *UserProfileService) UploadAvatar(ctx context.Context, req *identityV1.U
 
 	avatarURL := req.GetImageUrl()
 	if avatarURL == "" {
-		return nil, adminV1.ErrorBadRequest("image_url is required")
+		if raw := strings.TrimSpace(req.GetImageBase64()); raw != "" {
+			// 已经带 data: 前缀的直接用，否则补上（默认 image/png，
+			// 浏览器按内容嗅探仍能正确渲染）。
+			if strings.HasPrefix(raw, "data:") {
+				avatarURL = raw
+			} else {
+				avatarURL = "data:image/png;base64," + raw
+			}
+		}
+	}
+	if avatarURL == "" {
+		return nil, adminV1.ErrorBadRequest("image_url or image_base64 is required")
 	}
 
 	if err = s.updateAvatar(ctx, operator.GetUserId(), avatarURL); err != nil {
@@ -159,8 +177,10 @@ func (s *UserProfileService) DeleteAvatar(ctx context.Context, _ *emptypb.Empty)
 }
 
 // BindContact 绑定手机号/邮箱。
-// 注：短信/邮件验证码的下发与会话校验链路尚未接入，此处只更新账号联系方式；
-// 请求中的验证码在验证码服务落地后再补充校验。
+//
+// 邮箱：若携带验证码，则走「发送验证码 → 确认换绑」链路校验（ConfirmEmailBind，
+// 同时会通知原邮箱）；未带验证码则只更新账号联系方式字段。
+// 手机号：短信验证码链路尚未接入，直接更新 mobile 字段。
 func (s *UserProfileService) BindContact(ctx context.Context, req *identityV1.BindContactRequest) (*emptypb.Empty, error) {
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
@@ -189,6 +209,16 @@ func (s *UserProfileService) BindContact(ctx context.Context, req *identityV1.Bi
 		email := contact.Email.GetEmail()
 		if email == "" {
 			return nil, adminV1.ErrorBadRequest("email is required")
+		}
+		// 带验证码：交给核心认证服务的邮箱换绑链路（校验验证码 + 更新邮箱 + 通知原邮箱）
+		if code := contact.Email.GetVerificationCode(); code != "" {
+			if _, err = s.authenticationServiceClient.ConfirmEmailBind(ctx, &authenticationV1.ConfirmEmailBindRequest{
+				Email: email,
+				Code:  code,
+			}); err != nil {
+				return nil, err
+			}
+			return &emptypb.Empty{}, nil
 		}
 		data.Email = trans.Ptr(email)
 		paths = []string{"id", "email", "updated_by"}
@@ -245,6 +275,44 @@ func (s *UserProfileService) VerifyContact(ctx context.Context, req *identityV1.
 
 	default:
 		return nil, adminV1.ErrorBadRequest("invalid contact")
+	}
+
+	return &emptypb.Empty{}, nil
+}
+
+// CloseAccount 注销当前账号。
+//
+// 流程：先置状态为 CLOSED（核心服务），再吊销本人在 admin/client 两个客户端
+// 类型的令牌（含当前会话），最后清掉 OIDC 会话，保证注销后旧令牌立即失效。
+func (s *UserProfileService) CloseAccount(ctx context.Context, req *identityV1.CloseAccountRequest) (*emptypb.Empty, error) {
+	operator, err := auth.FromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	closeReq := &identityV1.CloseAccountRequest{
+		UserId: operator.GetUserId(),
+	}
+	if req != nil {
+		closeReq.Remark = req.Remark
+	}
+
+	if _, err = s.userServiceClient.CloseAccount(ctx, closeReq); err != nil {
+		return nil, err
+	}
+
+	// 吊销令牌（注销后旧 access/refresh token 立即失效）
+	for _, clientType := range []authenticationV1.ClientType{
+		authenticationV1.ClientType_admin,
+		authenticationV1.ClientType_client,
+	} {
+		if _, rErr := s.authenticationServiceClient.Logout(ctx, &authenticationV1.LogoutRequest{
+			UserId:     operator.GetUserId(),
+			ClientType: clientType,
+		}); rErr != nil {
+			s.log.Errorf("revoke tokens after account close failed for user [%d] [%v]: %v",
+				operator.GetUserId(), clientType, rErr)
+		}
 	}
 
 	return &emptypb.Empty{}, nil

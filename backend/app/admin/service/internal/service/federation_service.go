@@ -15,7 +15,9 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 
 	adminV1 "go-wind-iam/api/gen/go/admin/service/v1"
+	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
+	"go-wind-iam/pkg/authcfg"
 	"go-wind-iam/pkg/middleware/auth"
 )
 
@@ -29,6 +31,9 @@ type FederationService struct {
 	log *log.Helper
 
 	federationServiceClient identityV1.FederationServiceClient
+
+	// federationCfg 联邦配置（configs/authenticator.yaml 的 federation 段）。
+	federationCfg *authenticationV1.Federation
 }
 
 func NewFederationService(
@@ -38,6 +43,7 @@ func NewFederationService(
 	return &FederationService{
 		log:                     log.NewHelper(log.With(ctx.GetLogger(), "module", "federation/service/admin-service")),
 		federationServiceClient: federationServiceClient,
+		federationCfg:           authcfg.FromContext(ctx).GetFederation(),
 	}
 }
 
@@ -162,10 +168,10 @@ func (s *FederationService) callback(ctx context.Context, req *adminV1.Federatio
 	}
 
 	resp, err := s.federationServiceClient.Callback(ctx, &identityV1.CallbackRequest{
-		Provider:     req.GetProvider(),
-		Params:       params,
-		CallbackUrl:  federationCallbackURL(req.GetProvider()),
-		ClientType:   "admin",
+		Provider:    req.GetProvider(),
+		Params:      params,
+		CallbackUrl: s.federationCallbackURL(req.GetProvider()),
+		ClientType:  "admin",
 	})
 	if err != nil {
 		return nil, err
@@ -288,20 +294,21 @@ func (s *FederationService) UnlinkMyIdentity(ctx context.Context, req *adminV1.U
 }
 
 // federationCallbackURL 拼出某身份源的联邦回调地址（admin BFF 的公开回调端点）。
-func federationCallbackURL(provider string) string {
-	return federationCallbackBase + "/" + provider
+func (s *FederationService) federationCallbackURL(provider string) string {
+	return s.callbackBase() + "/" + provider
 }
 
-// federationCallbackBase 联邦回调基址。
-// 默认指向本机 admin 的公开回调端点；部署时用环境变量 FEDERATION_CALLBACK_BASE 覆盖
-// （如 https://iam.example.com/admin/v1/federation/callback）。
-var federationCallbackBase = envOr("FEDERATION_CALLBACK_BASE", "http://localhost:5600/admin/v1/federation/callback")
-
-func envOr(key, def string) string {
-	if v := os.Getenv(key); v != "" {
+// callbackBase 联邦回调基址：优先 configs/authenticator.yaml 的
+// federation.callback_base，其次环境变量 FEDERATION_CALLBACK_BASE，
+// 缺省指向本机 admin 的公开回调端点。
+func (s *FederationService) callbackBase() string {
+	if v := strings.TrimRight(s.federationCfg.GetCallbackBase(), "/"); v != "" {
+		return v
+	}
+	if v := os.Getenv("FEDERATION_CALLBACK_BASE"); v != "" {
 		return strings.TrimRight(v, "/")
 	}
-	return def
+	return "http://localhost:5600/admin/v1/federation/callback"
 }
 
 // callbackParamsFromContext 从请求上下文的 query/header 中取回调参数。

@@ -192,6 +192,54 @@ func (s *UserService) Create(ctx context.Context, req *identityV1.CreateUserRequ
 	return s.userServiceClient.Create(ctx, req)
 }
 
+// BatchCreate 批量创建用户。
+//
+// 与 Create 共用同一套校验（席位配额 / 操作者存在性 / 角色归属），
+// 逐条创建而不是整批事务：某条失败不影响已成功的，返回 created_ids；
+// 全部失败时返回 BadRequest，部分失败由调用方根据数量自行判断。
+func (s *UserService) BatchCreate(ctx context.Context, req *identityV1.BatchCreateUsersRequest) (*identityV1.BatchCreateUsersResponse, error) {
+	if req == nil || len(req.GetItems()) == 0 {
+		return nil, adminV1.ErrorBadRequest("invalid request")
+	}
+
+	operator, err := auth.FromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	created := make([]int64, 0, len(req.GetItems()))
+	var failures []string
+	for _, item := range req.GetItems() {
+		if item == nil {
+			continue
+		}
+		u, cErr := s.Create(ctx, &identityV1.CreateUserRequest{Data: item})
+		if cErr != nil {
+			name := item.GetUsername()
+			if name == "" {
+				name = item.GetEmail()
+			}
+			if name == "" {
+				name = fmt.Sprintf("#%d", len(created)+len(failures)+1)
+			}
+			failures = append(failures, fmt.Sprintf("%s: %v", name, cErr))
+			continue
+		}
+		if u != nil && u.GetId() > 0 {
+			created = append(created, u.GetId())
+		}
+	}
+
+	if len(failures) > 0 && len(created) == 0 {
+		return nil, adminV1.ErrorBadRequest("batch create failed: %s", failures[0])
+	}
+	if len(failures) > 0 {
+		s.log.Warnf("batch create partially failed for operator [%d]: %v", operator.GetUserId(), failures)
+	}
+
+	return &identityV1.BatchCreateUsersResponse{CreatedIds: created}, nil
+}
+
 func (s *UserService) Update(ctx context.Context, req *identityV1.UpdateUserRequest) (*emptypb.Empty, error) {
 	if req == nil || req.Data == nil {
 		return nil, adminV1.ErrorBadRequest("invalid request")

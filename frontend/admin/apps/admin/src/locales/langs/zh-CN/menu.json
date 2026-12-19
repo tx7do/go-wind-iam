@@ -47,7 +47,8 @@
     "scim": "企业目录同步",
     "scimToken": "SCIM 令牌",
     "scimProvisionTarget": "出向推送目标",
-    "directorySync": "入向目录同步"
+    "directorySync": "入向目录同步",
+    "periodicTask": "周期任务"
   },
   "log": {
     "moduleName": "日志审计",

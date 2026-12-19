@@ -1107,6 +1107,21 @@
     "checkResult": "Result: {allowed}",
     "checkFailed": "Check failed"
   },
+  "periodicTask": {
+    "moduleName": "Periodic Tasks",
+    "tip": "Three resident asynq periodic tasks for the differentiated capabilities (dynamic group reconcile / JIT expiry reclaim / directory sync). Toggling takes effect immediately (handlers check before each run); the cron schedule is fixed at asynq registration and is read-only here — edit configs/authenticator.yaml and restart core to change it.",
+    "colName": "Task",
+    "colCron": "Schedule",
+    "colDescription": "Description",
+    "colEnabled": "Enabled",
+    "refresh": "Refresh",
+    "enableSuccess": "Task enabled",
+    "disableSuccess": "Task disabled (skipped from the next tick)",
+    "enableConfirm": "Enable this periodic task?",
+    "disableConfirm": "Disable this periodic task? It will not run again until re-enabled.",
+    "toggleFailed": "Operation failed",
+    "loadFailed": "Failed to load periodic tasks"
+  },
   "risk": {
     "moduleName": "Adaptive Risk Policy",
     "tip": "The policy lives in the risk section of configs/authenticator.yaml. Saving applies it to the scoring evaluator immediately. Scores reaching the MFA threshold force a second factor; scores reaching the deny threshold reject the login.",

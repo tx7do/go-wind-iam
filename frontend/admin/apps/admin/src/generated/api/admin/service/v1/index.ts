@@ -5005,6 +5005,8 @@ export type notificationservicev1_EventType =
   // 手机号绑定验证码短信：由 SMS 渠道显式投递（调用方带 channel=SMS，不经路由表），
   // 正文来自渠道行配置的审核模板，占位值走 params.code。
   | 'PHONE_BIND_CODE'
+  // JIT 特权激活即将到期提醒（由到期回收周期任务扫描触发，显式走 EMAIL 投递给本人）
+  | 'PRIVILEGE_EXPIRING'
   // 风险告警（风控接缝判定高风险时触发，走 Webhook 通知）
   | 'RISK_ALERT';
 // 投递渠道
@@ -8446,6 +8448,41 @@ export type RevokeConsentRequest = {
   id: string | undefined;
 };
 
+// 信任设备条目(MFA 记住本设备)
+export type TrustedDevice = {
+  deviceId: string | undefined;
+  expiresAt: undefined | wellKnownTimestamp;
+  ip: string | undefined;
+  issuedAt: undefined | wellKnownTimestamp;
+  lastUsedAt: undefined | wellKnownTimestamp;
+  token: string | undefined;
+  // 展示用前 8 位(完整 token 已在上面,前端展示请打码)
+  tokenPrefix: string | undefined;
+};
+
+export type ListTrustedDevicesResponse = {
+  items: TrustedDevice[] | undefined;
+};
+
+export type RevokeMyTrustedDeviceRequest = {
+  // 路径参数,即完整设备令牌
+  token: string | undefined;
+};
+
+export type RevokeTrustedDevicesResponse = {
+  revoked: number | undefined;
+};
+
+export type ListUserTrustedDevicesRequest = {
+  // 路径参数,用户ID
+  id: string | undefined;
+};
+
+export type RevokeUserTrustedDevicesRequest = {
+  // 路径参数,用户ID
+  id: string | undefined;
+};
+
 // 会话管理服务(设备可见性:用户自助 + 管理员代管)。
 //
 // 会话事实源是 core 的 Redis(OIDC 浏览器会话),admin 经 gRPC 代理。
@@ -8472,6 +8509,26 @@ export interface SessionService {
   RevokeUserSessions(
     request: RevokeUserSessionsRequest,
   ): Promise<RevokeSessionsResponse>;
+  // 我的信任设备
+  ListMyTrustedDevices(
+    request: wellKnownEmpty,
+  ): Promise<ListTrustedDevicesResponse>;
+  // 撤销我的一台信任设备(下次该设备登录重新走 MFA 挑战)
+  RevokeMyTrustedDevice(
+    request: RevokeMyTrustedDeviceRequest,
+  ): Promise<wellKnownEmpty>;
+  // 撤销我的全部信任设备
+  RevokeAllMyTrustedDevices(
+    request: wellKnownEmpty,
+  ): Promise<RevokeTrustedDevicesResponse>;
+  // 某用户的信任设备(管理员代管)
+  ListUserTrustedDevices(
+    request: ListUserTrustedDevicesRequest,
+  ): Promise<ListTrustedDevicesResponse>;
+  // 撤销某用户的全部信任设备(管理员代管;下次登录全部重新走 MFA)
+  RevokeUserTrustedDevices(
+    request: RevokeUserTrustedDevicesRequest,
+  ): Promise<RevokeTrustedDevicesResponse>;
   // 我的已授权应用(OIDC consent)
   ListMyConsents(
     request: wellKnownEmpty,
@@ -8536,6 +8593,57 @@ export function createSessionServiceClient(
         service: 'SessionService',
         method: 'RevokeUserSessions',
       }) as Promise<RevokeSessionsResponse>;
+    },
+    ListMyTrustedDevices(_request) {
+      const path = `/admin/v1/trusted-devices`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'SessionService',
+        method: 'ListMyTrustedDevices',
+      }) as Promise<ListTrustedDevicesResponse>;
+    },
+    RevokeMyTrustedDevice(request) {
+      if (request.token === undefined || request.token === null) {
+        throw new Error('missing required field request.token');
+      }
+      const path = `/admin/v1/trusted-devices/${request.token}`;
+      const body = null;
+      return transport.unary(path, 'DELETE', body, {
+        service: 'SessionService',
+        method: 'RevokeMyTrustedDevice',
+      }) as Promise<wellKnownEmpty>;
+    },
+    RevokeAllMyTrustedDevices(request) {
+      const path = `/admin/v1/trusted-devices/revoke-all`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'SessionService',
+        method: 'RevokeAllMyTrustedDevices',
+      }) as Promise<RevokeTrustedDevicesResponse>;
+    },
+    ListUserTrustedDevices(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/users/${request.id}/trusted-devices`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'SessionService',
+        method: 'ListUserTrustedDevices',
+      }) as Promise<ListTrustedDevicesResponse>;
+    },
+    RevokeUserTrustedDevices(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/users/${request.id}/trusted-devices/revoke`;
+      const bodyMap = { ...request } as Record<string, unknown>;
+      delete bodyMap["id"];
+      const body = JSON.stringify(bodyMap);
+      return transport.unary(path, 'POST', body, {
+        service: 'SessionService',
+        method: 'RevokeUserTrustedDevices',
+      }) as Promise<RevokeTrustedDevicesResponse>;
     },
     ListMyConsents(_request) {
       const path = `/admin/v1/consents`;

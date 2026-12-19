@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { Session } from '#/api';
+import type { Session, TrustedDevice } from '#/api';
 
 import { computed, onMounted, ref } from 'vue';
 
@@ -20,18 +20,24 @@ import {
 
 import {
   listMySessionsApi,
+  listMyTrustedDevicesApi,
+  revokeAllMyTrustedDevicesApi,
   revokeMySessionApi,
+  revokeMyTrustedDeviceApi,
   revokeOtherSessionsApi,
 } from '#/api';
 
 /**
- * 我的登录设备。
+ * 我的登录设备 + 信任设备。
  *
  * 会话事实源在服务端;这里只做展示与踢出。踢掉「当前设备」等价于主动登出，
- * 踢其它设备不影响本机。
+ * 踢其它设备不影响本机。信任设备撤销后，该设备下次登录要重新走动态码挑战。
  */
 const loading = ref(false);
 const items = ref<Session[]>([]);
+
+const trustedLoading = ref(false);
+const trustedItems = ref<TrustedDevice[]>([]);
 
 const columns = [
   // 设备列给足宽度：它同时承载"当前设备"标签与客户端串，压缩会两样都看不清
@@ -55,9 +61,27 @@ const columns = [
   { title: '操作', key: 'action', width: 90 },
 ];
 
+const trustedColumns = [
+  {
+    title: '设备标识',
+    dataIndex: 'deviceId',
+    key: 'deviceId',
+    width: 180,
+    ellipsis: true,
+  },
+  { title: '令牌', dataIndex: 'tokenPrefix', key: 'tokenPrefix', width: 120 },
+  { title: 'IP', dataIndex: 'ip', key: 'ip', width: 130 },
+  { title: '信任于', dataIndex: 'issuedAt', key: 'issuedAt', width: 155 },
+  { title: '最近使用', dataIndex: 'lastUsedAt', key: 'lastUsedAt', width: 155 },
+  { title: '到期', dataIndex: 'expiresAt', key: 'expiresAt', width: 155 },
+  { title: '操作', key: 'action', width: 90 },
+];
+
 const hasOthers = computed(() =>
   items.value.some((it: Session) => !it.current),
 );
+
+const hasTrusted = computed(() => trustedItems.value.length > 0);
 
 /** 后端返回的是 RFC3339 纳秒串，转成本地可读时间 */
 function fmt(v?: string): string {
@@ -79,6 +103,17 @@ async function load() {
     message.error('加载登录设备失败');
   } finally {
     loading.value = false;
+  }
+}
+
+async function loadTrusted() {
+  trustedLoading.value = true;
+  try {
+    trustedItems.value = await listMyTrustedDevicesApi();
+  } catch {
+    message.error('加载信任设备失败');
+  } finally {
+    trustedLoading.value = false;
   }
 }
 
@@ -111,7 +146,31 @@ async function revokeOthers() {
   }
 }
 
-onMounted(load);
+async function revokeTrustedOne(row: TrustedDevice) {
+  if (!row.token) return;
+  try {
+    await revokeMyTrustedDeviceApi(row.token);
+    message.success('已取消信任，该设备下次登录需重新验证动态码');
+    await loadTrusted();
+  } catch {
+    message.error('操作失败');
+  }
+}
+
+async function revokeAllTrusted() {
+  try {
+    const n = await revokeAllMyTrustedDevicesApi();
+    message.success(`已取消信任 ${n} 台设备`);
+    await loadTrusted();
+  } catch {
+    message.error('操作失败');
+  }
+}
+
+onMounted(() => {
+  load();
+  loadTrusted();
+});
 </script>
 
 <template>
@@ -172,6 +231,63 @@ onMounted(load);
         </Table>
 
         <Empty v-else-if="!loading" description="暂无活跃设备" />
+      </Spin>
+    </Card>
+
+    <Card title="我的信任设备" :bordered="false" class="mt-4">
+      <template #extra>
+        <Popconfirm
+          title="将取消信任全部设备（下次登录都要重新验证动态码），确定？"
+          :disabled="!hasTrusted"
+          @confirm="revokeAllTrusted"
+        >
+          <Button danger :disabled="!hasTrusted">全部取消信任</Button>
+        </Popconfirm>
+      </template>
+      <p class="text-muted-foreground mb-2 text-sm">
+        登录时勾选「记住本设备」的设备列表；信任期内二次登录免动态码，撤销后恢复验证。
+      </p>
+
+      <Spin :spinning="trustedLoading">
+        <Table
+          v-if="trustedItems.length > 0"
+          :columns="trustedColumns"
+          :data-source="trustedItems"
+          :pagination="false"
+          :scroll="{ x: 900 }"
+          row-key="token"
+          size="middle"
+        >
+          <template #bodyCell="{ column, record }">
+            <template v-if="column.key === 'deviceId'">
+              <span :title="record.deviceId">{{
+                record.deviceId || '未上报设备标识'
+              }}</span>
+            </template>
+            <template v-else-if="column.key === 'tokenPrefix'">
+              <Tag color="default">{{ record.tokenPrefix }}…</Tag>
+            </template>
+            <template v-else-if="column.key === 'issuedAt'">
+              {{ fmt(record.issuedAt) }}
+            </template>
+            <template v-else-if="column.key === 'lastUsedAt'">
+              {{ fmt(record.lastUsedAt) }}
+            </template>
+            <template v-else-if="column.key === 'expiresAt'">
+              {{ fmt(record.expiresAt) }}
+            </template>
+            <template v-else-if="column.key === 'action'">
+              <Popconfirm
+                title="取消信任后该设备下次登录需重新验证动态码，确定？"
+                @confirm="revokeTrustedOne(record as TrustedDevice)"
+              >
+                <Button type="link" danger size="small">取消信任</Button>
+              </Popconfirm>
+            </template>
+          </template>
+        </Table>
+
+        <Empty v-else-if="!trustedLoading" description="暂无信任设备" />
       </Spin>
     </Card>
   </Page>

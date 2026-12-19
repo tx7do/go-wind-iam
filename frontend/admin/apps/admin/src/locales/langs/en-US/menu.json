@@ -47,7 +47,8 @@
     "scim": "Directory Sync",
     "scimToken": "SCIM Tokens",
     "scimProvisionTarget": "Provisioning Targets",
-    "directorySync": "Inbound Directory Sync"
+    "directorySync": "Inbound Directory Sync",
+    "periodicTask": "Periodic Tasks"
   },
   "log": {
     "moduleName": "Audit Logs",

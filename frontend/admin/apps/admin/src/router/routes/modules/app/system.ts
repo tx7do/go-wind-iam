@@ -385,6 +385,18 @@ const system: RouteRecordRaw[] = [
               },
             ],
           },
+          {
+            path: '/system/periodic-tasks',
+            name: 'PeriodicTaskManagement',
+            meta: {
+              order: 6,
+              icon: 'lucide:timer',
+              title: $t('menu.system.periodicTask'),
+              authority: ['sys:platform_admin'],
+            },
+            component: () =>
+              import('#/views/app/system/periodic-task/index.vue'),
+          },
         ],
       },
       {

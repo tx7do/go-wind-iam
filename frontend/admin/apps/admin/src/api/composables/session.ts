@@ -1,4 +1,8 @@
-import type { Consent, Session } from '#/generated/api/admin/service/v1';
+import type {
+  Consent,
+  Session,
+  TrustedDevice,
+} from '#/generated/api/admin/service/v1';
 
 import { apiClient } from '#/api/client';
 
@@ -38,6 +42,45 @@ export async function revokeUserSessionsApi(
   const resp = await apiClient.sessionService.RevokeUserSessions({
     id: userId,
     keepSessionId,
+  });
+  return resp.revoked ?? 0;
+}
+
+// ── 信任设备（MFA 记住本设备）──
+
+/** 我的信任设备 */
+export async function listMyTrustedDevicesApi(): Promise<TrustedDevice[]> {
+  const resp = await apiClient.sessionService.ListMyTrustedDevices({});
+  return resp.items ?? [];
+}
+
+/** 撤销我的一台信任设备（下次该设备登录重新走动态码） */
+export function revokeMyTrustedDeviceApi(token: string) {
+  return apiClient.sessionService.RevokeMyTrustedDevice({ token });
+}
+
+/** 撤销我的全部信任设备；返回撤销数量 */
+export async function revokeAllMyTrustedDevicesApi(): Promise<number> {
+  const resp = await apiClient.sessionService.RevokeAllMyTrustedDevices({});
+  return resp.revoked ?? 0;
+}
+
+/** 管理员：查看某用户的信任设备 */
+export async function listUserTrustedDevicesApi(
+  userId: string,
+): Promise<TrustedDevice[]> {
+  const resp = await apiClient.sessionService.ListUserTrustedDevices({
+    id: userId,
+  });
+  return resp.items ?? [];
+}
+
+/** 管理员：撤销某用户的全部信任设备 */
+export async function revokeUserTrustedDevicesApi(
+  userId: string,
+): Promise<number> {
+  const resp = await apiClient.sessionService.RevokeUserTrustedDevices({
+    id: userId,
   });
   return resp.revoked ?? 0;
 }

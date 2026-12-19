@@ -1110,6 +1110,21 @@
     "checkResult": "结果：{allowed}",
     "checkFailed": "检查失败"
   },
+  "periodicTask": {
+    "moduleName": "周期任务",
+    "tip": "三个差异化能力的 asynq 常驻周期任务（动态组重算 / JIT 到期回收 / 目录同步）。开关停/起即时生效（下一个执行周期起空转）；执行周期（cron）由 asynq 注册期读死，只能查看，修改需直接编辑 configs/authenticator.yaml 后重启 core。",
+    "colName": "任务",
+    "colCron": "执行周期",
+    "colDescription": "说明",
+    "colEnabled": "启用",
+    "refresh": "刷新",
+    "enableSuccess": "任务已启用",
+    "disableSuccess": "任务已停用（下一个执行周期起空转）",
+    "enableConfirm": "确认启用该周期任务？",
+    "disableConfirm": "确认停用该周期任务？停用后到下一次启用前不会自动执行。",
+    "toggleFailed": "操作失败",
+    "loadFailed": "加载周期任务失败"
+  },
   "risk": {
     "moduleName": "自适应风控策略",
     "tip": "风控策略落在 configs/authenticator.yaml 的 risk 段；保存后立即热更新本进程的评分型评估器。总分达到「要求 MFA」阈值则强制二次验证，达到「拒绝」阈值则直接拒绝登录。",

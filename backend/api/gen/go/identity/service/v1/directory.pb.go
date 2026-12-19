@@ -10,7 +10,7 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	emptypb "google.golang.org/protobuf/types/known/emptypb"
-	_ "google.golang.org/protobuf/types/known/timestamppb"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -138,7 +138,11 @@ type SyncDirectoryResponse struct {
 	UsersDisabled   int32                  `protobuf:"varint,5,opt,name=users_disabled,json=usersDisabled,proto3" json:"users_disabled,omitempty"`
 	LinksCreated    int32                  `protobuf:"varint,6,opt,name=links_created,json=linksCreated,proto3" json:"links_created,omitempty"`
 	// 本次同步的错误（非致命，逐条记录）
-	Errors        []string `protobuf:"bytes,7,rep,name=errors,proto3" json:"errors,omitempty"`
+	Errors []string `protobuf:"bytes,7,rep,name=errors,proto3" json:"errors,omitempty"`
+	// 本次拉取使用的增量水位（上次成功同步时间;零值 = 全量）
+	Since *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=since,proto3,oneof" json:"since,omitempty"`
+	// 是否全量同步（水位缺失/首启）
+	FullSync      *bool `protobuf:"varint,9,opt,name=full_sync,json=fullSync,proto3,oneof" json:"full_sync,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -222,6 +226,20 @@ func (x *SyncDirectoryResponse) GetErrors() []string {
 	return nil
 }
 
+func (x *SyncDirectoryResponse) GetSince() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Since
+	}
+	return nil
+}
+
+func (x *SyncDirectoryResponse) GetFullSync() bool {
+	if x != nil && x.FullSync != nil {
+		return *x.FullSync
+	}
+	return false
+}
+
 var File_identity_service_v1_directory_proto protoreflect.FileDescriptor
 
 const file_identity_service_v1_directory_proto_rawDesc = "" +
@@ -233,7 +251,7 @@ const file_identity_service_v1_directory_proto_rawDesc = "" +
 	"\ttenant_id\x18\x01 \x01(\x03R\btenantId\x12\x1f\n" +
 	"\vprovider_id\x18\x02 \x01(\x03R\n" +
 	"providerId\x12\x12\n" +
-	"\x04full\x18\x03 \x01(\bR\x04full\"\x9d\x02\n" +
+	"\x04full\x18\x03 \x01(\bR\x04full\"\x8e\x03\n" +
 	"\x15SyncDirectoryResponse\x12*\n" +
 	"\x11org_units_created\x18\x01 \x01(\x05R\x0forgUnitsCreated\x12*\n" +
 	"\x11org_units_updated\x18\x02 \x01(\x05R\x0forgUnitsUpdated\x12#\n" +
@@ -241,7 +259,12 @@ const file_identity_service_v1_directory_proto_rawDesc = "" +
 	"\rusers_updated\x18\x04 \x01(\x05R\fusersUpdated\x12%\n" +
 	"\x0eusers_disabled\x18\x05 \x01(\x05R\rusersDisabled\x12#\n" +
 	"\rlinks_created\x18\x06 \x01(\x05R\flinksCreated\x12\x16\n" +
-	"\x06errors\x18\a \x03(\tR\x06errors2\xeb\x01\n" +
+	"\x06errors\x18\a \x03(\tR\x06errors\x125\n" +
+	"\x05since\x18\b \x01(\v2\x1a.google.protobuf.TimestampH\x00R\x05since\x88\x01\x01\x12 \n" +
+	"\tfull_sync\x18\t \x01(\bH\x01R\bfullSync\x88\x01\x01B\b\n" +
+	"\x06_sinceB\f\n" +
+	"\n" +
+	"_full_sync2\xeb\x01\n" +
 	"\x14DirectorySyncService\x12i\n" +
 	"\x17ListDirectoryConnectors\x12\x16.google.protobuf.Empty\x1a4.identity.service.v1.ListDirectoryConnectorsResponse\"\x00\x12h\n" +
 	"\rSyncDirectory\x12).identity.service.v1.SyncDirectoryRequest\x1a*.identity.service.v1.SyncDirectoryResponse\"\x00B\xce\x01\n" +
@@ -264,18 +287,20 @@ var file_identity_service_v1_directory_proto_goTypes = []any{
 	(*ListDirectoryConnectorsResponse)(nil), // 0: identity.service.v1.ListDirectoryConnectorsResponse
 	(*SyncDirectoryRequest)(nil),            // 1: identity.service.v1.SyncDirectoryRequest
 	(*SyncDirectoryResponse)(nil),           // 2: identity.service.v1.SyncDirectoryResponse
-	(*emptypb.Empty)(nil),                   // 3: google.protobuf.Empty
+	(*timestamppb.Timestamp)(nil),           // 3: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),                   // 4: google.protobuf.Empty
 }
 var file_identity_service_v1_directory_proto_depIdxs = []int32{
-	3, // 0: identity.service.v1.DirectorySyncService.ListDirectoryConnectors:input_type -> google.protobuf.Empty
-	1, // 1: identity.service.v1.DirectorySyncService.SyncDirectory:input_type -> identity.service.v1.SyncDirectoryRequest
-	0, // 2: identity.service.v1.DirectorySyncService.ListDirectoryConnectors:output_type -> identity.service.v1.ListDirectoryConnectorsResponse
-	2, // 3: identity.service.v1.DirectorySyncService.SyncDirectory:output_type -> identity.service.v1.SyncDirectoryResponse
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	3, // 0: identity.service.v1.SyncDirectoryResponse.since:type_name -> google.protobuf.Timestamp
+	4, // 1: identity.service.v1.DirectorySyncService.ListDirectoryConnectors:input_type -> google.protobuf.Empty
+	1, // 2: identity.service.v1.DirectorySyncService.SyncDirectory:input_type -> identity.service.v1.SyncDirectoryRequest
+	0, // 3: identity.service.v1.DirectorySyncService.ListDirectoryConnectors:output_type -> identity.service.v1.ListDirectoryConnectorsResponse
+	2, // 4: identity.service.v1.DirectorySyncService.SyncDirectory:output_type -> identity.service.v1.SyncDirectoryResponse
+	3, // [3:5] is the sub-list for method output_type
+	1, // [1:3] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_identity_service_v1_directory_proto_init() }
@@ -283,6 +308,7 @@ func file_identity_service_v1_directory_proto_init() {
 	if File_identity_service_v1_directory_proto != nil {
 		return
 	}
+	file_identity_service_v1_directory_proto_msgTypes[2].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

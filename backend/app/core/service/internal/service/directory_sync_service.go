@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 	"strings"
 	"time"
 
@@ -10,7 +11,9 @@ import (
 	"github.com/tx7do/go-utils/trans"
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
+	auditV1 "go-wind-iam/api/gen/go/audit/service/v1"
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
 	"go-wind-iam/app/core/service/internal/data"
 	"go-wind-iam/pkg/directory"
@@ -40,6 +43,21 @@ type DirectorySyncService struct {
 
 	// periodicStore 周期任务配置（开关管理面可停）。为 nil 时视为启用（兼容单测）。
 	periodicStore *task.PeriodicConfigStore
+
+	// watermarkCache 增量水位（上次成功同步时间;nil 时恒全量,兼容单测）。
+	watermarkCache *data.DirectoryWatermarkCache
+	// auditRepo 同步结果落操作审计（nil 时跳过,兼容单测）。
+	auditRepo *data.OperationAuditLogRepo
+}
+
+// SetWatermarkCache 注入增量水位缓存（wiring 在构造完成后调用）。
+func (s *DirectorySyncService) SetWatermarkCache(c *data.DirectoryWatermarkCache) {
+	s.watermarkCache = c
+}
+
+// SetAuditRepo 注入操作审计仓储（wiring 在构造完成后调用;同步结果落审计）。
+func (s *DirectorySyncService) SetAuditRepo(r *data.OperationAuditLogRepo) {
+	s.auditRepo = r
 }
 
 // SetPeriodicStore 注入周期任务配置存储（wiring 在构造完成后调用）。
@@ -92,13 +110,26 @@ func (s *DirectorySyncService) SyncDirectory(ctx context.Context, req *identityV
 		return nil, err
 	}
 
-	snap, err := conn.Pull(ctx, zeroTime())
+	// 增量水位：上次成功同步时间作为 since 传给连接器（连接器可忽略 since
+	// 返回全量,保证快照自洽;水位缺失时零值 = 全量）。
+	var since time.Time
+	if s.watermarkCache != nil {
+		since = s.watermarkCache.Get(ctx, providerID)
+	}
+
+	snap, err := conn.Pull(ctx, since)
 	if err != nil {
 		s.log.Errorf("directory pull failed: %s", err.Error())
+		s.recordSyncAudit(ctx, tenantID, providerID, false, nil, "pull failed: "+err.Error())
 		return nil, identityV1.ErrorInternalServerError("directory pull failed")
 	}
 
 	resp := &identityV1.SyncDirectoryResponse{}
+	if !since.IsZero() {
+		resp.Since = timestamppb.New(since)
+	} else {
+		resp.FullSync = trans.Ptr(true)
+	}
 
 	// ── 组织单元 ──
 	// externalID -> orgUnitID
@@ -210,7 +241,52 @@ func (s *DirectorySyncService) SyncDirectory(ctx context.Context, req *identityV
 		}
 	}
 
+	// 成功收尾：推高增量水位 + 落操作审计（fail-open）。
+	if s.watermarkCache != nil {
+		s.watermarkCache.Set(ctx, providerID, time.Now())
+	}
+	s.recordSyncAudit(ctx, tenantID, providerID, true, resp, "")
+
 	return resp, nil
+}
+
+// recordSyncAudit 目录同步结果落操作审计（P20 补强;fail-open:审计失败不影响同步）。
+// before/after 用 resp 摘要 JSON,便于在操作审计页回溯每次同步的增量。
+func (s *DirectorySyncService) recordSyncAudit(ctx context.Context, tenantID, providerID int64, success bool, resp *identityV1.SyncDirectoryResponse, failureReason string) {
+	if s.auditRepo == nil {
+		return
+	}
+	after := ""
+	if resp != nil {
+		if b, err := json.Marshal(map[string]any{
+			"org_units_created": resp.GetOrgUnitsCreated(),
+			"org_units_updated": resp.GetOrgUnitsUpdated(),
+			"users_created":     resp.GetUsersCreated(),
+			"users_updated":     resp.GetUsersUpdated(),
+			"users_disabled":    resp.GetUsersDisabled(),
+			"links_created":     resp.GetLinksCreated(),
+			"errors":            len(resp.GetErrors()),
+			"full_sync":         resp.GetFullSync(),
+			"since":             resp.GetSince().AsTime().Format(time.RFC3339),
+		}); err == nil {
+			after = string(b)
+		}
+	}
+	// 同步是系统动作,类型用 OTHER;成败/增量细节在 after_data 与 success 列。
+	action := auditV1.OperationAuditLog_OTHER
+	if err := s.auditRepo.Create(ctx, &auditV1.CreateOperationAuditLogRequest{
+		Data: &auditV1.OperationAuditLog{
+			TenantId:      trans.Ptr(tenantID),
+			ResourceType:  trans.Ptr("directory_sync"),
+			ResourceId:    trans.Ptr(strconv.FormatInt(providerID, 10)),
+			Action:        trans.Ptr(action),
+			AfterData:     trans.Ptr(after),
+			Success:       trans.Ptr(success),
+			FailureReason: trans.Ptr(failureReason),
+		},
+	}); err != nil {
+		s.log.Warnf("record directory sync audit failed: %s", err.Error())
+	}
 }
 
 // ────────────────────────── 内部工具 ──────────────────────────

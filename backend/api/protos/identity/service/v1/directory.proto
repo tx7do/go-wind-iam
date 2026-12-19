@@ -41,4 +41,8 @@ message SyncDirectoryResponse {
   int32 links_created = 6;
   // 本次同步的错误（非致命，逐条记录）
   repeated string errors = 7;
+  // 本次拉取使用的增量水位（上次成功同步时间;零值 = 全量）
+  optional google.protobuf.Timestamp since = 8 [json_name = "since"];
+  // 是否全量同步（水位缺失/首启）
+  optional bool full_sync = 9 [json_name = "fullSync"];
 }

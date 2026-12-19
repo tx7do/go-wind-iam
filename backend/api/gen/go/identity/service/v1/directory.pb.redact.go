@@ -107,5 +107,9 @@ func (x *SyncDirectoryResponse) Redact() string {
 	// Safe field: LinksCreated
 
 	// Safe field: Errors
+
+	// Safe field: Since
+
+	// Safe field: FullSync
 	return x.String()
 }

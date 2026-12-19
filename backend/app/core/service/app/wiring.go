@@ -274,6 +274,9 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	// 且按名称解析（connector="ldap"）的同步可用；企业版可追加自定义连接器覆盖。
 	directory.Register(&directory.LDAPConnector{})
 	directorySyncService := service.NewDirectorySyncService(identityProviderRepo, userIdentityRepo, userRepo, orgUnitRepo, roleRepo, ctx.NewLoggerHelper("directory-sync/service").Logger())
+	// 目录同步增upports:增量水位（Redis）与结果落操作审计（P20 补强）。
+	directorySyncService.SetWatermarkCache(data.NewDirectoryWatermarkCache(ctx, redisClient))
+	directorySyncService.SetAuditRepo(data.NewOperationAuditLogRepo(ctx, entClient))
 
 	authenticationService.SetHookHandler(hookHandler)
 	// 风控告警（RISK_ALERT）经通知规则路由的渠道派发；未配通知规则时静默跳过。

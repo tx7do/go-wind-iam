@@ -51,18 +51,18 @@ func NewApiService(
 
 func (s *ApiService) init() {
 	ctx := appViewer.NewSystemViewerContext(context.Background())
-	resp, err := s.apiServiceClient.Count(ctx, nil)
-	if err != nil {
-		// Count 失败(如 core 未就绪/库缺失)时静默跳过会让空库永远播不上种,必须把错误打出来。
-		s.log.Warnf("启动期接口计数失败,跳过播种检查: %v", err)
+	if _, err := s.apiServiceClient.Count(ctx, nil); err != nil {
+		// Count 是就绪探针：core 未就绪/库缺失时同步必然失败,静默跳过会让
+		// 空库永远播不上种,必须把错误打出来。
+		s.log.Warnf("启动期接口计数失败,跳过同步: %v", err)
 		return
 	}
-	if resp.Count == 0 {
-		// 启动期播种走内部函数而非 HTTP 方法 SyncApis：后者已加平台管理员闸门，
-		// 系统上下文没有操作者，会被自家闸门挡掉。
-		if err := s.syncWithOpenAPI(ctx); err != nil {
-			s.log.Errorf("启动期接口同步失败: %v", err)
-		}
+	// 审计修复(存量部署授权死路):启动期**每次**都收敛 API 资源，不再只在空表时播种。
+	// 同步走 upsert（(scope,path,method) 唯一键），幂等且开销可控（数百行）；
+	// 新契约端点无需人工触发同步即可进 sys_apis，配合 core 启动期的权限重绑与
+	// admin 的策略快照重载，形成完整闭环。
+	if err := s.syncWithOpenAPI(ctx); err != nil {
+		s.log.Errorf("启动期接口同步失败: %v", err)
 	}
 }
 

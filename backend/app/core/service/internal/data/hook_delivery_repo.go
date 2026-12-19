@@ -10,6 +10,7 @@ import (
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	"go-wind-iam/app/core/service/internal/data/ent"
 	"go-wind-iam/app/core/service/internal/data/ent/hookdelivery"
+	appViewer "go-wind-iam/pkg/entgo/viewer"
 	"go-wind-iam/pkg/hook"
 )
 
@@ -31,11 +32,13 @@ func NewHookDeliveryRepo(ctx *bootstrap.Context, entClient *ent.Client) *HookDel
 }
 
 // OnDispatch 实现 pkg/hook.DeliverySink：按动作逐行落库。
+// 派发来自任意请求上下文（可能无 viewer），这里统一走系统 viewer——
+// ent 租户隐私层对无 viewer 的写入直接拒绝，绝不能用裸 background。
 func (r *HookDeliveryRepo) OnDispatch(rec hook.DeliveryRecord) {
 	if r == nil || r.entClient == nil {
 		return
 	}
-	ctx := context.Background()
+	ctx := appViewer.NewSystemViewerContext(context.Background())
 	bulk := make([]*ent.HookDeliveryCreate, 0, len(rec.Results))
 	for _, res := range rec.Results {
 		bulk = append(bulk, r.entClient.HookDelivery.Create().

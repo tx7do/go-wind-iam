@@ -26,6 +26,7 @@ import (
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
 	notificationV1 "go-wind-iam/api/gen/go/notification/service/v1"
 	"go-wind-iam/pkg/constants"
+	appViewer "go-wind-iam/pkg/entgo/viewer"
 	"go-wind-iam/pkg/hook"
 	"go-wind-iam/pkg/metadata"
 	"go-wind-iam/pkg/middleware/auth"
@@ -217,7 +218,10 @@ func (s *AuthenticationService) recordRiskEvent(ctx context.Context, tenantID, u
 		RequireMfa:        d.RequireMFA,
 		ObserveOnly:       d.ObserveOnly,
 	}
-	if err := s.riskEventRepo.Create(ctx, item); err != nil {
+	// 登录链路的 viewer 是 noop（匿名,租户 0）——租户隐私层的 CREATE 规则
+	// 会把 tenant_id 强制覆盖为 viewer 租户,这里必须用系统 viewer 让显式
+	// 设置的租户生效（平台/系统上下文尊重 SetTenantID）。
+	if err := s.riskEventRepo.Create(appViewer.NewSystemViewerContext(ctx), item); err != nil {
 		s.log.Warnf("record risk event failed: %v", err)
 	}
 }
@@ -546,8 +550,12 @@ func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *au
 		return nil, err
 	}
 	// 信任设备令牌签发（remember_device=true 时）:命中过令牌的设备二次登录免动态码。
-	if tok := s.issueTrustedDeviceToken(ctx, req, user); tok != "" {
-		resp.DeviceToken = trans.Ptr(tok)
+	// 安全边界：仅在登录**真正完成**（拿到 access_token,而非停在 MFA 挑战）时签发——
+	// 否则只偷到密码的攻击者凭挑战响应里的设备令牌即可在下次登录绕过 MFA。
+	if resp.GetAccessToken() != "" && resp.GetMfaOperationId() == "" {
+		if tok := s.issueTrustedDeviceToken(ctx, req, user); tok != "" {
+			resp.DeviceToken = trans.Ptr(tok)
+		}
 	}
 	return resp, nil
 }

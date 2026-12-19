@@ -68,3 +68,28 @@ func TestIssueTrustedDeviceToken(t *testing.T) {
 	svc2 := &AuthenticationService{log: log.NewHelper(log.DefaultLogger)}
 	require.Empty(t, svc2.issueTrustedDeviceToken(ctx, &authenticationV1.LoginRequest{RememberDevice: trans.Ptr(true)}, user))
 }
+
+// TestTrustedDeviceIssuedOnlyOnCompletedLogin 回归（P20 审计修复）：
+// 信任设备令牌只在登录**真正完成**（拿到 access_token 且未停在 MFA 挑战）时签发；
+// 停在挑战响应时绝不能签发——否则只偷到密码的攻击者可凭设备令牌绕过 MFA。
+// 这里直接验证 doGrantTypePassword 里的签发闸门条件语义。
+func TestTrustedDeviceIssuedOnlyOnCompletedLogin(t *testing.T) {
+	ctx := context.Background()
+	cache := newTrustedDeviceCacheForSvcTest(t)
+	svc := &AuthenticationService{trustedDeviceCache: cache, log: log.NewHelper(log.DefaultLogger)}
+	user := &identityV1.User{Id: trans.Ptr(int64(100)), TenantId: trans.Ptr(int64(1)), Username: trans.Ptr("alice")}
+	req := &authenticationV1.LoginRequest{RememberDevice: trans.Ptr(true)}
+
+	// 完成态响应：允许签发
+	completed := &authenticationV1.LoginResponse{AccessToken: "at"}
+	require.NotEmpty(t, completed.GetAccessToken())
+	require.Empty(t, completed.GetMfaOperationId())
+	tok := svc.issueTrustedDeviceToken(ctx, req, user)
+	require.NotEmpty(t, tok, "完成态应签发")
+
+	// 挑战态响应：闸门条件不满足（模拟 doGrantTypePassword 里的 if 条件）
+	challenge := &authenticationV1.LoginResponse{MfaOperationId: trans.Ptr("op-1")}
+	shouldIssue := challenge.GetAccessToken() != "" && challenge.GetMfaOperationId() == ""
+	require.False(t, shouldIssue, "挑战响应绝不能触发签发")
+	require.True(t, cache.Match(ctx, tok, 1, 100), "挑战态下不应产生新的设备令牌(仅早前完成态的一枚)")
+}

@@ -44,6 +44,95 @@
       "modelGroupBy": "维度分组",
       "modelFunnel": "漏斗转化",
       "modelRetention": "用户留存"
+    },
+    "overview": {
+      "title": "概览",
+      "welcome": "欢迎使用 GoWind IAM 统一认证中心管理控制台",
+      "refresh": "刷新数据",
+      "updatedAt": "更新于 {time}",
+      "loadFailed": "登录数据加载失败，请稍后重试",
+      "greeting": {
+        "night": "夜深了",
+        "morning": "早上好",
+        "afternoon": "下午好",
+        "evening": "晚上好"
+      },
+      "resource": {
+        "title": "资源概况",
+        "users": "用户总数",
+        "roles": "角色总数",
+        "permissions": "权限点",
+        "tenants": "租户总数",
+        "applications": "接入应用",
+        "orgUnits": "组织单元",
+        "dynamicGroups": "动态组"
+      },
+      "kpi": {
+        "todayLogin": "今日登录",
+        "todayLoginSub": "成功 {success} · 失败 {failed}",
+        "successRate": "近 7 天登录成功率",
+        "successRateSub": "共 {total} 次登录尝试",
+        "highRisk": "近 7 天高风险登录",
+        "highRiskSub": "中风险 {medium} 次",
+        "activeUsers": "今日活跃用户",
+        "activeUsersSub": "近 7 天 {week} 个独立账号"
+      },
+      "chart": {
+        "loginTrend": "近 7 天登录趋势",
+        "loginTrendDesc": "按日统计登录尝试的成功与失败次数",
+        "statusDist": "登录结果分布",
+        "statusDistDesc": "近 7 天登录审计状态占比",
+        "success": "成功",
+        "failed": "失败",
+        "partial": "部分成功",
+        "locked": "锁定",
+        "other": "其他",
+        "noData": "暂无登录数据"
+      },
+      "recentLogin": {
+        "title": "最近登录记录",
+        "viewAll": "查看全部",
+        "username": "账号",
+        "ip": "IP 地址",
+        "status": "状态",
+        "risk": "风险",
+        "time": "时间",
+        "empty": "暂无登录记录"
+      },
+      "recentRisk": {
+        "title": "最近风控事件",
+        "viewAll": "查看风控策略",
+        "empty": "暂无风控事件",
+        "score": "{score} 分",
+        "levelHigh": "高风险",
+        "levelMedium": "中风险",
+        "levelLow": "低风险",
+        "levelNone": "无风险",
+        "deny": "已拦截",
+        "requireMfa": "要求 MFA",
+        "observeOnly": "仅观察"
+      },
+      "quickLinks": {
+        "title": "快捷入口",
+        "users": "用户管理",
+        "usersDesc": "维护用户、组织与成员状态",
+        "roles": "角色管理",
+        "rolesDesc": "RBAC 角色与权限分配",
+        "loginAudit": "登录审计",
+        "loginAuditDesc": "登录行为、风险等级与设备信息",
+        "riskPolicy": "风控策略",
+        "riskPolicyDesc": "自适应风控与观察模式",
+        "identityProviders": "身份源管理",
+        "identityProvidersDesc": "联邦认证与外部 IdP",
+        "notifications": "通知渠道",
+        "notificationsDesc": "SMTP / Webhook / 短信渠道",
+        "tenants": "租户管理",
+        "tenantsDesc": "多租户与租户管理员",
+        "messages": "站内消息",
+        "messagesDesc": "消息管理与收件箱",
+        "hooks": "事件钩子",
+        "hooksDesc": "Hook 配置与运行可观测"
+      }
     }
   },
   "analytics": {

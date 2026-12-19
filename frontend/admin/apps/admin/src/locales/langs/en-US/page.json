@@ -44,6 +44,95 @@
       "modelGroupBy": "Group By",
       "modelFunnel": "Funnel",
       "modelRetention": "Retention"
+    },
+    "overview": {
+      "title": "Overview",
+      "welcome": "Welcome to the GoWind IAM admin console",
+      "refresh": "Refresh",
+      "updatedAt": "Updated at {time}",
+      "loadFailed": "Failed to load login statistics, please try again later",
+      "greeting": {
+        "night": "Good night",
+        "morning": "Good morning",
+        "afternoon": "Good afternoon",
+        "evening": "Good evening"
+      },
+      "resource": {
+        "title": "Resources",
+        "users": "Users",
+        "roles": "Roles",
+        "permissions": "Permissions",
+        "tenants": "Tenants",
+        "applications": "Applications",
+        "orgUnits": "Org Units",
+        "dynamicGroups": "Dynamic Groups"
+      },
+      "kpi": {
+        "todayLogin": "Logins Today",
+        "todayLoginSub": "{success} succeeded · {failed} failed",
+        "successRate": "7-Day Login Success Rate",
+        "successRateSub": "{total} login attempts",
+        "highRisk": "High-Risk Logins (7d)",
+        "highRiskSub": "{medium} medium-risk logins",
+        "activeUsers": "Active Users Today",
+        "activeUsersSub": "{week} unique accounts in 7 days"
+      },
+      "chart": {
+        "loginTrend": "7-Day Login Trend",
+        "loginTrendDesc": "Daily successful and failed login attempts",
+        "statusDist": "Login Result Distribution",
+        "statusDistDesc": "Login audit status share over the last 7 days",
+        "success": "Success",
+        "failed": "Failed",
+        "partial": "Partial",
+        "locked": "Locked",
+        "other": "Other",
+        "noData": "No login data yet"
+      },
+      "recentLogin": {
+        "title": "Recent Logins",
+        "viewAll": "View All",
+        "username": "Account",
+        "ip": "IP Address",
+        "status": "Status",
+        "risk": "Risk",
+        "time": "Time",
+        "empty": "No login records yet"
+      },
+      "recentRisk": {
+        "title": "Recent Risk Events",
+        "viewAll": "Risk Policy",
+        "empty": "No risk events yet",
+        "score": "{score} pts",
+        "levelHigh": "High",
+        "levelMedium": "Medium",
+        "levelLow": "Low",
+        "levelNone": "None",
+        "deny": "Denied",
+        "requireMfa": "MFA Required",
+        "observeOnly": "Observe Only"
+      },
+      "quickLinks": {
+        "title": "Quick Links",
+        "users": "Users",
+        "usersDesc": "Manage users, organizations and member status",
+        "roles": "Roles",
+        "rolesDesc": "RBAC roles and permission assignment",
+        "loginAudit": "Login Audit",
+        "loginAuditDesc": "Login behavior, risk level and device info",
+        "riskPolicy": "Risk Policy",
+        "riskPolicyDesc": "Adaptive risk scoring and observe mode",
+        "identityProviders": "Identity Providers",
+        "identityProvidersDesc": "Federation and external IdPs",
+        "notifications": "Notification Channels",
+        "notificationsDesc": "SMTP / Webhook / SMS channels",
+        "tenants": "Tenants",
+        "tenantsDesc": "Multi-tenant management and admins",
+        "messages": "Internal Messages",
+        "messagesDesc": "Message management and inbox",
+        "hooks": "Event Hooks",
+        "hooksDesc": "Hook configuration and observability"
+      }
     }
   },
   "analytics": {

@@ -123,7 +123,7 @@ SPA 用 `@go-wind-iam/iam-sdk`（授权码 + PKCE，静默续期）；细节见
     <td width="50%"><img src="docs/screenshots/mfa-challenge.png" alt="两步验证" /><br/><sub>TOTP 两步验证：动态码 / 备份码 / Passkey 三种兑换方式</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/dashboard.png" alt="控制台仪表盘" /><br/><sub>控制台仪表盘：能力概览与快捷入口</sub></td>
+    <td><img src="docs/screenshots/dashboard.png" alt="控制台仪表盘" /><br/><sub>控制台概览：资源概况 / 近 7 天登录趋势与结果分布 / 最近登录与风控事件 / 快捷入口</sub></td>
     <td><img src="docs/screenshots/users.png" alt="用户管理" /><br/><sub>用户管理：多租户组织树 + 创建 / 批量导入 / 成员邀请</sub></td>
   </tr>
   <tr>

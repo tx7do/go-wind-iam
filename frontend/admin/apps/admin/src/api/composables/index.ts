@@ -2,6 +2,7 @@ export * from './admin-portal';
 export * from './api';
 export * from './api-audit-log';
 export * from './auth';
+export * from './dashboard';
 export * from './data-access-audit-log';
 export * from './dict';
 export * from './dynamic-group';

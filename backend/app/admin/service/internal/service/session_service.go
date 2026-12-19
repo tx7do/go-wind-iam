@@ -180,6 +180,106 @@ func (s *SessionService) RevokeMyConsent(ctx context.Context, req *adminV1.Revok
 	return &emptypb.Empty{}, nil
 }
 
+// ────────────────────────── 信任设备(MFA 记住本设备) ──────────────────────────
+
+// ListMyTrustedDevices 我的信任设备。
+func (s *SessionService) ListMyTrustedDevices(ctx context.Context, _ *emptypb.Empty) (*adminV1.ListTrustedDevicesResponse, error) {
+	operator, err := auth.FromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := s.authenticationServiceClient.ListTrustedDevices(ctx, &authenticationV1.ListTrustedDevicesRequest{
+		UserId: operator.GetUserId(),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &adminV1.ListTrustedDevicesResponse{Items: toAdminTrustedDevices(resp.GetItems())}, nil
+}
+
+// RevokeMyTrustedDevice 撤销我的一台信任设备。
+func (s *SessionService) RevokeMyTrustedDevice(ctx context.Context, req *adminV1.RevokeMyTrustedDeviceRequest) (*emptypb.Empty, error) {
+	operator, err := auth.FromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if req.GetToken() == "" {
+		return nil, adminV1.ErrorBadRequest("token is required")
+	}
+
+	if _, err = s.authenticationServiceClient.RevokeTrustedDevice(ctx, &authenticationV1.RevokeTrustedDeviceRequest{
+		UserId: operator.GetUserId(),
+		Token:  req.GetToken(),
+	}); err != nil {
+		return nil, err
+	}
+	return &emptypb.Empty{}, nil
+}
+
+// RevokeAllMyTrustedDevices 撤销我的全部信任设备。
+func (s *SessionService) RevokeAllMyTrustedDevices(ctx context.Context, _ *emptypb.Empty) (*adminV1.RevokeTrustedDevicesResponse, error) {
+	operator, err := auth.FromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := s.authenticationServiceClient.RevokeAllTrustedDevices(ctx, &authenticationV1.RevokeAllTrustedDevicesRequest{
+		UserId: operator.GetUserId(),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &adminV1.RevokeTrustedDevicesResponse{Revoked: resp.GetRevoked()}, nil
+}
+
+// ListUserTrustedDevices 管理员查看某用户的信任设备。
+func (s *SessionService) ListUserTrustedDevices(ctx context.Context, req *adminV1.ListUserTrustedDevicesRequest) (*adminV1.ListTrustedDevicesResponse, error) {
+	if req.GetId() <= 0 {
+		return nil, adminV1.ErrorBadRequest("user_id is required")
+	}
+
+	resp, err := s.authenticationServiceClient.ListTrustedDevices(ctx, &authenticationV1.ListTrustedDevicesRequest{
+		UserId: req.GetId(),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &adminV1.ListTrustedDevicesResponse{Items: toAdminTrustedDevices(resp.GetItems())}, nil
+}
+
+// RevokeUserTrustedDevices 管理员撤销某用户的全部信任设备(下次登录全部重新走 MFA)。
+func (s *SessionService) RevokeUserTrustedDevices(ctx context.Context, req *adminV1.RevokeUserTrustedDevicesRequest) (*adminV1.RevokeTrustedDevicesResponse, error) {
+	if req.GetId() <= 0 {
+		return nil, adminV1.ErrorBadRequest("user_id is required")
+	}
+
+	resp, err := s.authenticationServiceClient.RevokeAllTrustedDevices(ctx, &authenticationV1.RevokeAllTrustedDevicesRequest{
+		UserId: req.GetId(),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &adminV1.RevokeTrustedDevicesResponse{Revoked: resp.GetRevoked()}, nil
+}
+
+// toAdminTrustedDevices core 信任设备项 → admin 视图(字段一一对应,层间解耦)。
+func toAdminTrustedDevices(items []*authenticationV1.TrustedDeviceItem) []*adminV1.TrustedDevice {
+	adminItems := make([]*adminV1.TrustedDevice, 0, len(items))
+	for _, it := range items {
+		adminItems = append(adminItems, &adminV1.TrustedDevice{
+			Token:       it.GetToken(),
+			TokenPrefix: it.GetTokenPrefix(),
+			DeviceId:    it.GetDeviceId(),
+			Ip:          it.GetIp(),
+			IssuedAt:    it.GetIssuedAt(),
+			ExpiresAt:   it.GetExpiresAt(),
+			LastUsedAt:  it.GetLastUsedAt(),
+		})
+	}
+	return adminItems
+}
+
 // currentSessionID 读前端带上的当前会话标识(请求头 X-Session-Id)。
 // 缺失时返回空,即不标记"当前设备"——宁可少标也不错标。
 func currentSessionID(ctx context.Context) string {

@@ -18,6 +18,7 @@ import (
 	"go-wind-iam/pkg/hook"
 	"go-wind-iam/pkg/middleware/auth"
 	"go-wind-iam/pkg/risk"
+	"go-wind-iam/pkg/task"
 )
 
 // initApp 手写装配整个应用,是本服务的依赖注入点(替代原 google/wire 生成)。
@@ -118,6 +119,14 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		Get:      riskConfigMgr.Get,
 		Update:   riskConfigMgr.Update,
 		Editable: true,
+	}
+
+	// 周期任务（configs/authenticator.yaml 的 periodic 段）：admin 侧读清单与停/起；
+	// enabled 由 core 的 handler 每次执行前现读现判，下一个 tick 生效。
+	periodicStore := task.NewPeriodicConfigStore(authenticatorConfigPath(ctx))
+	periodicTaskSource := &server.PeriodicTaskSource{
+		Load: periodicStore.Load,
+		Save: periodicStore.Save,
 	}
 
 	discovery := data.NewDiscovery(ctx)
@@ -287,6 +296,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		hookSource,
 
 		riskPolicySource,
+		periodicTaskSource,
 		// register:rest-arg ── 新模块服务实参在此行后追加(make register 工具锚点,勿删)
 	)
 

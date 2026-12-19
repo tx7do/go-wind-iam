@@ -174,6 +174,8 @@ func NewRestServer(
 
 	// riskPolicySource 风控策略读写接缝（由 wiring 注入，可为 nil）。
 	riskPolicySource *RiskPolicySource,
+	// periodicTaskSource 周期任务配置读写接缝（由 wiring 注入，可为 nil）。
+	periodicTaskSource *PeriodicTaskSource,
 
 	// register:rest-param ── 新模块服务形参在此行后追加(make register 工具锚点,勿删)
 ) *http.Server {
@@ -259,6 +261,7 @@ func NewRestServer(
 	// 钩子可观测性端点（/admin/v1/hooks、/admin/v1/hooks/stats、/admin/v1/hooks/history）
 	RegisterHookRoutes(srv, hookSource)
 	RegisterRiskRoutes(srv, riskPolicySource)
+	RegisterPeriodicTaskRoutes(srv, periodicTaskSource)
 
 	// register:rest-route ── 新模块服务路由在此行后注册(make register 工具锚点,勿删)
 

@@ -6247,6 +6247,53 @@ paths:
                 "200":
                     description: OK
                     content: {}
+    /admin/v1/trusted-devices:
+        get:
+            tags:
+                - SessionService
+            description: 我的信任设备
+            operationId: SessionService_ListMyTrustedDevices
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListTrustedDevicesResponse'
+    /admin/v1/trusted-devices/revoke-all:
+        post:
+            tags:
+                - SessionService
+            description: 撤销我的全部信任设备
+            operationId: SessionService_RevokeAllMyTrustedDevices
+            requestBody:
+                content:
+                    application/json: {}
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RevokeTrustedDevicesResponse'
+    /admin/v1/trusted-devices/{token}:
+        delete:
+            tags:
+                - SessionService
+            description: 撤销我的一台信任设备(下次该设备登录重新走 MFA 挑战)
+            operationId: SessionService_RevokeMyTrustedDevice
+            parameters:
+                - name: token
+                  in: path
+                  description: 路径参数,即完整设备令牌
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
     /admin/v1/users:
         get:
             tags:
@@ -6537,6 +6584,52 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/RevokeSessionsResponse'
+    /admin/v1/users/{id}/trusted-devices:
+        get:
+            tags:
+                - SessionService
+            description: 某用户的信任设备(管理员代管)
+            operationId: SessionService_ListUserTrustedDevices
+            parameters:
+                - name: id
+                  in: path
+                  description: 路径参数,用户ID
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListTrustedDevicesResponse'
+    /admin/v1/users/{id}/trusted-devices/revoke:
+        post:
+            tags:
+                - SessionService
+            description: 撤销某用户的全部信任设备(管理员代管;下次登录全部重新走 MFA)
+            operationId: SessionService_RevokeUserTrustedDevices
+            parameters:
+                - name: id
+                  in: path
+                  description: 路径参数,用户ID
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RevokeUserTrustedDevicesRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RevokeTrustedDevicesResponse'
     /admin/v1/users/{userId}/password:
         post:
             tags:
@@ -8634,6 +8727,13 @@ components:
                 total:
                     type: string
             description: 租户列表 - 答复
+        ListTrustedDevicesResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/TrustedDeviceItem'
         ListUserIdentitiesResponse:
             type: object
             properties:
@@ -8896,6 +8996,12 @@ components:
                 mtls_x5t_s256:
                     type: string
                     description: mTLS 客户端证书指纹(x5t#S256)
+                remember_device:
+                    type: boolean
+                    description: 记住本设备（信任设备）
+                device_token:
+                    type: string
+                    description: 信任设备令牌
             description: 用户登录 - 请求
         LoginResponse:
             type: object
@@ -8934,6 +9040,9 @@ components:
                 sessionId:
                     type: string
                     description: 登录设备会话标识（用于设备列表标记当前设备）。
+                device_token:
+                    type: string
+                    description: 信任设备令牌
                 dpop_jkt:
                     type: string
                     description: DPoP 公钥指纹(JWK thumbprint)
@@ -9265,6 +9374,7 @@ components:
                         - CHANNEL_TEST_SMS
                         - PHONE_BIND_CODE
                         - RISK_ALERT
+                        - PRIVILEGE_EXPIRING
                     type: string
                     description: 业务事件类型
                     format: enum
@@ -9375,6 +9485,7 @@ components:
                         - CHANNEL_TEST_SMS
                         - PHONE_BIND_CODE
                         - RISK_ALERT
+                        - PRIVILEGE_EXPIRING
                     type: string
                     description: 业务事件类型（一张表内唯一）
                     format: enum
@@ -10447,6 +10558,12 @@ components:
                 revoked:
                     type: integer
                     format: int32
+        RevokeTrustedDevicesResponse:
+            type: object
+            properties:
+                revoked:
+                    type: integer
+                    format: int32
         RevokeUserSessionsRequest:
             type: object
             properties:
@@ -10455,6 +10572,12 @@ components:
                 keepSessionId:
                     type: string
                     description: 保留该会话(可选;为空则全踢)
+        RevokeUserTrustedDevicesRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: 路径参数,用户ID
         Role:
             type: object
             properties:
@@ -11066,6 +11189,30 @@ components:
                     description: 投递结果
                     format: enum
             description: 测试投递 - 回应。台账行号一并回传：报错时拿它去投递记录页查这一条。
+        TrustedDeviceItem:
+            type: object
+            properties:
+                token:
+                    type: string
+                tokenPrefix:
+                    type: string
+                deviceId:
+                    type: string
+                    description: 登录时上报的设备唯一标识(可能为空)
+                ip:
+                    type: string
+                    description: 签发时客户端 IP(可能为空)
+                issuedAt:
+                    type: string
+                    format: date-time
+                expiresAt:
+                    type: string
+                    format: date-time
+                lastUsedAt:
+                    type: string
+                    description: 最近一次凭该设备令牌成功登录的时间(未再用过为空)
+                    format: date-time
+            description: 信任设备条目(MFA 记住本设备;事实源是 core 的 Redis 设备令牌)
         UnlockLoginLockoutRequest:
             type: object
             properties:

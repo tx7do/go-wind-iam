@@ -10,7 +10,8 @@
     "security": "Security Settings",
     "customize": "Interface Customization",
     "notification": "Notifications",
-    "internalMessage": "Internal Messages"
+    "internalMessage": "Internal Messages",
+    "profileMfa": "Profile & Two-Factor"
   },
   "permission": {
     "moduleName": "Permission Management",
@@ -20,8 +21,6 @@
     "relationTuple": "Relation Tuples (ReBAC)",
     "dynamicGroup": "Dynamic Groups",
     "privilegeElevation": "Privilege Elevation (JIT)",
-    "riskPolicy": "Risk Policy",
-    "hook": "Event Hooks",
     "roleTree": "Role Tree"
   },
   "opm": {
@@ -42,6 +41,7 @@
     "task": "Task Scheduler",
     "file": "File Management",
     "loginPolicy": "Login Policy",
+    "identityProvider": "Identity Providers",
     "menu": "Menu Management",
     "api": "API Management",
     "language": "Language Management",
@@ -49,7 +49,9 @@
     "scimToken": "SCIM Tokens",
     "scimProvisionTarget": "Provisioning Targets",
     "directorySync": "Inbound Directory Sync",
-    "periodicTask": "Periodic Tasks"
+    "periodicTask": "Periodic Tasks",
+    "hook": "Event Hooks",
+    "riskPolicy": "Risk Policy"
   },
   "log": {
     "moduleName": "Audit Logs",
@@ -62,7 +64,8 @@
   "internalMessage": {
     "moduleName": "Internal Messages",
     "internalMessage": "Message Management",
-    "internalMessageCategory": "Message Categories"
+    "internalMessageCategory": "Message Categories",
+    "inbox": "My Inbox"
   },
   "developer": {
     "moduleName": "Developer",

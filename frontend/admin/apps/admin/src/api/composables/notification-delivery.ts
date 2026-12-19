@@ -41,9 +41,7 @@ export function useListNotificationDeliveries(
   });
 }
 
-export async function fetchListNotificationDeliveries(
-  params: PaginationQuery,
-) {
+export async function fetchListNotificationDeliveries(params: PaginationQuery) {
   return queryClient.fetchQuery({
     queryKey: [LIST_KEY, params],
     queryFn: () =>
@@ -61,24 +59,25 @@ export async function fetchListNotificationDeliveries(
 // UNSPECIFIED 不入下拉（与 react 端一致），未命中值一律回落空串/default 色。
 // ==============================
 
-export const notificationDeliveryEventTypeList = computed(() => [
-  {
-    value: 'PASSWORD_RESET_CODE',
-    label: t('enum.notificationDelivery.eventType.PASSWORD_RESET_CODE'),
-  },
-  {
-    value: 'CONTACT_BIND_CODE',
-    label: t('enum.notificationDelivery.eventType.CONTACT_BIND_CODE'),
-  },
-  {
-    value: 'CHANNEL_TEST_EMAIL',
-    label: t('enum.notificationDelivery.eventType.CHANNEL_TEST_EMAIL'),
-  },
-  {
-    value: 'INTERNAL_MESSAGE',
-    label: t('enum.notificationDelivery.eventType.INTERNAL_MESSAGE'),
-  },
-]);
+/** 与 notification.proto 的 EventType 枚举对齐（UNSPECIFIED 不入下拉）。 */
+const DELIVERY_EVENT_TYPES = [
+  'PASSWORD_RESET_CODE',
+  'CONTACT_BIND_CODE',
+  'CHANNEL_TEST_EMAIL',
+  'INTERNAL_MESSAGE',
+  'MONITOR_ALERT',
+  'CHANNEL_TEST_SMS',
+  'PHONE_BIND_CODE',
+  'RISK_ALERT',
+  'PRIVILEGE_EXPIRING',
+] as const;
+
+export const notificationDeliveryEventTypeList = computed(() =>
+  DELIVERY_EVENT_TYPES.map((value) => ({
+    value,
+    label: t(`enum.notificationDelivery.eventType.${value}`),
+  })),
+);
 
 export const notificationDeliveryChannelList = computed(() => [
   { value: 'EMAIL', label: t('enum.notificationDelivery.channel.EMAIL') },
@@ -103,8 +102,8 @@ export const notificationDeliveryChannelList = computed(() => [
  *
  * SMS 自 2026-10-15 起有 Sender 实现（渠道页配好短信账号后即可写出台账行），进下拉。
  */
-export const notificationDeliveryChannelFilterList = computed(() =>
-  notificationDeliveryChannelList.value,
+export const notificationDeliveryChannelFilterList = computed(
+  () => notificationDeliveryChannelList.value,
 );
 
 export const notificationDeliveryStatusList = computed(() => [

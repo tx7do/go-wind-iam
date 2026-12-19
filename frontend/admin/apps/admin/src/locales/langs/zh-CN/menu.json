@@ -10,7 +10,8 @@
     "security": "安全设置",
     "customize": "界面定制",
     "notification": "消息通知",
-    "internalMessage": "站内消息"
+    "internalMessage": "站内消息",
+    "profileMfa": "个人资料与两步验证"
   },
   "permission": {
     "moduleName": "权限管理",
@@ -20,8 +21,6 @@
     "relationTuple": "关系元组（ReBAC）",
     "dynamicGroup": "动态组",
     "privilegeElevation": "特权激活（JIT）",
-    "riskPolicy": "风控策略",
-    "hook": "事件钩子（Hook）",
     "roleTree": "角色树"
   },
   "opm": {
@@ -42,6 +41,7 @@
     "task": "任务调度",
     "file": "文件管理",
     "loginPolicy": "登录策略",
+    "identityProvider": "身份源管理",
     "menu": "菜单管理",
     "api": "API管理",
     "language": "语言管理",
@@ -49,7 +49,9 @@
     "scimToken": "SCIM 令牌",
     "scimProvisionTarget": "出向推送目标",
     "directorySync": "入向目录同步",
-    "periodicTask": "周期任务"
+    "periodicTask": "周期任务",
+    "hook": "事件钩子（Hook）",
+    "riskPolicy": "风控策略"
   },
   "log": {
     "moduleName": "日志审计",
@@ -62,7 +64,8 @@
   "internalMessage": {
     "moduleName": "站内消息",
     "internalMessage": "消息管理",
-    "internalMessageCategory": "消息分类"
+    "internalMessageCategory": "消息分类",
+    "inbox": "我的收件箱"
   },
   "developer": {
     "moduleName": "开发者",

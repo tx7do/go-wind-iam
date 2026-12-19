@@ -95,7 +95,7 @@ export function useCreateNotificationRule(
  */
 export function useUpdateNotificationRule(
   options?: UseMutationOptions<
-    {},
+    unknown,
     Error,
     notificationservicev1_UpdateNotificationRuleRequest
   >,
@@ -112,7 +112,7 @@ export function useUpdateNotificationRule(
 
 export function useDeleteNotificationRule(
   options?: UseMutationOptions<
-    {},
+    unknown,
     Error,
     notificationservicev1_DeleteNotificationRuleRequest
   >,
@@ -156,24 +156,25 @@ export function useTestDispatchNotification(
 // UNSPECIFIED 不入下拉（与投递台账/react 端一致），未命中值一律回落空串/default 色。
 // ==============================
 
-export const notificationRuleEventTypeList = computed(() => [
-  {
-    value: 'PASSWORD_RESET_CODE',
-    label: t('enum.notificationRule.eventType.PASSWORD_RESET_CODE'),
-  },
-  {
-    value: 'CONTACT_BIND_CODE',
-    label: t('enum.notificationRule.eventType.CONTACT_BIND_CODE'),
-  },
-  {
-    value: 'CHANNEL_TEST_EMAIL',
-    label: t('enum.notificationRule.eventType.CHANNEL_TEST_EMAIL'),
-  },
-  {
-    value: 'INTERNAL_MESSAGE',
-    label: t('enum.notificationRule.eventType.INTERNAL_MESSAGE'),
-  },
-]);
+/** 与 notification.proto 的 EventType 枚举对齐（UNSPECIFIED 不入下拉）。 */
+const RULE_EVENT_TYPES = [
+  'PASSWORD_RESET_CODE',
+  'CONTACT_BIND_CODE',
+  'CHANNEL_TEST_EMAIL',
+  'INTERNAL_MESSAGE',
+  'MONITOR_ALERT',
+  'CHANNEL_TEST_SMS',
+  'PHONE_BIND_CODE',
+  'RISK_ALERT',
+  'PRIVILEGE_EXPIRING',
+] as const;
+
+export const notificationRuleEventTypeList = computed(() =>
+  RULE_EVENT_TYPES.map((value) => ({
+    value,
+    label: t(`enum.notificationRule.eventType.${value}`),
+  })),
+);
 
 /** 全量渠道：列渲染按 record.channel 查这张表，未配实现的 SMS 也要答得出名字。 */
 export const notificationRuleChannelList = computed(() => [
@@ -185,11 +186,11 @@ export const notificationRuleChannelList = computed(() => [
 
 // 可新建的渠道：SMS 还没有投递实现，给个选了也发不出去的选项只会把人引向
 // 「配好了怎么没收到」，所以表单选项与搜索框都只出这三个（与 react 端 channelOptions 一致）。
-const RULE_OPTION_CHANNELS = ['EMAIL', 'INTERNAL', 'WEBHOOK'];
+const RULE_OPTION_CHANNELS = new Set(['EMAIL', 'INTERNAL', 'WEBHOOK']);
 
 export const notificationRuleChannelOptionList = computed(() =>
   notificationRuleChannelList.value.filter((item) =>
-    RULE_OPTION_CHANNELS.includes(item.value as string),
+    RULE_OPTION_CHANNELS.has(item.value as string),
   ),
 );
 

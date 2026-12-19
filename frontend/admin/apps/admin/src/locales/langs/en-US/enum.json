@@ -347,7 +347,12 @@
       "PASSWORD_RESET_CODE": "Password Reset Code",
       "CONTACT_BIND_CODE": "Contact Bind Code",
       "CHANNEL_TEST_EMAIL": "Channel Test Email",
-      "INTERNAL_MESSAGE": "Internal Message"
+      "INTERNAL_MESSAGE": "Internal Message",
+      "MONITOR_ALERT": "Monitor Alert",
+      "CHANNEL_TEST_SMS": "Channel Test SMS",
+      "PHONE_BIND_CODE": "Phone Bind Code",
+      "RISK_ALERT": "Risk Alert",
+      "PRIVILEGE_EXPIRING": "Privilege Expiring"
     },
     "channel": {
       "EMAIL": "Email",
@@ -367,7 +372,12 @@
       "PASSWORD_RESET_CODE": "Password Reset Code",
       "CONTACT_BIND_CODE": "Contact Bind Code",
       "CHANNEL_TEST_EMAIL": "Channel Test Email",
-      "INTERNAL_MESSAGE": "Internal Message"
+      "INTERNAL_MESSAGE": "Internal Message",
+      "MONITOR_ALERT": "Monitor Alert",
+      "CHANNEL_TEST_SMS": "Channel Test SMS",
+      "PHONE_BIND_CODE": "Phone Bind Code",
+      "RISK_ALERT": "Risk Alert",
+      "PRIVILEGE_EXPIRING": "Privilege Expiring"
     },
     "channel": {
       "EMAIL": "Email",

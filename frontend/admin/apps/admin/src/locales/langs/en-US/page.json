@@ -670,7 +670,8 @@
     "drawer": {
       "create": "Create Message",
       "update": "Update Message"
-    }
+    },
+    "detail": "Message Detail"
   },
   "internalMessageCategory": {
     "moduleName": "Message Categories",

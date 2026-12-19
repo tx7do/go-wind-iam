@@ -17,7 +17,7 @@ const messageRoutes: RouteRecordRaw[] = [
       {
         path: '/inbox',
         name: 'InboxPage',
-        component: () => import('#/views/message/index.vue'),
+        component: () => import('#/views/app/internal_message/inbox/index.vue'),
         meta: {
           title: $t('menu.profile.internalMessage'),
           icon: 'lucide:message-circle-more',

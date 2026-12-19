@@ -8,6 +8,7 @@ import {
   Col,
   Descriptions,
   Divider,
+  Drawer,
   Dropdown,
   Empty,
   Form,
@@ -68,6 +69,7 @@ export function registerGlobComp(app: App) {
     // a-select-option，不要在下方重复 component 注册。
     .use(Form)
     .use(Descriptions)
+    .use(Drawer)
     .use(Modal)
     .use(Progress)
     .use(Tooltip);

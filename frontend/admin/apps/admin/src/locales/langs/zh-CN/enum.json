@@ -265,7 +265,12 @@
       "PASSWORD_RESET_CODE": "密码重置验证码",
       "CONTACT_BIND_CODE": "联系方式绑定验证码",
       "CHANNEL_TEST_EMAIL": "渠道测试邮件",
-      "INTERNAL_MESSAGE": "站内消息"
+      "INTERNAL_MESSAGE": "站内消息",
+      "MONITOR_ALERT": "监控告警",
+      "CHANNEL_TEST_SMS": "渠道测试短信",
+      "PHONE_BIND_CODE": "手机号绑定验证码",
+      "RISK_ALERT": "风险告警",
+      "PRIVILEGE_EXPIRING": "特权到期提醒"
     },
     "channel": {
       "EMAIL": "邮件",
@@ -285,7 +290,12 @@
       "PASSWORD_RESET_CODE": "密码重置验证码",
       "CONTACT_BIND_CODE": "联系方式绑定验证码",
       "CHANNEL_TEST_EMAIL": "渠道测试邮件",
-      "INTERNAL_MESSAGE": "站内消息"
+      "INTERNAL_MESSAGE": "站内消息",
+      "MONITOR_ALERT": "监控告警",
+      "CHANNEL_TEST_SMS": "渠道测试短信",
+      "PHONE_BIND_CODE": "手机号绑定验证码",
+      "RISK_ALERT": "风险告警",
+      "PRIVILEGE_EXPIRING": "特权到期提醒"
     },
     "channel": {
       "EMAIL": "邮件",

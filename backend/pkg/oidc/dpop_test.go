@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -99,4 +100,29 @@ func TestJWKThumbprint_ECAndRSA(t *testing.T) {
 	jkt2, err := JWKThumbprint(rsaKey.Public())
 	require.NoError(t, err)
 	require.NotEqual(t, jkt1, jkt2)
+}
+
+// TestParseDPoPProof_NonceClaim 带 nonce 声明的证明被解析出来（P20 DPoP-Nonce 挑战）。
+func TestParseDPoPProof_NonceClaim(t *testing.T) {
+	key, err := NewDPoPKey()
+	require.NoError(t, err)
+
+	now := time.Now()
+	claims := jwt.MapClaims{
+		"htm":   "POST",
+		"htu":   "https://as.example.com/token",
+		"iat":   now.Unix(),
+		"jti":   "jti-nonce-1",
+		"nonce": "challenge-value",
+	}
+	token := jwt.NewWithClaims(jwt.SigningMethodES256, claims)
+	// DPoP 证明的公钥经 jwk 头传递（与 SignDPoPProof 一致）,缺失则验签失败。
+	token.Header["typ"] = DPoPJWTType
+	token.Header["jwk"] = publicKeyToJWKMap(key.Public())
+	signed, err := token.SignedString(key)
+	require.NoError(t, err)
+
+	parsed, err := ParseDPoPProof(signed, "POST", "https://as.example.com/token", now)
+	require.NoError(t, err)
+	require.Equal(t, "challenge-value", parsed.Nonce)
 }

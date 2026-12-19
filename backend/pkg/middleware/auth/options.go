@@ -72,6 +72,14 @@ type options struct {
 	// 默认关闭：未启用时，绑定令牌在缺少 DPoP 证明校验的情况下不被信任。
 	dpopEnabled bool
 
+	// dpopNonceRequired DPoP-Nonce 强制模式：证明必须携带有效的服务端 nonce
+	//（RFC 9449 §5）;store 为下发/校验出口（nil 时不强制）。
+	dpopNonceRequired bool
+	dpopNonce         interface {
+		Issue() string
+		Verify(nonce string) bool
+	}
+
 	injectOperatorId bool
 	injectTenantId   bool
 	injectEnt        bool
@@ -131,6 +139,19 @@ func WithInjectEnt(enable bool) Option {
 func WithInjectMetadata(enable bool) Option {
 	return func(opts *options) {
 		opts.injectMetadata = enable
+	}
+}
+
+// WithDPoPNonce 启用 DPoP-Nonce 强制模式（RFC 9449 §5）：
+// 绑定令牌的 DPoP 证明必须携带有效的服务端 nonce（一次性消费）。
+// store 需实现 Issue/Verify（社区版进程内 DPoPNonceStore,多副本可换 Redis 实现）。
+func WithDPoPNonce(store interface {
+	Issue() string
+	Verify(nonce string) bool
+}, required bool) Option {
+	return func(o *options) {
+		o.dpopNonce = store
+		o.dpopNonceRequired = required
 	}
 }
 

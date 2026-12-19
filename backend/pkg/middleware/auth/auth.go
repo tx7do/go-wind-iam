@@ -90,6 +90,13 @@ func Server(opts ...Option) middleware.Middleware {
 						op.log.Errorf("auth middleware: dpop proof key mismatch")
 						return nil, ErrDPoPKeyMismatch
 					}
+					// DPoP-Nonce 强制模式（RFC 9449 §5）：证明必须携带有效的
+					// 服务端 nonce（一次性消费）;缺失/过期/重放 → use_dpop_nonce。
+					if op.dpopNonceRequired && op.dpopNonce != nil {
+						if !op.dpopNonce.Verify(parsed.Nonce) {
+							return nil, ErrUseDPoPNonce
+						}
+					}
 				}
 			}
 

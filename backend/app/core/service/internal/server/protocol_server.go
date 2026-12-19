@@ -157,7 +157,10 @@ func NewProtocolServer(
 		// mTLS 证书绑定（RFC 8705 §3）：绑定了证书的令牌必须携带同一证书。
 		// 证书由 mTLS 终结代理经转发头提供；未提供时拒绝。
 		rctx := ctx.Request().Context()
+		// 证书来源:网关转发头优先;TLS 直连(不经网关终结)时兜底 r.TLS。
 		if thumb, cerr := oidcLib.ClientCertThumbprintFromHeaders(ctx.Request().Header.Get); cerr == nil {
+			rctx = oidcLib.WithClientCertThumbprint(rctx, thumb)
+		} else if thumb, terr := oidcLib.ClientCertThumbprintFromTLS(ctx.Request().TLS); terr == nil {
 			rctx = oidcLib.WithClientCertThumbprint(rctx, thumb)
 		}
 		info, perr := oidcService.GetUserinfoByAccessToken(rctx, bearer)

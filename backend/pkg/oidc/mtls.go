@@ -16,6 +16,7 @@ package oidc
 import (
 	"context"
 	"crypto/sha256"
+	"crypto/tls"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/pem"
@@ -200,4 +201,14 @@ func VerifyCertThumbprint(bound, presented string) bool {
 		return false
 	}
 	return bound == presented
+}
+
+// ClientCertThumbprintFromTLS TLS 直连（不经网关终结）时从连接状态取客户端
+// 证书指纹（RFC 8705 §3.1,x5t#S256）。作为转发头缺失时的兜底：
+// 调用方先走 ClientCertThumbprintFromHeaders（网关场景）,失败再取 r.TLS。
+func ClientCertThumbprintFromTLS(cs *tls.ConnectionState) (string, error) {
+	if cs == nil || len(cs.PeerCertificates) == 0 {
+		return "", ErrNoClientCert
+	}
+	return CertThumbprint(cs.PeerCertificates[0].Raw), nil
 }

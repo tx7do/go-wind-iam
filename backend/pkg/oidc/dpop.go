@@ -52,6 +52,8 @@ type DPoPProof struct {
 	IAT time.Time
 	// ATH access_token 的哈希（RFC 9449 §4.2），可为空。
 	ATH string
+	// Nonce 服务端下发的挑战值（RFC 9449 §5;强制模式下必须匹配）。
+	Nonce string
 	// PublicKey 证明携带的公钥。
 	PublicKey crypto.PublicKey
 }
@@ -113,6 +115,7 @@ func ParseDPoPProof(proof, method, uri string, now time.Time) (*DPoPProof, error
 	}
 
 	ath, _ := claims["ath"].(string)
+	nonce, _ := claims["nonce"].(string)
 
 	return &DPoPProof{
 		JKT:       jkt,
@@ -121,6 +124,7 @@ func ParseDPoPProof(proof, method, uri string, now time.Time) (*DPoPProof, error
 		HTU:       htu,
 		IAT:       iat,
 		ATH:       ath,
+		Nonce:     nonce,
 		PublicKey: pub,
 	}, nil
 }

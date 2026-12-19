@@ -21,6 +21,9 @@ var (
 	ErrClientCertMismatch = errors.Unauthorized("CLIENT_CERT_MISMATCH", "client certificate does not match token binding")
 	// ErrInvalidClientCert 证书绑定校验未启用或证书不可解析。
 	ErrInvalidClientCert = errors.Unauthorized("CLIENT_CERT_INVALID", "invalid client certificate")
+	// ErrUseDPoPNonce DPoP-Nonce 强制模式下证明缺失/携带无效 nonce
+	//（RFC 9449 §5.1;错误响应应附 DPoP-Nonce 头下发新挑战）。
+	ErrUseDPoPNonce = errors.Unauthorized("USE_DPOP_NONCE", "server requires a DPoP nonce; retry with the DPoP-Nonce value")
 )
 
 var (

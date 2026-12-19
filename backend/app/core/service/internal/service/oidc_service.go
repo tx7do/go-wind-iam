@@ -712,14 +712,43 @@ func (s *OidcService) TokenExchange(ctx context.Context, req *TokenRequest) (*oi
 		return nil, perr
 	}
 
-	claims, err := s.tokener.ParseAccessToken(xreq.SubjectToken)
-	if err != nil {
-		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "invalid subject_token", http.StatusBadRequest)
-	}
+	var claims map[string]interface{}
 
-	// 源令牌过期校验（ParseAccessToken 已含 exp 验证，此处防御性再查一次）。
-	if exp, ok := claims["exp"].(float64); ok && time.Now().After(time.Unix(int64(exp), 0)) {
-		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "subject_token expired", http.StatusBadRequest)
+	// refresh_token 类型 subject_token（P20 补强）：opaque 串按刷新令牌登记
+	// 反查主体与 scope（不消费/不旋转——RFC 8693 把 subject_token 当输入而非凭证）。
+	if xreq.SubjectTokenType == oidcLib.TokenTypeRefreshToken {
+		raw, rerr := s.redisClient.Get(ctx, s.refreshKey(xreq.SubjectToken)).Bytes()
+		if rerr != nil {
+			return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "invalid refresh subject_token", http.StatusBadRequest)
+		}
+		var rec storedRefresh
+		if jerr := json.Unmarshal(raw, &rec); jerr != nil || rec.ClientID != req.ClientID {
+			return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "refresh subject_token client mismatch", http.StatusBadRequest)
+		}
+		user, uerr := s.userRepo.Get(ctx, &identityV1.GetUserRequest{
+			QueryBy: &identityV1.GetUserRequest_Id{Id: rec.UserID},
+		})
+		if uerr != nil {
+			return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "user unavailable", http.StatusBadRequest)
+		}
+		claims = map[string]interface{}{
+			"sub":       strconv.FormatInt(user.GetId(), 10),
+			"tenant_id": user.GetTenantId(),
+			"scope":     rec.Scope,
+			"roles":     s.listRoleCodes(ctx, rec.UserID),
+			"aud":       []string{rec.ClientID},
+		}
+	} else {
+		var err error
+		claims, err = s.tokener.ParseAccessToken(xreq.SubjectToken)
+		if err != nil {
+			return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "invalid subject_token", http.StatusBadRequest)
+		}
+
+		// 源令牌过期校验（ParseAccessToken 已含 exp 验证，此处防御性再查一次）。
+		if exp, ok := claims["exp"].(float64); ok && time.Now().After(time.Unix(int64(exp), 0)) {
+			return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "subject_token expired", http.StatusBadRequest)
+		}
 	}
 
 	resp, err := s.tokener.ExchangeAccessToken(claims, xreq, time.Now())

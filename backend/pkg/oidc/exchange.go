@@ -22,6 +22,9 @@ const (
 	GrantTypeTokenExchange = "urn:ietf:params:oauth:grant-type:token-exchange"
 
 	TokenTypeAccessToken = "urn:ietf:params:oauth:token-type:access_token"
+	// TokenTypeRefreshToken refresh_token 类型 subject_token（P20 补强;
+	// opaque 串,服务端按刷新令牌登记反查主体与 scope）。
+	TokenTypeRefreshToken = "urn:ietf:params:oauth:token-type:refresh_token"
 
 	// TokenExchangeIssuedType 交换产出的令牌类型（RFC 8693 §2.2.1）。
 	TokenExchangeIssuedType = "urn:ietf:params:oauth:token-type:access_token"
@@ -54,7 +57,7 @@ func ValidateTokenExchangeRequest(req *TokenExchangeRequest) *ProtocolError {
 	if req.SubjectTokenType == "" {
 		req.SubjectTokenType = TokenTypeAccessToken
 	}
-	if req.SubjectTokenType != TokenTypeAccessToken {
+	if req.SubjectTokenType != TokenTypeAccessToken && req.SubjectTokenType != TokenTypeRefreshToken {
 		return NewProtocolError(ErrInvalidRequest, "unsupported subject_token_type", 0)
 	}
 	if req.RequestedTokenType == "" {

@@ -215,7 +215,7 @@ func (s *DynamicGroupService) Preview(ctx context.Context, req *permissionV1.Pre
 
 	matched := make([]int64, 0, len(users))
 	for _, u := range users {
-		if rule.Matches(u) {
+		if rule.MatchesWithResolver(u, s.groupMembershipResolver(ctx)) {
 			matched = append(matched, u.GetId())
 		}
 	}
@@ -311,7 +311,7 @@ func (s *DynamicGroupService) ReconcileUser(ctx context.Context, req *permission
 			continue
 		}
 
-		hit := rule.Matches(user)
+		hit := rule.MatchesWithResolver(user, s.groupMembershipResolver(ctx))
 		_, bound := boundRoleIDs[roleID]
 
 		switch {
@@ -329,6 +329,39 @@ func (s *DynamicGroupService) ReconcileUser(ctx context.Context, req *permission
 	}
 
 	return resp, nil
+}
+
+// groupMembershipResolver 构造嵌套组条件的成员资格解析器（P20 动态组嵌套）。
+// 以已物化的 DYNAMIC 角色绑定反查组编码；查询失败返回空（fail-closed）。
+// 缓存None——单次重算里每用户最多查一次。
+func (s *DynamicGroupService) groupMembershipResolver(ctx context.Context) data.GroupMembershipResolver {
+	return func(userID, tenantID int64) []string {
+		return s.userDynamicGroupCodes(ctx, userID)
+	}
+}
+
+// userDynamicGroupCodes 用户当前命中的启用动态组编码列表。
+func (s *DynamicGroupService) userDynamicGroupCodes(ctx context.Context, userID int64) []string {
+	rows, err := s.dynamicGroupRepo.EntClient().Client().UserRole.Query().
+		Where(
+			userrole.UserIDEQ(userID),
+			userrole.SourceEQ(userrole.SourceDynamic),
+		).
+		All(ctx)
+	if err != nil {
+		s.log.Warnf("query user dynamic bindings failed: %s", err.Error())
+		return nil
+	}
+	roleIDs := make([]int64, 0, len(rows))
+	for _, row := range rows {
+		if row.RoleID != nil && *row.RoleID > 0 {
+			roleIDs = append(roleIDs, *row.RoleID)
+		}
+	}
+	if len(roleIDs) == 0 {
+		return nil
+	}
+	return s.dynamicGroupRepo.ListEnabledCodesByRoleIDs(ctx, roleIDs)
 }
 
 // dynamicBindingRoleIDs 列出某用户当前「动态来源」的角色绑定。
@@ -376,7 +409,7 @@ func (s *DynamicGroupService) reconcileGroup(ctx context.Context, group *permiss
 			return nil, lerr
 		}
 		for _, u := range users {
-			if rule.Matches(u) {
+			if rule.MatchesWithResolver(u, s.groupMembershipResolver(ctx)) {
 				resp.UserIds = append(resp.UserIds, u.GetId())
 			}
 		}
@@ -392,7 +425,7 @@ func (s *DynamicGroupService) reconcileGroup(ctx context.Context, group *permiss
 
 	matchedIDs := make([]int64, 0, len(users))
 	for _, u := range users {
-		if rule.Matches(u) {
+		if rule.MatchesWithResolver(u, s.groupMembershipResolver(ctx)) {
 			matchedIDs = append(matchedIDs, u.GetId())
 		}
 	}

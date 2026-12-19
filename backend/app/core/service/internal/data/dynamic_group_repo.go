@@ -217,6 +217,30 @@ func (r *DynamicGroupRepo) MarkReconciled(ctx context.Context, id int64, memberC
 }
 
 // ListUsersByTenant 列出参与动态组求值的用户（按租户过滤，tenantID=0 表示全部）。
+// ListEnabledCodesByRoleIDs 按角色绑定反查启用动态组的编码（嵌套组成员资格用）。
+func (r *DynamicGroupRepo) ListEnabledCodesByRoleIDs(ctx context.Context, roleIDs []int64) []string {
+	if len(roleIDs) == 0 {
+		return nil
+	}
+	rows, err := r.entClient.Client().DynamicGroup.Query().
+		Where(
+			dynamicgroup.RoleIDIn(roleIDs...),
+			dynamicgroup.StatusEQ(dynamicgroup.StatusEnabled),
+		).
+		All(ctx)
+	if err != nil {
+		r.log.Errorf("list dynamic group codes by roles failed: %s", err.Error())
+		return nil
+	}
+	out := make([]string, 0, len(rows))
+	for _, row := range rows {
+		if row.Code != nil && *row.Code != "" {
+			out = append(out, *row.Code)
+		}
+	}
+	return out
+}
+
 func (r *DynamicGroupRepo) ListUsersByTenant(ctx context.Context, tenantID int64) ([]*identityV1.User, error) {
 	q := r.entClient.Client().User.Query()
 	if tenantID > 0 {

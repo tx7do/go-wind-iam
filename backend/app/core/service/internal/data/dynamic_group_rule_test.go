@@ -176,3 +176,49 @@ func TestDynamicGroupRule_NeOnMissingField(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, rule.Matches(user))
 }
+
+// TestRule_InGroup_Nested 嵌套组条件（P20 动态组嵌套）:
+// 用户所在组编码经 resolver 注入,eq/in 命中、not_in 反向、无 resolver 不命中。
+func TestRule_InGroup_Nested(t *testing.T) {
+	user := &identityV1.User{Id: trans.Ptr(int64(42)), TenantId: trans.Ptr(int64(1))}
+	resolver := GroupMembershipResolver(func(userID, tenantID int64) []string {
+		if userID == 42 {
+			return []string{"eng", "ops"}
+		}
+		return nil
+	})
+
+	// eq 命中
+	rule, err := ParseDynamicGroupRule(`{"match":"all","conditions":[{"field":"in_group","op":"eq","value":"eng"}]}`)
+	require.NoError(t, err)
+	require.True(t, rule.MatchesWithResolver(user, resolver))
+	// eq 不命中
+	require.False(t, rule.MatchesWithResolver(user, GroupMembershipResolver(func(int64, int64) []string { return []string{"hr"} })))
+
+	// in 数组
+	rule, err = ParseDynamicGroupRule(`{"match":"all","conditions":[{"field":"in_groups","op":"in","value":["eng","fin"]}]}`)
+	require.NoError(t, err)
+	require.True(t, rule.MatchesWithResolver(user, resolver))
+
+	// not_in
+	rule, err = ParseDynamicGroupRule(`{"match":"all","conditions":[{"field":"in_group","op":"not_in","value":"hr"}]}`)
+	require.NoError(t, err)
+	require.True(t, rule.MatchesWithResolver(user, resolver))
+	require.False(t, rule.MatchesWithResolver(user, GroupMembershipResolver(func(int64, int64) []string { return []string{"hr"} })))
+
+	// 无 resolver:按字段缺失不命中
+	rule, _ = ParseDynamicGroupRule(`{"match":"all","conditions":[{"field":"in_group","op":"eq","value":"eng"}]}`)
+	require.False(t, rule.MatchesWithResolver(user, nil))
+
+	// 与属性条件组合（and）
+	rule, err = ParseDynamicGroupRule(`{"match":"all","conditions":[{"field":"in_group","op":"eq","value":"eng"},{"field":"email","op":"ends_with","value":"@example.com"}]}`)
+	require.NoError(t, err)
+	emailUser := &identityV1.User{
+		Id:       trans.Ptr(int64(42)),
+		TenantId: trans.Ptr(int64(1)),
+		Email:    trans.Ptr("a@example.com"),
+	}
+	require.True(t, rule.MatchesWithResolver(emailUser, resolver))
+	emailUser.Email = trans.Ptr("a@other.com")
+	require.False(t, rule.MatchesWithResolver(emailUser, resolver))
+}

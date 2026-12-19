@@ -21,13 +21,19 @@ import (
 //	}
 //
 // 支持字段（用户属性）：id / username / nickname / realname / email / mobile /
-// telephone / status / gender / org_unit_id(s) / position_id(s) / role_id(s) / tenant_id。
+// telephone / status / gender / org_unit_id(s) / position_id(s) / role_id(s) / tenant_id；
+// 以及嵌套组（P20 补强）：in_group（用户是否为某动态组成员,成员资格来自
+// 已物化的 DYNAMIC 角色绑定,不递归展开——循环引用经多次重算自然收敛）。
 // 支持运算符：eq / ne / in / not_in / contains / starts_with / ends_with /
 // exists / gt / gte / lt / lte / regex。
 type DynamicGroupRule struct {
 	MatchMode  string                      `json:"match"`
 	Conditions []DynamicGroupRuleCondition `json:"conditions"`
 }
+
+// GroupMembershipResolver 用户的动态组成员资格（组编码列表）。
+// 返回 nil/空 = 用户不属于任何动态组;由服务层按已物化绑定实现。
+type GroupMembershipResolver func(userID, tenantID int64) []string
 
 // DynamicGroupRuleCondition 单条属性谓词。
 type DynamicGroupRuleCondition struct {
@@ -81,26 +87,30 @@ func ParseDynamicGroupRule(raw string) (*DynamicGroupRule, error) {
 
 // dynamicGroupFieldAlias 字段别名归一化。
 var dynamicGroupFieldAlias = map[string]string{
-	"org_unit_id":  "org_unit_ids",
-	"org_unit_ids": "org_unit_ids",
-	"orgunit":      "org_unit_ids",
-	"org_units":    "org_unit_ids",
-	"position_id":  "position_ids",
-	"position_ids": "position_ids",
-	"position":     "position_ids",
-	"role_id":      "role_ids",
-	"role_ids":     "role_ids",
-	"role":         "role_ids",
-	"email":        "email",
-	"username":     "username",
-	"nickname":     "nickname",
-	"realname":     "realname",
-	"mobile":       "mobile",
-	"telephone":    "telephone",
-	"status":       "status",
-	"gender":       "gender",
-	"id":           "id",
-	"tenant_id":    "tenant_id",
+	"org_unit_id":   "org_unit_ids",
+	"org_unit_ids":  "org_unit_ids",
+	"orgunit":       "org_unit_ids",
+	"org_units":     "org_unit_ids",
+	"position_id":   "position_ids",
+	"position_ids":  "position_ids",
+	"position":      "position_ids",
+	"role_id":       "role_ids",
+	"role_ids":      "role_ids",
+	"role":          "role_ids",
+	"in_group":      "in_group_codes",
+	"in_groups":     "in_group_codes",
+	"group_codes":   "in_group_codes",
+	"dynamic_group": "in_group_codes",
+	"email":         "email",
+	"username":      "username",
+	"nickname":      "nickname",
+	"realname":      "realname",
+	"mobile":        "mobile",
+	"telephone":     "telephone",
+	"status":        "status",
+	"gender":        "gender",
+	"id":            "id",
+	"tenant_id":     "tenant_id",
 }
 
 func isDynamicGroupFieldSupported(field string) bool {
@@ -126,14 +136,21 @@ func normalizeField(field string) string {
 }
 
 // Matches 判断用户是否命中规则。用户为 nil 时不命中（fail-closed）。
+// 不注入成员解析器：in_group 条件按「字段不存在」处理（不命中）。
 func (r *DynamicGroupRule) Matches(user *identityV1.User) bool {
+	return r.MatchesWithResolver(user, nil)
+}
+
+// MatchesWithResolver 判断用户是否命中规则（resolver 供嵌套组条件取成员资格;
+// 可为 nil,此时 in_group 条件视为字段缺失）。
+func (r *DynamicGroupRule) MatchesWithResolver(user *identityV1.User, resolver GroupMembershipResolver) bool {
 	if r == nil || user == nil || len(r.Conditions) == 0 {
 		return false
 	}
 
 	matched := 0
 	for i := range r.Conditions {
-		if r.Conditions[i].Matches(user) {
+		if r.Conditions[i].MatchesWithResolver(user, resolver) {
 			matched++
 		}
 	}
@@ -144,8 +161,16 @@ func (r *DynamicGroupRule) Matches(user *identityV1.User) bool {
 	return matched == len(r.Conditions)
 }
 
-// Matches 单条谓词求值。
+// Matches 单条谓词求值（无嵌套组解析器）。
 func (c *DynamicGroupRuleCondition) Matches(user *identityV1.User) bool {
+	return c.MatchesWithResolver(user, nil)
+}
+
+// MatchesWithResolver 单条谓词求值（嵌套组条件经 resolver 取用户所在组编码）。
+func (c *DynamicGroupRuleCondition) MatchesWithResolver(user *identityV1.User, resolver GroupMembershipResolver) bool {
+	if normalizeField(c.Field) == "in_group_codes" {
+		return c.matchesInGroup(user, resolver)
+	}
 	values := userFieldValues(user, normalizeField(c.Field))
 	if len(values) == 0 {
 		// exists 语义：字段不存在时返回 false；ne 语义：字段不存在视为不相等
@@ -385,6 +410,38 @@ func boolValue(v interface{}) bool {
 		return t == "true" || t == "1"
 	case float64:
 		return t != 0
+	}
+	return false
+}
+
+// matchesInGroup 嵌套组条件求值：用户属于 value 指定的动态组之一（eq/in 语义）。
+// 成员资格来自已物化的 DYNAMIC 角色绑定（resolvers 由服务层注入）;
+// 解析器缺失或查询为空时按不命中处理。
+func (c *DynamicGroupRuleCondition) matchesInGroup(user *identityV1.User, resolver GroupMembershipResolver) bool {
+	if user == nil || resolver == nil {
+		return false
+	}
+	codes := resolver(user.GetId(), user.GetTenantId())
+	if len(codes) == 0 {
+		return false
+	}
+	wants := stringSet(c.Value)
+	for _, code := range codes {
+		if _, ok := wants[code]; ok {
+			// eq 语义：用户任一所在组等于目标即命中
+			if c.Op == "eq" || c.Op == "in" {
+				return true
+			}
+		}
+	}
+	// not_in：用户不在目标组中
+	if c.Op == "not_in" {
+		for _, code := range codes {
+			if _, ok := wants[code]; ok {
+				return false
+			}
+		}
+		return true
 	}
 	return false
 }

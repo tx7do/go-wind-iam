@@ -1,4 +1,7 @@
 {
+  "pageTitle": "GoWind IAM 统一认证中心",
+  "pageDesc": "标准 OIDC / OAuth 2.0 单点登录 · 零适配接入 · 纯开源",
+  "loginSubtitle": "请输入您的账户信息以登录管理控制台",
   "ssoLogin": "企业单点登录",
   "ssoLoggingIn": "单点登录验证中..."
 }

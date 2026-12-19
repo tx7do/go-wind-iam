@@ -55,7 +55,7 @@ type RelationTupleServiceHTTPServer interface {
 
 func RegisterRelationTupleServiceHTTPServer(s *http.Server, srv RelationTupleServiceHTTPServer) {
 	r := s.Route("/")
-	r.GET("/admin/v1/relation-tuples", _RelationTupleService_List21_HTTP_Handler(srv))
+	r.GET("/admin/v1/relation-tuples", _RelationTupleService_List23_HTTP_Handler(srv))
 	r.GET("/admin/v1/relation-tuples/{id}", _RelationTupleService_Get22_HTTP_Handler(srv))
 	r.POST("/admin/v1/relation-tuples", _RelationTupleService_Create15_HTTP_Handler(srv))
 	r.PUT("/admin/v1/relation-tuples/{data.id}", _RelationTupleService_Update14_HTTP_Handler(srv))
@@ -66,7 +66,7 @@ func RegisterRelationTupleServiceHTTPServer(s *http.Server, srv RelationTupleSer
 	r.GET("/admin/v1/relation-tuples:users-for-object", _RelationTupleService_ListUsersForObject0_HTTP_Handler(srv))
 }
 
-func _RelationTupleService_List21_HTTP_Handler(srv RelationTupleServiceHTTPServer) func(ctx http.Context) error {
+func _RelationTupleService_List23_HTTP_Handler(srv RelationTupleServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v1.PagingRequest
 		if err := ctx.BindQuery(&in); err != nil {

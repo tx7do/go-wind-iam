@@ -113,13 +113,14 @@ const [Drawer, drawerApi] = useVbenDrawer({
       event: values.event ?? '',
       url: values.url,
       secret: values.secret ?? '',
-      timeout_ms: values.timeoutMs ?? 0,
+      headers: {},
+      timeoutMs: values.timeoutMs ?? 0,
     };
 
     try {
       await (data.value?.create
         ? createHookConfig(cfg)
-        : updateHookConfig(data.value?.row?.name ?? cfg.name, cfg));
+        : updateHookConfig(data.value?.row?.name ?? String(cfg.name), cfg));
       notification.success({
         message: data.value?.create
           ? $t('ui.notification.create_success')
@@ -147,7 +148,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
             event: data.value.row.event ?? undefined,
             url: data.value.row.url,
             secret: data.value.row.secret ?? '',
-            timeoutMs: data.value.row.timeout_ms ?? 0,
+            timeoutMs: data.value.row.timeoutMs ?? 0,
           })
         : baseFormApi.setValues({
             name: '',

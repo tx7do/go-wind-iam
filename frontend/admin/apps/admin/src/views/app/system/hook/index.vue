@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { VxeGridProps } from '#/adapter/vxe-table';
 
-import { computed, h, onMounted, ref } from 'vue';
+import { h, onMounted, ref } from 'vue';
 
 import { Page, useVbenDrawer } from '@vben/common-ui';
 import { LucideFilePenLine, LucideRefreshCw, LucideTrash2 } from '@vben/icons';
@@ -15,10 +15,11 @@ import {
   fetchHookDeliveries,
   fetchHookHistory,
   fetchHookOverview,
-  type HookActionStat,
-  type HookConfig,
-  type HookDeliveryRecord,
+  fetchHookStats,
+  type HookActionStatRow,
+  type HookConfigRow,
   type HookDeliveryRow,
+  type HookHistoryRow,
   type HookOverview,
   toggleHooks,
 } from '#/api';
@@ -28,7 +29,7 @@ import { $t } from '#/locales';
 import HookConfigDrawer from './hook-config-drawer.vue';
 
 const overview = ref<HookOverview | null>(null);
-const history = ref<HookDeliveryRecord[]>([]);
+const history = ref<HookHistoryRow[]>([]);
 // 持久化派发记录（sys_hook_deliveries,跨重启可回溯;按事件类型过滤分页）
 const deliveries = ref<HookDeliveryRow[]>([]);
 const deliveriesTotal = ref(0);
@@ -36,11 +37,9 @@ const deliveriesLoading = ref(false);
 const deliveryEventType = ref('');
 const deliveryPage = ref(1);
 const deliveryPageSize = 10;
-const configs = ref<HookConfig[]>([]);
+const configs = ref<HookConfigRow[]>([]);
 const editable = ref(true);
 const loading = ref(false);
-
-const metrics = computed(() => overview.value?.metrics);
 
 async function loadAll() {
   loading.value = true;
@@ -53,7 +52,7 @@ async function loadAll() {
     overview.value = ov;
     history.value = hist.items ?? [];
     configs.value = cfg.items ?? [];
-    editable.value = cfg.editable;
+    editable.value = cfg.editable !== false;
   } catch {
     notification.error({ message: $t('page.hook.loadFailed') });
   } finally {
@@ -71,7 +70,7 @@ async function loadDeliveries() {
       deliveryPageSize,
     );
     deliveries.value = resp.items ?? [];
-    deliveriesTotal.value = resp.total ?? 0;
+    deliveriesTotal.value = Number(resp.total ?? 0);
   } catch {
     notification.error({ message: $t('page.hook.loadDeliveriesFailed') });
   } finally {
@@ -90,30 +89,30 @@ onMounted(() => {
 });
 
 // ── 按动作统计 ──
-const statGridOptions: VxeGridProps<HookActionStat> = {
+const statGridOptions: VxeGridProps<HookActionStatRow> = {
   height: 260,
   pagerConfig: { enabled: false },
   rowConfig: { isHover: true },
   stripe: true,
   data: [],
   columns: [
-    { title: $t('page.hook.action'), field: 'Action', width: 200 },
-    { title: $t('page.hook.succeeded'), field: 'Succeeded', width: 100 },
-    { title: $t('page.hook.failed'), field: 'Failed', width: 100 },
+    { title: $t('page.hook.action'), field: 'action', width: 200 },
+    { title: $t('page.hook.succeeded'), field: 'succeeded', width: 100 },
+    { title: $t('page.hook.failed'), field: 'failed', width: 100 },
     {
       title: $t('page.hook.lastRunAt'),
-      field: 'LastRunAt',
+      field: 'lastRunAt',
       width: 180,
       slots: { default: 'lastRunAt' },
     },
     {
       title: $t('page.hook.lastDurationMS'),
-      field: 'LastDurationMS',
+      field: 'lastDurationMs',
       width: 120,
     },
     {
       title: $t('page.hook.lastError'),
-      field: 'LastError',
+      field: 'lastError',
       showOverflow: true,
     },
   ],
@@ -124,22 +123,22 @@ const [StatGrid, statGridApi] = useVbenVxeGrid({
 });
 
 // ── 派发历史 ──
-const historyGridOptions: VxeGridProps<HookDeliveryRecord> = {
+const historyGridOptions: VxeGridProps<HookHistoryRow> = {
   height: 320,
   pagerConfig: { enabled: false },
   rowConfig: { isHover: true },
   stripe: true,
   data: [],
   columns: [
-    { title: $t('page.hook.eventType'), field: 'event_type', width: 200 },
+    { title: $t('page.hook.eventType'), field: 'eventType', width: 200 },
     {
       title: $t('page.hook.occurredAt'),
-      field: 'occurred_at',
+      field: 'occurredAt',
       width: 180,
       slots: { default: 'occurredAt' },
     },
-    { title: $t('page.hook.tenantId'), field: 'tenant_id', width: 100 },
-    { title: $t('page.hook.subjectId'), field: 'subject_id', width: 100 },
+    { title: $t('page.hook.tenantId'), field: 'tenantId', width: 100 },
+    { title: $t('page.hook.subjectId'), field: 'subjectId', width: 100 },
     {
       title: $t('page.hook.results'),
       field: 'results',
@@ -151,15 +150,15 @@ const historyGridOptions: VxeGridProps<HookDeliveryRecord> = {
 const deliveryColumns = [
   {
     title: $t('page.hook.colTime'),
-    dataIndex: 'created_at',
+    dataIndex: 'createdAt',
     key: 'createdAt',
     width: 160,
   },
-  { title: $t('page.hook.colEventType'), dataIndex: 'event_type', width: 150 },
+  { title: $t('page.hook.colEventType'), dataIndex: 'eventType', width: 150 },
   { title: $t('page.hook.colAction'), dataIndex: 'action', width: 150 },
-  { title: $t('page.hook.colActor'), dataIndex: 'actor_id', width: 100 },
-  { title: $t('page.hook.colSubject'), dataIndex: 'subject_id', width: 100 },
-  { title: $t('page.hook.colDuration'), dataIndex: 'duration_ms', width: 100 },
+  { title: $t('page.hook.colActor'), dataIndex: 'actorId', width: 100 },
+  { title: $t('page.hook.colSubject'), dataIndex: 'subjectId', width: 100 },
+  { title: $t('page.hook.colDuration'), dataIndex: 'durationMs', width: 100 },
   { title: $t('page.hook.colSuccess'), key: 'success', width: 90 },
   { title: $t('page.hook.colError'), key: 'error', ellipsis: true },
 ];
@@ -169,7 +168,7 @@ const [HistoryGrid, historyGridApi] = useVbenVxeGrid({
 });
 
 // ── 钩子配置 ──
-const configGridOptions: VxeGridProps<HookConfig> = {
+const configGridOptions: VxeGridProps<HookConfigRow> = {
   height: 260,
   pagerConfig: { enabled: false },
   rowConfig: { isHover: true },
@@ -185,7 +184,7 @@ const configGridOptions: VxeGridProps<HookConfig> = {
     },
     {
       title: $t('page.hook.configTimeout'),
-      field: 'timeout_ms',
+      field: 'timeoutMs',
       width: 110,
     },
     {
@@ -211,7 +210,7 @@ const [ConfigDrawer, configDrawerApi] = useVbenDrawer({
   },
 });
 
-function openConfigDrawer(create: boolean, row?: HookConfig) {
+function openConfigDrawer(create: boolean, row?: HookConfigRow) {
   configDrawerApi.setData({ create, row });
   configDrawerApi.open();
 }
@@ -220,13 +219,13 @@ function handleConfigCreate() {
   openConfigDrawer(true);
 }
 
-function handleConfigEdit(row: HookConfig) {
+function handleConfigEdit(row: HookConfigRow) {
   openConfigDrawer(false, row);
 }
 
-async function handleConfigDelete(row: HookConfig) {
+async function handleConfigDelete(row: HookConfigRow) {
   try {
-    await deleteHookConfig(row.name);
+    await deleteHookConfig(String(row.name));
     notification.success({ message: $t('ui.notification.delete_success') });
     await handleRefresh();
   } catch {
@@ -279,17 +278,16 @@ async function handleToggle(checked: any) {
 }
 
 async function handleRefresh() {
-  await loadAll();
-  statGridApi.setGridOptions({
-    data: overview.value?.stats ?? [],
-  });
+  const [ov, stats] = await Promise.all([loadAll(), fetchHookStats()]);
+  statGridApi.setGridOptions({ data: stats.items ?? [] });
   historyGridApi.setGridOptions({ data: history.value });
   configGridApi.setGridOptions({ data: configs.value });
+  void ov;
 }
 
-function statsColor(stat: HookActionStat) {
-  if (stat.Failed > 0) return 'red';
-  if (stat.Succeeded > 0) return 'green';
+function statsColor(stat: HookActionStatRow) {
+  if (Number(stat.failed ?? 0) > 0) return 'red';
+  if (Number(stat.succeeded ?? 0) > 0) return 'green';
   return 'default';
 }
 </script>
@@ -319,21 +317,21 @@ function statsColor(stat: HookActionStat) {
           </span>
           <span>
             {{ $t('page.hook.actionsCount') }}:
-            <strong>{{ metrics?.Actions ?? 0 }}</strong>
+            <strong>{{ overview?.actions?.length ?? 0 }}</strong>
           </span>
           <span>
             {{ $t('page.hook.dispatched') }}:
-            <strong>{{ metrics?.Dispatched ?? 0 }}</strong>
+            <strong>{{ overview?.dispatched ?? 0 }}</strong>
           </span>
           <span>
             {{ $t('page.hook.succeeded') }}:
             <strong class="text-green-600">{{
-              metrics?.Succeeded ?? 0
+              overview?.succeeded ?? 0
             }}</strong>
           </span>
           <span>
             {{ $t('page.hook.failed') }}:
-            <strong class="text-red-600">{{ metrics?.Failed ?? 0 }}</strong>
+            <strong class="text-red-600">{{ overview?.failed ?? 0 }}</strong>
           </span>
         </div>
         <div class="mb-2 text-sm text-gray-500">
@@ -363,8 +361,12 @@ function statsColor(stat: HookActionStat) {
       <Card :title="$t('page.hook.actionStats')">
         <StatGrid>
           <template #lastRunAt="{ row }">
-            <span>{{ row.LastRunAt ? row.LastRunAt : '-' }}</span>
-            <Tag v-if="row.Failed > 0" class="ml-1" :color="statsColor(row)">
+            <span>{{ row.lastRunAt ? row.lastRunAt : '-' }}</span>
+            <Tag
+              v-if="Number(row.failed ?? 0) > 0"
+              class="ml-1"
+              :color="statsColor(row as HookActionStatRow)"
+            >
               {{ $t('page.hook.hasFailure') }}
             </Tag>
           </template>
@@ -374,7 +376,7 @@ function statsColor(stat: HookActionStat) {
       <Card :title="$t('page.hook.history')">
         <HistoryGrid>
           <template #occurredAt="{ row }">
-            {{ row.occurred_at }}
+            {{ row.occurredAt }}
           </template>
           <template #results="{ row }">
             <span v-if="(row.results ?? []).length === 0">-</span>
@@ -428,7 +430,7 @@ function statsColor(stat: HookActionStat) {
         >
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'createdAt'">
-              {{ (record as HookDeliveryRow).created_at || '-' }}
+              {{ (record as HookDeliveryRow).createdAt || '-' }}
             </template>
             <template v-else-if="column.key === 'success'">
               <Tag

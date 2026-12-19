@@ -43,14 +43,14 @@ type PositionServiceHTTPServer interface {
 
 func RegisterPositionServiceHTTPServer(s *http.Server, srv PositionServiceHTTPServer) {
 	r := s.Route("/")
-	r.GET("/admin/v1/positions", _PositionService_List19_HTTP_Handler(srv))
+	r.GET("/admin/v1/positions", _PositionService_List21_HTTP_Handler(srv))
 	r.GET("/admin/v1/positions/{id}", _PositionService_Get20_HTTP_Handler(srv))
 	r.POST("/admin/v1/positions", _PositionService_Create13_HTTP_Handler(srv))
 	r.PUT("/admin/v1/positions/{id}", _PositionService_Update13_HTTP_Handler(srv))
 	r.DELETE("/admin/v1/positions/{id}", _PositionService_Delete13_HTTP_Handler(srv))
 }
 
-func _PositionService_List19_HTTP_Handler(srv PositionServiceHTTPServer) func(ctx http.Context) error {
+func _PositionService_List21_HTTP_Handler(srv PositionServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v1.PagingRequest
 		if err := ctx.BindQuery(&in); err != nil {

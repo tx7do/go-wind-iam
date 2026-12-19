@@ -1,0 +1,212 @@
+syntax = "proto3";
+
+package admin.service.v1;
+
+import "gnostic/openapi/v3/annotations.proto";
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+// 事件钩子（Hook/Action）管理服务。
+//
+// 事实源：core 进程内的 pkg/hook Handler（运行时观测）与
+// configs/authenticator.yaml 的 hooks 段（配置持久化）。
+// BFF 经装配注入的运行时快照源与配置管理器读写。
+service HookService {
+  // 总览（全局开关 + 指标 + 已注册动作）
+  rpc List (google.protobuf.Empty) returns (HookOverviewResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/hooks"
+    };
+    option (gnostic.openapi.v3.operation) = { security: {} };
+  }
+
+  // 按动作统计
+  rpc Stats (google.protobuf.Empty) returns (HookStatsResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/hooks/stats"
+    };
+  }
+
+  // 最近派发记录（进程内环形缓冲,重启即清空;实时快照）
+  rpc History (GetHookHistoryRequest) returns (HookHistoryResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/hooks/history"
+    };
+  }
+
+  // 派发记录（持久化事实 sys_hook_deliveries,跨重启可回溯,按事件类型过滤分页）
+  rpc ListDeliveries (ListHookDeliveriesRequest) returns (HookDeliveriesResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/hooks/deliveries"
+    };
+  }
+
+  // 钩子配置列表（authenticator.yaml hooks 段）
+  rpc ListConfigs (google.protobuf.Empty) returns (ListHookConfigsResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/hooks/configs"
+    };
+  }
+
+  // 新增钩子配置
+  rpc CreateConfig (CreateHookConfigRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/admin/v1/hooks/configs"
+      body: "*"
+    };
+  }
+
+  // 更新钩子配置（按动作名）
+  rpc UpdateConfig (UpdateHookConfigRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      put: "/admin/v1/hooks/configs/{name}"
+      body: "*"
+    };
+  }
+
+  // 删除钩子配置（按动作名）
+  rpc DeleteConfig (DeleteHookConfigRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/admin/v1/hooks/configs/{name}"
+    };
+  }
+
+  // 全局开关（停用后全部钩子跳过派发）
+  rpc Toggle (ToggleHooksRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/admin/v1/hooks/toggle"
+      body: "*"
+    };
+  }
+}
+
+// 总览响应
+message HookOverviewResponse {
+  // 全局开关
+  bool enabled = 1 [json_name = "enabled"];
+  // 已注册动作名列表
+  repeated string actions = 2 [json_name = "actions"];
+  // 派发/成功/失败计数
+  int64 dispatched = 3 [json_name = "dispatched"];
+  int64 succeeded = 4 [json_name = "succeeded"];
+  int64 failed = 5 [json_name = "failed"];
+  // 配置条数（authenticator.yaml hooks 段;只读实例为空）
+  int32 config_count = 6 [json_name = "configCount"];
+  // 配置是否可写（未注入配置管理器时只读）
+  bool config_editable = 7 [json_name = "configEditable"];
+}
+
+// 按动作统计条目
+message HookActionStat {
+  string action = 1 [json_name = "action"];
+  int64 succeeded = 2 [json_name = "succeeded"];
+  int64 failed = 3 [json_name = "failed"];
+  // 最近一次失败的错误信息（成功为空）
+  string last_error = 4 [json_name = "lastError"];
+  google.protobuf.Timestamp last_run_at = 5 [json_name = "lastRunAt"];
+  int64 last_duration_ms = 6 [json_name = "lastDurationMs"];
+}
+
+message HookStatsResponse {
+  repeated HookActionStat items = 1 [json_name = "items"];
+}
+
+// 进程内派发记录的单动作结果
+message HookActionResult {
+  string action = 1 [json_name = "action"];
+  bool ok = 2 [json_name = "ok"];
+  string error = 3 [json_name = "error"];
+  int64 duration_ms = 4 [json_name = "durationMs"];
+}
+
+// 进程内派发记录条目
+message HookHistoryItem {
+  string event_type = 1 [json_name = "eventType"];
+  int64 tenant_id = 2 [json_name = "tenantId"];
+  int64 actor_id = 3 [json_name = "actorId"];
+  int64 subject_id = 4 [json_name = "subjectId"];
+  google.protobuf.Timestamp occurred_at = 5 [json_name = "occurredAt"];
+  repeated HookActionResult results = 6 [json_name = "results"];
+}
+
+message GetHookHistoryRequest {
+  // 返回条数上限（默认 20）
+  int32 limit = 1 [json_name = "limit"];
+}
+
+message HookHistoryResponse {
+  repeated HookHistoryItem items = 1 [json_name = "items"];
+  int32 limit = 2 [json_name = "limit"];
+}
+
+// 持久化派发记录条目（sys_hook_deliveries;每次派发每个动作一行）
+message HookDeliveryItem {
+  int64 id = 1 [json_name = "id"];
+  string event_type = 2 [json_name = "eventType"];
+  string action = 3 [json_name = "action"];
+  int64 tenant_id = 4 [json_name = "tenantId"];
+  int64 actor_id = 5 [json_name = "actorId"];
+  int64 subject_id = 6 [json_name = "subjectId"];
+  bool success = 7 [json_name = "success"];
+  string error = 8 [json_name = "error"];
+  int64 duration_ms = 9 [json_name = "durationMs"];
+  google.protobuf.Timestamp created_at = 10 [json_name = "createdAt"];
+}
+
+message ListHookDeliveriesRequest {
+  // 事件类型过滤（空=全部）
+  string event_type = 1 [json_name = "eventType"];
+  // 页码（从 1 起）
+  int32 page = 2 [json_name = "page"];
+  // 每页条数（默认 20,上限 100）
+  int32 page_size = 3 [json_name = "pageSize"];
+}
+
+message HookDeliveriesResponse {
+  int64 total = 1 [json_name = "total"];
+  repeated HookDeliveryItem items = 2 [json_name = "items"];
+}
+
+// 钩子配置条目（HTTP 回调动作）
+message HookConfig {
+  // 动作名（注册表内唯一）
+  string name = 1 [json_name = "name"];
+  // 关心的事件类型（空=全部事件）
+  string event = 2 [json_name = "event"];
+  // 回调地址
+  string url = 3 [json_name = "url"];
+  // HMAC-SHA256 签名密钥（空=不签名）
+  string secret = 4 [json_name = "secret"];
+  // 附加静态请求头
+  map<string, string> headers = 5 [json_name = "headers"];
+  // 单次回调超时（毫秒,缺省 10000）
+  int32 timeout_ms = 6 [json_name = "timeoutMs"];
+}
+
+message ListHookConfigsResponse {
+  repeated HookConfig items = 1 [json_name = "items"];
+  // 全局开关
+  bool enabled = 2 [json_name = "enabled"];
+  // 是否可写（未注入配置管理器时只读,写操作返回 HOOK_READONLY）
+  bool editable = 3 [json_name = "editable"];
+}
+
+message CreateHookConfigRequest {
+  HookConfig config = 1 [json_name = "config"];
+}
+
+message UpdateHookConfigRequest {
+  // 路径参数,即动作名
+  string name = 1 [json_name = "name"];
+  HookConfig config = 2 [json_name = "config"];
+}
+
+message DeleteHookConfigRequest {
+  // 路径参数,即动作名
+  string name = 1 [json_name = "name"];
+}
+
+message ToggleHooksRequest {
+  bool enabled = 1 [json_name = "enabled"];
+}

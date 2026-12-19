@@ -171,13 +171,13 @@ func NewRestServer(
 	notificationPreferenceBffService *service.NotificationPreferenceService,
 	notificationChannelBffService *service.NotificationChannelService,
 
-	// hookSource 钩子运行时可观测快照源（由 wiring 注入，可为 nil）。
-	hookSource *HookSource,
+	// hookService 钩子管理 BFF（契约 i_hook.proto;快照源经 wiring 注入）。
+	hookService *service.HookService,
 
-	// riskPolicySource 风控策略读写接缝（由 wiring 注入，可为 nil）。
-	riskPolicySource *RiskPolicySource,
-	// periodicTaskSource 周期任务配置读写接缝（由 wiring 注入，可为 nil）。
-	periodicTaskSource *PeriodicTaskSource,
+	// riskPolicyService 风控策略管理 BFF（契约 i_risk_policy.proto）。
+	riskPolicyService *service.RiskPolicyService,
+	// periodicTaskService 周期任务管理 BFF（契约 i_periodic_task.proto）。
+	periodicTaskService *service.PeriodicTaskService,
 
 	// register:rest-param ── 新模块服务形参在此行后追加(make register 工具锚点,勿删)
 ) *http.Server {
@@ -262,9 +262,9 @@ func NewRestServer(
 	)
 
 	// 钩子可观测性端点（/admin/v1/hooks、/admin/v1/hooks/stats、/admin/v1/hooks/history）
-	RegisterHookRoutes(srv, hookSource)
-	RegisterRiskRoutes(srv, riskPolicySource)
-	RegisterPeriodicTaskRoutes(srv, periodicTaskSource)
+	adminV1.RegisterHookServiceHTTPServer(srv, hookService)
+	adminV1.RegisterRiskPolicyServiceHTTPServer(srv, riskPolicyService)
+	adminV1.RegisterPeriodicTaskServiceHTTPServer(srv, periodicTaskService)
 
 	// register:rest-route ── 新模块服务路由在此行后注册(make register 工具锚点,勿删)
 

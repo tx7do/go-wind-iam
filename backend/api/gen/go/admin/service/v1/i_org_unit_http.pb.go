@@ -43,14 +43,14 @@ type OrgUnitServiceHTTPServer interface {
 
 func RegisterOrgUnitServiceHTTPServer(s *http.Server, srv OrgUnitServiceHTTPServer) {
 	r := s.Route("/")
-	r.GET("/admin/v1/org-units", _OrgUnitService_List13_HTTP_Handler(srv))
+	r.GET("/admin/v1/org-units", _OrgUnitService_List14_HTTP_Handler(srv))
 	r.GET("/admin/v1/org-units/{id}", _OrgUnitService_Get14_HTTP_Handler(srv))
 	r.POST("/admin/v1/org-units", _OrgUnitService_Create9_HTTP_Handler(srv))
 	r.PUT("/admin/v1/org-units/{id}", _OrgUnitService_Update9_HTTP_Handler(srv))
 	r.DELETE("/admin/v1/org-units/{id}", _OrgUnitService_Delete9_HTTP_Handler(srv))
 }
 
-func _OrgUnitService_List13_HTTP_Handler(srv OrgUnitServiceHTTPServer) func(ctx http.Context) error {
+func _OrgUnitService_List14_HTTP_Handler(srv OrgUnitServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v1.PagingRequest
 		if err := ctx.BindQuery(&in); err != nil {

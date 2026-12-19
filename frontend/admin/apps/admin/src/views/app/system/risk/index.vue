@@ -31,15 +31,15 @@ import { $t } from '#/locales';
 // 默认值由后端 pkg/risk 提供（阈值 40/80、失败权重 10 等），这里只做展示与编辑。
 const form = reactive<RiskPolicy>({
   enabled: false,
-  threshold_mfa: 0,
-  threshold_deny: 0,
-  fail_weight: 0,
-  fail_cap: 0,
-  distinct_ip_weight: 0,
-  new_device_weight: 0,
-  new_ip_weight: 0,
-  observe_only: false,
-  tenant_overrides: {},
+  thresholdMfa: 0,
+  thresholdDeny: 0,
+  failWeight: 0,
+  failCap: 0,
+  distinctIpWeight: 0,
+  newDeviceWeight: 0,
+  newIpWeight: 0,
+  observeOnly: false,
+  tenantOverrides: {},
 });
 
 const loading = ref(false);
@@ -49,11 +49,11 @@ const editable = ref(true);
 const hasEnabled = computed(() => form.enabled);
 
 const weightFields = [
-  { field: 'fail_weight', label: $t('page.risk.failWeight') },
-  { field: 'fail_cap', label: $t('page.risk.failCap') },
-  { field: 'distinct_ip_weight', label: $t('page.risk.distinctIpWeight') },
-  { field: 'new_device_weight', label: $t('page.risk.newDeviceWeight') },
-  { field: 'new_ip_weight', label: $t('page.risk.newIpWeight') },
+  { field: 'failWeight', label: $t('page.risk.failWeight') },
+  { field: 'failCap', label: $t('page.risk.failCap') },
+  { field: 'distinctIpWeight', label: $t('page.risk.distinctIpWeight') },
+  { field: 'newDeviceWeight', label: $t('page.risk.newDeviceWeight') },
+  { field: 'newIpWeight', label: $t('page.risk.newIpWeight') },
 ] as const;
 
 async function loadPolicy() {
@@ -88,7 +88,7 @@ async function handleToggle(checked: any) {
 }
 
 async function handleObserveToggle(checked: any) {
-  form.observe_only = Boolean(checked);
+  form.observeOnly = Boolean(checked);
   await handleSave();
 }
 
@@ -98,11 +98,11 @@ const overrideRows = ref<
 >([]);
 
 function syncOverrideRows() {
-  overrideRows.value = Object.entries(form.tenant_overrides ?? {}).map(
+  overrideRows.value = Object.entries(form.tenantOverrides ?? {}).map(
     ([tenantId, ov]: [string, RiskTenantOverride]) => ({
       tenantId,
       enabled: ov.enabled,
-      observeOnly: ov.observe_only,
+      observeOnly: ov.observeOnly,
     }),
   );
 }
@@ -114,9 +114,9 @@ function writeOverridesBack() {
     if (!tid) continue;
     map[tid] = {};
     if (row.enabled !== undefined) map[tid]!.enabled = row.enabled;
-    if (row.observeOnly !== undefined) map[tid]!.observe_only = row.observeOnly;
+    if (row.observeOnly !== undefined) map[tid]!.observeOnly = row.observeOnly;
   }
-  form.tenant_overrides = map;
+  form.tenantOverrides = map;
 }
 
 function addOverrideRow() {
@@ -143,7 +143,6 @@ const eventQuery = reactive<RiskEventQuery>({
   page: 1,
   pageSize: 10,
   username: '',
-  level: '',
 });
 
 const eventColumns = [
@@ -251,13 +250,13 @@ onMounted(() => {
           <span class="flex items-center gap-2">
             {{ $t('page.risk.observeOnly') }}:
             <Switch
-              :checked="form.observe_only"
+              :checked="form.observeOnly"
               :disabled="!editable"
               @change="handleObserveToggle"
             />
-            <Tag :color="form.observe_only ? 'orange' : 'default'">
+            <Tag :color="form.observeOnly ? 'orange' : 'default'">
               {{
-                form.observe_only
+                form.observeOnly
                   ? $t('page.risk.observeOn')
                   : $t('page.risk.observeOff')
               }}
@@ -275,7 +274,7 @@ onMounted(() => {
                 {{ $t('page.risk.thresholdMfa') }}
               </div>
               <a-input-number
-                v-model:value="form.threshold_mfa"
+                v-model:value="form.thresholdMfa"
                 :disabled="!editable"
                 :min="0"
                 :precision="0"
@@ -287,7 +286,7 @@ onMounted(() => {
                 {{ $t('page.risk.thresholdDeny') }}
               </div>
               <a-input-number
-                v-model:value="form.threshold_deny"
+                v-model:value="form.thresholdDeny"
                 :disabled="!editable"
                 :min="0"
                 :precision="0"
@@ -387,12 +386,6 @@ onMounted(() => {
             v-model:value="eventQuery.username"
             :placeholder="$t('page.risk.usernamePlaceholder')"
             style="width: 200px"
-            @press-enter="searchEvents"
-          />
-          <AInput
-            v-model:value="eventQuery.level"
-            :placeholder="$t('page.risk.levelPlaceholder')"
-            style="width: 140px"
             @press-enter="searchEvents"
           />
           <Button size="small" type="primary" @click="searchEvents">

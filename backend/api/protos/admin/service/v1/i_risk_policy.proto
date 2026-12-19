@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package admin.service.v1;
+
+import "gnostic/openapi/v3/annotations.proto";
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+
+// 自适应风控策略管理服务。
+//
+// 策略事实源：configs/authenticator.yaml 的 risk 段（pkg/risk 评分型评估器
+// 消费）;保存后立即热更新 core 进程内的评估器。
+service RiskPolicyService {
+  // 读取当前风控策略
+  rpc Get (google.protobuf.Empty) returns (GetRiskPolicyResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/risk/policy"
+    };
+    option (gnostic.openapi.v3.operation) = { security: {} };
+  }
+
+  // 更新风控策略（校验 + 落盘 + 热更新;非法取值 400）
+  rpc Update (UpdateRiskPolicyRequest) returns (GetRiskPolicyResponse) {
+    option (google.api.http) = {
+      put: "/admin/v1/risk/policy"
+      body: "*"
+    };
+  }
+}
+
+// 单个租户的风控例外（nil/缺省字段沿用全局策略）
+message RiskTenantOverride {
+  // 为该租户单独启停风控（false = 该租户恒放行）
+  optional bool enabled = 1 [json_name = "enabled"];
+  // 为该租户单独开关观察模式
+  optional bool observe_only = 2 [json_name = "observeOnly"];
+}
+
+// 风控策略（与 authenticator.yaml 的 risk 段字段一一对应）
+message RiskPolicy {
+  bool enabled = 1 [json_name = "enabled"];
+  // 总分达到该值即要求增强认证
+  int32 threshold_mfa = 2 [json_name = "thresholdMfa"];
+  // 总分达到该值即直接拒绝
+  int32 threshold_deny = 3 [json_name = "thresholdDeny"];
+  // 每次失败尝试的分值
+  int32 fail_weight = 4 [json_name = "failWeight"];
+  // 失败项最多计多少次
+  int32 fail_cap = 5 [json_name = "failCap"];
+  // 每个「额外来源 IP」的分值
+  int32 distinct_ip_weight = 6 [json_name = "distinctIpWeight"];
+  // 陌生设备的分值
+  int32 new_device_weight = 7 [json_name = "newDeviceWeight"];
+  // 陌生 IP 的分值
+  int32 new_ip_weight = 8 [json_name = "newIpWeight"];
+  // 仅观察模式：判定照常记审计与告警,但 MFA/Deny 降级为放行
+  bool observe_only = 9 [json_name = "observeOnly"];
+  // 按租户例外（key = 租户ID 十进制串）
+  map<string, RiskTenantOverride> tenant_overrides = 10 [json_name = "tenantOverrides"];
+}
+
+message GetRiskPolicyResponse {
+  RiskPolicy policy = 1 [json_name = "policy"];
+  // 是否可写（未注入更新回调时只读,写操作返回 RISK_READONLY）
+  bool editable = 2 [json_name = "editable"];
+}
+
+message UpdateRiskPolicyRequest {
+  RiskPolicy policy = 1 [json_name = "policy"];
+}

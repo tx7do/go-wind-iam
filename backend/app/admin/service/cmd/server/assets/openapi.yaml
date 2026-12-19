@@ -1701,6 +1701,168 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/ListUserIdentitiesResponse'
+    /admin/v1/hooks:
+        get:
+            tags:
+                - HookService
+            description: 总览（全局开关 + 指标 + 已注册动作）
+            operationId: HookService_List
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/HookOverviewResponse'
+            security:
+                - {}
+    /admin/v1/hooks/configs:
+        get:
+            tags:
+                - HookService
+            description: 钩子配置列表（authenticator.yaml hooks 段）
+            operationId: HookService_ListConfigs
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListHookConfigsResponse'
+        post:
+            tags:
+                - HookService
+            description: 新增钩子配置
+            operationId: HookService_CreateConfig
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateHookConfigRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /admin/v1/hooks/configs/{name}:
+        put:
+            tags:
+                - HookService
+            description: 更新钩子配置（按动作名）
+            operationId: HookService_UpdateConfig
+            parameters:
+                - name: name
+                  in: path
+                  description: 路径参数,即动作名
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateHookConfigRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+        delete:
+            tags:
+                - HookService
+            description: 删除钩子配置（按动作名）
+            operationId: HookService_DeleteConfig
+            parameters:
+                - name: name
+                  in: path
+                  description: 路径参数,即动作名
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /admin/v1/hooks/deliveries:
+        get:
+            tags:
+                - HookService
+            description: 派发记录（持久化事实 sys_hook_deliveries,跨重启可回溯,按事件类型过滤分页）
+            operationId: HookService_ListDeliveries
+            parameters:
+                - name: eventType
+                  in: query
+                  description: 事件类型过滤（空=全部）
+                  schema:
+                    type: string
+                - name: page
+                  in: query
+                  description: 页码（从 1 起）
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageSize
+                  in: query
+                  description: 每页条数（默认 20,上限 100）
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/HookDeliveriesResponse'
+    /admin/v1/hooks/history:
+        get:
+            tags:
+                - HookService
+            description: 最近派发记录（进程内环形缓冲,重启即清空;实时快照）
+            operationId: HookService_History
+            parameters:
+                - name: limit
+                  in: query
+                  description: 返回条数上限（默认 20）
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/HookHistoryResponse'
+    /admin/v1/hooks/stats:
+        get:
+            tags:
+                - HookService
+            description: 按动作统计
+            operationId: HookService_Stats
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/HookStatsResponse'
+    /admin/v1/hooks/toggle:
+        post:
+            tags:
+                - HookService
+            description: 全局开关（停用后全部钩子跳过派发）
+            operationId: HookService_Toggle
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ToggleHooksRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
     /admin/v1/initial-context:
         get:
             tags:
@@ -4005,6 +4167,47 @@ paths:
                     content: {}
             security:
                 - {}
+    /admin/v1/periodic-tasks:
+        get:
+            tags:
+                - PeriodicTaskService
+            description: 任务清单（cron / 开关 / 说明）
+            operationId: PeriodicTaskService_List
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListPeriodicTasksResponse'
+            security:
+                - {}
+    /admin/v1/periodic-tasks/{name}/enabled:
+        put:
+            tags:
+                - PeriodicTaskService
+            description: 停/起单个任务（下一个执行周期生效）
+            operationId: PeriodicTaskService_SetEnabled
+            parameters:
+                - name: name
+                  in: path
+                  description: 路径参数,任务名
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/SetPeriodicTaskEnabledRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListPeriodicTasksResponse'
     /admin/v1/perm-codes:
         get:
             tags:
@@ -5467,6 +5670,39 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/ListRiskEventsResponse'
+    /admin/v1/risk/policy:
+        get:
+            tags:
+                - RiskPolicyService
+            description: 读取当前风控策略
+            operationId: RiskPolicyService_Get
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetRiskPolicyResponse'
+            security:
+                - {}
+        put:
+            tags:
+                - RiskPolicyService
+            description: 更新风控策略（校验 + 落盘 + 热更新;非法取值 400）
+            operationId: RiskPolicyService_Update
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateRiskPolicyRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetRiskPolicyResponse'
     /admin/v1/roles:
         get:
             tags:
@@ -7310,6 +7546,11 @@ components:
             properties:
                 data:
                     $ref: '#/components/schemas/DynamicGroup'
+        CreateHookConfigRequest:
+            type: object
+            properties:
+                config:
+                    $ref: '#/components/schemas/HookConfig'
         CreateInternalMessageCategoryRequest:
             type: object
             properties:
@@ -8158,6 +8399,165 @@ components:
                         - MFA_REQUIRED
                     type: string
                     format: enum
+        GetRiskPolicyResponse:
+            type: object
+            properties:
+                policy:
+                    $ref: '#/components/schemas/RiskPolicy'
+                editable:
+                    type: boolean
+                    description: 是否可写（未注入更新回调时只读,写操作返回 RISK_READONLY）
+        HookActionResult:
+            type: object
+            properties:
+                action:
+                    type: string
+                ok:
+                    type: boolean
+                error:
+                    type: string
+                durationMs:
+                    type: string
+            description: 进程内派发记录的单动作结果
+        HookActionStat:
+            type: object
+            properties:
+                action:
+                    type: string
+                succeeded:
+                    type: string
+                failed:
+                    type: string
+                lastError:
+                    type: string
+                    description: 最近一次失败的错误信息（成功为空）
+                lastRunAt:
+                    type: string
+                    format: date-time
+                lastDurationMs:
+                    type: string
+            description: 按动作统计条目
+        HookConfig:
+            type: object
+            properties:
+                name:
+                    type: string
+                    description: 动作名（注册表内唯一）
+                event:
+                    type: string
+                    description: 关心的事件类型（空=全部事件）
+                url:
+                    type: string
+                    description: 回调地址
+                secret:
+                    type: string
+                    description: HMAC-SHA256 签名密钥（空=不签名）
+                headers:
+                    type: object
+                    additionalProperties:
+                        type: string
+                    description: 附加静态请求头
+                timeoutMs:
+                    type: integer
+                    description: 单次回调超时（毫秒,缺省 10000）
+                    format: int32
+            description: 钩子配置条目（HTTP 回调动作）
+        HookDeliveriesResponse:
+            type: object
+            properties:
+                total:
+                    type: string
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/HookDeliveryItem'
+        HookDeliveryItem:
+            type: object
+            properties:
+                id:
+                    type: string
+                eventType:
+                    type: string
+                action:
+                    type: string
+                tenantId:
+                    type: string
+                actorId:
+                    type: string
+                subjectId:
+                    type: string
+                success:
+                    type: boolean
+                error:
+                    type: string
+                durationMs:
+                    type: string
+                createdAt:
+                    type: string
+                    format: date-time
+            description: 钩子派发记录条目(每次派发的每个动作一行)
+        HookHistoryItem:
+            type: object
+            properties:
+                eventType:
+                    type: string
+                tenantId:
+                    type: string
+                actorId:
+                    type: string
+                subjectId:
+                    type: string
+                occurredAt:
+                    type: string
+                    format: date-time
+                results:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/HookActionResult'
+            description: 进程内派发记录条目
+        HookHistoryResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/HookHistoryItem'
+                limit:
+                    type: integer
+                    format: int32
+        HookOverviewResponse:
+            type: object
+            properties:
+                enabled:
+                    type: boolean
+                    description: 全局开关
+                actions:
+                    type: array
+                    items:
+                        type: string
+                    description: 已注册动作名列表
+                dispatched:
+                    type: string
+                    description: 派发/成功/失败计数
+                succeeded:
+                    type: string
+                failed:
+                    type: string
+                configCount:
+                    type: integer
+                    description: 配置条数（authenticator.yaml hooks 段;只读实例为空）
+                    format: int32
+                configEditable:
+                    type: boolean
+                    description: 配置是否可写（未注入配置管理器时只读）
+            description: 总览响应
+        HookStatsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/HookActionStat'
         IdentityProvider:
             type: object
             properties:
@@ -8593,6 +8993,19 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/EnrolledMethod'
+        ListHookConfigsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/HookConfig'
+                enabled:
+                    type: boolean
+                    description: 全局开关
+                editable:
+                    type: boolean
+                    description: 是否可写（未注入配置管理器时只读,写操作返回 HOOK_READONLY）
         ListInternalMessageCategoryResponse:
             type: object
             properties:
@@ -8720,6 +9133,16 @@ components:
                 total:
                     type: string
             description: 获取组织单元列表 - 答复
+        ListPeriodicTasksResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/PeriodicTask'
+                editable:
+                    type: boolean
+                    description: 是否可写（未注入保存回调时只读,写操作返回 PERIODIC_READONLY）
         ListPermissionAuditLogResponse:
             type: object
             properties:
@@ -9964,6 +10387,26 @@ components:
                     description: 删除时间
                     format: date-time
             description: 组织单元
+        PeriodicTask:
+            type: object
+            properties:
+                name:
+                    type: string
+                    description: 展示名（管理面主键,如 dynamic_group_reconcile）
+                type:
+                    type: string
+                    description: asynq 任务类型
+                cron:
+                    type: string
+                    description: 执行周期（5 段式 cron）
+                enabled:
+                    type: boolean
+                description:
+                    type: string
+                cronEditable:
+                    type: boolean
+                    description: cron 是否可改：asynq 周期表注册后不可变,恒 false（改 cron 需重启 core）
+            description: 周期任务条目
         Permission:
             type: object
             properties:
@@ -10794,6 +11237,58 @@ components:
                     type: string
                     format: date-time
             description: 风控判定事件条目（Level > None 的判定各落一行）
+        RiskPolicy:
+            type: object
+            properties:
+                enabled:
+                    type: boolean
+                thresholdMfa:
+                    type: integer
+                    description: 总分达到该值即要求增强认证
+                    format: int32
+                thresholdDeny:
+                    type: integer
+                    description: 总分达到该值即直接拒绝
+                    format: int32
+                failWeight:
+                    type: integer
+                    description: 每次失败尝试的分值
+                    format: int32
+                failCap:
+                    type: integer
+                    description: 失败项最多计多少次
+                    format: int32
+                distinctIpWeight:
+                    type: integer
+                    description: 每个「额外来源 IP」的分值
+                    format: int32
+                newDeviceWeight:
+                    type: integer
+                    description: 陌生设备的分值
+                    format: int32
+                newIpWeight:
+                    type: integer
+                    description: 陌生 IP 的分值
+                    format: int32
+                observeOnly:
+                    type: boolean
+                    description: 仅观察模式：判定照常记审计与告警,但 MFA/Deny 降级为放行
+                tenantOverrides:
+                    type: object
+                    additionalProperties:
+                        $ref: '#/components/schemas/RiskTenantOverride'
+                    description: 按租户例外（key = 租户ID 十进制串）
+            description: 风控策略（与 authenticator.yaml 的 risk 段字段一一对应）
+        RiskTenantOverride:
+            type: object
+            properties:
+                enabled:
+                    type: boolean
+                    description: 为该租户单独启停风控（false = 该租户恒放行）
+                observeOnly:
+                    type: boolean
+                    description: 为该租户单独开关观察模式
+            description: 单个租户的风控例外（nil/缺省字段沿用全局策略）
         Role:
             type: object
             properties:
@@ -11018,6 +11513,14 @@ components:
                     type: string
                     description: 由 IP 解析出的地理位置，仅作展示；无法解析时为空
             description: 会话条目
+        SetPeriodicTaskEnabledRequest:
+            type: object
+            properties:
+                name:
+                    type: string
+                    description: 路径参数,任务名
+                enabled:
+                    type: boolean
         SetProvisionTargetEnabledRequest:
             type: object
             properties:
@@ -11405,6 +11908,11 @@ components:
                     description: 投递结果
                     format: enum
             description: 测试投递 - 回应。台账行号一并回传：报错时拿它去投递记录页查这一条。
+        ToggleHooksRequest:
+            type: object
+            properties:
+                enabled:
+                    type: boolean
         TrustedDeviceItem:
             type: object
             properties:
@@ -11505,6 +12013,14 @@ components:
             properties:
                 data:
                     $ref: '#/components/schemas/DynamicGroup'
+        UpdateHookConfigRequest:
+            type: object
+            properties:
+                name:
+                    type: string
+                    description: 路径参数,即动作名
+                config:
+                    $ref: '#/components/schemas/HookConfig'
         UpdateInternalMessageCategoryRequest:
             type: object
             properties:
@@ -11744,6 +12260,11 @@ components:
                 data:
                     $ref: '#/components/schemas/RelationTuple'
             description: 更新关系元组请求
+        UpdateRiskPolicyRequest:
+            type: object
+            properties:
+                policy:
+                    $ref: '#/components/schemas/RiskPolicy'
         UpdateRoleRequest:
             type: object
             properties:
@@ -12115,6 +12636,13 @@ tags:
 
          支持 OIDC / OAuth2 社交登录 / SAML 2.0 SP 三类身份源;
          用户经 IdP 登录后按 (provider, external_id) 链接到平台账号。
+    - name: HookService
+      description: |-
+        事件钩子（Hook/Action）管理服务。
+
+         事实源：core 进程内的 pkg/hook Handler（运行时观测）与
+         configs/authenticator.yaml 的 hooks 段（配置持久化）。
+         BFF 经装配注入的运行时快照源与配置管理器读写。
     - name: InternalMessageCategoryService
       description: 站内信消息分类管理服务
     - name: InternalMessageRecipientService
@@ -12157,6 +12685,13 @@ tags:
       description: 操作审计日志管理服务
     - name: OrgUnitService
       description: 组织单元服务
+    - name: PeriodicTaskService
+      description: |-
+        周期任务管理服务（动态组重算 / JIT 到期回收 / 目录同步等 asynq 常驻任务）。
+
+         配置事实源：configs/authenticator.yaml 的 periodic 段。开关停/起即时生效
+         （handler 每次执行前现读现判）;执行周期（cron）由 asynq 注册期读死,
+         本服务只读展示（修改需编辑 yaml 后重启 core）。
     - name: PermissionAuditLogService
       description: 权限变更审计日志服务
     - name: PermissionGroupService
@@ -12175,6 +12710,12 @@ tags:
       description: 关系元组服务（ReBAC / Zanzibar 子集）
     - name: RiskEventService
       description: 风控判定事件管理服务（自适应风控审计回溯;事实源 core,这里代理）。
+    - name: RiskPolicyService
+      description: |-
+        自适应风控策略管理服务。
+
+         策略事实源：configs/authenticator.yaml 的 risk 段（pkg/risk 评分型评估器
+         消费）;保存后立即热更新 core 进程内的评估器。
     - name: RoleService
       description: 角色管理服务
     - name: ScimTokenService

@@ -3,13 +3,14 @@ package app
 import (
 	"context"
 	"os"
-	"time"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/go-kratos/kratos/v2"
 	appCrypto "github.com/tx7do/go-utils/crypto"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
+	adminV1 "go-wind-iam/api/gen/go/admin/service/v1"
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 
 	"go-wind-iam/app/admin/service/internal/data"
@@ -93,7 +94,29 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	}
 	hookConfigMgr := hook.NewConfigManagerWithEnabled(hookConfigs, hookStore, hookEnabled)
 	hookHandler.SetEnabled(hookEnabled)
-	hookSource := server.NewHookSourceFromHandler(hookHandler)
+	// 钩子运行时快照源（观测来自本进程 Handler;配置走 ConfigManager）。
+	hookSource := &service.HookSource{
+		Metrics: func() hook.Metrics { return hookHandler.Metrics() },
+		Actions: func() []string {
+			if reg := hookHandler.Registry(); reg != nil {
+				return reg.Actions()
+			}
+			return nil
+		},
+		Stats: func() []hook.ActionStats {
+			if reg := hookHandler.Registry(); reg != nil {
+				return reg.ActionStats()
+			}
+			return nil
+		},
+		History: hookHandler.History,
+		Enabled: func() bool {
+			if reg := hookHandler.Registry(); reg != nil {
+				return reg.Enabled()
+			}
+			return false
+		},
+	}
 	hookSource.SetEnabled = func(enabled bool) {
 		_ = hookConfigMgr.UpdateEnabled(enabled)
 		hookHandler.SetEnabled(enabled)
@@ -105,6 +128,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	hookSource.Reload = func() error {
 		return hookHandler.ReplaceConfigs(hookConfigMgr.List())
 	}
+	hookService := service.NewHookService(ctx, hookSource)
 
 	// 风控策略（configs/authenticator.yaml 的 risk 段）：admin 侧读写配置并热更新
 	// 本进程的评分型评估器；core-service 重启后读同一份 yaml。
@@ -116,19 +140,18 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	riskConfigMgr := risk.NewConfigManager(riskPolicy, riskStore, func(p risk.ScoringPolicy) {
 		risk.ReloadScoringPolicy(p)
 	})
-	riskPolicySource := &server.RiskPolicySource{
-		Get:      riskConfigMgr.Get,
-		Update:   riskConfigMgr.Update,
-		Editable: true,
-	}
+	riskPolicyService := service.NewRiskPolicyService(ctx, &service.RiskPolicySource{
+		Get:    riskConfigMgr.Get,
+		Update: riskConfigMgr.Update,
+	})
 
 	// 周期任务（configs/authenticator.yaml 的 periodic 段）：admin 侧读清单与停/起；
 	// enabled 由 core 的 handler 每次执行前现读现判，下一个 tick 生效。
 	periodicStore := task.NewPeriodicConfigStore(authenticatorConfigPath(ctx))
-	periodicTaskSource := &server.PeriodicTaskSource{
+	periodicTaskService := service.NewPeriodicTaskService(ctx, &service.PeriodicTaskSource{
 		Load: periodicStore.Load,
 		Save: periodicStore.Save,
-	}
+	})
 
 	discovery := data.NewDiscovery(ctx)
 	authenticationServiceClient := data.NewAuthenticationServiceClient(ctx, discovery)
@@ -136,8 +159,9 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	accessTokenChecker := auth.NewTokenChecker(ctx, authenticationServiceClient, clientType)
 	sseServer := server.NewSseServer(ctx)
 
-	// 钩子派发记录（持久化事实在 core 的 sys_hook_deliveries,经 gRPC 拉取）。
-	hookSource.Deliveries = func(ctx context.Context, eventType string, page, pageSize int32) (int64, []map[string]any, error) {
+	// 钩子派发记录（持久化事实在 core 的 sys_hook_deliveries,经 gRPC 拉取;
+	// 记录本身已是 proto,直接透传给契约类型）。
+	hookSource.Deliveries = func(ctx context.Context, eventType string, page, pageSize int32) (int64, []*adminV1.HookDeliveryItem, error) {
 		resp, err := authenticationServiceClient.ListHookDeliveries(ctx, &authenticationV1.ListHookDeliveriesRequest{
 			EventType: eventType,
 			Page:      page,
@@ -146,26 +170,21 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		if err != nil {
 			return 0, nil, err
 		}
-		items := make([]map[string]any, 0, len(resp.GetItems()))
+		// core 契约类型 → admin 契约类型（层间解耦,显式映射）。
+		items := make([]*adminV1.HookDeliveryItem, 0, len(resp.GetItems()))
 		for _, it := range resp.GetItems() {
-			items = append(items, map[string]any{
-				"id":                it.GetId(),
-				"event_type":        it.GetEventType(),
-				"action":            it.GetAction(),
-				"tenant_id":         it.GetTenantId(),
-				"actor_id":          it.GetActorId(),
-				"subject_id":        it.GetSubjectId(),
-				"success":           it.GetSuccess(),
-				"error":             it.GetError(),
-				"duration_ms":       it.GetDurationMs(),
-				"created_at":        "",
+			items = append(items, &adminV1.HookDeliveryItem{
+				Id:         it.GetId(),
+				EventType:  it.GetEventType(),
+				Action:     it.GetAction(),
+				TenantId:   it.GetTenantId(),
+				ActorId:    it.GetActorId(),
+				SubjectId:  it.GetSubjectId(),
+				Success:    it.GetSuccess(),
+				Error:      it.GetError(),
+				DurationMs: it.GetDurationMs(),
+				CreatedAt:  it.GetCreatedAt(),
 			})
-		}
-		// created_at 单独转 RFC3339（Timestamp → 前端可读）。
-		for i, it := range resp.GetItems() {
-			if ts := it.GetCreatedAt(); ts != nil {
-				items[i]["created_at"] = ts.AsTime().Format(time.RFC3339)
-			}
 		}
 		return resp.GetTotal(), items, nil
 	}
@@ -330,10 +349,10 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		notificationTemplateBffService,
 		notificationPreferenceBffService,
 		notificationChannelBffService,
-		hookSource,
+		hookService,
 
-		riskPolicySource,
-		periodicTaskSource,
+		riskPolicyService,
+		periodicTaskService,
 		// register:rest-arg ── 新模块服务实参在此行后追加(make register 工具锚点,勿删)
 	)
 

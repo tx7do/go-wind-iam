@@ -65,9 +65,10 @@ async function load() {
 }
 
 async function handleToggle(row: PeriodicTask, checked: boolean) {
-  toggling.value = row.name;
+  const name = row.name ?? '';
+  toggling.value = name;
   try {
-    const resp = await setPeriodicTaskEnabled(row.name, checked);
+    const resp = await setPeriodicTaskEnabled(name, checked);
     items.value = resp.items ?? [];
     notification.success({
       message: checked

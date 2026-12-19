@@ -49,7 +49,7 @@ type PrivilegeElevationServiceHTTPServer interface {
 
 func RegisterPrivilegeElevationServiceHTTPServer(s *http.Server, srv PrivilegeElevationServiceHTTPServer) {
 	r := s.Route("/")
-	r.GET("/admin/v1/privilege-elevations", _PrivilegeElevationService_List20_HTTP_Handler(srv))
+	r.GET("/admin/v1/privilege-elevations", _PrivilegeElevationService_List22_HTTP_Handler(srv))
 	r.GET("/admin/v1/privilege-elevations/{id}", _PrivilegeElevationService_Get21_HTTP_Handler(srv))
 	r.POST("/admin/v1/privilege-elevations", _PrivilegeElevationService_Create14_HTTP_Handler(srv))
 	r.POST("/admin/v1/privilege-elevations/{id}/approve", _PrivilegeElevationService_Approve0_HTTP_Handler(srv))
@@ -58,7 +58,7 @@ func RegisterPrivilegeElevationServiceHTTPServer(s *http.Server, srv PrivilegeEl
 	r.POST("/admin/v1/privilege-elevations/expire", _PrivilegeElevationService_Expire0_HTTP_Handler(srv))
 }
 
-func _PrivilegeElevationService_List20_HTTP_Handler(srv PrivilegeElevationServiceHTTPServer) func(ctx http.Context) error {
+func _PrivilegeElevationService_List22_HTTP_Handler(srv PrivilegeElevationServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v1.PagingRequest
 		if err := ctx.BindQuery(&in); err != nil {

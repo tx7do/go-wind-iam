@@ -2915,6 +2915,296 @@ export function createFederationServiceClient(
     },
   };
 }
+// 总览响应
+export type HookOverviewResponse = {
+  // 已注册动作名列表
+  actions: string[] | undefined;
+  // 配置条数（authenticator.yaml hooks 段;只读实例为空）
+  configCount: number | undefined;
+  // 配置是否可写（未注入配置管理器时只读）
+  configEditable: boolean | undefined;
+  // 派发/成功/失败计数
+  dispatched: string | undefined;
+  // 全局开关
+  enabled: boolean | undefined;
+  failed: string | undefined;
+  succeeded: string | undefined;
+};
+
+// 按动作统计条目
+export type HookActionStat = {
+  action: string | undefined;
+  failed: string | undefined;
+  lastDurationMs: string | undefined;
+  // 最近一次失败的错误信息（成功为空）
+  lastError: string | undefined;
+  lastRunAt: undefined | wellKnownTimestamp;
+  succeeded: string | undefined;
+};
+
+export type HookStatsResponse = {
+  items: HookActionStat[] | undefined;
+};
+
+// 进程内派发记录的单动作结果
+export type HookActionResult = {
+  action: string | undefined;
+  durationMs: string | undefined;
+  error: string | undefined;
+  ok: boolean | undefined;
+};
+
+// 进程内派发记录条目
+export type HookHistoryItem = {
+  actorId: string | undefined;
+  eventType: string | undefined;
+  occurredAt: undefined | wellKnownTimestamp;
+  results: HookActionResult[] | undefined;
+  subjectId: string | undefined;
+  tenantId: string | undefined;
+};
+
+export type GetHookHistoryRequest = {
+  // 返回条数上限（默认 20）
+  limit: number | undefined;
+};
+
+export type HookHistoryResponse = {
+  items: HookHistoryItem[] | undefined;
+  limit: number | undefined;
+};
+
+// 持久化派发记录条目（sys_hook_deliveries;每次派发每个动作一行）
+export type HookDeliveryItem = {
+  action: string | undefined;
+  actorId: string | undefined;
+  createdAt: undefined | wellKnownTimestamp;
+  durationMs: string | undefined;
+  error: string | undefined;
+  eventType: string | undefined;
+  id: string | undefined;
+  subjectId: string | undefined;
+  success: boolean | undefined;
+  tenantId: string | undefined;
+};
+
+export type ListHookDeliveriesRequest = {
+  // 事件类型过滤（空=全部）
+  eventType: string | undefined;
+  // 页码（从 1 起）
+  page: number | undefined;
+  // 每页条数（默认 20,上限 100）
+  pageSize: number | undefined;
+};
+
+export type HookDeliveriesResponse = {
+  items: HookDeliveryItem[] | undefined;
+  total: string | undefined;
+};
+
+// 钩子配置条目（HTTP 回调动作）
+export type HookConfig = {
+  // 关心的事件类型（空=全部事件）
+  event: string | undefined;
+  // 附加静态请求头
+  headers: { [key: string]: string } | undefined;
+  // 动作名（注册表内唯一）
+  name: string | undefined;
+  // HMAC-SHA256 签名密钥（空=不签名）
+  secret: string | undefined;
+  // 单次回调超时（毫秒,缺省 10000）
+  timeoutMs: number | undefined;
+  // 回调地址
+  url: string | undefined;
+};
+
+export type ListHookConfigsResponse = {
+  // 是否可写（未注入配置管理器时只读,写操作返回 HOOK_READONLY）
+  editable: boolean | undefined;
+  // 全局开关
+  enabled: boolean | undefined;
+  items: HookConfig[] | undefined;
+};
+
+export type CreateHookConfigRequest = {
+  config: HookConfig | undefined;
+};
+
+export type UpdateHookConfigRequest = {
+  config: HookConfig | undefined;
+  // 路径参数,即动作名
+  name: string | undefined;
+};
+
+export type DeleteHookConfigRequest = {
+  // 路径参数,即动作名
+  name: string | undefined;
+};
+
+export type ToggleHooksRequest = {
+  enabled: boolean | undefined;
+};
+
+// 事件钩子（Hook/Action）管理服务。
+//
+// 事实源：core 进程内的 pkg/hook Handler（运行时观测）与
+// configs/authenticator.yaml 的 hooks 段（配置持久化）。
+// BFF 经装配注入的运行时快照源与配置管理器读写。
+export interface HookService {
+  // 总览（全局开关 + 指标 + 已注册动作）
+  List(
+    request: wellKnownEmpty,
+  ): Promise<HookOverviewResponse>;
+  // 按动作统计
+  Stats(
+    request: wellKnownEmpty,
+  ): Promise<HookStatsResponse>;
+  // 最近派发记录（进程内环形缓冲,重启即清空;实时快照）
+  History(
+    request: GetHookHistoryRequest,
+  ): Promise<HookHistoryResponse>;
+  // 派发记录（持久化事实 sys_hook_deliveries,跨重启可回溯,按事件类型过滤分页）
+  ListDeliveries(
+    request: ListHookDeliveriesRequest,
+  ): Promise<HookDeliveriesResponse>;
+  // 钩子配置列表（authenticator.yaml hooks 段）
+  ListConfigs(
+    request: wellKnownEmpty,
+  ): Promise<ListHookConfigsResponse>;
+  // 新增钩子配置
+  CreateConfig(
+    request: CreateHookConfigRequest,
+  ): Promise<wellKnownEmpty>;
+  // 更新钩子配置（按动作名）
+  UpdateConfig(
+    request: UpdateHookConfigRequest,
+  ): Promise<wellKnownEmpty>;
+  // 删除钩子配置（按动作名）
+  DeleteConfig(
+    request: DeleteHookConfigRequest,
+  ): Promise<wellKnownEmpty>;
+  // 全局开关（停用后全部钩子跳过派发）
+  Toggle(
+    request: ToggleHooksRequest,
+  ): Promise<wellKnownEmpty>;
+}
+
+export function createHookServiceClient(
+  transport: ClientTransport,
+): HookService {
+  return {
+    List(_request) {
+      const path = `/admin/v1/hooks`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'HookService',
+        method: 'List',
+      }) as Promise<HookOverviewResponse>;
+    },
+    Stats(_request) {
+      const path = `/admin/v1/hooks/stats`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'HookService',
+        method: 'Stats',
+      }) as Promise<HookStatsResponse>;
+    },
+    History(request) {
+      const path = `/admin/v1/hooks/history`;
+      const body = null;
+      const queryParams: string[] = [];
+      if (request.limit) {
+        queryParams.push(
+          `limit=${encodeURIComponent(request.limit.toString())}`,
+        );
+      }
+      let uri = path;
+      if (queryParams.length > 0) {
+        uri += `?${queryParams.join('&')}`;
+      }
+      return transport.unary(uri, 'GET', body, {
+        service: 'HookService',
+        method: 'History',
+      }) as Promise<HookHistoryResponse>;
+    },
+    ListDeliveries(request) {
+      const path = `/admin/v1/hooks/deliveries`;
+      const body = null;
+      const queryParams: string[] = [];
+      if (request.eventType) {
+        queryParams.push(
+          `eventType=${encodeURIComponent(request.eventType.toString())}`,
+        );
+      }
+      if (request.page) {
+        queryParams.push(
+          `page=${encodeURIComponent(request.page.toString())}`,
+        );
+      }
+      if (request.pageSize) {
+        queryParams.push(
+          `pageSize=${encodeURIComponent(request.pageSize.toString())}`,
+        );
+      }
+      let uri = path;
+      if (queryParams.length > 0) {
+        uri += `?${queryParams.join('&')}`;
+      }
+      return transport.unary(uri, 'GET', body, {
+        service: 'HookService',
+        method: 'ListDeliveries',
+      }) as Promise<HookDeliveriesResponse>;
+    },
+    ListConfigs(_request) {
+      const path = `/admin/v1/hooks/configs`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'HookService',
+        method: 'ListConfigs',
+      }) as Promise<ListHookConfigsResponse>;
+    },
+    CreateConfig(request) {
+      const path = `/admin/v1/hooks/configs`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'HookService',
+        method: 'CreateConfig',
+      }) as Promise<wellKnownEmpty>;
+    },
+    UpdateConfig(request) {
+      if (request.name === undefined || request.name === null) {
+        throw new Error('missing required field request.name');
+      }
+      const path = `/admin/v1/hooks/configs/${request.name}`;
+      const bodyMap = { ...request } as Record<string, unknown>;
+      delete bodyMap["name"];
+      const body = JSON.stringify(bodyMap);
+      return transport.unary(path, 'PUT', body, {
+        service: 'HookService',
+        method: 'UpdateConfig',
+      }) as Promise<wellKnownEmpty>;
+    },
+    DeleteConfig(request) {
+      if (request.name === undefined || request.name === null) {
+        throw new Error('missing required field request.name');
+      }
+      const path = `/admin/v1/hooks/configs/${request.name}`;
+      const body = null;
+      return transport.unary(path, 'DELETE', body, {
+        service: 'HookService',
+        method: 'DeleteConfig',
+      }) as Promise<wellKnownEmpty>;
+    },
+    Toggle(request) {
+      const path = `/admin/v1/hooks/toggle`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'HookService',
+        method: 'Toggle',
+      }) as Promise<wellKnownEmpty>;
+    },
+  };
+}
 // 站内信消息管理服务
 export interface InternalMessageService {
   // 查询站内信消息列表
@@ -6248,6 +6538,75 @@ export type identityservicev1_DeleteOrgUnitRequest = {
   id?: string;
 };
 
+// 周期任务条目
+export type PeriodicTask = {
+  // 执行周期（5 段式 cron）
+  cron: string | undefined;
+  // cron 是否可改：asynq 周期表注册后不可变,恒 false（改 cron 需重启 core）
+  cronEditable: boolean | undefined;
+  description: string | undefined;
+  enabled: boolean | undefined;
+  // 展示名（管理面主键,如 dynamic_group_reconcile）
+  name: string | undefined;
+  // asynq 任务类型
+  type: string | undefined;
+};
+
+export type ListPeriodicTasksResponse = {
+  // 是否可写（未注入保存回调时只读,写操作返回 PERIODIC_READONLY）
+  editable: boolean | undefined;
+  items: PeriodicTask[] | undefined;
+};
+
+export type SetPeriodicTaskEnabledRequest = {
+  enabled: boolean | undefined;
+  // 路径参数,任务名
+  name: string | undefined;
+};
+
+// 周期任务管理服务（动态组重算 / JIT 到期回收 / 目录同步等 asynq 常驻任务）。
+//
+// 配置事实源：configs/authenticator.yaml 的 periodic 段。开关停/起即时生效
+// （handler 每次执行前现读现判）;执行周期（cron）由 asynq 注册期读死,
+// 本服务只读展示（修改需编辑 yaml 后重启 core）。
+export interface PeriodicTaskService {
+  // 任务清单（cron / 开关 / 说明）
+  List(
+    request: wellKnownEmpty,
+  ): Promise<ListPeriodicTasksResponse>;
+  // 停/起单个任务（下一个执行周期生效）
+  SetEnabled(
+    request: SetPeriodicTaskEnabledRequest,
+  ): Promise<ListPeriodicTasksResponse>;
+}
+
+export function createPeriodicTaskServiceClient(
+  transport: ClientTransport,
+): PeriodicTaskService {
+  return {
+    List(_request) {
+      const path = `/admin/v1/periodic-tasks`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'PeriodicTaskService',
+        method: 'List',
+      }) as Promise<ListPeriodicTasksResponse>;
+    },
+    SetEnabled(request) {
+      if (request.name === undefined || request.name === null) {
+        throw new Error('missing required field request.name');
+      }
+      const path = `/admin/v1/periodic-tasks/${request.name}/enabled`;
+      const bodyMap = { ...request } as Record<string, unknown>;
+      delete bodyMap["name"];
+      const body = JSON.stringify(bodyMap);
+      return transport.unary(path, 'PUT', body, {
+        service: 'PeriodicTaskService',
+        method: 'SetEnabled',
+      }) as Promise<ListPeriodicTasksResponse>;
+    },
+  };
+}
 // 权限点管理服务
 export interface PermissionService {
   // 查询权限点列表
@@ -8108,6 +8467,84 @@ export type authenticationservicev1_RiskEvent = {
   username: string | undefined;
 };
 
+// 单个租户的风控例外（nil/缺省字段沿用全局策略）
+export type RiskTenantOverride = {
+  // 为该租户单独启停风控（false = 该租户恒放行）
+  enabled?: boolean;
+  // 为该租户单独开关观察模式
+  observeOnly?: boolean;
+};
+
+// 风控策略（与 authenticator.yaml 的 risk 段字段一一对应）
+export type RiskPolicy = {
+  // 每个「额外来源 IP」的分值
+  distinctIpWeight: number | undefined;
+  enabled: boolean | undefined;
+  // 失败项最多计多少次
+  failCap: number | undefined;
+  // 每次失败尝试的分值
+  failWeight: number | undefined;
+  // 陌生设备的分值
+  newDeviceWeight: number | undefined;
+  // 陌生 IP 的分值
+  newIpWeight: number | undefined;
+  // 仅观察模式：判定照常记审计与告警,但 MFA/Deny 降级为放行
+  observeOnly: boolean | undefined;
+  // 按租户例外（key = 租户ID 十进制串）
+  tenantOverrides: { [key: string]: RiskTenantOverride } | undefined;
+  // 总分达到该值即直接拒绝
+  thresholdDeny: number | undefined;
+  // 总分达到该值即要求增强认证
+  thresholdMfa: number | undefined;
+};
+
+export type GetRiskPolicyResponse = {
+  // 是否可写（未注入更新回调时只读,写操作返回 RISK_READONLY）
+  editable: boolean | undefined;
+  policy: RiskPolicy | undefined;
+};
+
+export type UpdateRiskPolicyRequest = {
+  policy: RiskPolicy | undefined;
+};
+
+// 自适应风控策略管理服务。
+//
+// 策略事实源：configs/authenticator.yaml 的 risk 段（pkg/risk 评分型评估器
+// 消费）;保存后立即热更新 core 进程内的评估器。
+export interface RiskPolicyService {
+  // 读取当前风控策略
+  Get(
+    request: wellKnownEmpty,
+  ): Promise<GetRiskPolicyResponse>;
+  // 更新风控策略（校验 + 落盘 + 热更新;非法取值 400）
+  Update(
+    request: UpdateRiskPolicyRequest,
+  ): Promise<GetRiskPolicyResponse>;
+}
+
+export function createRiskPolicyServiceClient(
+  transport: ClientTransport,
+): RiskPolicyService {
+  return {
+    Get(_request) {
+      const path = `/admin/v1/risk/policy`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'RiskPolicyService',
+        method: 'Get',
+      }) as Promise<GetRiskPolicyResponse>;
+    },
+    Update(request) {
+      const path = `/admin/v1/risk/policy`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'PUT', body, {
+        service: 'RiskPolicyService',
+        method: 'Update',
+      }) as Promise<GetRiskPolicyResponse>;
+    },
+  };
+}
 // 角色管理服务
 export interface RoleService {
   // 查询角色列表
@@ -10167,6 +10604,7 @@ export class ApiClient {
   private _directorySyncService?: DirectorySyncService;
   private _dynamicGroupService?: DynamicGroupService;
   private _federationService?: FederationService;
+  private _hookService?: HookService;
   private _internalMessageCategoryService?: InternalMessageCategoryService;
   private _internalMessageRecipientService?: InternalMessageRecipientService;
   private _internalMessageService?: InternalMessageService;
@@ -10183,6 +10621,7 @@ export class ApiClient {
   private _notificationTemplateService?: NotificationTemplateService;
   private _operationAuditLogService?: OperationAuditLogService;
   private _orgUnitService?: OrgUnitService;
+  private _periodicTaskService?: PeriodicTaskService;
   private _permissionAuditLogService?: PermissionAuditLogService;
   private _permissionGroupService?: PermissionGroupService;
   private _permissionPolicyService?: PermissionPolicyService;
@@ -10192,6 +10631,7 @@ export class ApiClient {
   private _privilegeElevationService?: PrivilegeElevationService;
   private _relationTupleService?: RelationTupleService;
   private _riskEventService?: RiskEventService;
+  private _riskPolicyService?: RiskPolicyService;
   private _roleService?: RoleService;
   private _scimTokenService?: ScimTokenService;
   private _sessionService?: SessionService;
@@ -10247,6 +10687,10 @@ export class ApiClient {
 
   get federationService(): FederationService {
     return this._federationService ??= createFederationServiceClient(this._transport);
+  }
+
+  get hookService(): HookService {
+    return this._hookService ??= createHookServiceClient(this._transport);
   }
 
   get internalMessageCategoryService(): InternalMessageCategoryService {
@@ -10313,6 +10757,10 @@ export class ApiClient {
     return this._orgUnitService ??= createOrgUnitServiceClient(this._transport);
   }
 
+  get periodicTaskService(): PeriodicTaskService {
+    return this._periodicTaskService ??= createPeriodicTaskServiceClient(this._transport);
+  }
+
   get permissionAuditLogService(): PermissionAuditLogService {
     return this._permissionAuditLogService ??= createPermissionAuditLogServiceClient(this._transport);
   }
@@ -10347,6 +10795,10 @@ export class ApiClient {
 
   get riskEventService(): RiskEventService {
     return this._riskEventService ??= createRiskEventServiceClient(this._transport);
+  }
+
+  get riskPolicyService(): RiskPolicyService {
+    return this._riskPolicyService ??= createRiskPolicyServiceClient(this._transport);
   }
 
   get roleService(): RoleService {

@@ -1102,10 +1102,21 @@
     "tenantId": "Tenant",
     "userPlaceholder": "e.g. user:alice",
     "relationPlaceholder": "e.g. owner / viewer",
-    "objectPlaceholder": "e.g. document:readme",
+    "objectPlaceholder": "Object (e.g. document:readme)",
     "check": "Check",
     "checkResult": "Result: {allowed}",
-    "checkFailed": "Check failed"
+    "checkFailed": "Check failed",
+    "import": "Bulk Import",
+    "importTip": "One tuple per line: object#relation@user (e.g. document:readme#viewer@user:42). Duplicates are skipped idempotently; max 1000 per batch.",
+    "importPlaceholder": "document:readme#viewer@user:42\ndocument:readme#viewer@group:eng#member",
+    "doImport": "Import",
+    "importEmpty": "Nothing to import",
+    "importResult": "Imported: {written} written, {skipped} skipped",
+    "importFailed": "Import failed",
+    "usersForObject": "Users for Object",
+    "usersRequired": "Object and relation are required",
+    "usersFailed": "Query failed",
+    "noUsers": "No matching subjects"
   },
   "periodicTask": {
     "moduleName": "Periodic Tasks",

@@ -27,6 +27,15 @@ service RelationTupleService {
 
   // 对象级关系检查：user 是否对 object 拥有 relation
   rpc Check (CheckRelationTupleRequest) returns (CheckRelationTupleResponse) {}
+
+  // 批量写入元组（导入;同租户内 object#relation@user 重复的跳过,幂等）
+  rpc BulkWrite (BulkWriteRelationTuplesRequest) returns (BulkWriteRelationTuplesResponse) {}
+
+  // 导出全部启用的元组（管理面下载;不分页,量大时注意）
+  rpc Export (google.protobuf.Empty) returns (ExportRelationTuplesResponse) {}
+
+  // 反向查询：按对象列举「谁有权限」(含 userset 组展开与 parent 继承,深度受限)
+  rpc ListUsersForObject (ListUsersForObjectRequest) returns (ListUsersForObjectResponse) {}
 }
 
 // 关系元组
@@ -108,4 +117,33 @@ message CheckRelationTupleRequest {
 // 对象级关系检查响应
 message CheckRelationTupleResponse {
   bool allowed = 1;
+}
+
+// 批量写入元组请求（导入）
+message BulkWriteRelationTuplesRequest {
+  repeated RelationTuple items = 1;
+}
+
+// 批量写入元组响应
+message BulkWriteRelationTuplesResponse {
+  // 新写入条数
+  int32 written = 1;
+  // 重复跳过条数
+  int32 skipped = 2;
+}
+
+// 导出全部启用元组响应
+message ExportRelationTuplesResponse {
+  repeated RelationTuple items = 1;
+}
+
+// 反向查询请求：谁对该对象拥有该关系
+message ListUsersForObjectRequest {
+  string object = 1;
+  string relation = 2;
+}
+
+// 反向查询响应：主体列表（已展开 userset 组成员;形如 user:42 / group:eng#member 展开后的 user:..）
+message ListUsersForObjectResponse {
+  repeated string users = 1;
 }

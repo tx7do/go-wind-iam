@@ -110,6 +110,39 @@ func (s *redactedRelationTupleServiceServer) Check(ctx context.Context, in *Chec
 	return res, err
 }
 
+// BulkWrite is the redacted wrapper for the actual RelationTupleServiceServer.BulkWrite method
+// Unary RPC
+func (s *redactedRelationTupleServiceServer) BulkWrite(ctx context.Context, in *BulkWriteRelationTuplesRequest) (*BulkWriteRelationTuplesResponse, error) {
+	res, err := s.srv.BulkWrite(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// Export is the redacted wrapper for the actual RelationTupleServiceServer.Export method
+// Unary RPC
+func (s *redactedRelationTupleServiceServer) Export(ctx context.Context, in *emptypb.Empty) (*ExportRelationTuplesResponse, error) {
+	res, err := s.srv.Export(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// ListUsersForObject is the redacted wrapper for the actual RelationTupleServiceServer.ListUsersForObject method
+// Unary RPC
+func (s *redactedRelationTupleServiceServer) ListUsersForObject(ctx context.Context, in *ListUsersForObjectRequest) (*ListUsersForObjectResponse, error) {
+	res, err := s.srv.ListUsersForObject(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
 // Redact method implementation for RelationTuple
 func (x *RelationTuple) Redact() string {
 	if x == nil {
@@ -211,5 +244,59 @@ func (x *CheckRelationTupleResponse) Redact() string {
 	}
 
 	// Safe field: Allowed
+	return x.String()
+}
+
+// Redact method implementation for BulkWriteRelationTuplesRequest
+func (x *BulkWriteRelationTuplesRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Items
+	return x.String()
+}
+
+// Redact method implementation for BulkWriteRelationTuplesResponse
+func (x *BulkWriteRelationTuplesResponse) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Written
+
+	// Safe field: Skipped
+	return x.String()
+}
+
+// Redact method implementation for ExportRelationTuplesResponse
+func (x *ExportRelationTuplesResponse) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Items
+	return x.String()
+}
+
+// Redact method implementation for ListUsersForObjectRequest
+func (x *ListUsersForObjectRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Object
+
+	// Safe field: Relation
+	return x.String()
+}
+
+// Redact method implementation for ListUsersForObjectResponse
+func (x *ListUsersForObjectResponse) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Users
 	return x.String()
 }

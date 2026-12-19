@@ -223,6 +223,142 @@ func (r *RelationTupleRepo) check(ctx context.Context, object, relation, user st
 	return false, nil
 }
 
+// BulkWrite 批量写入元组（导入;同租户内 object#relation@user 重复的跳过,幂等）。
+// 返回 (written, skipped)。
+func (r *RelationTupleRepo) BulkWrite(ctx context.Context, items []*permissionV1.RelationTuple) (int32, int32, error) {
+	if len(items) == 0 {
+		return 0, 0, nil
+	}
+
+	// 逐条查重（导入量级可控;逐条保证租户隔离与去重语义清晰）。
+	var written, skipped int32
+	bulk := make([]*ent.RelationTupleCreate, 0, len(items))
+	for _, item := range items {
+		if item.GetObject() == "" || item.GetRelation() == "" || item.GetUser() == "" {
+			skipped++
+			continue
+		}
+		exists, err := r.entClient.Client().RelationTuple.Query().
+			Where(
+				relationtuple.ObjectEQ(item.GetObject()),
+				relationtuple.RelationEQ(item.GetRelation()),
+				relationtuple.UserEQ(item.GetUser()),
+			).
+			Exist(ctx)
+		if err != nil {
+			r.log.Errorf("check tuple exists failed: %s", err.Error())
+			return written, skipped, permissionV1.ErrorInternalServerError("bulk write failed")
+		}
+		if exists {
+			skipped++
+			continue
+		}
+		bulk = append(bulk, r.entClient.Client().RelationTuple.Create().
+			SetNillableTenantID(item.TenantId).
+			SetObject(item.GetObject()).
+			SetRelation(item.GetRelation()).
+			SetUser(item.GetUser()).
+			SetStatus(relationtuple.StatusOn))
+	}
+	if len(bulk) > 0 {
+		if _, err := r.entClient.Client().RelationTuple.CreateBulk(bulk...).Save(ctx); err != nil {
+			r.log.Errorf("bulk write tuples failed: %s", err.Error())
+			return written, skipped, permissionV1.ErrorInternalServerError("bulk write failed")
+		}
+		written += int32(len(bulk))
+	}
+	return written, skipped, nil
+}
+
+// ExportAll 列出全部启用的元组（导出用,不分页）。
+func (r *RelationTupleRepo) ExportAll(ctx context.Context) ([]*permissionV1.RelationTuple, error) {
+	return r.ListAllEnabled(ctx)
+}
+
+// ListUsersForObject 反向查询：谁对该对象拥有该关系。
+//
+// 展开：直接主体 + userset 组成员（递归,深度受限）+ parent 继承链上的同关系主体。
+func (r *RelationTupleRepo) ListUsersForObject(ctx context.Context, object, relation string) ([]string, error) {
+	if object == "" || relation == "" {
+		return nil, permissionV1.ErrorBadRequest("invalid parameter")
+	}
+
+	users := make(map[string]struct{})
+	visited := make(map[string]struct{})
+	if err := r.collectUsers(ctx, object, relation, users, visited, 0); err != nil {
+		return nil, err
+	}
+
+	out := make([]string, 0, len(users))
+	for u := range users {
+		out = append(out, u)
+	}
+	return out, nil
+}
+
+// maxUsersetDepth userset / parent 展开深度上限（防环 + 防爆）。
+const maxUsersetDepth = 8
+
+func (r *RelationTupleRepo) collectUsers(ctx context.Context, object, relation string, users map[string]struct{}, visited map[string]struct{}, depth int) error {
+	if depth > maxUsersetDepth {
+		return nil
+	}
+	key := object + "#" + relation
+	if _, ok := visited[key]; ok {
+		return nil
+	}
+	visited[key] = struct{}{}
+
+	rows, err := r.entClient.Client().RelationTuple.Query().
+		Where(
+			relationtuple.ObjectEQ(object),
+			relationtuple.RelationEQ(relation),
+			relationtuple.StatusEQ(relationtuple.StatusOn),
+		).
+		All(ctx)
+	if err != nil {
+		r.log.Errorf("reverse query tuples failed: %s", err.Error())
+		return permissionV1.ErrorInternalServerError("reverse query failed")
+	}
+
+	for _, row := range rows {
+		subject := row.User
+		// userset 形式（obj#rel）：展开该组的成员。
+		if idx := indexHash(subject); idx > 0 {
+			if err := r.collectUsers(ctx, subject[:idx], subject[idx+1:], users, visited, depth+1); err != nil {
+				return err
+			}
+			continue
+		}
+		users[subject] = struct{}{}
+	}
+
+	// parent 继承：父对象上的同关系主体同样有权限。
+	if relation == "parent" {
+		return nil
+	}
+	parents, err := r.entClient.Client().RelationTuple.Query().
+		Where(
+			relationtuple.ObjectEQ(object),
+			relationtuple.RelationEQ("parent"),
+			relationtuple.StatusEQ(relationtuple.StatusOn),
+		).
+		All(ctx)
+	if err != nil {
+		r.log.Errorf("reverse query parents failed: %s", err.Error())
+		return permissionV1.ErrorInternalServerError("reverse query failed")
+	}
+	for _, p := range parents {
+		if indexHash(p.User) > 0 {
+			continue
+		}
+		if err := r.collectUsers(ctx, p.User, relation, users, visited, depth+1); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // indexHash 返回字符串中 `#` 的下标（无则 -1）。
 func indexHash(s string) int {
 	for i := 0; i < len(s); i++ {

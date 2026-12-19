@@ -52,4 +52,28 @@ service RelationTupleService {
       get: "/admin/v1/relation-tuples/check"
     };
   }
+
+  // ── 批量导入 / 导出 / 反向查询 ──
+
+  // 批量写入元组（导入;重复跳过,幂等）
+  rpc BulkWrite (permission.service.v1.BulkWriteRelationTuplesRequest) returns (permission.service.v1.BulkWriteRelationTuplesResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/relation-tuples/bulk"
+      body: "*"
+    };
+  }
+
+  // 导出全部启用的元组
+  rpc Export (google.protobuf.Empty) returns (permission.service.v1.ExportRelationTuplesResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/relation-tuples:export"
+    };
+  }
+
+  // 反向查询：谁对该对象拥有该关系（含组展开与 parent 继承）
+  rpc ListUsersForObject (permission.service.v1.ListUsersForObjectRequest) returns (permission.service.v1.ListUsersForObjectResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/relation-tuples:users-for-object"
+    };
+  }
 }

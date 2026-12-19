@@ -1071,3 +1071,592 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = CheckRelationTupleResponseValidationError{}
+
+// Validate checks the field values on BulkWriteRelationTuplesRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *BulkWriteRelationTuplesRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on BulkWriteRelationTuplesRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// BulkWriteRelationTuplesRequestMultiError, or nil if none found.
+func (m *BulkWriteRelationTuplesRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *BulkWriteRelationTuplesRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetItems() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, BulkWriteRelationTuplesRequestValidationError{
+						field:  fmt.Sprintf("Items[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, BulkWriteRelationTuplesRequestValidationError{
+						field:  fmt.Sprintf("Items[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return BulkWriteRelationTuplesRequestValidationError{
+					field:  fmt.Sprintf("Items[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return BulkWriteRelationTuplesRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// BulkWriteRelationTuplesRequestMultiError is an error wrapping multiple
+// validation errors returned by BulkWriteRelationTuplesRequest.ValidateAll()
+// if the designated constraints aren't met.
+type BulkWriteRelationTuplesRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m BulkWriteRelationTuplesRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m BulkWriteRelationTuplesRequestMultiError) AllErrors() []error { return m }
+
+// BulkWriteRelationTuplesRequestValidationError is the validation error
+// returned by BulkWriteRelationTuplesRequest.Validate if the designated
+// constraints aren't met.
+type BulkWriteRelationTuplesRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e BulkWriteRelationTuplesRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e BulkWriteRelationTuplesRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e BulkWriteRelationTuplesRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e BulkWriteRelationTuplesRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e BulkWriteRelationTuplesRequestValidationError) ErrorName() string {
+	return "BulkWriteRelationTuplesRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e BulkWriteRelationTuplesRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sBulkWriteRelationTuplesRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = BulkWriteRelationTuplesRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = BulkWriteRelationTuplesRequestValidationError{}
+
+// Validate checks the field values on BulkWriteRelationTuplesResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *BulkWriteRelationTuplesResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on BulkWriteRelationTuplesResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// BulkWriteRelationTuplesResponseMultiError, or nil if none found.
+func (m *BulkWriteRelationTuplesResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *BulkWriteRelationTuplesResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Written
+
+	// no validation rules for Skipped
+
+	if len(errors) > 0 {
+		return BulkWriteRelationTuplesResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// BulkWriteRelationTuplesResponseMultiError is an error wrapping multiple
+// validation errors returned by BulkWriteRelationTuplesResponse.ValidateAll()
+// if the designated constraints aren't met.
+type BulkWriteRelationTuplesResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m BulkWriteRelationTuplesResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m BulkWriteRelationTuplesResponseMultiError) AllErrors() []error { return m }
+
+// BulkWriteRelationTuplesResponseValidationError is the validation error
+// returned by BulkWriteRelationTuplesResponse.Validate if the designated
+// constraints aren't met.
+type BulkWriteRelationTuplesResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e BulkWriteRelationTuplesResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e BulkWriteRelationTuplesResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e BulkWriteRelationTuplesResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e BulkWriteRelationTuplesResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e BulkWriteRelationTuplesResponseValidationError) ErrorName() string {
+	return "BulkWriteRelationTuplesResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e BulkWriteRelationTuplesResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sBulkWriteRelationTuplesResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = BulkWriteRelationTuplesResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = BulkWriteRelationTuplesResponseValidationError{}
+
+// Validate checks the field values on ExportRelationTuplesResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ExportRelationTuplesResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ExportRelationTuplesResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ExportRelationTuplesResponseMultiError, or nil if none found.
+func (m *ExportRelationTuplesResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ExportRelationTuplesResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetItems() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, ExportRelationTuplesResponseValidationError{
+						field:  fmt.Sprintf("Items[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, ExportRelationTuplesResponseValidationError{
+						field:  fmt.Sprintf("Items[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ExportRelationTuplesResponseValidationError{
+					field:  fmt.Sprintf("Items[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return ExportRelationTuplesResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// ExportRelationTuplesResponseMultiError is an error wrapping multiple
+// validation errors returned by ExportRelationTuplesResponse.ValidateAll() if
+// the designated constraints aren't met.
+type ExportRelationTuplesResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ExportRelationTuplesResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ExportRelationTuplesResponseMultiError) AllErrors() []error { return m }
+
+// ExportRelationTuplesResponseValidationError is the validation error returned
+// by ExportRelationTuplesResponse.Validate if the designated constraints
+// aren't met.
+type ExportRelationTuplesResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ExportRelationTuplesResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ExportRelationTuplesResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ExportRelationTuplesResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ExportRelationTuplesResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ExportRelationTuplesResponseValidationError) ErrorName() string {
+	return "ExportRelationTuplesResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ExportRelationTuplesResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sExportRelationTuplesResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ExportRelationTuplesResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ExportRelationTuplesResponseValidationError{}
+
+// Validate checks the field values on ListUsersForObjectRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ListUsersForObjectRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListUsersForObjectRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ListUsersForObjectRequestMultiError, or nil if none found.
+func (m *ListUsersForObjectRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListUsersForObjectRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Object
+
+	// no validation rules for Relation
+
+	if len(errors) > 0 {
+		return ListUsersForObjectRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListUsersForObjectRequestMultiError is an error wrapping multiple validation
+// errors returned by ListUsersForObjectRequest.ValidateAll() if the
+// designated constraints aren't met.
+type ListUsersForObjectRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListUsersForObjectRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListUsersForObjectRequestMultiError) AllErrors() []error { return m }
+
+// ListUsersForObjectRequestValidationError is the validation error returned by
+// ListUsersForObjectRequest.Validate if the designated constraints aren't met.
+type ListUsersForObjectRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListUsersForObjectRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListUsersForObjectRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListUsersForObjectRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListUsersForObjectRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListUsersForObjectRequestValidationError) ErrorName() string {
+	return "ListUsersForObjectRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListUsersForObjectRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListUsersForObjectRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListUsersForObjectRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListUsersForObjectRequestValidationError{}
+
+// Validate checks the field values on ListUsersForObjectResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ListUsersForObjectResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListUsersForObjectResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ListUsersForObjectResponseMultiError, or nil if none found.
+func (m *ListUsersForObjectResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListUsersForObjectResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if len(errors) > 0 {
+		return ListUsersForObjectResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListUsersForObjectResponseMultiError is an error wrapping multiple
+// validation errors returned by ListUsersForObjectResponse.ValidateAll() if
+// the designated constraints aren't met.
+type ListUsersForObjectResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListUsersForObjectResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListUsersForObjectResponseMultiError) AllErrors() []error { return m }
+
+// ListUsersForObjectResponseValidationError is the validation error returned
+// by ListUsersForObjectResponse.Validate if the designated constraints aren't met.
+type ListUsersForObjectResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListUsersForObjectResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListUsersForObjectResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListUsersForObjectResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListUsersForObjectResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListUsersForObjectResponseValidationError) ErrorName() string {
+	return "ListUsersForObjectResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListUsersForObjectResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListUsersForObjectResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListUsersForObjectResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListUsersForObjectResponseValidationError{}

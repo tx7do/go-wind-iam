@@ -5249,6 +5249,25 @@ paths:
                 "200":
                     description: OK
                     content: {}
+    /admin/v1/relation-tuples/bulk:
+        post:
+            tags:
+                - RelationTupleService
+            description: 批量写入元组（导入;重复跳过,幂等）
+            operationId: RelationTupleService_BulkWrite
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/BulkWriteRelationTuplesRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/BulkWriteRelationTuplesResponse'
     /admin/v1/relation-tuples/check:
         get:
             tags:
@@ -5335,6 +5354,41 @@ paths:
                 "200":
                     description: OK
                     content: {}
+    /admin/v1/relation-tuples:export:
+        get:
+            tags:
+                - RelationTupleService
+            description: 导出全部启用的元组
+            operationId: RelationTupleService_Export
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ExportRelationTuplesResponse'
+    /admin/v1/relation-tuples:users-for-object:
+        get:
+            tags:
+                - RelationTupleService
+            description: 反向查询：谁对该对象拥有该关系（含组展开与 parent 继承）
+            operationId: RelationTupleService_ListUsersForObject
+            parameters:
+                - name: object
+                  in: query
+                  schema:
+                    type: string
+                - name: relation
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListUsersForObjectResponse'
     /admin/v1/risk/events:
         get:
             tags:
@@ -7089,6 +7143,26 @@ components:
                 code:
                     type: string
                     description: 验证码
+        BulkWriteRelationTuplesRequest:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/RelationTuple'
+            description: 批量写入元组请求（导入）
+        BulkWriteRelationTuplesResponse:
+            type: object
+            properties:
+                written:
+                    type: integer
+                    description: 新写入条数
+                    format: int32
+                skipped:
+                    type: integer
+                    description: 重复跳过条数
+                    format: int32
+            description: 批量写入元组响应
         CapabilitiesResponse:
             type: object
             properties:
@@ -7934,6 +8008,14 @@ components:
                     items:
                         type: string
                     description: 到期的激活ID列表
+        ExportRelationTuplesResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/RelationTuple'
+            description: 导出全部启用元组响应
         FederationCallbackRequest:
             required:
                 - provider
@@ -8851,6 +8933,14 @@ components:
                 total:
                     type: string
             description: 获取用户列表 - 答复
+        ListUsersForObjectResponse:
+            type: object
+            properties:
+                users:
+                    type: array
+                    items:
+                        type: string
+            description: 反向查询响应：主体列表（已展开 userset 组成员;形如 user:42 / group:eng#member 展开后的 user:..）
         LoginAuditLog:
             type: object
             properties:

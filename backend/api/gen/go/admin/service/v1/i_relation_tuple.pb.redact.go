@@ -109,3 +109,36 @@ func (s *redactedRelationTupleServiceServer) Check(ctx context.Context, in *perm
 	}
 	return res, err
 }
+
+// BulkWrite is the redacted wrapper for the actual RelationTupleServiceServer.BulkWrite method
+// Unary RPC
+func (s *redactedRelationTupleServiceServer) BulkWrite(ctx context.Context, in *permissionpb.BulkWriteRelationTuplesRequest) (*permissionpb.BulkWriteRelationTuplesResponse, error) {
+	res, err := s.srv.BulkWrite(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// Export is the redacted wrapper for the actual RelationTupleServiceServer.Export method
+// Unary RPC
+func (s *redactedRelationTupleServiceServer) Export(ctx context.Context, in *emptypb.Empty) (*permissionpb.ExportRelationTuplesResponse, error) {
+	res, err := s.srv.Export(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// ListUsersForObject is the redacted wrapper for the actual RelationTupleServiceServer.ListUsersForObject method
+// Unary RPC
+func (s *redactedRelationTupleServiceServer) ListUsersForObject(ctx context.Context, in *permissionpb.ListUsersForObjectRequest) (*permissionpb.ListUsersForObjectResponse, error) {
+	res, err := s.srv.ListUsersForObject(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}

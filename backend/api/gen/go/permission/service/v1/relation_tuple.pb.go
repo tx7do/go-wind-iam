@@ -512,6 +512,249 @@ func (x *CheckRelationTupleResponse) GetAllowed() bool {
 	return false
 }
 
+// 批量写入元组请求（导入）
+type BulkWriteRelationTuplesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*RelationTuple       `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BulkWriteRelationTuplesRequest) Reset() {
+	*x = BulkWriteRelationTuplesRequest{}
+	mi := &file_permission_service_v1_relation_tuple_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BulkWriteRelationTuplesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BulkWriteRelationTuplesRequest) ProtoMessage() {}
+
+func (x *BulkWriteRelationTuplesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_permission_service_v1_relation_tuple_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BulkWriteRelationTuplesRequest.ProtoReflect.Descriptor instead.
+func (*BulkWriteRelationTuplesRequest) Descriptor() ([]byte, []int) {
+	return file_permission_service_v1_relation_tuple_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *BulkWriteRelationTuplesRequest) GetItems() []*RelationTuple {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+// 批量写入元组响应
+type BulkWriteRelationTuplesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 新写入条数
+	Written int32 `protobuf:"varint,1,opt,name=written,proto3" json:"written,omitempty"`
+	// 重复跳过条数
+	Skipped       int32 `protobuf:"varint,2,opt,name=skipped,proto3" json:"skipped,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BulkWriteRelationTuplesResponse) Reset() {
+	*x = BulkWriteRelationTuplesResponse{}
+	mi := &file_permission_service_v1_relation_tuple_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BulkWriteRelationTuplesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BulkWriteRelationTuplesResponse) ProtoMessage() {}
+
+func (x *BulkWriteRelationTuplesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_permission_service_v1_relation_tuple_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BulkWriteRelationTuplesResponse.ProtoReflect.Descriptor instead.
+func (*BulkWriteRelationTuplesResponse) Descriptor() ([]byte, []int) {
+	return file_permission_service_v1_relation_tuple_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *BulkWriteRelationTuplesResponse) GetWritten() int32 {
+	if x != nil {
+		return x.Written
+	}
+	return 0
+}
+
+func (x *BulkWriteRelationTuplesResponse) GetSkipped() int32 {
+	if x != nil {
+		return x.Skipped
+	}
+	return 0
+}
+
+// 导出全部启用元组响应
+type ExportRelationTuplesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*RelationTuple       `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExportRelationTuplesResponse) Reset() {
+	*x = ExportRelationTuplesResponse{}
+	mi := &file_permission_service_v1_relation_tuple_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExportRelationTuplesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExportRelationTuplesResponse) ProtoMessage() {}
+
+func (x *ExportRelationTuplesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_permission_service_v1_relation_tuple_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExportRelationTuplesResponse.ProtoReflect.Descriptor instead.
+func (*ExportRelationTuplesResponse) Descriptor() ([]byte, []int) {
+	return file_permission_service_v1_relation_tuple_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ExportRelationTuplesResponse) GetItems() []*RelationTuple {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+// 反向查询请求：谁对该对象拥有该关系
+type ListUsersForObjectRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Object        string                 `protobuf:"bytes,1,opt,name=object,proto3" json:"object,omitempty"`
+	Relation      string                 `protobuf:"bytes,2,opt,name=relation,proto3" json:"relation,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListUsersForObjectRequest) Reset() {
+	*x = ListUsersForObjectRequest{}
+	mi := &file_permission_service_v1_relation_tuple_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListUsersForObjectRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListUsersForObjectRequest) ProtoMessage() {}
+
+func (x *ListUsersForObjectRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_permission_service_v1_relation_tuple_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListUsersForObjectRequest.ProtoReflect.Descriptor instead.
+func (*ListUsersForObjectRequest) Descriptor() ([]byte, []int) {
+	return file_permission_service_v1_relation_tuple_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *ListUsersForObjectRequest) GetObject() string {
+	if x != nil {
+		return x.Object
+	}
+	return ""
+}
+
+func (x *ListUsersForObjectRequest) GetRelation() string {
+	if x != nil {
+		return x.Relation
+	}
+	return ""
+}
+
+// 反向查询响应：主体列表（已展开 userset 组成员;形如 user:42 / group:eng#member 展开后的 user:..）
+type ListUsersForObjectResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Users         []string               `protobuf:"bytes,1,rep,name=users,proto3" json:"users,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListUsersForObjectResponse) Reset() {
+	*x = ListUsersForObjectResponse{}
+	mi := &file_permission_service_v1_relation_tuple_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListUsersForObjectResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListUsersForObjectResponse) ProtoMessage() {}
+
+func (x *ListUsersForObjectResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_permission_service_v1_relation_tuple_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListUsersForObjectResponse.ProtoReflect.Descriptor instead.
+func (*ListUsersForObjectResponse) Descriptor() ([]byte, []int) {
+	return file_permission_service_v1_relation_tuple_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ListUsersForObjectResponse) GetUsers() []string {
+	if x != nil {
+		return x.Users
+	}
+	return nil
+}
+
 var File_permission_service_v1_relation_tuple_proto protoreflect.FileDescriptor
 
 const file_permission_service_v1_relation_tuple_proto_rawDesc = "" +
@@ -565,14 +808,29 @@ const file_permission_service_v1_relation_tuple_proto_rawDesc = "" +
 	"\brelation\x18\x02 \x01(\tR\brelation\x12\x12\n" +
 	"\x04user\x18\x03 \x01(\tR\x04user\"6\n" +
 	"\x1aCheckRelationTupleResponse\x12\x18\n" +
-	"\aallowed\x18\x01 \x01(\bR\aallowed2\xc1\x04\n" +
+	"\aallowed\x18\x01 \x01(\bR\aallowed\"\\\n" +
+	"\x1eBulkWriteRelationTuplesRequest\x12:\n" +
+	"\x05items\x18\x01 \x03(\v2$.permission.service.v1.RelationTupleR\x05items\"U\n" +
+	"\x1fBulkWriteRelationTuplesResponse\x12\x18\n" +
+	"\awritten\x18\x01 \x01(\x05R\awritten\x12\x18\n" +
+	"\askipped\x18\x02 \x01(\x05R\askipped\"Z\n" +
+	"\x1cExportRelationTuplesResponse\x12:\n" +
+	"\x05items\x18\x01 \x03(\v2$.permission.service.v1.RelationTupleR\x05items\"O\n" +
+	"\x19ListUsersForObjectRequest\x12\x16\n" +
+	"\x06object\x18\x01 \x01(\tR\x06object\x12\x1a\n" +
+	"\brelation\x18\x02 \x01(\tR\brelation\"2\n" +
+	"\x1aListUsersForObjectResponse\x12\x14\n" +
+	"\x05users\x18\x01 \x03(\tR\x05users2\x95\a\n" +
 	"\x14RelationTupleService\x12U\n" +
 	"\x04List\x12\x19.pagination.PagingRequest\x1a0.permission.service.v1.ListRelationTupleResponse\"\x00\x12]\n" +
 	"\x03Get\x12..permission.service.v1.GetRelationTupleRequest\x1a$.permission.service.v1.RelationTuple\"\x00\x12U\n" +
 	"\x06Create\x121.permission.service.v1.CreateRelationTupleRequest\x1a\x16.google.protobuf.Empty\"\x00\x12U\n" +
 	"\x06Update\x121.permission.service.v1.UpdateRelationTupleRequest\x1a\x16.google.protobuf.Empty\"\x00\x12U\n" +
 	"\x06Delete\x121.permission.service.v1.DeleteRelationTupleRequest\x1a\x16.google.protobuf.Empty\"\x00\x12n\n" +
-	"\x05Check\x120.permission.service.v1.CheckRelationTupleRequest\x1a1.permission.service.v1.CheckRelationTupleResponse\"\x00B\xe0\x01\n" +
+	"\x05Check\x120.permission.service.v1.CheckRelationTupleRequest\x1a1.permission.service.v1.CheckRelationTupleResponse\"\x00\x12|\n" +
+	"\tBulkWrite\x125.permission.service.v1.BulkWriteRelationTuplesRequest\x1a6.permission.service.v1.BulkWriteRelationTuplesResponse\"\x00\x12W\n" +
+	"\x06Export\x12\x16.google.protobuf.Empty\x1a3.permission.service.v1.ExportRelationTuplesResponse\"\x00\x12{\n" +
+	"\x12ListUsersForObject\x120.permission.service.v1.ListUsersForObjectRequest\x1a1.permission.service.v1.ListUsersForObjectResponse\"\x00B\xe0\x01\n" +
 	"\x19com.permission.service.v1B\x12RelationTupleProtoP\x01Z9go-wind-iam/api/gen/go/permission/service/v1;permissionpb\xa2\x02\x03PSX\xaa\x02\x15Permission.Service.V1\xca\x02\x15Permission\\Service\\V1\xe2\x02!Permission\\Service\\V1\\GPBMetadata\xea\x02\x17Permission::Service::V1b\x06proto3"
 
 var (
@@ -587,43 +845,56 @@ func file_permission_service_v1_relation_tuple_proto_rawDescGZIP() []byte {
 	return file_permission_service_v1_relation_tuple_proto_rawDescData
 }
 
-var file_permission_service_v1_relation_tuple_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_permission_service_v1_relation_tuple_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_permission_service_v1_relation_tuple_proto_goTypes = []any{
-	(*RelationTuple)(nil),              // 0: permission.service.v1.RelationTuple
-	(*ListRelationTupleResponse)(nil),  // 1: permission.service.v1.ListRelationTupleResponse
-	(*GetRelationTupleRequest)(nil),    // 2: permission.service.v1.GetRelationTupleRequest
-	(*CreateRelationTupleRequest)(nil), // 3: permission.service.v1.CreateRelationTupleRequest
-	(*UpdateRelationTupleRequest)(nil), // 4: permission.service.v1.UpdateRelationTupleRequest
-	(*DeleteRelationTupleRequest)(nil), // 5: permission.service.v1.DeleteRelationTupleRequest
-	(*CheckRelationTupleRequest)(nil),  // 6: permission.service.v1.CheckRelationTupleRequest
-	(*CheckRelationTupleResponse)(nil), // 7: permission.service.v1.CheckRelationTupleResponse
-	(*timestamppb.Timestamp)(nil),      // 8: google.protobuf.Timestamp
-	(*v1.PagingRequest)(nil),           // 9: pagination.PagingRequest
-	(*emptypb.Empty)(nil),              // 10: google.protobuf.Empty
+	(*RelationTuple)(nil),                   // 0: permission.service.v1.RelationTuple
+	(*ListRelationTupleResponse)(nil),       // 1: permission.service.v1.ListRelationTupleResponse
+	(*GetRelationTupleRequest)(nil),         // 2: permission.service.v1.GetRelationTupleRequest
+	(*CreateRelationTupleRequest)(nil),      // 3: permission.service.v1.CreateRelationTupleRequest
+	(*UpdateRelationTupleRequest)(nil),      // 4: permission.service.v1.UpdateRelationTupleRequest
+	(*DeleteRelationTupleRequest)(nil),      // 5: permission.service.v1.DeleteRelationTupleRequest
+	(*CheckRelationTupleRequest)(nil),       // 6: permission.service.v1.CheckRelationTupleRequest
+	(*CheckRelationTupleResponse)(nil),      // 7: permission.service.v1.CheckRelationTupleResponse
+	(*BulkWriteRelationTuplesRequest)(nil),  // 8: permission.service.v1.BulkWriteRelationTuplesRequest
+	(*BulkWriteRelationTuplesResponse)(nil), // 9: permission.service.v1.BulkWriteRelationTuplesResponse
+	(*ExportRelationTuplesResponse)(nil),    // 10: permission.service.v1.ExportRelationTuplesResponse
+	(*ListUsersForObjectRequest)(nil),       // 11: permission.service.v1.ListUsersForObjectRequest
+	(*ListUsersForObjectResponse)(nil),      // 12: permission.service.v1.ListUsersForObjectResponse
+	(*timestamppb.Timestamp)(nil),           // 13: google.protobuf.Timestamp
+	(*v1.PagingRequest)(nil),                // 14: pagination.PagingRequest
+	(*emptypb.Empty)(nil),                   // 15: google.protobuf.Empty
 }
 var file_permission_service_v1_relation_tuple_proto_depIdxs = []int32{
-	8,  // 0: permission.service.v1.RelationTuple.created_at:type_name -> google.protobuf.Timestamp
-	8,  // 1: permission.service.v1.RelationTuple.updated_at:type_name -> google.protobuf.Timestamp
+	13, // 0: permission.service.v1.RelationTuple.created_at:type_name -> google.protobuf.Timestamp
+	13, // 1: permission.service.v1.RelationTuple.updated_at:type_name -> google.protobuf.Timestamp
 	0,  // 2: permission.service.v1.ListRelationTupleResponse.items:type_name -> permission.service.v1.RelationTuple
 	0,  // 3: permission.service.v1.CreateRelationTupleRequest.data:type_name -> permission.service.v1.RelationTuple
 	0,  // 4: permission.service.v1.UpdateRelationTupleRequest.data:type_name -> permission.service.v1.RelationTuple
-	9,  // 5: permission.service.v1.RelationTupleService.List:input_type -> pagination.PagingRequest
-	2,  // 6: permission.service.v1.RelationTupleService.Get:input_type -> permission.service.v1.GetRelationTupleRequest
-	3,  // 7: permission.service.v1.RelationTupleService.Create:input_type -> permission.service.v1.CreateRelationTupleRequest
-	4,  // 8: permission.service.v1.RelationTupleService.Update:input_type -> permission.service.v1.UpdateRelationTupleRequest
-	5,  // 9: permission.service.v1.RelationTupleService.Delete:input_type -> permission.service.v1.DeleteRelationTupleRequest
-	6,  // 10: permission.service.v1.RelationTupleService.Check:input_type -> permission.service.v1.CheckRelationTupleRequest
-	1,  // 11: permission.service.v1.RelationTupleService.List:output_type -> permission.service.v1.ListRelationTupleResponse
-	0,  // 12: permission.service.v1.RelationTupleService.Get:output_type -> permission.service.v1.RelationTuple
-	10, // 13: permission.service.v1.RelationTupleService.Create:output_type -> google.protobuf.Empty
-	10, // 14: permission.service.v1.RelationTupleService.Update:output_type -> google.protobuf.Empty
-	10, // 15: permission.service.v1.RelationTupleService.Delete:output_type -> google.protobuf.Empty
-	7,  // 16: permission.service.v1.RelationTupleService.Check:output_type -> permission.service.v1.CheckRelationTupleResponse
-	11, // [11:17] is the sub-list for method output_type
-	5,  // [5:11] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	0,  // 5: permission.service.v1.BulkWriteRelationTuplesRequest.items:type_name -> permission.service.v1.RelationTuple
+	0,  // 6: permission.service.v1.ExportRelationTuplesResponse.items:type_name -> permission.service.v1.RelationTuple
+	14, // 7: permission.service.v1.RelationTupleService.List:input_type -> pagination.PagingRequest
+	2,  // 8: permission.service.v1.RelationTupleService.Get:input_type -> permission.service.v1.GetRelationTupleRequest
+	3,  // 9: permission.service.v1.RelationTupleService.Create:input_type -> permission.service.v1.CreateRelationTupleRequest
+	4,  // 10: permission.service.v1.RelationTupleService.Update:input_type -> permission.service.v1.UpdateRelationTupleRequest
+	5,  // 11: permission.service.v1.RelationTupleService.Delete:input_type -> permission.service.v1.DeleteRelationTupleRequest
+	6,  // 12: permission.service.v1.RelationTupleService.Check:input_type -> permission.service.v1.CheckRelationTupleRequest
+	8,  // 13: permission.service.v1.RelationTupleService.BulkWrite:input_type -> permission.service.v1.BulkWriteRelationTuplesRequest
+	15, // 14: permission.service.v1.RelationTupleService.Export:input_type -> google.protobuf.Empty
+	11, // 15: permission.service.v1.RelationTupleService.ListUsersForObject:input_type -> permission.service.v1.ListUsersForObjectRequest
+	1,  // 16: permission.service.v1.RelationTupleService.List:output_type -> permission.service.v1.ListRelationTupleResponse
+	0,  // 17: permission.service.v1.RelationTupleService.Get:output_type -> permission.service.v1.RelationTuple
+	15, // 18: permission.service.v1.RelationTupleService.Create:output_type -> google.protobuf.Empty
+	15, // 19: permission.service.v1.RelationTupleService.Update:output_type -> google.protobuf.Empty
+	15, // 20: permission.service.v1.RelationTupleService.Delete:output_type -> google.protobuf.Empty
+	7,  // 21: permission.service.v1.RelationTupleService.Check:output_type -> permission.service.v1.CheckRelationTupleResponse
+	9,  // 22: permission.service.v1.RelationTupleService.BulkWrite:output_type -> permission.service.v1.BulkWriteRelationTuplesResponse
+	10, // 23: permission.service.v1.RelationTupleService.Export:output_type -> permission.service.v1.ExportRelationTuplesResponse
+	12, // 24: permission.service.v1.RelationTupleService.ListUsersForObject:output_type -> permission.service.v1.ListUsersForObjectResponse
+	16, // [16:25] is the sub-list for method output_type
+	7,  // [7:16] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_permission_service_v1_relation_tuple_proto_init() }
@@ -641,7 +912,7 @@ func file_permission_service_v1_relation_tuple_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_permission_service_v1_relation_tuple_proto_rawDesc), len(file_permission_service_v1_relation_tuple_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

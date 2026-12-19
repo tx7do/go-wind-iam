@@ -4,6 +4,7 @@ import type {
   permissionservicev1_DeleteRelationTupleRequest,
   permissionservicev1_GetRelationTupleRequest,
   permissionservicev1_ListRelationTupleResponse,
+  permissionservicev1_ListUsersForObjectRequest,
   permissionservicev1_RelationTuple,
 } from '#/generated/api/admin/service/v1';
 
@@ -114,4 +115,24 @@ export function useCheckRelationTuple(
     mutationFn: (req) => apiClient.relationTupleService.Check(req),
     ...options,
   });
+}
+
+// ── 批量导入 / 导出 / 反向查询（P20-3）──
+
+export function bulkWriteRelationTuples(
+  items: Partial<permissionservicev1_RelationTuple>[],
+) {
+  return apiClient.relationTupleService.BulkWrite({
+    items: items as permissionservicev1_RelationTuple[],
+  });
+}
+
+export function exportRelationTuples() {
+  return apiClient.relationTupleService.Export({});
+}
+
+export function listUsersForObject(
+  req: permissionservicev1_ListUsersForObjectRequest,
+) {
+  return apiClient.relationTupleService.ListUsersForObject(req);
 }

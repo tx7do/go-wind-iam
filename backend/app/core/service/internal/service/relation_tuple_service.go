@@ -86,3 +86,39 @@ func (s *RelationTupleService) Check(ctx context.Context, req *permissionV1.Chec
 	}
 	return &permissionV1.CheckRelationTupleResponse{Allowed: allowed}, nil
 }
+
+// BulkWrite 批量写入元组（导入;重复跳过,幂等）。
+func (s *RelationTupleService) BulkWrite(ctx context.Context, req *permissionV1.BulkWriteRelationTuplesRequest) (*permissionV1.BulkWriteRelationTuplesResponse, error) {
+	if req == nil || len(req.GetItems()) == 0 {
+		return nil, permissionV1.ErrorBadRequest("invalid parameter")
+	}
+	if len(req.GetItems()) > 1000 {
+		return nil, permissionV1.ErrorBadRequest("too many items (max 1000 per batch)")
+	}
+	written, skipped, err := s.relationTupleRepo.BulkWrite(ctx, req.GetItems())
+	if err != nil {
+		return nil, err
+	}
+	return &permissionV1.BulkWriteRelationTuplesResponse{Written: written, Skipped: skipped}, nil
+}
+
+// Export 导出全部启用的元组（不分页,量大时注意）。
+func (s *RelationTupleService) Export(ctx context.Context, _ *emptypb.Empty) (*permissionV1.ExportRelationTuplesResponse, error) {
+	items, err := s.relationTupleRepo.ExportAll(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &permissionV1.ExportRelationTuplesResponse{Items: items}, nil
+}
+
+// ListUsersForObject 反向查询：谁对该对象拥有该关系（含组展开与 parent 继承）。
+func (s *RelationTupleService) ListUsersForObject(ctx context.Context, req *permissionV1.ListUsersForObjectRequest) (*permissionV1.ListUsersForObjectResponse, error) {
+	if req == nil {
+		return nil, permissionV1.ErrorBadRequest("invalid parameter")
+	}
+	users, err := s.relationTupleRepo.ListUsersForObject(ctx, req.GetObject(), req.GetRelation())
+	if err != nil {
+		return nil, err
+	}
+	return &permissionV1.ListUsersForObjectResponse{Users: users}, nil
+}

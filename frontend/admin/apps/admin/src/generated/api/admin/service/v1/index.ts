@@ -7708,6 +7708,18 @@ export interface RelationTupleService {
   Check(
     request: permissionservicev1_CheckRelationTupleRequest,
   ): Promise<permissionservicev1_CheckRelationTupleResponse>;
+  // 批量写入元组（导入;重复跳过,幂等）
+  BulkWrite(
+    request: permissionservicev1_BulkWriteRelationTuplesRequest,
+  ): Promise<permissionservicev1_BulkWriteRelationTuplesResponse>;
+  // 导出全部启用的元组
+  Export(
+    request: wellKnownEmpty,
+  ): Promise<permissionservicev1_ExportRelationTuplesResponse>;
+  // 反向查询：谁对该对象拥有该关系（含组展开与 parent 继承）
+  ListUsersForObject(
+    request: permissionservicev1_ListUsersForObjectRequest,
+  ): Promise<permissionservicev1_ListUsersForObjectResponse>;
 }
 
 export function createRelationTupleServiceClient(
@@ -7864,6 +7876,45 @@ export function createRelationTupleServiceClient(
         method: 'Check',
       }) as Promise<permissionservicev1_CheckRelationTupleResponse>;
     },
+    BulkWrite(request) {
+      const path = `/admin/v1/relation-tuples/bulk`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'RelationTupleService',
+        method: 'BulkWrite',
+      }) as Promise<permissionservicev1_BulkWriteRelationTuplesResponse>;
+    },
+    Export(_request) {
+      const path = `/admin/v1/relation-tuples:export`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'RelationTupleService',
+        method: 'Export',
+      }) as Promise<permissionservicev1_ExportRelationTuplesResponse>;
+    },
+    ListUsersForObject(request) {
+      const path = `/admin/v1/relation-tuples:users-for-object`;
+      const body = null;
+      const queryParams: string[] = [];
+      if (request.object) {
+        queryParams.push(
+          `object=${encodeURIComponent(request.object.toString())}`,
+        );
+      }
+      if (request.relation) {
+        queryParams.push(
+          `relation=${encodeURIComponent(request.relation.toString())}`,
+        );
+      }
+      let uri = path;
+      if (queryParams.length > 0) {
+        uri += `?${queryParams.join('&')}`;
+      }
+      return transport.unary(uri, 'GET', body, {
+        service: 'RelationTupleService',
+        method: 'ListUsersForObject',
+      }) as Promise<permissionservicev1_ListUsersForObjectResponse>;
+    },
   };
 }
 // 关系元组列表
@@ -7917,6 +7968,35 @@ export type permissionservicev1_CheckRelationTupleRequest = {
 // 对象级关系检查响应
 export type permissionservicev1_CheckRelationTupleResponse = {
   allowed: boolean | undefined;
+};
+
+// 批量写入元组请求（导入）
+export type permissionservicev1_BulkWriteRelationTuplesRequest = {
+  items: permissionservicev1_RelationTuple[] | undefined;
+};
+
+// 批量写入元组响应
+export type permissionservicev1_BulkWriteRelationTuplesResponse = {
+  // 重复跳过条数
+  skipped: number | undefined;
+  // 新写入条数
+  written: number | undefined;
+};
+
+// 导出全部启用元组响应
+export type permissionservicev1_ExportRelationTuplesResponse = {
+  items: permissionservicev1_RelationTuple[] | undefined;
+};
+
+// 反向查询请求：谁对该对象拥有该关系
+export type permissionservicev1_ListUsersForObjectRequest = {
+  object: string | undefined;
+  relation: string | undefined;
+};
+
+// 反向查询响应：主体列表（已展开 userset 组成员;形如 user:42 / group:eng#member 展开后的 user:..）
+export type permissionservicev1_ListUsersForObjectResponse = {
+  users: string[] | undefined;
 };
 
 // 风控判定事件管理服务（自适应风控审计回溯;事实源 core,这里代理）。

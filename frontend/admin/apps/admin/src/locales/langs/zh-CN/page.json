@@ -1105,10 +1105,21 @@
     "tenantId": "租户",
     "userPlaceholder": "如 user:alice",
     "relationPlaceholder": "如 owner / viewer",
-    "objectPlaceholder": "如 document:readme",
+    "objectPlaceholder": "对象(如 document:readme)",
     "check": "检查",
     "checkResult": "结果：{allowed}",
-    "checkFailed": "检查失败"
+    "checkFailed": "检查失败",
+    "import": "批量导入",
+    "importTip": "每行一条元组，格式 object#relation@user（如 document:readme#viewer@user:42）。重复元组幂等跳过；单次最多 1000 条。",
+    "importPlaceholder": "document:readme#viewer@user:42\ndocument:readme#viewer@group:eng#member",
+    "doImport": "导入",
+    "importEmpty": "没有可导入的行",
+    "importResult": "导入完成：写入 {written} 条，跳过 {skipped} 条",
+    "importFailed": "导入失败",
+    "usersForObject": "按对象查主体",
+    "usersRequired": "对象与关系都必填",
+    "usersFailed": "查询失败",
+    "noUsers": "没有匹配的主体"
   },
   "periodicTask": {
     "moduleName": "周期任务",

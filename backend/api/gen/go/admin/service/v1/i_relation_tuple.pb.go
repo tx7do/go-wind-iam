@@ -28,46 +28,61 @@ var File_admin_service_v1_i_relation_tuple_proto protoreflect.FileDescriptor
 
 const file_admin_service_v1_i_relation_tuple_proto_rawDesc = "" +
 	"\n" +
-	"'admin/service/v1/i_relation_tuple.proto\x12\x10admin.service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1epagination/v1/pagination.proto\x1a*permission/service/v1/relation_tuple.proto2\xaa\x06\n" +
+	"'admin/service/v1/i_relation_tuple.proto\x12\x10admin.service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1epagination/v1/pagination.proto\x1a*permission/service/v1/relation_tuple.proto2\x83\n" +
+	"\n" +
 	"\x14RelationTupleService\x12v\n" +
 	"\x04List\x12\x19.pagination.PagingRequest\x1a0.permission.service.v1.ListRelationTupleResponse\"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/admin/v1/relation-tuples\x12\x83\x01\n" +
 	"\x03Get\x12..permission.service.v1.GetRelationTupleRequest\x1a$.permission.service.v1.RelationTuple\"&\x82\xd3\xe4\x93\x02 \x12\x1e/admin/v1/relation-tuples/{id}\x12y\n" +
 	"\x06Create\x121.permission.service.v1.CreateRelationTupleRequest\x1a\x16.google.protobuf.Empty\"$\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/admin/v1/relation-tuples\x12\x83\x01\n" +
 	"\x06Update\x121.permission.service.v1.UpdateRelationTupleRequest\x1a\x16.google.protobuf.Empty\".\x82\xd3\xe4\x93\x02(:\x01*\x1a#/admin/v1/relation-tuples/{data.id}\x12{\n" +
 	"\x06Delete\x121.permission.service.v1.DeleteRelationTupleRequest\x1a\x16.google.protobuf.Empty\"&\x82\xd3\xe4\x93\x02 *\x1e/admin/v1/relation-tuples/{id}\x12\x95\x01\n" +
-	"\x05Check\x120.permission.service.v1.CheckRelationTupleRequest\x1a1.permission.service.v1.CheckRelationTupleResponse\"'\x82\xd3\xe4\x93\x02!\x12\x1f/admin/v1/relation-tuples/checkB\xbe\x01\n" +
+	"\x05Check\x120.permission.service.v1.CheckRelationTupleRequest\x1a1.permission.service.v1.CheckRelationTupleResponse\"'\x82\xd3\xe4\x93\x02!\x12\x1f/admin/v1/relation-tuples/check\x12\xa5\x01\n" +
+	"\tBulkWrite\x125.permission.service.v1.BulkWriteRelationTuplesRequest\x1a6.permission.service.v1.BulkWriteRelationTuplesResponse\")\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/admin/v1/relation-tuples/bulk\x12\x7f\n" +
+	"\x06Export\x12\x16.google.protobuf.Empty\x1a3.permission.service.v1.ExportRelationTuplesResponse\"(\x82\xd3\xe4\x93\x02\"\x12 /admin/v1/relation-tuples:export\x12\xad\x01\n" +
+	"\x12ListUsersForObject\x120.permission.service.v1.ListUsersForObjectRequest\x1a1.permission.service.v1.ListUsersForObjectResponse\"2\x82\xd3\xe4\x93\x02,\x12*/admin/v1/relation-tuples:users-for-objectB\xbe\x01\n" +
 	"\x14com.admin.service.v1B\x13IRelationTupleProtoP\x01Z/go-wind-iam/api/gen/go/admin/service/v1;adminpb\xa2\x02\x03ASX\xaa\x02\x10Admin.Service.V1\xca\x02\x10Admin\\Service\\V1\xe2\x02\x1cAdmin\\Service\\V1\\GPBMetadata\xea\x02\x12Admin::Service::V1b\x06proto3"
 
 var file_admin_service_v1_i_relation_tuple_proto_goTypes = []any{
-	(*v1.PagingRequest)(nil),               // 0: pagination.PagingRequest
-	(*v11.GetRelationTupleRequest)(nil),    // 1: permission.service.v1.GetRelationTupleRequest
-	(*v11.CreateRelationTupleRequest)(nil), // 2: permission.service.v1.CreateRelationTupleRequest
-	(*v11.UpdateRelationTupleRequest)(nil), // 3: permission.service.v1.UpdateRelationTupleRequest
-	(*v11.DeleteRelationTupleRequest)(nil), // 4: permission.service.v1.DeleteRelationTupleRequest
-	(*v11.CheckRelationTupleRequest)(nil),  // 5: permission.service.v1.CheckRelationTupleRequest
-	(*v11.ListRelationTupleResponse)(nil),  // 6: permission.service.v1.ListRelationTupleResponse
-	(*v11.RelationTuple)(nil),              // 7: permission.service.v1.RelationTuple
-	(*emptypb.Empty)(nil),                  // 8: google.protobuf.Empty
-	(*v11.CheckRelationTupleResponse)(nil), // 9: permission.service.v1.CheckRelationTupleResponse
+	(*v1.PagingRequest)(nil),                    // 0: pagination.PagingRequest
+	(*v11.GetRelationTupleRequest)(nil),         // 1: permission.service.v1.GetRelationTupleRequest
+	(*v11.CreateRelationTupleRequest)(nil),      // 2: permission.service.v1.CreateRelationTupleRequest
+	(*v11.UpdateRelationTupleRequest)(nil),      // 3: permission.service.v1.UpdateRelationTupleRequest
+	(*v11.DeleteRelationTupleRequest)(nil),      // 4: permission.service.v1.DeleteRelationTupleRequest
+	(*v11.CheckRelationTupleRequest)(nil),       // 5: permission.service.v1.CheckRelationTupleRequest
+	(*v11.BulkWriteRelationTuplesRequest)(nil),  // 6: permission.service.v1.BulkWriteRelationTuplesRequest
+	(*emptypb.Empty)(nil),                       // 7: google.protobuf.Empty
+	(*v11.ListUsersForObjectRequest)(nil),       // 8: permission.service.v1.ListUsersForObjectRequest
+	(*v11.ListRelationTupleResponse)(nil),       // 9: permission.service.v1.ListRelationTupleResponse
+	(*v11.RelationTuple)(nil),                   // 10: permission.service.v1.RelationTuple
+	(*v11.CheckRelationTupleResponse)(nil),      // 11: permission.service.v1.CheckRelationTupleResponse
+	(*v11.BulkWriteRelationTuplesResponse)(nil), // 12: permission.service.v1.BulkWriteRelationTuplesResponse
+	(*v11.ExportRelationTuplesResponse)(nil),    // 13: permission.service.v1.ExportRelationTuplesResponse
+	(*v11.ListUsersForObjectResponse)(nil),      // 14: permission.service.v1.ListUsersForObjectResponse
 }
 var file_admin_service_v1_i_relation_tuple_proto_depIdxs = []int32{
-	0, // 0: admin.service.v1.RelationTupleService.List:input_type -> pagination.PagingRequest
-	1, // 1: admin.service.v1.RelationTupleService.Get:input_type -> permission.service.v1.GetRelationTupleRequest
-	2, // 2: admin.service.v1.RelationTupleService.Create:input_type -> permission.service.v1.CreateRelationTupleRequest
-	3, // 3: admin.service.v1.RelationTupleService.Update:input_type -> permission.service.v1.UpdateRelationTupleRequest
-	4, // 4: admin.service.v1.RelationTupleService.Delete:input_type -> permission.service.v1.DeleteRelationTupleRequest
-	5, // 5: admin.service.v1.RelationTupleService.Check:input_type -> permission.service.v1.CheckRelationTupleRequest
-	6, // 6: admin.service.v1.RelationTupleService.List:output_type -> permission.service.v1.ListRelationTupleResponse
-	7, // 7: admin.service.v1.RelationTupleService.Get:output_type -> permission.service.v1.RelationTuple
-	8, // 8: admin.service.v1.RelationTupleService.Create:output_type -> google.protobuf.Empty
-	8, // 9: admin.service.v1.RelationTupleService.Update:output_type -> google.protobuf.Empty
-	8, // 10: admin.service.v1.RelationTupleService.Delete:output_type -> google.protobuf.Empty
-	9, // 11: admin.service.v1.RelationTupleService.Check:output_type -> permission.service.v1.CheckRelationTupleResponse
-	6, // [6:12] is the sub-list for method output_type
-	0, // [0:6] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	0,  // 0: admin.service.v1.RelationTupleService.List:input_type -> pagination.PagingRequest
+	1,  // 1: admin.service.v1.RelationTupleService.Get:input_type -> permission.service.v1.GetRelationTupleRequest
+	2,  // 2: admin.service.v1.RelationTupleService.Create:input_type -> permission.service.v1.CreateRelationTupleRequest
+	3,  // 3: admin.service.v1.RelationTupleService.Update:input_type -> permission.service.v1.UpdateRelationTupleRequest
+	4,  // 4: admin.service.v1.RelationTupleService.Delete:input_type -> permission.service.v1.DeleteRelationTupleRequest
+	5,  // 5: admin.service.v1.RelationTupleService.Check:input_type -> permission.service.v1.CheckRelationTupleRequest
+	6,  // 6: admin.service.v1.RelationTupleService.BulkWrite:input_type -> permission.service.v1.BulkWriteRelationTuplesRequest
+	7,  // 7: admin.service.v1.RelationTupleService.Export:input_type -> google.protobuf.Empty
+	8,  // 8: admin.service.v1.RelationTupleService.ListUsersForObject:input_type -> permission.service.v1.ListUsersForObjectRequest
+	9,  // 9: admin.service.v1.RelationTupleService.List:output_type -> permission.service.v1.ListRelationTupleResponse
+	10, // 10: admin.service.v1.RelationTupleService.Get:output_type -> permission.service.v1.RelationTuple
+	7,  // 11: admin.service.v1.RelationTupleService.Create:output_type -> google.protobuf.Empty
+	7,  // 12: admin.service.v1.RelationTupleService.Update:output_type -> google.protobuf.Empty
+	7,  // 13: admin.service.v1.RelationTupleService.Delete:output_type -> google.protobuf.Empty
+	11, // 14: admin.service.v1.RelationTupleService.Check:output_type -> permission.service.v1.CheckRelationTupleResponse
+	12, // 15: admin.service.v1.RelationTupleService.BulkWrite:output_type -> permission.service.v1.BulkWriteRelationTuplesResponse
+	13, // 16: admin.service.v1.RelationTupleService.Export:output_type -> permission.service.v1.ExportRelationTuplesResponse
+	14, // 17: admin.service.v1.RelationTupleService.ListUsersForObject:output_type -> permission.service.v1.ListUsersForObjectResponse
+	9,  // [9:18] is the sub-list for method output_type
+	0,  // [0:9] is the sub-list for method input_type
+	0,  // [0:0] is the sub-list for extension type_name
+	0,  // [0:0] is the sub-list for extension extendee
+	0,  // [0:0] is the sub-list for field type_name
 }
 
 func init() { file_admin_service_v1_i_relation_tuple_proto_init() }

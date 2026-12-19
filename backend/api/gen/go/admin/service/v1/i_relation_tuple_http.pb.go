@@ -22,24 +22,33 @@ var _ = binding.EncodeURL
 
 const _ = http.SupportPackageIsVersion1
 
+const OperationRelationTupleServiceBulkWrite = "/admin.service.v1.RelationTupleService/BulkWrite"
 const OperationRelationTupleServiceCheck = "/admin.service.v1.RelationTupleService/Check"
 const OperationRelationTupleServiceCreate = "/admin.service.v1.RelationTupleService/Create"
 const OperationRelationTupleServiceDelete = "/admin.service.v1.RelationTupleService/Delete"
+const OperationRelationTupleServiceExport = "/admin.service.v1.RelationTupleService/Export"
 const OperationRelationTupleServiceGet = "/admin.service.v1.RelationTupleService/Get"
 const OperationRelationTupleServiceList = "/admin.service.v1.RelationTupleService/List"
+const OperationRelationTupleServiceListUsersForObject = "/admin.service.v1.RelationTupleService/ListUsersForObject"
 const OperationRelationTupleServiceUpdate = "/admin.service.v1.RelationTupleService/Update"
 
 type RelationTupleServiceHTTPServer interface {
+	// BulkWrite 批量写入元组（导入;重复跳过,幂等）
+	BulkWrite(context.Context, *v11.BulkWriteRelationTuplesRequest) (*v11.BulkWriteRelationTuplesResponse, error)
 	// Check 对象级关系检查：user 是否对 object 拥有 relation
 	Check(context.Context, *v11.CheckRelationTupleRequest) (*v11.CheckRelationTupleResponse, error)
 	// Create 创建关系元组
 	Create(context.Context, *v11.CreateRelationTupleRequest) (*emptypb.Empty, error)
 	// Delete 删除关系元组
 	Delete(context.Context, *v11.DeleteRelationTupleRequest) (*emptypb.Empty, error)
+	// Export 导出全部启用的元组
+	Export(context.Context, *emptypb.Empty) (*v11.ExportRelationTuplesResponse, error)
 	// Get 查询关系元组详情
 	Get(context.Context, *v11.GetRelationTupleRequest) (*v11.RelationTuple, error)
 	// List 查询关系元组列表
 	List(context.Context, *v1.PagingRequest) (*v11.ListRelationTupleResponse, error)
+	// ListUsersForObject 反向查询：谁对该对象拥有该关系（含组展开与 parent 继承）
+	ListUsersForObject(context.Context, *v11.ListUsersForObjectRequest) (*v11.ListUsersForObjectResponse, error)
 	// Update 更新关系元组
 	Update(context.Context, *v11.UpdateRelationTupleRequest) (*emptypb.Empty, error)
 }
@@ -52,6 +61,9 @@ func RegisterRelationTupleServiceHTTPServer(s *http.Server, srv RelationTupleSer
 	r.PUT("/admin/v1/relation-tuples/{data.id}", _RelationTupleService_Update14_HTTP_Handler(srv))
 	r.DELETE("/admin/v1/relation-tuples/{id}", _RelationTupleService_Delete14_HTTP_Handler(srv))
 	r.GET("/admin/v1/relation-tuples/check", _RelationTupleService_Check0_HTTP_Handler(srv))
+	r.POST("/admin/v1/relation-tuples/bulk", _RelationTupleService_BulkWrite0_HTTP_Handler(srv))
+	r.GET("/admin/v1/relation-tuples:export", _RelationTupleService_Export0_HTTP_Handler(srv))
+	r.GET("/admin/v1/relation-tuples:users-for-object", _RelationTupleService_ListUsersForObject0_HTTP_Handler(srv))
 }
 
 func _RelationTupleService_List21_HTTP_Handler(srv RelationTupleServiceHTTPServer) func(ctx http.Context) error {
@@ -183,17 +195,83 @@ func _RelationTupleService_Check0_HTTP_Handler(srv RelationTupleServiceHTTPServe
 	}
 }
 
+func _RelationTupleService_BulkWrite0_HTTP_Handler(srv RelationTupleServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in v11.BulkWriteRelationTuplesRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationRelationTupleServiceBulkWrite)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.BulkWrite(ctx, req.(*v11.BulkWriteRelationTuplesRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*v11.BulkWriteRelationTuplesResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _RelationTupleService_Export0_HTTP_Handler(srv RelationTupleServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in emptypb.Empty
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationRelationTupleServiceExport)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.Export(ctx, req.(*emptypb.Empty))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*v11.ExportRelationTuplesResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _RelationTupleService_ListUsersForObject0_HTTP_Handler(srv RelationTupleServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in v11.ListUsersForObjectRequest
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationRelationTupleServiceListUsersForObject)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.ListUsersForObject(ctx, req.(*v11.ListUsersForObjectRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*v11.ListUsersForObjectResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
 type RelationTupleServiceHTTPClient interface {
+	// BulkWrite 批量写入元组（导入;重复跳过,幂等）
+	BulkWrite(ctx context.Context, req *v11.BulkWriteRelationTuplesRequest, opts ...http.CallOption) (rsp *v11.BulkWriteRelationTuplesResponse, err error)
 	// Check 对象级关系检查：user 是否对 object 拥有 relation
 	Check(ctx context.Context, req *v11.CheckRelationTupleRequest, opts ...http.CallOption) (rsp *v11.CheckRelationTupleResponse, err error)
 	// Create 创建关系元组
 	Create(ctx context.Context, req *v11.CreateRelationTupleRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// Delete 删除关系元组
 	Delete(ctx context.Context, req *v11.DeleteRelationTupleRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	// Export 导出全部启用的元组
+	Export(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *v11.ExportRelationTuplesResponse, err error)
 	// Get 查询关系元组详情
 	Get(ctx context.Context, req *v11.GetRelationTupleRequest, opts ...http.CallOption) (rsp *v11.RelationTuple, err error)
 	// List 查询关系元组列表
 	List(ctx context.Context, req *v1.PagingRequest, opts ...http.CallOption) (rsp *v11.ListRelationTupleResponse, err error)
+	// ListUsersForObject 反向查询：谁对该对象拥有该关系（含组展开与 parent 继承）
+	ListUsersForObject(ctx context.Context, req *v11.ListUsersForObjectRequest, opts ...http.CallOption) (rsp *v11.ListUsersForObjectResponse, err error)
 	// Update 更新关系元组
 	Update(ctx context.Context, req *v11.UpdateRelationTupleRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 }
@@ -204,6 +282,20 @@ type RelationTupleServiceHTTPClientImpl struct {
 
 func NewRelationTupleServiceHTTPClient(client *http.Client) RelationTupleServiceHTTPClient {
 	return &RelationTupleServiceHTTPClientImpl{client}
+}
+
+// BulkWrite 批量写入元组（导入;重复跳过,幂等）
+func (c *RelationTupleServiceHTTPClientImpl) BulkWrite(ctx context.Context, in *v11.BulkWriteRelationTuplesRequest, opts ...http.CallOption) (*v11.BulkWriteRelationTuplesResponse, error) {
+	var out v11.BulkWriteRelationTuplesResponse
+	pattern := "/admin/v1/relation-tuples/bulk"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationRelationTupleServiceBulkWrite))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
 // Check 对象级关系检查：user 是否对 object 拥有 relation
@@ -248,6 +340,20 @@ func (c *RelationTupleServiceHTTPClientImpl) Delete(ctx context.Context, in *v11
 	return &out, nil
 }
 
+// Export 导出全部启用的元组
+func (c *RelationTupleServiceHTTPClientImpl) Export(ctx context.Context, in *emptypb.Empty, opts ...http.CallOption) (*v11.ExportRelationTuplesResponse, error) {
+	var out v11.ExportRelationTuplesResponse
+	pattern := "/admin/v1/relation-tuples:export"
+	path := binding.EncodeURL(pattern, in, true)
+	opts = append(opts, http.Operation(OperationRelationTupleServiceExport))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // Get 查询关系元组详情
 func (c *RelationTupleServiceHTTPClientImpl) Get(ctx context.Context, in *v11.GetRelationTupleRequest, opts ...http.CallOption) (*v11.RelationTuple, error) {
 	var out v11.RelationTuple
@@ -268,6 +374,20 @@ func (c *RelationTupleServiceHTTPClientImpl) List(ctx context.Context, in *v1.Pa
 	pattern := "/admin/v1/relation-tuples"
 	path := binding.EncodeURL(pattern, in, true)
 	opts = append(opts, http.Operation(OperationRelationTupleServiceList))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ListUsersForObject 反向查询：谁对该对象拥有该关系（含组展开与 parent 继承）
+func (c *RelationTupleServiceHTTPClientImpl) ListUsersForObject(ctx context.Context, in *v11.ListUsersForObjectRequest, opts ...http.CallOption) (*v11.ListUsersForObjectResponse, error) {
+	var out v11.ListUsersForObjectResponse
+	pattern := "/admin/v1/relation-tuples:users-for-object"
+	path := binding.EncodeURL(pattern, in, true)
+	opts = append(opts, http.Operation(OperationRelationTupleServiceListUsersForObject))
 	opts = append(opts, http.PathTemplate(pattern))
 	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
 	if err != nil {

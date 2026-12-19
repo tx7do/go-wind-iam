@@ -24,6 +24,8 @@ import { $t } from '#/locales';
 
 import RelationTupleCheckModal from './relation-tuple-check-modal.vue';
 import RelationTupleDrawer from './relation-tuple-drawer.vue';
+import RelationTupleImportModal from './relation-tuple-import-modal.vue';
+import RelationTupleUsersModal from './relation-tuple-users-modal.vue';
 
 const { mutateAsync: deleteTuple } = useDeleteRelationTuple();
 const { mutateAsync: checkTuple } = useCheckRelationTuple();
@@ -126,6 +128,24 @@ const [CheckModal, checkModalApi] = useVbenDrawer({
   connectedComponent: RelationTupleCheckModal,
 });
 
+const [ImportModal, importModalApi] = useVbenDrawer({
+  connectedComponent: RelationTupleImportModal,
+});
+
+const [UsersModal, usersModalApi] = useVbenDrawer({
+  connectedComponent: RelationTupleUsersModal,
+});
+
+function handleImport() {
+  importModalApi.setData({});
+  importModalApi.open();
+}
+
+function handleUsersForObject() {
+  usersModalApi.setData({});
+  usersModalApi.open();
+}
+
 function openDrawer(create: boolean, row?: any) {
   drawerApi.setData({ create, row });
   drawerApi.open();
@@ -208,6 +228,12 @@ function buildRowActions(): TableAction[] {
           :columns="gridOptions.columns"
           filename="relation-tuples"
         />
+        <a-button @click="handleImport">
+          {{ $t('page.relationTuple.import') }}
+        </a-button>
+        <a-button @click="handleUsersForObject">
+          {{ $t('page.relationTuple.usersForObject') }}
+        </a-button>
         <a-button @click="handleCheck">
           <LucideSearch class="mr-1" />
           {{ $t('page.relationTuple.check') }}
@@ -220,5 +246,7 @@ function buildRowActions(): TableAction[] {
     </Grid>
     <Drawer />
     <CheckModal />
+    <ImportModal @reload="gridApi.reload()" />
+    <UsersModal />
   </Page>
 </template>

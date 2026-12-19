@@ -22,12 +22,15 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	RelationTupleService_List_FullMethodName   = "/admin.service.v1.RelationTupleService/List"
-	RelationTupleService_Get_FullMethodName    = "/admin.service.v1.RelationTupleService/Get"
-	RelationTupleService_Create_FullMethodName = "/admin.service.v1.RelationTupleService/Create"
-	RelationTupleService_Update_FullMethodName = "/admin.service.v1.RelationTupleService/Update"
-	RelationTupleService_Delete_FullMethodName = "/admin.service.v1.RelationTupleService/Delete"
-	RelationTupleService_Check_FullMethodName  = "/admin.service.v1.RelationTupleService/Check"
+	RelationTupleService_List_FullMethodName               = "/admin.service.v1.RelationTupleService/List"
+	RelationTupleService_Get_FullMethodName                = "/admin.service.v1.RelationTupleService/Get"
+	RelationTupleService_Create_FullMethodName             = "/admin.service.v1.RelationTupleService/Create"
+	RelationTupleService_Update_FullMethodName             = "/admin.service.v1.RelationTupleService/Update"
+	RelationTupleService_Delete_FullMethodName             = "/admin.service.v1.RelationTupleService/Delete"
+	RelationTupleService_Check_FullMethodName              = "/admin.service.v1.RelationTupleService/Check"
+	RelationTupleService_BulkWrite_FullMethodName          = "/admin.service.v1.RelationTupleService/BulkWrite"
+	RelationTupleService_Export_FullMethodName             = "/admin.service.v1.RelationTupleService/Export"
+	RelationTupleService_ListUsersForObject_FullMethodName = "/admin.service.v1.RelationTupleService/ListUsersForObject"
 )
 
 // RelationTupleServiceClient is the client API for RelationTupleService service.
@@ -48,6 +51,12 @@ type RelationTupleServiceClient interface {
 	Delete(ctx context.Context, in *v11.DeleteRelationTupleRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 对象级关系检查：user 是否对 object 拥有 relation
 	Check(ctx context.Context, in *v11.CheckRelationTupleRequest, opts ...grpc.CallOption) (*v11.CheckRelationTupleResponse, error)
+	// 批量写入元组（导入;重复跳过,幂等）
+	BulkWrite(ctx context.Context, in *v11.BulkWriteRelationTuplesRequest, opts ...grpc.CallOption) (*v11.BulkWriteRelationTuplesResponse, error)
+	// 导出全部启用的元组
+	Export(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*v11.ExportRelationTuplesResponse, error)
+	// 反向查询：谁对该对象拥有该关系（含组展开与 parent 继承）
+	ListUsersForObject(ctx context.Context, in *v11.ListUsersForObjectRequest, opts ...grpc.CallOption) (*v11.ListUsersForObjectResponse, error)
 }
 
 type relationTupleServiceClient struct {
@@ -118,6 +127,36 @@ func (c *relationTupleServiceClient) Check(ctx context.Context, in *v11.CheckRel
 	return out, nil
 }
 
+func (c *relationTupleServiceClient) BulkWrite(ctx context.Context, in *v11.BulkWriteRelationTuplesRequest, opts ...grpc.CallOption) (*v11.BulkWriteRelationTuplesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v11.BulkWriteRelationTuplesResponse)
+	err := c.cc.Invoke(ctx, RelationTupleService_BulkWrite_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *relationTupleServiceClient) Export(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*v11.ExportRelationTuplesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v11.ExportRelationTuplesResponse)
+	err := c.cc.Invoke(ctx, RelationTupleService_Export_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *relationTupleServiceClient) ListUsersForObject(ctx context.Context, in *v11.ListUsersForObjectRequest, opts ...grpc.CallOption) (*v11.ListUsersForObjectResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v11.ListUsersForObjectResponse)
+	err := c.cc.Invoke(ctx, RelationTupleService_ListUsersForObject_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RelationTupleServiceServer is the server API for RelationTupleService service.
 // All implementations must embed UnimplementedRelationTupleServiceServer
 // for forward compatibility.
@@ -136,6 +175,12 @@ type RelationTupleServiceServer interface {
 	Delete(context.Context, *v11.DeleteRelationTupleRequest) (*emptypb.Empty, error)
 	// 对象级关系检查：user 是否对 object 拥有 relation
 	Check(context.Context, *v11.CheckRelationTupleRequest) (*v11.CheckRelationTupleResponse, error)
+	// 批量写入元组（导入;重复跳过,幂等）
+	BulkWrite(context.Context, *v11.BulkWriteRelationTuplesRequest) (*v11.BulkWriteRelationTuplesResponse, error)
+	// 导出全部启用的元组
+	Export(context.Context, *emptypb.Empty) (*v11.ExportRelationTuplesResponse, error)
+	// 反向查询：谁对该对象拥有该关系（含组展开与 parent 继承）
+	ListUsersForObject(context.Context, *v11.ListUsersForObjectRequest) (*v11.ListUsersForObjectResponse, error)
 	mustEmbedUnimplementedRelationTupleServiceServer()
 }
 
@@ -163,6 +208,15 @@ func (UnimplementedRelationTupleServiceServer) Delete(context.Context, *v11.Dele
 }
 func (UnimplementedRelationTupleServiceServer) Check(context.Context, *v11.CheckRelationTupleRequest) (*v11.CheckRelationTupleResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Check not implemented")
+}
+func (UnimplementedRelationTupleServiceServer) BulkWrite(context.Context, *v11.BulkWriteRelationTuplesRequest) (*v11.BulkWriteRelationTuplesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method BulkWrite not implemented")
+}
+func (UnimplementedRelationTupleServiceServer) Export(context.Context, *emptypb.Empty) (*v11.ExportRelationTuplesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Export not implemented")
+}
+func (UnimplementedRelationTupleServiceServer) ListUsersForObject(context.Context, *v11.ListUsersForObjectRequest) (*v11.ListUsersForObjectResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListUsersForObject not implemented")
 }
 func (UnimplementedRelationTupleServiceServer) mustEmbedUnimplementedRelationTupleServiceServer() {}
 func (UnimplementedRelationTupleServiceServer) testEmbeddedByValue()                              {}
@@ -293,6 +347,60 @@ func _RelationTupleService_Check_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _RelationTupleService_BulkWrite_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v11.BulkWriteRelationTuplesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RelationTupleServiceServer).BulkWrite(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RelationTupleService_BulkWrite_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RelationTupleServiceServer).BulkWrite(ctx, req.(*v11.BulkWriteRelationTuplesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RelationTupleService_Export_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RelationTupleServiceServer).Export(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RelationTupleService_Export_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RelationTupleServiceServer).Export(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RelationTupleService_ListUsersForObject_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v11.ListUsersForObjectRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RelationTupleServiceServer).ListUsersForObject(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RelationTupleService_ListUsersForObject_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RelationTupleServiceServer).ListUsersForObject(ctx, req.(*v11.ListUsersForObjectRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // RelationTupleService_ServiceDesc is the grpc.ServiceDesc for RelationTupleService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -323,6 +431,18 @@ var RelationTupleService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Check",
 			Handler:    _RelationTupleService_Check_Handler,
+		},
+		{
+			MethodName: "BulkWrite",
+			Handler:    _RelationTupleService_BulkWrite_Handler,
+		},
+		{
+			MethodName: "Export",
+			Handler:    _RelationTupleService_Export_Handler,
+		},
+		{
+			MethodName: "ListUsersForObject",
+			Handler:    _RelationTupleService_ListUsersForObject_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

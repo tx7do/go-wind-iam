@@ -216,6 +216,20 @@ func (_c *UserRoleCreate) SetNillableStatus(v *userrole.Status) *UserRoleCreate 
 	return _c
 }
 
+// SetSource sets the "source" field.
+func (_c *UserRoleCreate) SetSource(v userrole.Source) *UserRoleCreate {
+	_c.mutation.SetSource(v)
+	return _c
+}
+
+// SetNillableSource sets the "source" field if the given value is not nil.
+func (_c *UserRoleCreate) SetNillableSource(v *userrole.Source) *UserRoleCreate {
+	if v != nil {
+		_c.SetSource(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *UserRoleCreate) SetID(v int64) *UserRoleCreate {
 	_c.mutation.SetID(v)
@@ -271,6 +285,10 @@ func (_c *UserRoleCreate) defaults() error {
 		v := userrole.DefaultStatus
 		_c.mutation.SetStatus(v)
 	}
+	if _, ok := _c.mutation.Source(); !ok {
+		v := userrole.DefaultSource
+		_c.mutation.SetSource(v)
+	}
 	return nil
 }
 
@@ -291,6 +309,14 @@ func (_c *UserRoleCreate) check() error {
 	if v, ok := _c.mutation.Status(); ok {
 		if err := userrole.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "UserRole.status": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Source(); !ok {
+		return &ValidationError{Name: "source", err: errors.New(`ent: missing required field "UserRole.source"`)}
+	}
+	if v, ok := _c.mutation.Source(); ok {
+		if err := userrole.SourceValidator(v); err != nil {
+			return &ValidationError{Name: "source", err: fmt.Errorf(`ent: validator failed for field "UserRole.source": %w`, err)}
 		}
 	}
 	if v, ok := _c.mutation.ID(); ok {
@@ -390,6 +416,10 @@ func (_c *UserRoleCreate) createSpec() (*UserRole, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(userrole.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
+	}
+	if value, ok := _c.mutation.Source(); ok {
+		_spec.SetField(userrole.FieldSource, field.TypeEnum, value)
+		_node.Source = value
 	}
 	return _node, _spec
 }
@@ -686,6 +716,18 @@ func (u *UserRoleUpsert) SetStatus(v userrole.Status) *UserRoleUpsert {
 // UpdateStatus sets the "status" field to the value that was provided on create.
 func (u *UserRoleUpsert) UpdateStatus() *UserRoleUpsert {
 	u.SetExcluded(userrole.FieldStatus)
+	return u
+}
+
+// SetSource sets the "source" field.
+func (u *UserRoleUpsert) SetSource(v userrole.Source) *UserRoleUpsert {
+	u.Set(userrole.FieldSource, v)
+	return u
+}
+
+// UpdateSource sets the "source" field to the value that was provided on create.
+func (u *UserRoleUpsert) UpdateSource() *UserRoleUpsert {
+	u.SetExcluded(userrole.FieldSource)
 	return u
 }
 
@@ -1027,6 +1069,20 @@ func (u *UserRoleUpsertOne) SetStatus(v userrole.Status) *UserRoleUpsertOne {
 func (u *UserRoleUpsertOne) UpdateStatus() *UserRoleUpsertOne {
 	return u.Update(func(s *UserRoleUpsert) {
 		s.UpdateStatus()
+	})
+}
+
+// SetSource sets the "source" field.
+func (u *UserRoleUpsertOne) SetSource(v userrole.Source) *UserRoleUpsertOne {
+	return u.Update(func(s *UserRoleUpsert) {
+		s.SetSource(v)
+	})
+}
+
+// UpdateSource sets the "source" field to the value that was provided on create.
+func (u *UserRoleUpsertOne) UpdateSource() *UserRoleUpsertOne {
+	return u.Update(func(s *UserRoleUpsert) {
+		s.UpdateSource()
 	})
 }
 
@@ -1534,6 +1590,20 @@ func (u *UserRoleUpsertBulk) SetStatus(v userrole.Status) *UserRoleUpsertBulk {
 func (u *UserRoleUpsertBulk) UpdateStatus() *UserRoleUpsertBulk {
 	return u.Update(func(s *UserRoleUpsert) {
 		s.UpdateStatus()
+	})
+}
+
+// SetSource sets the "source" field.
+func (u *UserRoleUpsertBulk) SetSource(v userrole.Source) *UserRoleUpsertBulk {
+	return u.Update(func(s *UserRoleUpsert) {
+		s.SetSource(v)
+	})
+}
+
+// UpdateSource sets the "source" field to the value that was provided on create.
+func (u *UserRoleUpsertBulk) UpdateSource() *UserRoleUpsertBulk {
+	return u.Update(func(s *UserRoleUpsert) {
+		s.UpdateSource()
 	})
 }
 

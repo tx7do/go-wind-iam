@@ -30,6 +30,9 @@ const (
 	// BlacklistKeyFormat 访问令牌黑名单键格式 bl:{jti}
 	BlacklistKeyFormat = ProjectPrefix + "bl:%s"
 
+	// DPoPProofKeyFormat DPoP 证明防重放键格式 dpop:{jti}（RFC 9449 §4.3）
+	DPoPProofKeyFormat = ProjectPrefix + "dpop:%s"
+
 	// scanCount 每次 SCAN 返回的键数量提示（仅是建议值，非强制）
 	scanCount = 100
 )
@@ -277,6 +280,25 @@ func (r *UserTokenCache) IsValidRefreshToken(
 func (r *UserTokenCache) IsBlockedAccessToken(ctx context.Context, jti string) bool {
 	key := r.makeBlacklistKey(jti)
 	return r.exists(ctx, key)
+}
+
+// ConsumeDPoPProof 登记一个 DPoP 证明的 jti，返回 false 表示此前已用过（重放）。
+// 键在证明有效期内自动过期，因此无需显式清理。
+func (r *UserTokenCache) ConsumeDPoPProof(ctx context.Context, jti string, expires time.Duration) bool {
+	if r == nil || r.rdb == nil || jti == "" {
+		return true
+	}
+	if expires <= 0 {
+		expires = time.Minute * 5
+	}
+	key := fmt.Sprintf(DPoPProofKeyFormat, jti)
+	ok, err := r.rdb.SetNX(ctx, key, "1", expires).Result()
+	if err != nil {
+		r.log.Errorf("dpop proof setnx key[%s] failed: %v", key, err)
+		// 存储不可用时不阻断请求（与黑名单检查的降级策略一致）
+		return true
+	}
+	return ok
 }
 
 // RevokeUserAllAccessToken 删除访问令牌

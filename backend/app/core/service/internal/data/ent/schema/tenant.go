@@ -118,6 +118,21 @@ func (Tenant) Fields() []ent.Field {
 			Comment("租户有效期").
 			Optional().
 			Nillable(),
+
+		field.String("brand_display_name").
+			Comment("登录页展示名（白标，空则回退租户名称）").
+			Optional().
+			Nillable(),
+
+		field.String("brand_primary_color").
+			Comment("登录页主色（白标，如 #1677ff，空则默认主题）").
+			Optional().
+			Nillable(),
+
+		field.String("brand_login_domain").
+			Comment("独立登录域名（白标，空则共用部署域名）").
+			Optional().
+			Nillable(),
 	}
 }
 

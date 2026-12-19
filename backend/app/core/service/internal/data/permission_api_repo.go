@@ -27,6 +27,12 @@ type Endpoint struct {
 	Method string
 }
 
+// EndpointEntry 带来源权限ID的端点快照（ABAC 条件按权限点挂载）。
+type EndpointEntry struct {
+	Endpoint
+	PermissionID int64
+}
+
 func (e Endpoint) key() string {
 	return e.Path + "\x00" + e.Method
 }
@@ -114,6 +120,44 @@ func (r *PermissionApiRepo) ListEndpoints(ctx context.Context, permissionIDs []i
 		endpoints = append(endpoints, Endpoint{Path: *row.Path, Method: *row.Method})
 	}
 	return endpoints, nil
+}
+
+// ListEndpointEntries 列出权限关联的端点快照（带来源权限ID）。
+func (r *PermissionApiRepo) ListEndpointEntries(ctx context.Context, permissionIDs []int64) ([]EndpointEntry, error) {
+	if len(permissionIDs) == 0 {
+		return nil, nil
+	}
+
+	rows, err := r.entClient.Client().PermissionApi.Query().
+		Where(
+			permissionapi.PermissionIDIn(permissionIDs...),
+			permissionapi.PathNotNil(),
+			permissionapi.PathNEQ(""),
+			permissionapi.MethodNotNil(),
+			permissionapi.MethodNEQ(""),
+		).
+		Select(permissionapi.FieldPath, permissionapi.FieldMethod, permissionapi.FieldPermissionID).
+		All(ctx)
+	if err != nil {
+		r.log.Errorf("list permission api endpoint entries failed: %s", err.Error())
+		return nil, permissionV1.ErrorInternalServerError("list permission api endpoint entries failed")
+	}
+
+	entries := make([]EndpointEntry, 0, len(rows))
+	for _, row := range rows {
+		if row == nil || row.Path == nil || row.Method == nil {
+			continue
+		}
+		var pid int64
+		if row.PermissionID != nil {
+			pid = *row.PermissionID
+		}
+		entries = append(entries, EndpointEntry{
+			Endpoint:     Endpoint{Path: *row.Path, Method: *row.Method},
+			PermissionID: pid,
+		})
+	}
+	return entries, nil
 }
 
 // ListApiIDs 列出权限关联的 API 资源 ID 列表：端点快照反解回当前 sys_apis 的 id，

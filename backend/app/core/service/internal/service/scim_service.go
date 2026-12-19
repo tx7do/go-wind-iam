@@ -264,14 +264,14 @@ func (s *ScimService) CreateScimUser(ctx context.Context, req *identityV1.Create
 
 	u, err := s.userRepo.Create(ctx, &identityV1.CreateUserRequest{
 		Data: &identityV1.User{
-			TenantId:   trans.Ptr(tenantID),
-			Username:   trans.Ptr(in.GetUserName()),
-			Nickname:   trans.Ptr(firstNonEmpty(in.GetDisplayName(), in.GetUserName())),
-			Realname:   trans.Ptr(firstNonEmpty(joinName(in.GetFamilyName(), in.GetGivenName()), in.GetDisplayName())),
-			Email:      trans.Ptr(in.GetEmail()),
-			Mobile:     trans.Ptr(in.GetMobile()),
+			TenantId:    trans.Ptr(tenantID),
+			Username:    trans.Ptr(in.GetUserName()),
+			Nickname:    trans.Ptr(firstNonEmpty(in.GetDisplayName(), in.GetUserName())),
+			Realname:    trans.Ptr(firstNonEmpty(joinName(in.GetFamilyName(), in.GetGivenName()), in.GetDisplayName())),
+			Email:       trans.Ptr(in.GetEmail()),
+			Mobile:      trans.Ptr(in.GetMobile()),
 			Description: trans.Ptr(in.GetTitle()),
-			Status:     trans.Ptr(status),
+			Status:      trans.Ptr(status),
 		},
 	})
 	if err != nil {
@@ -315,15 +315,15 @@ func (s *ScimService) UpdateScimUser(ctx context.Context, req *identityV1.Update
 	}
 
 	payload := &identityV1.User{
-		Id:         trans.Ptr(userID),
-		TenantId:   trans.Ptr(tenantID),
-		Username:   trans.Ptr(firstNonEmpty(in.GetUserName(), existing.GetUsername())),
-		Nickname:   trans.Ptr(firstNonEmpty(in.GetDisplayName(), in.GetUserName(), existing.GetNickname())),
-		Realname:   trans.Ptr(firstNonEmpty(joinName(in.GetFamilyName(), in.GetGivenName()), in.GetDisplayName())),
-		Email:      trans.Ptr(in.GetEmail()),
-		Mobile:     trans.Ptr(in.GetMobile()),
+		Id:          trans.Ptr(userID),
+		TenantId:    trans.Ptr(tenantID),
+		Username:    trans.Ptr(firstNonEmpty(in.GetUserName(), existing.GetUsername())),
+		Nickname:    trans.Ptr(firstNonEmpty(in.GetDisplayName(), in.GetUserName(), existing.GetNickname())),
+		Realname:    trans.Ptr(firstNonEmpty(joinName(in.GetFamilyName(), in.GetGivenName()), in.GetDisplayName())),
+		Email:       trans.Ptr(in.GetEmail()),
+		Mobile:      trans.Ptr(in.GetMobile()),
 		Description: trans.Ptr(in.GetTitle()),
-		Status:     trans.Ptr(status),
+		Status:      trans.Ptr(status),
 	}
 
 	// 用 FieldMask 精确更新，避免把未提供的列清空

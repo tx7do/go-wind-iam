@@ -93,6 +93,25 @@ func (r *IdentityProviderRepo) List(ctx context.Context, tenantID int64, onlyEna
 	return out, nil
 }
 
+// ListAllEnabled 列出全部租户下启用的身份源（目录周期同步用）。
+// 与 List 的区别是不按租户过滤：周期任务没有登录租户上下文。
+func (r *IdentityProviderRepo) ListAllEnabled(ctx context.Context) ([]*IdentityProvider, error) {
+	ctx = privacy.DecisionContext(ctx, privacy.Allow)
+	rows, err := r.entClient.Client().IdentityProvider.
+		Query().
+		Where(identityprovider.EnabledEQ(true)).
+		Order(ent.Asc(identityprovider.FieldID)).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*IdentityProvider, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, r.toView(row))
+	}
+	return out, nil
+}
+
 // Get 按 ID 查身份源。不存在返回 (nil, nil)。
 func (r *IdentityProviderRepo) Get(ctx context.Context, id int64) (*IdentityProvider, error) {
 	ctx = privacy.DecisionContext(ctx, privacy.Allow)

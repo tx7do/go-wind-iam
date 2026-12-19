@@ -18,6 +18,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent"
 	"go-wind-iam/app/core/service/internal/data/ent/predicate"
 	"go-wind-iam/app/core/service/internal/data/ent/role"
+	"go-wind-iam/app/core/service/internal/data/ent/userrole"
 
 	permissionV1 "go-wind-iam/api/gen/go/permission/service/v1"
 
@@ -224,6 +225,51 @@ func (r *RoleRepo) ListRoleCodesByIds(ctx context.Context, roleIDs []int64) ([]s
 	}
 
 	return codes, nil
+}
+
+// ListRoleCodesByIdsForUser 取角色编码，但只保留该用户当前「生效中」的绑定
+// （有效期内的绑定；JIT 临时角色到期后不再返回）。
+func (r *RoleRepo) ListRoleCodesByIdsForUser(ctx context.Context, roleIDs []int64, userID int64) ([]string, error) {
+	if len(roleIDs) == 0 {
+		return []string{}, nil
+	}
+	if userID <= 0 {
+		return r.ListRoleCodesByIds(ctx, roleIDs)
+	}
+
+	now := time.Now()
+	rows, err := r.entClient.Client().UserRole.Query().
+		Where(
+			userrole.UserIDEQ(userID),
+			userrole.StatusEQ(userrole.StatusActive),
+			userrole.Or(
+				userrole.EndAtIsNil(),
+				userrole.EndAtGT(now),
+			),
+		).
+		Select(userrole.FieldRoleID).
+		Ints(ctx)
+	if err != nil {
+		r.log.Errorf("query active role ids by user failed: %s", err.Error())
+		return nil, permissionV1.ErrorInternalServerError("query active role ids by user failed")
+	}
+
+	active := make(map[int64]struct{}, len(rows))
+	for _, id := range rows {
+		active[int64(id)] = struct{}{}
+	}
+
+	filtered := make([]int64, 0, len(roleIDs))
+	for _, id := range roleIDs {
+		if _, ok := active[id]; ok {
+			filtered = append(filtered, id)
+		}
+	}
+	if len(filtered) == 0 {
+		return []string{}, nil
+	}
+
+	return r.ListRoleCodesByIds(ctx, filtered)
 }
 
 // ListRolesByRoleCodes 通过角色编码列表获取角色列表
@@ -698,10 +744,34 @@ func (r *RoleRepo) Delete(ctx context.Context, req *permissionV1.DeleteRoleReque
 	return nil
 }
 
+// GetRolePermissionApiEndpointEntries 获取角色关联的端点快照（带来源权限ID，ABAC 条件合并用）。
+// 含角色继承：父角色的端点快照一并计入。
+func (r *RoleRepo) GetRolePermissionApiEndpointEntries(ctx context.Context, roleID int64) ([]EndpointEntry, error) {
+	expanded, err := r.ExpandRoleIDs(ctx, []int64{roleID})
+	if err != nil {
+		return nil, err
+	}
+	permissionIDs, err := r.rolePermissionRepo.ListPermissionIDsByRoleIDs(ctx, expanded)
+	if err != nil {
+		return nil, err
+	}
+
+	entries, err := r.permissionRepo.ListApiEndpointEntriesByPermissionIDs(ctx, permissionIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	return entries, nil
+}
+
 // GetRolePermissionApiEndpoints 获取角色关联的 API 端点快照列表（授权引擎装载用）。
-// 绑定存 (path, method) 快照：绑定即策略，直接装载，不再回查 sys_apis。
+// 绑定存 (path, method) 快照：绑定即策略，直接装载，不再回查 sys_apis。含角色继承。
 func (r *RoleRepo) GetRolePermissionApiEndpoints(ctx context.Context, roleID int64) ([]Endpoint, error) {
-	permissionIDs, err := r.rolePermissionRepo.ListPermissionIDs(ctx, roleID)
+	expanded, err := r.ExpandRoleIDs(ctx, []int64{roleID})
+	if err != nil {
+		return nil, err
+	}
+	permissionIDs, err := r.rolePermissionRepo.ListPermissionIDsByRoleIDs(ctx, expanded)
 	if err != nil {
 		return nil, err
 	}
@@ -714,9 +784,112 @@ func (r *RoleRepo) GetRolePermissionApiEndpoints(ctx context.Context, roleID int
 	return endpoints, nil
 }
 
-// ListPermissionIDsByRoleIDs 通过角色ID列表获取权限ID列表
+// NewRoleRepoForTest 构造最小 RoleRepo（仅 entClient + 权限绑定仓储 + 日志），
+// 供同仓 service 包单测装配层级校验路径。
+func NewRoleRepoForTest(entClient *entCrud.EntClient[*ent.Client], logHelper *log.Helper) *RoleRepo {
+	repo := &RoleRepo{
+		entClient:          entClient,
+		log:                logHelper,
+		mapper:             mapper.NewCopierMapper[permissionV1.Role, ent.Role](),
+		statusConverter:    mapper.NewEnumTypeConverter[permissionV1.Role_Status, role.Status](permissionV1.Role_Status_name, permissionV1.Role_Status_value),
+		typeConverter:      mapper.NewEnumTypeConverter[permissionV1.Role_Type, role.Type](permissionV1.Role_Type_name, permissionV1.Role_Type_value),
+		rolePermissionRepo: &RolePermissionRepo{entClient: entClient, log: logHelper},
+	}
+	repo.init()
+	return repo
+}
+
+// ListPermissionIDsByRoleIDs 通过角色ID列表获取权限ID列表。
+//
+// 含角色继承：角色绑定 parent_id 时，父角色的权限一并计入（逐级上溯，
+// 上限 32 层 + 已访问集合防环）。直连权限与继承权限去重后返回。
 func (r *RoleRepo) ListPermissionIDsByRoleIDs(ctx context.Context, roleIDs []int64) ([]int64, error) {
-	return r.rolePermissionRepo.ListPermissionIDsByRoleIDs(ctx, roleIDs)
+	expanded, err := r.ExpandRoleIDs(ctx, roleIDs)
+	if err != nil {
+		return nil, err
+	}
+	return r.rolePermissionRepo.ListPermissionIDsByRoleIDs(ctx, expanded)
+}
+
+// ExpandRoleIDs 沿 parent_id 上溯展开角色链（自身 + 全部祖先），返回去重后的角色 ID 列表。
+// 用于角色继承：子角色自动获得父角色的权限/端点。
+// 上限 32 层、已访问集合防环（脏数据成环时安全终止）。
+func (r *RoleRepo) ExpandRoleIDs(ctx context.Context, roleIDs []int64) ([]int64, error) {
+	if len(roleIDs) == 0 {
+		return nil, nil
+	}
+
+	// 起点：入参角色本身，逐层沿 parent_id 上溯
+	seen := make(map[int64]struct{}, len(roleIDs))
+	queue := make([]int64, 0, len(roleIDs))
+	for _, id := range roleIDs {
+		if id <= 0 {
+			continue
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		queue = append(queue, id)
+	}
+	if len(queue) == 0 {
+		return nil, nil
+	}
+
+	const maxDepth = 32
+	parents := make(map[int64]int64, len(queue))
+	// 批量查 parent_id
+	entities, err := r.entClient.Client().Role.Query().
+		Where(role.IDIn(queue...)).
+		Select(role.FieldID, role.FieldParentID).
+		All(ctx)
+	if err != nil {
+		r.log.Errorf("query role parents failed: %s", err.Error())
+		return nil, permissionV1.ErrorInternalServerError("query role parents failed")
+	}
+	for _, e := range entities {
+		if e.ParentID != nil {
+			parents[e.ID] = *e.ParentID
+		}
+	}
+
+	all := make([]int64, 0, len(queue))
+	all = append(all, queue...)
+	frontier := queue
+	for depth := 0; depth < maxDepth && len(frontier) > 0; depth++ {
+		next := make([]int64, 0, len(frontier))
+		for _, id := range frontier {
+			pid, ok := parents[id]
+			if !ok || pid <= 0 {
+				continue
+			}
+			if _, dup := seen[pid]; dup {
+				continue
+			}
+			seen[pid] = struct{}{}
+			next = append(next, pid)
+			all = append(all, pid)
+		}
+		if len(next) == 0 {
+			break
+		}
+		// 继续上溯：查新一批的 parent_id
+		entities, err = r.entClient.Client().Role.Query().
+			Where(role.IDIn(next...)).
+			Select(role.FieldID, role.FieldParentID).
+			All(ctx)
+		if err != nil {
+			r.log.Errorf("query role parents failed: %s", err.Error())
+			return nil, permissionV1.ErrorInternalServerError("query role parents failed")
+		}
+		for _, e := range entities {
+			if e.ParentID != nil {
+				parents[e.ID] = *e.ParentID
+			}
+		}
+		frontier = next
+	}
+	return all, nil
 }
 
 // ListPermissionIDsByRoleCodes 通过角色编码列表获取权限ID列表
@@ -726,7 +899,7 @@ func (r *RoleRepo) ListPermissionIDsByRoleCodes(ctx context.Context, roleCodes [
 		return nil, err
 	}
 
-	return r.rolePermissionRepo.ListPermissionIDsByRoleIDs(ctx, roleIDs)
+	return r.ListPermissionIDsByRoleIDs(ctx, roleIDs)
 }
 
 func (r *RoleRepo) ListPermissionIDsByUserID(ctx context.Context, userID int64) ([]int64, error) {
@@ -735,7 +908,7 @@ func (r *RoleRepo) ListPermissionIDsByUserID(ctx context.Context, userID int64) 
 		return nil, err
 	}
 
-	return r.rolePermissionRepo.ListPermissionIDsByRoleIDs(ctx, roleIDs)
+	return r.ListPermissionIDsByRoleIDs(ctx, roleIDs)
 }
 
 // assignPermissionCodesToRole 分配权限编码给角色
@@ -776,9 +949,13 @@ func (r *RoleRepo) GetRolePermissionApiIDs(ctx context.Context, roleID int64) ([
 	return apiIDs, nil
 }
 
-// GetRolePermissionMenuIDs 获取角色关联的权限菜单ID列表
+// GetRolePermissionMenuIDs 获取角色关联的权限菜单ID列表（含角色继承）。
 func (r *RoleRepo) GetRolePermissionMenuIDs(ctx context.Context, roleID int64) ([]int64, error) {
-	permissionIDs, err := r.rolePermissionRepo.ListPermissionIDs(ctx, roleID)
+	expanded, err := r.ExpandRoleIDs(ctx, []int64{roleID})
+	if err != nil {
+		return nil, err
+	}
+	permissionIDs, err := r.rolePermissionRepo.ListPermissionIDsByRoleIDs(ctx, expanded)
 	if err != nil {
 		return nil, err
 	}
@@ -793,7 +970,11 @@ func (r *RoleRepo) GetRolePermissionMenuIDs(ctx context.Context, roleID int64) (
 
 // GetRolesPermissionMenuIDs 获取多个角色关联的权限菜单ID列表
 func (r *RoleRepo) GetRolesPermissionMenuIDs(ctx context.Context, roleIDs []int64) ([]int64, error) {
-	permissionIDs, err := r.rolePermissionRepo.ListPermissionIDsByRoleIDs(ctx, roleIDs)
+	expanded, err := r.ExpandRoleIDs(ctx, roleIDs)
+	if err != nil {
+		return nil, err
+	}
+	permissionIDs, err := r.rolePermissionRepo.ListPermissionIDsByRoleIDs(ctx, expanded)
 	if err != nil {
 		return nil, err
 	}

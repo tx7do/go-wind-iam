@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"time"
 
@@ -21,32 +22,47 @@ import (
 
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
+	notificationV1 "go-wind-iam/api/gen/go/notification/service/v1"
 	"go-wind-iam/pkg/constants"
+	"go-wind-iam/pkg/hook"
 	"go-wind-iam/pkg/metadata"
 	"go-wind-iam/pkg/middleware/auth"
 	"go-wind-iam/pkg/netutil"
+	"go-wind-iam/pkg/risk"
 )
 
 type AuthenticationService struct {
 	authenticationV1.UnimplementedAuthenticationServiceServer
 
-	userRepo          data.UserRepo
-	mfaChallengeCache *data.MfaChallengeCache
-	loginLockoutCache *data.LoginLockoutCache
-	mfaFactorRepo     *data.UserMfaFactorRepo
-	roleRepo          *data.RoleRepo
-	tenantRepo        *data.TenantRepo
+	userRepo           data.UserRepo
+	mfaChallengeCache  *data.MfaChallengeCache
+	trustedDeviceCache *data.TrustedDeviceCache
+	loginLockoutCache  *data.LoginLockoutCache
+	mfaFactorRepo      *data.UserMfaFactorRepo
+	roleRepo           *data.RoleRepo
+	tenantRepo         *data.TenantRepo
 
 	permissionRepo *data.PermissionRepo
 
 	userCredentialRepo *data.UserCredentialRepo
 
 	// 验证码缓存与邮件发送（自助注册 / 找回密码 / 邮箱换绑）
-	verificationCodeCache    *data.VerificationCodeCache
-	notificationChannelRepo  *data.NotificationChannelRepo
-	transactionalMailer      *TransactionMailer
+	verificationCodeCache   *data.VerificationCodeCache
+	notificationChannelRepo *data.NotificationChannelRepo
+	transactionalMailer     *TransactionMailer
+
+	// loginRiskCache 自适应风控信号（来源 IP 集合 / 最近登录画像）。
+	// 为 nil 时不采集信号（兼容单测）。
+	loginRiskCache *data.LoginRiskCache
 
 	authenticator *data.Authenticator
+
+	// hooks 事件钩子（Hook/Action 扩展点）。为 nil 时跳过（兼容单测）。
+	hooks *hook.Handler
+
+	// notifier 风险告警通知出口（RISK_ALERT 事件 → 通知规则路由的渠道）。
+	// 为 nil 时跳过告警（兼容单测）。
+	notifier Notifier
 
 	// oidcService 仅用于会话管理面(会话事实源在 OidcService 的 Redis 结构里)
 	oidcService *OidcService
@@ -61,6 +77,7 @@ func NewAuthenticationService(
 	userRepo data.UserRepo,
 	roleRepo *data.RoleRepo,
 	mfaChallengeCache *data.MfaChallengeCache,
+	trustedDeviceCache *data.TrustedDeviceCache,
 	loginLockoutCache *data.LoginLockoutCache,
 	mfaFactorRepo *data.UserMfaFactorRepo,
 	tenantRepo *data.TenantRepo,
@@ -80,6 +97,7 @@ func NewAuthenticationService(
 		permissionRepo:          permissionRepo,
 		authenticator:           authenticator,
 		mfaChallengeCache:       mfaChallengeCache,
+		trustedDeviceCache:      trustedDeviceCache,
 		loginLockoutCache:       loginLockoutCache,
 		mfaFactorRepo:           mfaFactorRepo,
 		oidcService:             oidcService,
@@ -89,7 +107,130 @@ func NewAuthenticationService(
 	}
 }
 
+// SetLoginRiskCache 注入登录风控信号存储（wiring 在构造完成后调用）。
+func (s *AuthenticationService) SetLoginRiskCache(c *data.LoginRiskCache) {
+	s.loginRiskCache = c
+}
+
+// evaluateLoginRisk 自适应风控：采集本次登录的上下文信号并交给 pkg/risk 评分。
+//
+// 判定语义：
+//   - Deny=true     → 直接拒绝本次登录（高危，如失败多次 + 多来源 + 新设备）；
+//   - RequireMFA=true → 即使未绑定 TOTP 也强制走 MFA 挑战（中危）；
+//   - 其余           → 放行（LevelNone/LevelLow 不改变既有登录行为）。
+//
+// 未装配评估器（AllowAllEvaluator，社区默认）时恒放行，不产生任何副作用。
+func (s *AuthenticationService) evaluateLoginRisk(ctx context.Context, username string, user *identityV1.User, clientIP, userAgent string) (risk.Decision, error) {
+	if !risk.IsConfigured() {
+		return risk.Decision{Level: risk.LevelNone}, nil
+	}
+
+	var tenantID, userID int64
+	if user != nil {
+		tenantID, userID = user.GetTenantId(), user.GetId()
+		if username == "" {
+			username = user.GetUsername()
+		}
+	}
+
+	snap := risk.SignalSnapshot{AuthAt: time.Now()}
+	if s.loginRiskCache != nil && username != "" {
+		snap.FailedAttempts = s.loginLockoutCache.FailureCount(ctx, 0, username)
+		snap.DistinctIPs = s.loginRiskCache.RecordIP(ctx, tenantID, username, clientIP)
+		if last := s.loginRiskCache.LastLogin(ctx, tenantID, username); last != nil {
+			if last.UserAgent != "" && userAgent != "" && last.UserAgent != userAgent {
+				snap.NewDevice = true
+			}
+			if last.IP != "" && clientIP != "" && last.IP != clientIP {
+				snap.NewIP = true
+			}
+		}
+	}
+
+	// 信号经 context 交给判定器：社区版 ScoringEvaluator 会从 context 读回快照
+	// 并按策略评分；企业版可自行实现 Evaluator（如接设备指纹服务）覆盖。
+	d, err := risk.Evaluate(risk.WithSignals(ctx, snap.ToSignals()), risk.Attempt{
+		TenantID:  tenantID,
+		UserID:    userID,
+		Username:  username,
+		IP:        clientIP,
+		UserAgent: userAgent,
+		AuthAt:    snap.AuthAt,
+	})
+	return d, err
+}
+
+// recordLoginRiskProfile 登录成功后记录画像（IP / UA），供下次「陌生设备」判定用。
+func (s *AuthenticationService) recordLoginRiskProfile(ctx context.Context, user *identityV1.User, clientIP, userAgent string) {
+	if s.loginRiskCache == nil || user == nil || user.GetUsername() == "" {
+		return
+	}
+	s.loginRiskCache.RecordLogin(ctx, user.GetTenantId(), user.GetUsername(), clientIP, userAgent)
+}
+
 // Login 登录
+// SetHookHandler 注入事件钩子分发器（wiring 在构造完成后调用）。
+func (s *AuthenticationService) SetHookHandler(h *hook.Handler) {
+	s.hooks = h
+}
+
+// SetNotifier 注入通知出口（风控告警用，wiring 在构造完成后调用）。
+func (s *AuthenticationService) SetNotifier(n Notifier) {
+	s.notifier = n
+}
+
+// emitRiskAlert 风控告警：记录审计日志 + 经通知规则派发 RISK_ALERT 事件。
+//
+// fail-open：告警通道未配置 / 发送失败只记日志，绝不影响登录主流程。
+func (s *AuthenticationService) emitRiskAlert(ctx context.Context, tenantID, userID int64, username, clientIP, reason string, decision risk.Decision) {
+	if decision.Level <= risk.LevelNone {
+		return
+	}
+
+	level := "low"
+	switch decision.Level {
+	case risk.LevelMedium:
+		level = "medium"
+	case risk.LevelHigh:
+		level = "high"
+	}
+
+	s.log.Warnf("login risk alert: user=[%s] tenant=[%d] level=[%s] reason=[%s] ip=[%s] deny=[%v] require_mfa=[%v]",
+		username, tenantID, level, reason, clientIP, decision.Deny, decision.RequireMFA)
+
+	if s.notifier == nil {
+		return
+	}
+
+	// 通知内容只带可读事实，不塞原始信号；投递路由由 sys_notification_rules 决定。
+	content := "login risk alert: level=" + level + " reason=" + reason +
+		" username=" + username + " ip=" + clientIP +
+		" deny=" + strconv.FormatBool(decision.Deny) +
+		" require_mfa=" + strconv.FormatBool(decision.RequireMFA)
+
+	_, err := s.notifier.SendDirect(ctx, &notificationV1.SendDirectNotificationRequest{
+		EventType: notificationV1.EventType_RISK_ALERT,
+		Title:     "Login risk alert: " + username,
+		Content:   content,
+		RelatedId: trans.Ptr(userID),
+	})
+	if err != nil {
+		s.log.Warnf("dispatch risk alert notification failed: %v", err)
+	}
+}
+
+// emitHook 派发事件（fail-open：失败只记日志，不影响主流程）。
+func (s *AuthenticationService) emitHook(ctx context.Context, t hook.EventType, tenantID, actorID, subjectID int64, payload map[string]any) {
+	if s.hooks == nil {
+		return
+	}
+	for _, res := range s.hooks.DispatchType(ctx, t, tenantID, actorID, subjectID, payload) {
+		if res.Err != nil {
+			s.log.Errorf("hook [%s] action [%s] failed: %s", t, res.Action, res.ErrorMessage)
+		}
+	}
+}
+
 func (s *AuthenticationService) Login(ctx context.Context, req *authenticationV1.LoginRequest) (*authenticationV1.LoginResponse, error) {
 	// 没有 viewer 信息，使用空的 NoopContext
 	ctx = viewer.WithContext(ctx, viewer.NewNoopContext())
@@ -168,8 +309,8 @@ func (s *AuthenticationService) authorizeAndEnrichUserTokenPayloadUserTenantRela
 		return authenticationV1.ErrorForbidden("insufficient authority")
 	}
 
-	// 获取角色代码列表
-	roleCodes, err := s.roleRepo.ListRoleCodesByIds(ctx, roleIDs)
+	// 获取角色代码列表（只保留生效中的绑定：JIT 临时角色到期后不再进入令牌）
+	roleCodes, err := s.roleRepo.ListRoleCodesByIdsForUser(ctx, roleIDs, userID)
 	if err != nil || len(roleCodes) == 0 {
 		s.log.Errorf("list role codes by role ids failed [%v]", err)
 		return authenticationV1.ErrorForbidden("insufficient authority")
@@ -213,6 +354,13 @@ func (s *AuthenticationService) resolveUserAuthority(ctx context.Context, user *
 // 调用前 resolveUserAuthority 已通过，payload 已装配完整（角色/权限已在
 // authorize 阶段回填），可直接作为挑战上下文快照。
 func (s *AuthenticationService) isMfaPending(ctx context.Context, user *identityV1.User) (bool, error) {
+	return s.isMfaPendingForDevice(ctx, user, "", false)
+}
+
+// isMfaPendingForDevice 判断是否需要走 MFA 挑战。
+// deviceToken 命中（该用户在本设备上勾选过「记住本设备」）时跳过挑战，
+// 实现「二次登录免验证码」。
+func (s *AuthenticationService) isMfaPendingForDevice(ctx context.Context, user *identityV1.User, deviceToken string, force bool) (bool, error) {
 	if s.mfaFactorRepo == nil || s.mfaChallengeCache == nil {
 		return false, nil
 	}
@@ -220,7 +368,29 @@ func (s *AuthenticationService) isMfaPending(ctx context.Context, user *identity
 	if err != nil {
 		return false, err
 	}
-	return has, nil
+	// 风控要求增强认证时，未绑定 TOTP 的用户也必须过挑战（MFA 闸门按需打开）。
+	if !has && !force {
+		return false, nil
+	}
+	if deviceToken != "" && s.trustedDeviceCache != nil &&
+		s.trustedDeviceCache.Match(ctx, deviceToken, user.GetTenantId(), user.GetId()) {
+		return false, nil
+	}
+	return true, nil
+}
+
+// issueTrustedDeviceToken 登录成功后按需签发信任设备令牌（remember_device=true 时）。
+// 签发失败不影响登录主流程，仅记录告警。
+func (s *AuthenticationService) issueTrustedDeviceToken(ctx context.Context, req *authenticationV1.LoginRequest, user *identityV1.User) string {
+	if !req.GetRememberDevice() || s.trustedDeviceCache == nil {
+		return ""
+	}
+	token, err := s.trustedDeviceCache.Issue(ctx, user.GetTenantId(), user.GetId())
+	if err != nil {
+		s.log.Warnf("issue trusted device token failed: %v", err)
+		return ""
+	}
+	return token
 }
 
 // issueMfaChallenge 写挑战上下文并返回只带 mfa_operation_id 的登录响应。
@@ -267,6 +437,11 @@ func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *au
 	}); err != nil {
 		// 密码错误才计数；账号不存在等其它错误不计数，避免被用来探测用户名是否存在
 		s.loginLockoutCache.RecordFailure(ctx, lockoutTenantID, username, clientIP, policy)
+		s.emitHook(ctx, hook.EventLoginFailed, 0, 0, 0, map[string]any{
+			"username":  username,
+			"client_ip": clientIP,
+			"reason":    err.Error(),
+		})
 		return nil, err
 	}
 
@@ -279,10 +454,50 @@ func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *au
 		return nil, err
 	}
 
+	// 自适应风控：密码正确后评估本次登录的上下文信号（失败次数 / 来源 IP /
+	// 陌生设备）。Deny 直接拒绝，RequireMFA 强制走挑战（含未绑 TOTP 的用户）。
+	// 判定失败 fail-closed：按「要求增强认证」处理，不放行可疑登录。
+	decision, rerr := s.evaluateLoginRisk(ctx, username, user, clientIP, clientUserAgentFromContext(ctx))
+	if rerr != nil {
+		s.log.Warnf("evaluate login risk failed: %v", rerr)
+		decision = risk.Decision{Level: risk.LevelMedium, RequireMFA: true, Reason: "evaluator_error"}
+	}
+	if decision.Deny {
+		s.emitRiskAlert(ctx, user.GetTenantId(), user.GetId(), username, clientIP, decision.Reason, decision)
+		s.emitHook(ctx, hook.EventLoginFailed, user.GetTenantId(), user.GetId(), user.GetId(), map[string]any{
+			"username":  username,
+			"client_ip": clientIP,
+			"reason":    "risk_denied:" + decision.Reason,
+		})
+		return nil, authenticationV1.ErrorForbidden("登录风险过高，已被拒绝（%s）", decision.Reason)
+	}
+	if decision.Level >= risk.LevelLow {
+		s.emitRiskAlert(ctx, user.GetTenantId(), user.GetId(), username, clientIP, decision.Reason, decision)
+	}
+
 	// 密码正确：清空账号维度的失败计数（MFA 阶段失败不计入密码锁定）
 	s.loginLockoutCache.Reset(ctx, lockoutTenantID, username)
 
-	return s.issueTokensForUser(ctx, user, req.GetClientType(), req.ClientId, req.DeviceId)
+	// 信任设备令牌命中时跳过 MFA 挑战（二次登录免验证码）；
+	// 未命中则照常进入 MFA 闸门（挑战上下文由 issueTokensForUser 内写入）。
+	resp, err := s.issueTokensForUserWithDevice(ctx, user, req.GetClientType(), req.ClientId, req.DeviceId, req.GetDeviceToken(), decision.RequireMFA, req.GetDpopJkt())
+	if err != nil {
+		return nil, err
+	}
+	if tok := s.issueTrustedDeviceToken(ctx, req, user); tok != "" {
+		resp.DeviceToken = trans.Ptr(tok)
+	}
+	if req.GetMtlsX5TS256() != "" {
+		resp.MtlsX5TS256 = trans.Ptr(req.GetMtlsX5TS256())
+	}
+	s.recordLoginRiskProfile(ctx, user, clientIP, clientUserAgentFromContext(ctx))
+	s.emitHook(ctx, hook.EventLoginSucceeded, user.GetTenantId(), user.GetId(), user.GetId(), map[string]any{
+		"username":    user.GetUsername(),
+		"client_ip":   clientIP,
+		"grant_type":  "password",
+		"auth_method": "password",
+	})
+	return resp, nil
 }
 
 // SsoLogin 单点登录:identifier 必须是已由外部 IdP 验证过的身份标识,
@@ -315,7 +530,39 @@ func (s *AuthenticationService) SsoLogin(ctx context.Context, req *authenticatio
 		return nil, err
 	}
 
-	return s.issueTokensForUser(ctx, user, req.GetClientType(), trans.Ptr(req.GetClientId()), trans.Ptr(req.GetDeviceId()))
+	// 自适应风控：单点登录同样评估（来源 IP / 陌生设备），高危直接拒绝。
+	clientIP := netutil.ClientIPFromContext(ctx)
+	userAgent := clientUserAgentFromContext(ctx)
+	decision, rerr := s.evaluateLoginRisk(ctx, user.GetUsername(), user, clientIP, userAgent)
+	if rerr != nil {
+		s.log.Warnf("evaluate login risk failed: %v", rerr)
+		decision = risk.Decision{Level: risk.LevelMedium, RequireMFA: true, Reason: "evaluator_error"}
+	}
+	if decision.Deny {
+		s.emitHook(ctx, hook.EventLoginFailed, user.GetTenantId(), user.GetId(), user.GetId(), map[string]any{
+			"username":  user.GetUsername(),
+			"client_ip": clientIP,
+			"reason":    "risk_denied:" + decision.Reason,
+		})
+		return nil, authenticationV1.ErrorForbidden("登录风险过高，已被拒绝（%s）", decision.Reason)
+	}
+
+	resp, err := s.issueTokensForUserWithDevice(ctx, user, req.GetClientType(), trans.Ptr(req.GetClientId()), trans.Ptr(req.GetDeviceId()), "", decision.RequireMFA, req.GetDpopJkt())
+	if err != nil {
+		return nil, err
+	}
+	if req.GetMtlsX5TS256() != "" {
+		resp.MtlsX5TS256 = trans.Ptr(req.GetMtlsX5TS256())
+	}
+	s.recordLoginRiskProfile(ctx, user, clientIP, userAgent)
+	s.emitHook(ctx, hook.EventLoginSucceeded, user.GetTenantId(), user.GetId(), user.GetId(), map[string]any{
+		"username":    user.GetUsername(),
+		"client_ip":   clientIP,
+		"grant_type":  "sso",
+		"identity":    req.GetIdentityType(),
+		"auth_method": "sso",
+	})
+	return resp, nil
 }
 
 // clientIPFromContext 取调用方 IP：优先网关透传的 gRPC 元数据（admin 侧写入），
@@ -335,6 +582,20 @@ func clientIPFromContext(ctx context.Context) string {
 	return ""
 }
 
+// clientUserAgentFromContext 取调用方 UA：优先网关透传的 gRPC 元数据（admin 侧写入），
+// 其次入站 HTTP 头；都取不到返回空。与 clientIPFromContext 对称。
+func clientUserAgentFromContext(ctx context.Context) string {
+	if md, ok := grpcMetadata.FromIncomingContext(ctx); ok {
+		if v := md.Get("x-client-user-agent"); len(v) > 0 {
+			return v[0]
+		}
+	}
+	if tr, ok := kratosTransport.FromServerContext(ctx); ok {
+		return tr.RequestHeader().Get("User-Agent")
+	}
+	return ""
+}
+
 // startConsoleSession 为控制台登录落一条设备会话,返回会话 id(失败不影响登录)。
 //
 // 控制台登录不走 OIDC 授权页,若不在此补建,"我的登录设备"会永远空着——
@@ -347,9 +608,7 @@ func (s *AuthenticationService) startConsoleSession(ctx context.Context, userID,
 	if withMfa {
 		meta.AuthMethod = "password+totp"
 	}
-	if tr, ok := kratosTransport.FromServerContext(ctx); ok {
-		meta.UserAgent = tr.RequestHeader().Get("User-Agent")
-	}
+	meta.UserAgent = clientUserAgentFromContext(ctx)
 	sessID, err := s.oidcService.CreateSession(ctx, userID, tenantID, username, meta)
 	if err != nil {
 		s.log.Warnf("create console session failed: %v", err)
@@ -365,6 +624,21 @@ func (s *AuthenticationService) issueTokensForUser(
 	user *identityV1.User,
 	clientType authenticationV1.ClientType,
 	clientId, deviceId *string,
+	dpopJkt ...string,
+) (*authenticationV1.LoginResponse, error) {
+	return s.issueTokensForUserWithDevice(ctx, user, clientType, clientId, deviceId, "", false, dpopJkt...)
+}
+
+// issueTokensForUserWithDevice 同 issueTokensForUser，额外接受信任设备令牌：
+// 命中时跳过 MFA 挑战（二次登录免验证码）。
+func (s *AuthenticationService) issueTokensForUserWithDevice(
+	ctx context.Context,
+	user *identityV1.User,
+	clientType authenticationV1.ClientType,
+	clientId, deviceId *string,
+	deviceToken string,
+	forceMfa bool,
+	dpopJkt ...string,
 ) (*authenticationV1.LoginResponse, error) {
 	tokenPayload := &authenticationV1.UserTokenPayload{
 		UserId:   user.GetId(),
@@ -372,6 +646,10 @@ func (s *AuthenticationService) issueTokensForUser(
 		Username: user.Username,
 		ClientId: clientId,
 		DeviceId: deviceId,
+	}
+	// DPoP 持有者绑定（RFC 9449 §6）：把客户端公钥指纹写进令牌 cnf.jkt。
+	if len(dpopJkt) > 0 && dpopJkt[0] != "" {
+		tokenPayload.DpopJkt = trans.Ptr(dpopJkt[0])
 	}
 
 	// 验证权限
@@ -382,13 +660,13 @@ func (s *AuthenticationService) issueTokensForUser(
 	// MFA 闸门：已绑定 TOTP 的用户在权限校验通过后不直接签发——写挑战上下文，
 	// 返回 mfa_operation_id；前端跳转动态码页走 VerifyMFAChallenge 兑换真 token。
 	// 闸门放在权限校验之后，避免「账号密码对但无后台权限」的用户白过一遍动态码。
-	if pending, err := s.isMfaPending(ctx, user); err != nil {
+	if pending, err := s.isMfaPendingForDevice(ctx, user, deviceToken, forceMfa); err != nil {
 		return nil, err
 	} else if pending {
 		return s.issueMfaChallenge(ctx, tokenPayload, clientType)
 	}
 
-	roleCodes, err := s.roleRepo.ListRoleCodesByIds(ctx, user.GetRoleIds())
+	roleCodes, err := s.roleRepo.ListRoleCodesByIdsForUser(ctx, user.GetRoleIds(), user.GetId())
 	if err != nil {
 		s.log.Errorf("get user role codes failed [%s]", err.Error())
 	}
@@ -402,13 +680,22 @@ func (s *AuthenticationService) issueTokensForUser(
 		return nil, err
 	}
 
+	tokenType := authenticationV1.TokenType_bearer
+	switch {
+	case tokenPayload.GetDpopJkt() != "":
+		tokenType = authenticationV1.TokenType_dpop
+	case tokenPayload.GetMtlsX5TS256() != "":
+		tokenType = authenticationV1.TokenType_mtls
+	}
 	return &authenticationV1.LoginResponse{
-		TokenType:        authenticationV1.TokenType_bearer,
+		TokenType:        tokenType,
 		AccessToken:      accessToken,
 		RefreshToken:     trans.Ptr(refreshToken),
 		ExpiresIn:        int64(s.authenticator.GetAccessTokenExpires(clientType).Seconds()),
 		RefreshExpiresIn: trans.Ptr(int64(s.authenticator.GetRefreshTokenExpires(clientType).Seconds())),
 		SessionId:        trans.Ptr(s.startConsoleSession(ctx, user.GetId(), user.GetTenantId(), user.GetUsername(), false)),
+		DpopJkt:          tokenPayload.DpopJkt,
+		MtlsX5TS256:      tokenPayload.MtlsX5TS256,
 	}, nil
 }
 
@@ -431,6 +718,13 @@ func (s *AuthenticationService) doGrantTypeRefreshToken(ctx context.Context, req
 		ClientId: req.ClientId,
 		DeviceId: req.DeviceId,
 	}
+	// 刷新时沿用原绑定：请求带了 dpop_jkt 就用新的，否则维持原令牌绑定。
+	if req.GetDpopJkt() != "" {
+		tokenPayload.DpopJkt = trans.Ptr(req.GetDpopJkt())
+	}
+	if req.GetMtlsX5TS256() != "" {
+		tokenPayload.MtlsX5TS256 = trans.Ptr(req.GetMtlsX5TS256())
+	}
 
 	// 解析用户权限信息
 	err = s.resolveUserAuthority(ctx, user, tokenPayload)
@@ -445,7 +739,7 @@ func (s *AuthenticationService) doGrantTypeRefreshToken(ctx context.Context, req
 		return nil, authenticationV1.ErrorIncorrectRefreshToken("invalid refresh token")
 	}
 
-	roleCodes, err := s.roleRepo.ListRoleCodesByIds(ctx, user.GetRoleIds())
+	roleCodes, err := s.roleRepo.ListRoleCodesByIdsForUser(ctx, user.GetRoleIds(), user.GetId())
 	if err != nil {
 		s.log.Errorf("get user role codes failed [%s]", err.Error())
 	}
@@ -459,12 +753,21 @@ func (s *AuthenticationService) doGrantTypeRefreshToken(ctx context.Context, req
 		return nil, authenticationV1.ErrorServiceUnavailable("generate token failed")
 	}
 
+	tokenType := authenticationV1.TokenType_bearer
+	switch {
+	case tokenPayload.GetDpopJkt() != "":
+		tokenType = authenticationV1.TokenType_dpop
+	case tokenPayload.GetMtlsX5TS256() != "":
+		tokenType = authenticationV1.TokenType_mtls
+	}
 	return &authenticationV1.LoginResponse{
-		TokenType:        authenticationV1.TokenType_bearer,
+		TokenType:        tokenType,
 		AccessToken:      accessToken,
 		RefreshToken:     trans.Ptr(refreshToken),
 		ExpiresIn:        int64(s.authenticator.GetAccessTokenExpires(req.GetClientType()).Seconds()),
 		RefreshExpiresIn: trans.Ptr(int64(s.authenticator.GetRefreshTokenExpires(req.GetClientType()).Seconds())),
+		DpopJkt:          tokenPayload.DpopJkt,
+		MtlsX5TS256:      tokenPayload.MtlsX5TS256,
 	}, nil
 }
 
@@ -478,6 +781,10 @@ func (s *AuthenticationService) Logout(ctx context.Context, req *authenticationV
 	if err := s.authenticator.RevokeUserToken(ctx, req.GetClientType(), req.GetUserId()); err != nil {
 		return nil, err
 	}
+
+	s.emitHook(ctx, hook.EventLogout, 0, req.GetUserId(), req.GetUserId(), map[string]any{
+		"client_type": req.GetClientType().String(),
+	})
 
 	return &emptypb.Empty{}, nil
 }
@@ -739,7 +1046,7 @@ func (s *AuthenticationService) GetLoginLockout(ctx context.Context, req *authen
 	const lockoutTenantID int64 = 0
 	remain, locked := s.loginLockoutCache.Locked(ctx, lockoutTenantID, username, req.GetIp())
 	resp := &authenticationV1.GetLoginLockoutResponse{
-		Locked:   locked,
+		Locked:       locked,
 		FailureCount: int32(s.loginLockoutCache.FailureCount(ctx, lockoutTenantID, username)),
 	}
 	if locked {

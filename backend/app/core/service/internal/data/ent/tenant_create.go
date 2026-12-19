@@ -302,6 +302,48 @@ func (_c *TenantCreate) SetNillableExpiredAt(v *time.Time) *TenantCreate {
 	return _c
 }
 
+// SetBrandDisplayName sets the "brand_display_name" field.
+func (_c *TenantCreate) SetBrandDisplayName(v string) *TenantCreate {
+	_c.mutation.SetBrandDisplayName(v)
+	return _c
+}
+
+// SetNillableBrandDisplayName sets the "brand_display_name" field if the given value is not nil.
+func (_c *TenantCreate) SetNillableBrandDisplayName(v *string) *TenantCreate {
+	if v != nil {
+		_c.SetBrandDisplayName(*v)
+	}
+	return _c
+}
+
+// SetBrandPrimaryColor sets the "brand_primary_color" field.
+func (_c *TenantCreate) SetBrandPrimaryColor(v string) *TenantCreate {
+	_c.mutation.SetBrandPrimaryColor(v)
+	return _c
+}
+
+// SetNillableBrandPrimaryColor sets the "brand_primary_color" field if the given value is not nil.
+func (_c *TenantCreate) SetNillableBrandPrimaryColor(v *string) *TenantCreate {
+	if v != nil {
+		_c.SetBrandPrimaryColor(*v)
+	}
+	return _c
+}
+
+// SetBrandLoginDomain sets the "brand_login_domain" field.
+func (_c *TenantCreate) SetBrandLoginDomain(v string) *TenantCreate {
+	_c.mutation.SetBrandLoginDomain(v)
+	return _c
+}
+
+// SetNillableBrandLoginDomain sets the "brand_login_domain" field if the given value is not nil.
+func (_c *TenantCreate) SetNillableBrandLoginDomain(v *string) *TenantCreate {
+	if v != nil {
+		_c.SetBrandLoginDomain(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *TenantCreate) SetID(v int64) *TenantCreate {
 	_c.mutation.SetID(v)
@@ -497,6 +539,18 @@ func (_c *TenantCreate) createSpec() (*Tenant, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.ExpiredAt(); ok {
 		_spec.SetField(tenant.FieldExpiredAt, field.TypeTime, value)
 		_node.ExpiredAt = &value
+	}
+	if value, ok := _c.mutation.BrandDisplayName(); ok {
+		_spec.SetField(tenant.FieldBrandDisplayName, field.TypeString, value)
+		_node.BrandDisplayName = &value
+	}
+	if value, ok := _c.mutation.BrandPrimaryColor(); ok {
+		_spec.SetField(tenant.FieldBrandPrimaryColor, field.TypeString, value)
+		_node.BrandPrimaryColor = &value
+	}
+	if value, ok := _c.mutation.BrandLoginDomain(); ok {
+		_spec.SetField(tenant.FieldBrandLoginDomain, field.TypeString, value)
+		_node.BrandLoginDomain = &value
 	}
 	return _node, _spec
 }
@@ -913,6 +967,60 @@ func (u *TenantUpsert) UpdateExpiredAt() *TenantUpsert {
 // ClearExpiredAt clears the value of the "expired_at" field.
 func (u *TenantUpsert) ClearExpiredAt() *TenantUpsert {
 	u.SetNull(tenant.FieldExpiredAt)
+	return u
+}
+
+// SetBrandDisplayName sets the "brand_display_name" field.
+func (u *TenantUpsert) SetBrandDisplayName(v string) *TenantUpsert {
+	u.Set(tenant.FieldBrandDisplayName, v)
+	return u
+}
+
+// UpdateBrandDisplayName sets the "brand_display_name" field to the value that was provided on create.
+func (u *TenantUpsert) UpdateBrandDisplayName() *TenantUpsert {
+	u.SetExcluded(tenant.FieldBrandDisplayName)
+	return u
+}
+
+// ClearBrandDisplayName clears the value of the "brand_display_name" field.
+func (u *TenantUpsert) ClearBrandDisplayName() *TenantUpsert {
+	u.SetNull(tenant.FieldBrandDisplayName)
+	return u
+}
+
+// SetBrandPrimaryColor sets the "brand_primary_color" field.
+func (u *TenantUpsert) SetBrandPrimaryColor(v string) *TenantUpsert {
+	u.Set(tenant.FieldBrandPrimaryColor, v)
+	return u
+}
+
+// UpdateBrandPrimaryColor sets the "brand_primary_color" field to the value that was provided on create.
+func (u *TenantUpsert) UpdateBrandPrimaryColor() *TenantUpsert {
+	u.SetExcluded(tenant.FieldBrandPrimaryColor)
+	return u
+}
+
+// ClearBrandPrimaryColor clears the value of the "brand_primary_color" field.
+func (u *TenantUpsert) ClearBrandPrimaryColor() *TenantUpsert {
+	u.SetNull(tenant.FieldBrandPrimaryColor)
+	return u
+}
+
+// SetBrandLoginDomain sets the "brand_login_domain" field.
+func (u *TenantUpsert) SetBrandLoginDomain(v string) *TenantUpsert {
+	u.Set(tenant.FieldBrandLoginDomain, v)
+	return u
+}
+
+// UpdateBrandLoginDomain sets the "brand_login_domain" field to the value that was provided on create.
+func (u *TenantUpsert) UpdateBrandLoginDomain() *TenantUpsert {
+	u.SetExcluded(tenant.FieldBrandLoginDomain)
+	return u
+}
+
+// ClearBrandLoginDomain clears the value of the "brand_login_domain" field.
+func (u *TenantUpsert) ClearBrandLoginDomain() *TenantUpsert {
+	u.SetNull(tenant.FieldBrandLoginDomain)
 	return u
 }
 
@@ -1391,6 +1499,69 @@ func (u *TenantUpsertOne) UpdateExpiredAt() *TenantUpsertOne {
 func (u *TenantUpsertOne) ClearExpiredAt() *TenantUpsertOne {
 	return u.Update(func(s *TenantUpsert) {
 		s.ClearExpiredAt()
+	})
+}
+
+// SetBrandDisplayName sets the "brand_display_name" field.
+func (u *TenantUpsertOne) SetBrandDisplayName(v string) *TenantUpsertOne {
+	return u.Update(func(s *TenantUpsert) {
+		s.SetBrandDisplayName(v)
+	})
+}
+
+// UpdateBrandDisplayName sets the "brand_display_name" field to the value that was provided on create.
+func (u *TenantUpsertOne) UpdateBrandDisplayName() *TenantUpsertOne {
+	return u.Update(func(s *TenantUpsert) {
+		s.UpdateBrandDisplayName()
+	})
+}
+
+// ClearBrandDisplayName clears the value of the "brand_display_name" field.
+func (u *TenantUpsertOne) ClearBrandDisplayName() *TenantUpsertOne {
+	return u.Update(func(s *TenantUpsert) {
+		s.ClearBrandDisplayName()
+	})
+}
+
+// SetBrandPrimaryColor sets the "brand_primary_color" field.
+func (u *TenantUpsertOne) SetBrandPrimaryColor(v string) *TenantUpsertOne {
+	return u.Update(func(s *TenantUpsert) {
+		s.SetBrandPrimaryColor(v)
+	})
+}
+
+// UpdateBrandPrimaryColor sets the "brand_primary_color" field to the value that was provided on create.
+func (u *TenantUpsertOne) UpdateBrandPrimaryColor() *TenantUpsertOne {
+	return u.Update(func(s *TenantUpsert) {
+		s.UpdateBrandPrimaryColor()
+	})
+}
+
+// ClearBrandPrimaryColor clears the value of the "brand_primary_color" field.
+func (u *TenantUpsertOne) ClearBrandPrimaryColor() *TenantUpsertOne {
+	return u.Update(func(s *TenantUpsert) {
+		s.ClearBrandPrimaryColor()
+	})
+}
+
+// SetBrandLoginDomain sets the "brand_login_domain" field.
+func (u *TenantUpsertOne) SetBrandLoginDomain(v string) *TenantUpsertOne {
+	return u.Update(func(s *TenantUpsert) {
+		s.SetBrandLoginDomain(v)
+	})
+}
+
+// UpdateBrandLoginDomain sets the "brand_login_domain" field to the value that was provided on create.
+func (u *TenantUpsertOne) UpdateBrandLoginDomain() *TenantUpsertOne {
+	return u.Update(func(s *TenantUpsert) {
+		s.UpdateBrandLoginDomain()
+	})
+}
+
+// ClearBrandLoginDomain clears the value of the "brand_login_domain" field.
+func (u *TenantUpsertOne) ClearBrandLoginDomain() *TenantUpsertOne {
+	return u.Update(func(s *TenantUpsert) {
+		s.ClearBrandLoginDomain()
 	})
 }
 
@@ -2035,6 +2206,69 @@ func (u *TenantUpsertBulk) UpdateExpiredAt() *TenantUpsertBulk {
 func (u *TenantUpsertBulk) ClearExpiredAt() *TenantUpsertBulk {
 	return u.Update(func(s *TenantUpsert) {
 		s.ClearExpiredAt()
+	})
+}
+
+// SetBrandDisplayName sets the "brand_display_name" field.
+func (u *TenantUpsertBulk) SetBrandDisplayName(v string) *TenantUpsertBulk {
+	return u.Update(func(s *TenantUpsert) {
+		s.SetBrandDisplayName(v)
+	})
+}
+
+// UpdateBrandDisplayName sets the "brand_display_name" field to the value that was provided on create.
+func (u *TenantUpsertBulk) UpdateBrandDisplayName() *TenantUpsertBulk {
+	return u.Update(func(s *TenantUpsert) {
+		s.UpdateBrandDisplayName()
+	})
+}
+
+// ClearBrandDisplayName clears the value of the "brand_display_name" field.
+func (u *TenantUpsertBulk) ClearBrandDisplayName() *TenantUpsertBulk {
+	return u.Update(func(s *TenantUpsert) {
+		s.ClearBrandDisplayName()
+	})
+}
+
+// SetBrandPrimaryColor sets the "brand_primary_color" field.
+func (u *TenantUpsertBulk) SetBrandPrimaryColor(v string) *TenantUpsertBulk {
+	return u.Update(func(s *TenantUpsert) {
+		s.SetBrandPrimaryColor(v)
+	})
+}
+
+// UpdateBrandPrimaryColor sets the "brand_primary_color" field to the value that was provided on create.
+func (u *TenantUpsertBulk) UpdateBrandPrimaryColor() *TenantUpsertBulk {
+	return u.Update(func(s *TenantUpsert) {
+		s.UpdateBrandPrimaryColor()
+	})
+}
+
+// ClearBrandPrimaryColor clears the value of the "brand_primary_color" field.
+func (u *TenantUpsertBulk) ClearBrandPrimaryColor() *TenantUpsertBulk {
+	return u.Update(func(s *TenantUpsert) {
+		s.ClearBrandPrimaryColor()
+	})
+}
+
+// SetBrandLoginDomain sets the "brand_login_domain" field.
+func (u *TenantUpsertBulk) SetBrandLoginDomain(v string) *TenantUpsertBulk {
+	return u.Update(func(s *TenantUpsert) {
+		s.SetBrandLoginDomain(v)
+	})
+}
+
+// UpdateBrandLoginDomain sets the "brand_login_domain" field to the value that was provided on create.
+func (u *TenantUpsertBulk) UpdateBrandLoginDomain() *TenantUpsertBulk {
+	return u.Update(func(s *TenantUpsert) {
+		s.UpdateBrandLoginDomain()
+	})
+}
+
+// ClearBrandLoginDomain clears the value of the "brand_login_domain" field.
+func (u *TenantUpsertBulk) ClearBrandLoginDomain() *TenantUpsertBulk {
+	return u.Update(func(s *TenantUpsert) {
+		s.ClearBrandLoginDomain()
 	})
 }
 

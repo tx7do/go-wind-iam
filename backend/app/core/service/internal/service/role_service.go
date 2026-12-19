@@ -2,6 +2,9 @@ package service
 
 import (
 	"context"
+	"encoding/json"
+	"strings"
+
 	"github.com/go-kratos/kratos/v2/log"
 
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
@@ -19,6 +22,7 @@ import (
 
 	"go-wind-iam/pkg/constants"
 	appViewer "go-wind-iam/pkg/entgo/viewer"
+	"go-wind-iam/pkg/hook"
 	"go-wind-iam/pkg/middleware/auth"
 	"go-wind-iam/pkg/utils"
 )
@@ -31,6 +35,31 @@ type RoleService struct {
 	roleRepo     *data.RoleRepo
 	tenantRepo   *data.TenantRepo
 	userRoleRepo *data.UserRoleRepo
+
+	// permissionPolicyRepo 权限点动态策略（ABAC 条件收窄），为 nil 时无条件。
+	permissionPolicyRepo *data.PermissionPolicyRepo
+	// relationTupleRepo ReBAC 关系元组，为 nil 时不下发元组。
+	relationTupleRepo *data.RelationTupleRepo
+
+	// hooks 事件钩子（Hook/Action 扩展点）。为 nil 时跳过（兼容单测）。
+	hooks *hook.Handler
+}
+
+// SetHookHandler 注入事件钩子分发器（wiring 在构造完成后调用）。
+func (s *RoleService) SetHookHandler(h *hook.Handler) {
+	s.hooks = h
+}
+
+// emitHook 派发事件（fail-open：失败只记日志，不影响主流程）。
+func (s *RoleService) emitHook(ctx context.Context, t hook.EventType, tenantID, actorID, subjectID int64, payload map[string]any) {
+	if s.hooks == nil {
+		return
+	}
+	for _, res := range s.hooks.DispatchType(ctx, t, tenantID, actorID, subjectID, payload) {
+		if res.Err != nil {
+			s.log.Errorf("hook [%s] action [%s] failed: %s", t, res.Action, res.ErrorMessage)
+		}
+	}
 }
 
 func NewRoleService(
@@ -38,12 +67,16 @@ func NewRoleService(
 	roleRepo *data.RoleRepo,
 	tenantRepo *data.TenantRepo,
 	userRoleRepo *data.UserRoleRepo,
+	permissionPolicyRepo *data.PermissionPolicyRepo,
+	relationTupleRepo *data.RelationTupleRepo,
 ) *RoleService {
 	svc := &RoleService{
-		log:          ctx.NewLoggerHelper("role/service/core-service"),
-		roleRepo:     roleRepo,
-		tenantRepo:   tenantRepo,
-		userRoleRepo: userRoleRepo,
+		log:                  ctx.NewLoggerHelper("role/service/core-service"),
+		roleRepo:             roleRepo,
+		tenantRepo:           tenantRepo,
+		userRoleRepo:         userRoleRepo,
+		permissionPolicyRepo: permissionPolicyRepo,
+		relationTupleRepo:    relationTupleRepo,
 	}
 
 	svc.init()
@@ -435,25 +468,31 @@ func (s *RoleService) ListRoleApiEndpointPolicies(ctx context.Context, req *perm
 			continue
 		}
 
-		endpoints, err := s.roleRepo.GetRolePermissionApiEndpoints(ctx, role.GetId())
+		entries, err := s.roleRepo.GetRolePermissionApiEndpointEntries(ctx, role.GetId())
 		if err != nil {
 			s.log.Errorf("failed to get role [%d] permission api endpoints: %v", role.GetId(), err)
 			continue
 		}
 		// 角色未绑定任何 API 时直接跳过，逐角色刷 ERROR 日志纯属误导。
-		if len(endpoints) == 0 {
+		if len(entries) == 0 {
 			continue
 		}
 
-		pbEndpoints := make([]*permissionV1.RoleApiEndpoint, 0, len(endpoints))
-		for _, e := range endpoints {
+		// ABAC 条件收窄：同一权限点下启用策略的 condition 合并后挂到端点上。
+		conditions := s.loadPolicyConditions(ctx)
+		pbEndpoints := make([]*permissionV1.RoleApiEndpoint, 0, len(entries))
+		for _, e := range entries {
 			if e.Path == "" || e.Method == "" {
 				continue
 			}
-			pbEndpoints = append(pbEndpoints, &permissionV1.RoleApiEndpoint{
+			ep := &permissionV1.RoleApiEndpoint{
 				Path:   e.Path,
 				Method: e.Method,
-			})
+			}
+			if cond := conditions[e.PermissionID]; cond != "" {
+				ep.Condition = trans.Ptr(cond)
+			}
+			pbEndpoints = append(pbEndpoints, ep)
 		}
 		if len(pbEndpoints) == 0 {
 			continue
@@ -466,7 +505,22 @@ func (s *RoleService) ListRoleApiEndpointPolicies(ctx context.Context, req *perm
 		})
 	}
 
-	return &permissionV1.ListRoleApiEndpointPoliciesResponse{Items: items}, nil
+	// ReBAC 关系元组（Zanzibar 子集）：随策略快照一并下发，供 zanzibar 引擎装载。
+	var relationTuples []string
+	if s.relationTupleRepo != nil {
+		if tuples, err := s.relationTupleRepo.ListAllEnabled(ctx); err == nil {
+			for _, t := range tuples {
+				if t == nil || t.GetObject() == "" || t.GetRelation() == "" || t.GetUser() == "" {
+					continue
+				}
+				relationTuples = append(relationTuples, t.GetObject()+"#"+t.GetRelation()+"@"+t.GetUser())
+			}
+		} else {
+			s.log.Warnf("failed to list relation tuples: %v", err)
+		}
+	}
+
+	return &permissionV1.ListRoleApiEndpointPoliciesResponse{Items: items, RelationTuples: relationTuples}, nil
 }
 
 func (s *RoleService) ListPermissionIds(ctx context.Context, req *permissionV1.ListPermissionIdsRequest) (*permissionV1.ListPermissionIdsResponse, error) {
@@ -586,6 +640,11 @@ func (s *RoleService) AssignRolesToUser(ctx context.Context, req *permissionV1.A
 		return nil, err
 	}
 
+	s.emitHook(ctx, hook.EventRoleAssigned, req.GetTenantId(), operatorID, req.GetUserId(), map[string]any{
+		"user_id":  req.GetUserId(),
+		"role_ids": req.GetRoleIds(),
+	})
+
 	return &emptypb.Empty{}, nil
 }
 
@@ -605,6 +664,11 @@ func (s *RoleService) UnassignRolesFromUser(ctx context.Context, req *permission
 	if req.GetStrict() && len(notFound) > 0 {
 		return nil, permissionV1.ErrorBadRequest("some role bindings not found")
 	}
+
+	s.emitHook(ctx, hook.EventRoleUnassigned, req.GetTenantId(), 0, req.GetUserId(), map[string]any{
+		"user_id":          req.GetUserId(),
+		"removed_role_ids": removed,
+	})
 
 	return &permissionV1.UnassignRolesFromUserResponse{
 		RemovedRoleIds:  removed,
@@ -629,6 +693,11 @@ func (s *RoleService) AssignUsersToRole(ctx context.Context, req *permissionV1.A
 		return nil, err
 	}
 
+	s.emitHook(ctx, hook.EventRoleAssigned, req.GetTenantId(), operatorID, req.GetRoleId(), map[string]any{
+		"role_id":  req.GetRoleId(),
+		"user_ids": req.GetUserIds(),
+	})
+
 	return &emptypb.Empty{}, nil
 }
 
@@ -649,6 +718,11 @@ func (s *RoleService) UnassignUsersFromRole(ctx context.Context, req *permission
 		return nil, permissionV1.ErrorBadRequest("some role bindings not found")
 	}
 
+	s.emitHook(ctx, hook.EventRoleUnassigned, req.GetTenantId(), 0, req.GetRoleId(), map[string]any{
+		"role_id":          req.GetRoleId(),
+		"removed_user_ids": removed,
+	})
+
 	return &permissionV1.UnassignUsersFromRoleResponse{
 		RemovedUserIds:  removed,
 		NotFoundUserIds: notFound,
@@ -661,7 +735,31 @@ func (s *RoleService) ListRoleCodesByIds(ctx context.Context, req *permissionV1.
 		return &permissionV1.ListRoleCodesByIdsResponse{RoleCodes: []string{}}, nil
 	}
 
-	codes, err := s.roleRepo.ListRoleCodesByIds(ctx, req.GetRoleIds())
+	roleIDs := req.GetRoleIds()
+
+	// 按用户过滤：只保留该用户当前生效中的角色（JIT 临时角色到期后不再出现）。
+	if req.GetForUserId() > 0 {
+		active, err := s.userRoleRepo.ListRoleIDs(ctx, req.GetForUserId(), true)
+		if err != nil {
+			return nil, err
+		}
+		activeSet := make(map[int64]struct{}, len(active))
+		for _, id := range active {
+			activeSet[id] = struct{}{}
+		}
+		filtered := make([]int64, 0, len(roleIDs))
+		for _, id := range roleIDs {
+			if _, ok := activeSet[id]; ok {
+				filtered = append(filtered, id)
+			}
+		}
+		roleIDs = filtered
+		if len(roleIDs) == 0 {
+			return &permissionV1.ListRoleCodesByIdsResponse{RoleCodes: []string{}}, nil
+		}
+	}
+
+	codes, err := s.roleRepo.ListRoleCodesByIds(ctx, roleIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -775,4 +873,62 @@ func (s *RoleService) createDefaultRoles(ctx context.Context) error {
 	}
 
 	return nil
+}
+
+// loadPolicyConditions 装载权限点 → ABAC 条件表达式映射。
+// 同一权限点多条启用策略按 eval_order 升序以 && 连接（同时生效）；
+// 任一策略 condition 为空则视为该权限点无条件。仓库缺失/出错时返回空映射（不阻断策略装载）。
+func (s *RoleService) loadPolicyConditions(ctx context.Context) map[int64]string {
+	result := make(map[int64]string)
+	if s.permissionPolicyRepo == nil {
+		return result
+	}
+
+	policies, err := s.permissionPolicyRepo.ListAllEnabled(ctx)
+	if err != nil {
+		s.log.Warnf("load permission policy conditions failed: %v", err)
+		return result
+	}
+
+	byPerm := make(map[int64][]string)
+	for _, p := range policies {
+		if p == nil || p.GetPermissionId() <= 0 {
+			continue
+		}
+		cond := extractPolicyCondition(p.Definition)
+		byPerm[p.GetPermissionId()] = append(byPerm[p.GetPermissionId()], cond)
+	}
+	for permID, conds := range byPerm {
+		var merged string
+		for _, c := range conds {
+			if c == "" {
+				merged = ""
+				break
+			}
+			if merged == "" {
+				merged = c
+			} else {
+				merged = "(" + merged + ") && (" + c + ")"
+			}
+		}
+		if merged != "" {
+			result[permID] = merged
+		}
+	}
+	return result
+}
+
+// extractPolicyCondition 从策略 definition JSON 取 condition 字段。
+// 兼容两种写法：{"condition":"..."} 与裸字符串表达式。
+func extractPolicyCondition(definition *string) string {
+	if definition == nil || *definition == "" {
+		return ""
+	}
+	var obj struct {
+		Condition string `json:"condition"`
+	}
+	if err := json.Unmarshal([]byte(*definition), &obj); err == nil {
+		return obj.Condition
+	}
+	return strings.TrimSpace(*definition)
 }

@@ -104,6 +104,18 @@ func (f DictTypeFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, er
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DictTypeMutation", m)
 }
 
+// The DynamicGroupFunc type is an adapter to allow the use of ordinary
+// function as DynamicGroup mutator.
+type DynamicGroupFunc func(context.Context, *ent.DynamicGroupMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f DynamicGroupFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.DynamicGroupMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DynamicGroupMutation", m)
+}
+
 // The IdentityProviderFunc type is an adapter to allow the use of ordinary
 // function as IdentityProvider mutator.
 type IdentityProviderFunc func(context.Context, *ent.IdentityProviderMutation) (ent.Value, error)
@@ -390,6 +402,30 @@ func (f PositionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, er
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PositionMutation", m)
+}
+
+// The PrivilegeElevationFunc type is an adapter to allow the use of ordinary
+// function as PrivilegeElevation mutator.
+type PrivilegeElevationFunc func(context.Context, *ent.PrivilegeElevationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f PrivilegeElevationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.PrivilegeElevationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PrivilegeElevationMutation", m)
+}
+
+// The RelationTupleFunc type is an adapter to allow the use of ordinary
+// function as RelationTuple mutator.
+type RelationTupleFunc func(context.Context, *ent.RelationTupleMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f RelationTupleFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.RelationTupleMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.RelationTupleMutation", m)
 }
 
 // The RoleFunc type is an adapter to allow the use of ordinary

@@ -303,6 +303,30 @@ func (f DictTypeMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutati
 	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.DictTypeMutation", m)
 }
 
+// The DynamicGroupQueryRuleFunc type is an adapter to allow the use of ordinary
+// functions as a query rule.
+type DynamicGroupQueryRuleFunc func(context.Context, *ent.DynamicGroupQuery) error
+
+// EvalQuery return f(ctx, q).
+func (f DynamicGroupQueryRuleFunc) EvalQuery(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.DynamicGroupQuery); ok {
+		return f(ctx, q)
+	}
+	return Denyf("ent/privacy: unexpected query type %T, expect *ent.DynamicGroupQuery", q)
+}
+
+// The DynamicGroupMutationRuleFunc type is an adapter to allow the use of ordinary
+// functions as a mutation rule.
+type DynamicGroupMutationRuleFunc func(context.Context, *ent.DynamicGroupMutation) error
+
+// EvalMutation calls f(ctx, m).
+func (f DynamicGroupMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutation) error {
+	if m, ok := m.(*ent.DynamicGroupMutation); ok {
+		return f(ctx, m)
+	}
+	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.DynamicGroupMutation", m)
+}
+
 // The IdentityProviderQueryRuleFunc type is an adapter to allow the use of ordinary
 // functions as a query rule.
 type IdentityProviderQueryRuleFunc func(context.Context, *ent.IdentityProviderQuery) error
@@ -879,6 +903,54 @@ func (f PositionMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutati
 	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.PositionMutation", m)
 }
 
+// The PrivilegeElevationQueryRuleFunc type is an adapter to allow the use of ordinary
+// functions as a query rule.
+type PrivilegeElevationQueryRuleFunc func(context.Context, *ent.PrivilegeElevationQuery) error
+
+// EvalQuery return f(ctx, q).
+func (f PrivilegeElevationQueryRuleFunc) EvalQuery(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.PrivilegeElevationQuery); ok {
+		return f(ctx, q)
+	}
+	return Denyf("ent/privacy: unexpected query type %T, expect *ent.PrivilegeElevationQuery", q)
+}
+
+// The PrivilegeElevationMutationRuleFunc type is an adapter to allow the use of ordinary
+// functions as a mutation rule.
+type PrivilegeElevationMutationRuleFunc func(context.Context, *ent.PrivilegeElevationMutation) error
+
+// EvalMutation calls f(ctx, m).
+func (f PrivilegeElevationMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutation) error {
+	if m, ok := m.(*ent.PrivilegeElevationMutation); ok {
+		return f(ctx, m)
+	}
+	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.PrivilegeElevationMutation", m)
+}
+
+// The RelationTupleQueryRuleFunc type is an adapter to allow the use of ordinary
+// functions as a query rule.
+type RelationTupleQueryRuleFunc func(context.Context, *ent.RelationTupleQuery) error
+
+// EvalQuery return f(ctx, q).
+func (f RelationTupleQueryRuleFunc) EvalQuery(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.RelationTupleQuery); ok {
+		return f(ctx, q)
+	}
+	return Denyf("ent/privacy: unexpected query type %T, expect *ent.RelationTupleQuery", q)
+}
+
+// The RelationTupleMutationRuleFunc type is an adapter to allow the use of ordinary
+// functions as a mutation rule.
+type RelationTupleMutationRuleFunc func(context.Context, *ent.RelationTupleMutation) error
+
+// EvalMutation calls f(ctx, m).
+func (f RelationTupleMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutation) error {
+	if m, ok := m.(*ent.RelationTupleMutation); ok {
+		return f(ctx, m)
+	}
+	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.RelationTupleMutation", m)
+}
+
 // The RoleQueryRuleFunc type is an adapter to allow the use of ordinary
 // functions as a query rule.
 type RoleQueryRuleFunc func(context.Context, *ent.RoleQuery) error
@@ -1338,6 +1410,8 @@ func queryFilter(q ent.Query) (Filter, error) {
 		return q.Filter(), nil
 	case *ent.DictTypeQuery:
 		return q.Filter(), nil
+	case *ent.DynamicGroupQuery:
+		return q.Filter(), nil
 	case *ent.IdentityProviderQuery:
 		return q.Filter(), nil
 	case *ent.InternalMessageQuery:
@@ -1385,6 +1459,10 @@ func queryFilter(q ent.Query) (Filter, error) {
 	case *ent.PolicyEvaluationLogQuery:
 		return q.Filter(), nil
 	case *ent.PositionQuery:
+		return q.Filter(), nil
+	case *ent.PrivilegeElevationQuery:
+		return q.Filter(), nil
+	case *ent.RelationTupleQuery:
 		return q.Filter(), nil
 	case *ent.RoleQuery:
 		return q.Filter(), nil
@@ -1443,6 +1521,8 @@ func mutationFilter(m ent.Mutation) (Filter, error) {
 		return m.Filter(), nil
 	case *ent.DictTypeMutation:
 		return m.Filter(), nil
+	case *ent.DynamicGroupMutation:
+		return m.Filter(), nil
 	case *ent.IdentityProviderMutation:
 		return m.Filter(), nil
 	case *ent.InternalMessageMutation:
@@ -1490,6 +1570,10 @@ func mutationFilter(m ent.Mutation) (Filter, error) {
 	case *ent.PolicyEvaluationLogMutation:
 		return m.Filter(), nil
 	case *ent.PositionMutation:
+		return m.Filter(), nil
+	case *ent.PrivilegeElevationMutation:
+		return m.Filter(), nil
+	case *ent.RelationTupleMutation:
 		return m.Filter(), nil
 	case *ent.RoleMutation:
 		return m.Filter(), nil

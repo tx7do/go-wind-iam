@@ -17,6 +17,9 @@ func NewAsynqServer(
 	ctx *bootstrap.Context,
 	taskService *service.TaskService,
 	notificationService *service.NotificationService,
+	dynamicGroupService *service.DynamicGroupService,
+	privilegeElevationService *service.PrivilegeElevationService,
+	directorySyncService *service.DirectorySyncService,
 ) *asynq.Server {
 	cfg := ctx.GetConfig()
 
@@ -50,6 +53,29 @@ func NewAsynqServer(
 		log.Error(err)
 	}
 	if _, err = srv.NewPeriodicTask(task.NotificationDeliverySweepCronSpec, task.NotificationDeliverySweepTaskType, &task.NotificationDeliverySweepTaskData{}); err != nil {
+		log.Error(err)
+	}
+
+	// ── P18 差异化能力的周期任务 ──
+	// 动态组全量重算（每 10 分钟）：规则改了 / 时间窗口变了也能自动收敛成员。
+	if err = asynq.RegisterSubscriber(srv, task.DynamicGroupReconcileTaskType, dynamicGroupService.AsyncReconcileAll); err != nil {
+		log.Error(err)
+	}
+	if _, err = srv.NewPeriodicTask(task.DynamicGroupReconcileCronSpec, task.DynamicGroupReconcileTaskType, &task.DynamicGroupReconcileTaskData{Prune: true}); err != nil {
+		log.Error(err)
+	}
+	// JIT 特权激活到期回收（每 2 分钟）：到期后自动置 EXPIRED 并回收临时角色绑定。
+	if err = asynq.RegisterSubscriber(srv, task.PrivilegeElevationExpireTaskType, privilegeElevationService.AsyncExpire); err != nil {
+		log.Error(err)
+	}
+	if _, err = srv.NewPeriodicTask(task.PrivilegeElevationExpireCronSpec, task.PrivilegeElevationExpireTaskType, &task.PrivilegeElevationExpireTaskData{}); err != nil {
+		log.Error(err)
+	}
+	// LDAP / AD 目录周期同步（每小时）：扫全部启用的身份源逐个拉取。
+	if err = asynq.RegisterSubscriber(srv, task.DirectorySyncTaskType, directorySyncService.AsyncSyncAll); err != nil {
+		log.Error(err)
+	}
+	if _, err = srv.NewPeriodicTask(task.DirectorySyncCronSpec, task.DirectorySyncTaskType, &task.DirectorySyncTaskData{}); err != nil {
 		log.Error(err)
 	}
 

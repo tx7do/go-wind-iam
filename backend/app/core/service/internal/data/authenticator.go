@@ -18,6 +18,8 @@ import (
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 
 	"go-wind-iam/pkg/jwt"
+	oidcLib "go-wind-iam/pkg/oidc"
+	"go-wind-iam/pkg/risk"
 )
 
 const (
@@ -33,23 +35,31 @@ const (
 )
 
 // applyJwtKeyOverrides 环境变量密钥覆盖 + 开发示例密钥安全检查。
-// 生产部署通过环境变量注入签名密钥，避免密钥随配置文件进镜像/仓库。
+//
+// 密钥优先取 configs/authenticator.yaml 的 admin.key / client.key；
+// 环境变量 IAM_AUTH_JWT_ADMIN_KEY / IAM_AUTH_JWT_CLIENT_KEY 仅作兜底（未配置 yaml 时生效）。
+// strict_keys（yaml 的 authenticator.strict_keys）为 true 时示例密钥拒绝启动。
 func applyJwtKeyOverrides(logHelper *log.Helper, cfg *authenticationV1.AuthenticatorOption) *authenticationV1.AuthenticatorOption {
 	if cfg == nil {
 		return cfg
 	}
-	if v := os.Getenv("IAM_AUTH_JWT_ADMIN_KEY"); v != "" && cfg.Admin != nil {
-		cfg.Admin.Key = v
+	if cfg.Admin != nil && (cfg.Admin.Key == "" || cfg.Admin.Key == devSampleJwtKey) {
+		if v := os.Getenv("IAM_AUTH_JWT_ADMIN_KEY"); v != "" {
+			cfg.Admin.Key = v
+		}
 	}
-	if v := os.Getenv("IAM_AUTH_JWT_CLIENT_KEY"); v != "" && cfg.Client != nil {
-		cfg.Client.Key = v
+	if cfg.Client != nil && (cfg.Client.Key == "" || cfg.Client.Key == devSampleJwtKey) {
+		if v := os.Getenv("IAM_AUTH_JWT_CLIENT_KEY"); v != "" {
+			cfg.Client.Key = v
+		}
 	}
 
 	if cfg.Admin.GetKey() == devSampleJwtKey || cfg.Client.GetKey() == devSampleJwtKey {
 		msg := "configs/authenticator.yaml 中的开发示例 JWT 签名密钥仍在生效，生产环境必须更换：" +
-			"通过环境变量 IAM_AUTH_JWT_ADMIN_KEY / IAM_AUTH_JWT_CLIENT_KEY 注入，" +
-			"或修改 yaml；部署入口可设置 IAM_AUTH_STRICT_KEYS=1 强制拒绝示例密钥启动"
-		if os.Getenv("IAM_AUTH_STRICT_KEYS") == "1" {
+			"修改 yaml 的 authenticator.admin.key / authenticator.client.key，" +
+			"或设置环境变量 IAM_AUTH_JWT_ADMIN_KEY / IAM_AUTH_JWT_CLIENT_KEY；" +
+			"设置 authenticator.strict_keys: true 可强制拒绝示例密钥启动"
+		if cfg.GetStrictKeys() || os.Getenv("IAM_AUTH_STRICT_KEYS") == "1" {
 			panic(msg)
 		}
 		logHelper.Warnf("⚠️ %s", msg)
@@ -83,6 +93,28 @@ func (a *Authenticator) LockoutPolicy() LockoutPolicy {
 		MaxFailures: l.GetMaxFailures(),
 		Duration:    l.GetDuration().AsDuration(),
 		Window:      l.GetWindow().AsDuration(),
+	}
+}
+
+// RiskPolicy 从认证配置读取自适应风控策略。
+// 未配置 risk 时返回关闭策略（Enabled=false），保持既有登录行为不变。
+func (a *Authenticator) RiskPolicy() risk.ScoringPolicy {
+	if a == nil || a.cfg == nil {
+		return risk.ScoringPolicy{}
+	}
+	r := a.cfg.GetRisk()
+	if r == nil {
+		return risk.ScoringPolicy{}
+	}
+	return risk.ScoringPolicy{
+		Enabled:          r.GetEnabled(),
+		ThresholdMFA:     int(r.GetThresholdMfa()),
+		ThresholdDeny:    int(r.GetThresholdDeny()),
+		FailWeight:       int(r.GetFailWeight()),
+		FailCap:          int(r.GetFailCap()),
+		DistinctIPWeight: int(r.GetDistinctIpWeight()),
+		NewDeviceWeight:  int(r.GetNewDeviceWeight()),
+		NewIPWeight:      int(r.GetNewIpWeight()),
 	}
 }
 
@@ -195,6 +227,58 @@ func (a *Authenticator) Authenticate(ctx context.Context, req *authenticationV1.
 			return &authenticationV1.ValidateTokenResponse{
 				IsValid: false,
 			}, err
+		}
+
+		// DPoP 持有者绑定校验（RFC 9449 §4.3）：令牌带 cnf.jkt 时，
+		// 必须提供匹配的 DPoP 证明，否则拒绝。
+		if payload.GetDpopJkt() != "" {
+			proof := req.GetDpopProof()
+			if proof == "" {
+				return &authenticationV1.ValidateTokenResponse{
+					IsValid: false,
+				}, authenticationV1.ErrorUnauthorized("dpop proof is required for bound token")
+			}
+			parsed, perr := oidcLib.ParseDPoPProof(proof, req.GetDpopHtm(), req.GetDpopHtu(), time.Now())
+			if perr != nil {
+				return &authenticationV1.ValidateTokenResponse{
+					IsValid: false,
+				}, authenticationV1.ErrorUnauthorized("invalid dpop proof: [%v]", perr)
+			}
+			if parsed.JKT != payload.GetDpopJkt() {
+				return &authenticationV1.ValidateTokenResponse{
+					IsValid: false,
+				}, authenticationV1.ErrorUnauthorized("dpop proof key does not match token binding")
+			}
+			// 若调用方传入了访问令牌，证明必须用 ath 绑定到该令牌（RFC 9449 §4.3）。
+			if req.GetToken() != "" && parsed.ATH != "" && !oidcLib.VerifyAccessTokenHash(parsed, req.GetToken()) {
+				return &authenticationV1.ValidateTokenResponse{
+					IsValid: false,
+				}, authenticationV1.ErrorUnauthorized("dpop proof ath does not match access token")
+			}
+			// 重放防护（RFC 9449 §4.3）：同一 jti 的证明只能用一次。
+			if !req.GetSkipRedis() && a.userTokenCache != nil {
+				if !a.userTokenCache.ConsumeDPoPProof(ctx, parsed.JTI, oidcLib.DPoPProofLifetime) {
+					return &authenticationV1.ValidateTokenResponse{
+						IsValid: false,
+					}, authenticationV1.ErrorUnauthorized("dpop proof replay detected")
+				}
+			}
+		}
+
+		// mTLS 证书绑定校验（RFC 8705 §3）：令牌带 cnf.x5t#S256 时，
+		// 请求必须携带指纹一致的客户端证书（经网关转发头提供）。
+		if payload.GetMtlsX5TS256() != "" {
+			presented := req.GetMtlsX5TS256()
+			if presented == "" {
+				return &authenticationV1.ValidateTokenResponse{
+					IsValid: false,
+				}, authenticationV1.ErrorUnauthorized("client certificate is required for bound token")
+			}
+			if !oidcLib.VerifyCertThumbprint(payload.GetMtlsX5TS256(), presented) {
+				return &authenticationV1.ValidateTokenResponse{
+					IsValid: false,
+				}, authenticationV1.ErrorUnauthorized("client certificate thumbprint does not match token binding")
+			}
 		}
 
 		// Check token validity in cache

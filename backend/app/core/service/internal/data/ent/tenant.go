@@ -57,8 +57,14 @@ type Tenant struct {
 	// 订阅套餐
 	SubscriptionPlan *string `json:"subscription_plan,omitempty"`
 	// 租户有效期
-	ExpiredAt    *time.Time `json:"expired_at,omitempty"`
-	selectValues sql.SelectValues
+	ExpiredAt *time.Time `json:"expired_at,omitempty"`
+	// 登录页展示名（白标，空则回退租户名称）
+	BrandDisplayName *string `json:"brand_display_name,omitempty"`
+	// 登录页主色（白标，如 #1677ff，空则默认主题）
+	BrandPrimaryColor *string `json:"brand_primary_color,omitempty"`
+	// 独立登录域名（白标，空则共用部署域名）
+	BrandLoginDomain *string `json:"brand_login_domain,omitempty"`
+	selectValues     sql.SelectValues
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -68,7 +74,7 @@ func (*Tenant) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case tenant.FieldID, tenant.FieldCreatedBy, tenant.FieldUpdatedBy, tenant.FieldDeletedBy, tenant.FieldAdminUserID:
 			values[i] = new(sql.NullInt64)
-		case tenant.FieldRemark, tenant.FieldName, tenant.FieldCode, tenant.FieldLogoURL, tenant.FieldDomain, tenant.FieldIndustry, tenant.FieldStatus, tenant.FieldType, tenant.FieldAuditStatus, tenant.FieldSubscriptionPlan:
+		case tenant.FieldRemark, tenant.FieldName, tenant.FieldCode, tenant.FieldLogoURL, tenant.FieldDomain, tenant.FieldIndustry, tenant.FieldStatus, tenant.FieldType, tenant.FieldAuditStatus, tenant.FieldSubscriptionPlan, tenant.FieldBrandDisplayName, tenant.FieldBrandPrimaryColor, tenant.FieldBrandLoginDomain:
 			values[i] = new(sql.NullString)
 		case tenant.FieldCreatedAt, tenant.FieldUpdatedAt, tenant.FieldDeletedAt, tenant.FieldSubscriptionAt, tenant.FieldUnsubscribeAt, tenant.FieldExpiredAt:
 			values[i] = new(sql.NullTime)
@@ -233,6 +239,27 @@ func (_m *Tenant) assignValues(columns []string, values []any) error {
 				_m.ExpiredAt = new(time.Time)
 				*_m.ExpiredAt = value.Time
 			}
+		case tenant.FieldBrandDisplayName:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field brand_display_name", values[i])
+			} else if value.Valid {
+				_m.BrandDisplayName = new(string)
+				*_m.BrandDisplayName = value.String
+			}
+		case tenant.FieldBrandPrimaryColor:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field brand_primary_color", values[i])
+			} else if value.Valid {
+				_m.BrandPrimaryColor = new(string)
+				*_m.BrandPrimaryColor = value.String
+			}
+		case tenant.FieldBrandLoginDomain:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field brand_login_domain", values[i])
+			} else if value.Valid {
+				_m.BrandLoginDomain = new(string)
+				*_m.BrandLoginDomain = value.String
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -367,6 +394,21 @@ func (_m *Tenant) String() string {
 	if v := _m.ExpiredAt; v != nil {
 		builder.WriteString("expired_at=")
 		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.BrandDisplayName; v != nil {
+		builder.WriteString("brand_display_name=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.BrandPrimaryColor; v != nil {
+		builder.WriteString("brand_primary_color=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.BrandLoginDomain; v != nil {
+		builder.WriteString("brand_login_domain=")
+		builder.WriteString(*v)
 	}
 	builder.WriteByte(')')
 	return builder.String()

@@ -47,7 +47,9 @@ type UserRole struct {
 	// 是否为主角色
 	IsPrimary *bool `json:"is_primary,omitempty"`
 	// 岗位状态
-	Status       userrole.Status `json:"status,omitempty"`
+	Status userrole.Status `json:"status,omitempty"`
+	// 绑定来源
+	Source       userrole.Source `json:"source,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -60,7 +62,7 @@ func (*UserRole) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case userrole.FieldID, userrole.FieldCreatedBy, userrole.FieldUpdatedBy, userrole.FieldDeletedBy, userrole.FieldTenantID, userrole.FieldUserID, userrole.FieldRoleID, userrole.FieldAssignedBy:
 			values[i] = new(sql.NullInt64)
-		case userrole.FieldStatus:
+		case userrole.FieldStatus, userrole.FieldSource:
 			values[i] = new(sql.NullString)
 		case userrole.FieldCreatedAt, userrole.FieldUpdatedAt, userrole.FieldDeletedAt, userrole.FieldStartAt, userrole.FieldEndAt, userrole.FieldAssignedAt:
 			values[i] = new(sql.NullTime)
@@ -189,6 +191,12 @@ func (_m *UserRole) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Status = userrole.Status(value.String)
 			}
+		case userrole.FieldSource:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field source", values[i])
+			} else if value.Valid {
+				_m.Source = userrole.Source(value.String)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -297,6 +305,9 @@ func (_m *UserRole) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
+	builder.WriteString(", ")
+	builder.WriteString("source=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Source))
 	builder.WriteByte(')')
 	return builder.String()
 }

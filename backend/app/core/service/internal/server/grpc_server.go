@@ -84,6 +84,10 @@ func NewGrpcServer(
 	permissionGroupService *service.PermissionGroupService,
 	permissionAuditLogService *service.PermissionAuditLogService,
 	policyEvaluationLogService *service.PolicyEvaluationLogService,
+	permissionPolicyService *service.PermissionPolicyService,
+	relationTupleService *service.RelationTupleService,
+	dynamicGroupService *service.DynamicGroupService,
+	privilegeElevationService *service.PrivilegeElevationService,
 
 	loginAuditLogService *service.LoginAuditLogService,
 	apiAuditLogService *service.ApiAuditLogService,
@@ -134,6 +138,10 @@ func NewGrpcServer(
 	permissionV1.RegisterPermissionServiceServer(srv, permissionService)
 	permissionV1.RegisterPermissionGroupServiceServer(srv, permissionGroupService)
 	permissionV1.RegisterPolicyEvaluationLogServiceServer(srv, policyEvaluationLogService)
+	permissionV1.RegisterPermissionPolicyServiceServer(srv, permissionPolicyService)
+	permissionV1.RegisterRelationTupleServiceServer(srv, relationTupleService)
+	permissionV1.RegisterDynamicGroupServiceServer(srv, dynamicGroupService)
+	permissionV1.RegisterPrivilegeElevationServiceServer(srv, privilegeElevationService)
 	permissionV1.RegisterRoleServiceServer(srv, roleService)
 
 	identityV1.RegisterUserServiceServer(srv, userService)

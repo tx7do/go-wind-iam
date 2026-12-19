@@ -307,6 +307,20 @@ func (_u *UserRoleUpdate) SetNillableStatus(v *userrole.Status) *UserRoleUpdate 
 	return _u
 }
 
+// SetSource sets the "source" field.
+func (_u *UserRoleUpdate) SetSource(v userrole.Source) *UserRoleUpdate {
+	_u.mutation.SetSource(v)
+	return _u
+}
+
+// SetNillableSource sets the "source" field if the given value is not nil.
+func (_u *UserRoleUpdate) SetNillableSource(v *userrole.Source) *UserRoleUpdate {
+	if v != nil {
+		_u.SetSource(*v)
+	}
+	return _u
+}
+
 // Mutation returns the UserRoleMutation object of the builder.
 func (_u *UserRoleUpdate) Mutation() *UserRoleMutation {
 	return _u.mutation
@@ -344,6 +358,11 @@ func (_u *UserRoleUpdate) check() error {
 	if v, ok := _u.mutation.Status(); ok {
 		if err := userrole.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "UserRole.status": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Source(); ok {
+		if err := userrole.SourceValidator(v); err != nil {
+			return &ValidationError{Name: "source", err: fmt.Errorf(`ent: validator failed for field "UserRole.source": %w`, err)}
 		}
 	}
 	return nil
@@ -456,6 +475,9 @@ func (_u *UserRoleUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(userrole.FieldStatus, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.Source(); ok {
+		_spec.SetField(userrole.FieldSource, field.TypeEnum, value)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -757,6 +779,20 @@ func (_u *UserRoleUpdateOne) SetNillableStatus(v *userrole.Status) *UserRoleUpda
 	return _u
 }
 
+// SetSource sets the "source" field.
+func (_u *UserRoleUpdateOne) SetSource(v userrole.Source) *UserRoleUpdateOne {
+	_u.mutation.SetSource(v)
+	return _u
+}
+
+// SetNillableSource sets the "source" field if the given value is not nil.
+func (_u *UserRoleUpdateOne) SetNillableSource(v *userrole.Source) *UserRoleUpdateOne {
+	if v != nil {
+		_u.SetSource(*v)
+	}
+	return _u
+}
+
 // Mutation returns the UserRoleMutation object of the builder.
 func (_u *UserRoleUpdateOne) Mutation() *UserRoleMutation {
 	return _u.mutation
@@ -807,6 +843,11 @@ func (_u *UserRoleUpdateOne) check() error {
 	if v, ok := _u.mutation.Status(); ok {
 		if err := userrole.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "UserRole.status": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Source(); ok {
+		if err := userrole.SourceValidator(v); err != nil {
+			return &ValidationError{Name: "source", err: fmt.Errorf(`ent: validator failed for field "UserRole.source": %w`, err)}
 		}
 	}
 	return nil
@@ -936,6 +977,9 @@ func (_u *UserRoleUpdateOne) sqlSave(ctx context.Context) (_node *UserRole, err 
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(userrole.FieldStatus, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.Source(); ok {
+		_spec.SetField(userrole.FieldSource, field.TypeEnum, value)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &UserRole{config: _u.config}

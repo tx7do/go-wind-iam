@@ -18,6 +18,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/dictentry"
 	"go-wind-iam/app/core/service/internal/data/ent/dictentryi18n"
 	"go-wind-iam/app/core/service/internal/data/ent/dicttype"
+	"go-wind-iam/app/core/service/internal/data/ent/dynamicgroup"
 	"go-wind-iam/app/core/service/internal/data/ent/identityprovider"
 	"go-wind-iam/app/core/service/internal/data/ent/internalmessage"
 	"go-wind-iam/app/core/service/internal/data/ent/internalmessagecategory"
@@ -43,6 +44,8 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/policyevaluationlog"
 	"go-wind-iam/app/core/service/internal/data/ent/position"
 	"go-wind-iam/app/core/service/internal/data/ent/predicate"
+	"go-wind-iam/app/core/service/internal/data/ent/privilegeelevation"
+	"go-wind-iam/app/core/service/internal/data/ent/relationtuple"
 	"go-wind-iam/app/core/service/internal/data/ent/role"
 	"go-wind-iam/app/core/service/internal/data/ent/rolemetadata"
 	"go-wind-iam/app/core/service/internal/data/ent/rolepermission"
@@ -84,6 +87,7 @@ const (
 	TypeDictEntry                = "DictEntry"
 	TypeDictEntryI18n            = "DictEntryI18n"
 	TypeDictType                 = "DictType"
+	TypeDynamicGroup             = "DynamicGroup"
 	TypeIdentityProvider         = "IdentityProvider"
 	TypeInternalMessage          = "InternalMessage"
 	TypeInternalMessageCategory  = "InternalMessageCategory"
@@ -108,6 +112,8 @@ const (
 	TypePermissionPolicy         = "PermissionPolicy"
 	TypePolicyEvaluationLog      = "PolicyEvaluationLog"
 	TypePosition                 = "Position"
+	TypePrivilegeElevation       = "PrivilegeElevation"
+	TypeRelationTuple            = "RelationTuple"
 	TypeRole                     = "Role"
 	TypeRoleMetadata             = "RoleMetadata"
 	TypeRolePermission           = "RolePermission"
@@ -13083,6 +13089,1589 @@ func (m *DictTypeMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown DictType edge %s", name)
+}
+
+// DynamicGroupMutation represents an operation that mutates the DynamicGroup nodes in the graph.
+type DynamicGroupMutation struct {
+	config
+	op                 Op
+	typ                string
+	id                 *int64
+	created_at         *time.Time
+	updated_at         *time.Time
+	deleted_at         *time.Time
+	created_by         *int64
+	addcreated_by      *int64
+	updated_by         *int64
+	addupdated_by      *int64
+	deleted_by         *int64
+	adddeleted_by      *int64
+	name               *string
+	code               *string
+	description        *string
+	rule               *string
+	role_id            *int64
+	addrole_id         *int64
+	status             *dynamicgroup.Status
+	last_reconciled_at *time.Time
+	member_count       *int32
+	addmember_count    *int32
+	tenant_id          *int64
+	addtenant_id       *int64
+	clearedFields      map[string]struct{}
+	done               bool
+	oldValue           func(context.Context) (*DynamicGroup, error)
+	predicates         []predicate.DynamicGroup
+}
+
+var _ ent.Mutation = (*DynamicGroupMutation)(nil)
+
+// dynamicgroupOption allows management of the mutation configuration using functional options.
+type dynamicgroupOption func(*DynamicGroupMutation)
+
+// newDynamicGroupMutation creates new mutation for the DynamicGroup entity.
+func newDynamicGroupMutation(c config, op Op, opts ...dynamicgroupOption) *DynamicGroupMutation {
+	m := &DynamicGroupMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeDynamicGroup,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withDynamicGroupID sets the ID field of the mutation.
+func withDynamicGroupID(id int64) dynamicgroupOption {
+	return func(m *DynamicGroupMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *DynamicGroup
+		)
+		m.oldValue = func(ctx context.Context) (*DynamicGroup, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().DynamicGroup.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withDynamicGroup sets the old DynamicGroup of the mutation.
+func withDynamicGroup(node *DynamicGroup) dynamicgroupOption {
+	return func(m *DynamicGroupMutation) {
+		m.oldValue = func(context.Context) (*DynamicGroup, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m DynamicGroupMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m DynamicGroupMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of DynamicGroup entities.
+func (m *DynamicGroupMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *DynamicGroupMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *DynamicGroupMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().DynamicGroup.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *DynamicGroupMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *DynamicGroupMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the DynamicGroup entity.
+// If the DynamicGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DynamicGroupMutation) OldCreatedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ClearCreatedAt clears the value of the "created_at" field.
+func (m *DynamicGroupMutation) ClearCreatedAt() {
+	m.created_at = nil
+	m.clearedFields[dynamicgroup.FieldCreatedAt] = struct{}{}
+}
+
+// CreatedAtCleared returns if the "created_at" field was cleared in this mutation.
+func (m *DynamicGroupMutation) CreatedAtCleared() bool {
+	_, ok := m.clearedFields[dynamicgroup.FieldCreatedAt]
+	return ok
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *DynamicGroupMutation) ResetCreatedAt() {
+	m.created_at = nil
+	delete(m.clearedFields, dynamicgroup.FieldCreatedAt)
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *DynamicGroupMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *DynamicGroupMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the DynamicGroup entity.
+// If the DynamicGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DynamicGroupMutation) OldUpdatedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ClearUpdatedAt clears the value of the "updated_at" field.
+func (m *DynamicGroupMutation) ClearUpdatedAt() {
+	m.updated_at = nil
+	m.clearedFields[dynamicgroup.FieldUpdatedAt] = struct{}{}
+}
+
+// UpdatedAtCleared returns if the "updated_at" field was cleared in this mutation.
+func (m *DynamicGroupMutation) UpdatedAtCleared() bool {
+	_, ok := m.clearedFields[dynamicgroup.FieldUpdatedAt]
+	return ok
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *DynamicGroupMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+	delete(m.clearedFields, dynamicgroup.FieldUpdatedAt)
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *DynamicGroupMutation) SetDeletedAt(t time.Time) {
+	m.deleted_at = &t
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *DynamicGroupMutation) DeletedAt() (r time.Time, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the DynamicGroup entity.
+// If the DynamicGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DynamicGroupMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (m *DynamicGroupMutation) ClearDeletedAt() {
+	m.deleted_at = nil
+	m.clearedFields[dynamicgroup.FieldDeletedAt] = struct{}{}
+}
+
+// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
+func (m *DynamicGroupMutation) DeletedAtCleared() bool {
+	_, ok := m.clearedFields[dynamicgroup.FieldDeletedAt]
+	return ok
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *DynamicGroupMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	delete(m.clearedFields, dynamicgroup.FieldDeletedAt)
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *DynamicGroupMutation) SetCreatedBy(i int64) {
+	m.created_by = &i
+	m.addcreated_by = nil
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *DynamicGroupMutation) CreatedBy() (r int64, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the DynamicGroup entity.
+// If the DynamicGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DynamicGroupMutation) OldCreatedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// AddCreatedBy adds i to the "created_by" field.
+func (m *DynamicGroupMutation) AddCreatedBy(i int64) {
+	if m.addcreated_by != nil {
+		*m.addcreated_by += i
+	} else {
+		m.addcreated_by = &i
+	}
+}
+
+// AddedCreatedBy returns the value that was added to the "created_by" field in this mutation.
+func (m *DynamicGroupMutation) AddedCreatedBy() (r int64, exists bool) {
+	v := m.addcreated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *DynamicGroupMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.addcreated_by = nil
+	m.clearedFields[dynamicgroup.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *DynamicGroupMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[dynamicgroup.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *DynamicGroupMutation) ResetCreatedBy() {
+	m.created_by = nil
+	m.addcreated_by = nil
+	delete(m.clearedFields, dynamicgroup.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *DynamicGroupMutation) SetUpdatedBy(i int64) {
+	m.updated_by = &i
+	m.addupdated_by = nil
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *DynamicGroupMutation) UpdatedBy() (r int64, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the DynamicGroup entity.
+// If the DynamicGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DynamicGroupMutation) OldUpdatedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// AddUpdatedBy adds i to the "updated_by" field.
+func (m *DynamicGroupMutation) AddUpdatedBy(i int64) {
+	if m.addupdated_by != nil {
+		*m.addupdated_by += i
+	} else {
+		m.addupdated_by = &i
+	}
+}
+
+// AddedUpdatedBy returns the value that was added to the "updated_by" field in this mutation.
+func (m *DynamicGroupMutation) AddedUpdatedBy() (r int64, exists bool) {
+	v := m.addupdated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *DynamicGroupMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.addupdated_by = nil
+	m.clearedFields[dynamicgroup.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *DynamicGroupMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[dynamicgroup.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *DynamicGroupMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	m.addupdated_by = nil
+	delete(m.clearedFields, dynamicgroup.FieldUpdatedBy)
+}
+
+// SetDeletedBy sets the "deleted_by" field.
+func (m *DynamicGroupMutation) SetDeletedBy(i int64) {
+	m.deleted_by = &i
+	m.adddeleted_by = nil
+}
+
+// DeletedBy returns the value of the "deleted_by" field in the mutation.
+func (m *DynamicGroupMutation) DeletedBy() (r int64, exists bool) {
+	v := m.deleted_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedBy returns the old "deleted_by" field's value of the DynamicGroup entity.
+// If the DynamicGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DynamicGroupMutation) OldDeletedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedBy: %w", err)
+	}
+	return oldValue.DeletedBy, nil
+}
+
+// AddDeletedBy adds i to the "deleted_by" field.
+func (m *DynamicGroupMutation) AddDeletedBy(i int64) {
+	if m.adddeleted_by != nil {
+		*m.adddeleted_by += i
+	} else {
+		m.adddeleted_by = &i
+	}
+}
+
+// AddedDeletedBy returns the value that was added to the "deleted_by" field in this mutation.
+func (m *DynamicGroupMutation) AddedDeletedBy() (r int64, exists bool) {
+	v := m.adddeleted_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearDeletedBy clears the value of the "deleted_by" field.
+func (m *DynamicGroupMutation) ClearDeletedBy() {
+	m.deleted_by = nil
+	m.adddeleted_by = nil
+	m.clearedFields[dynamicgroup.FieldDeletedBy] = struct{}{}
+}
+
+// DeletedByCleared returns if the "deleted_by" field was cleared in this mutation.
+func (m *DynamicGroupMutation) DeletedByCleared() bool {
+	_, ok := m.clearedFields[dynamicgroup.FieldDeletedBy]
+	return ok
+}
+
+// ResetDeletedBy resets all changes to the "deleted_by" field.
+func (m *DynamicGroupMutation) ResetDeletedBy() {
+	m.deleted_by = nil
+	m.adddeleted_by = nil
+	delete(m.clearedFields, dynamicgroup.FieldDeletedBy)
+}
+
+// SetName sets the "name" field.
+func (m *DynamicGroupMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *DynamicGroupMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the DynamicGroup entity.
+// If the DynamicGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DynamicGroupMutation) OldName(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ClearName clears the value of the "name" field.
+func (m *DynamicGroupMutation) ClearName() {
+	m.name = nil
+	m.clearedFields[dynamicgroup.FieldName] = struct{}{}
+}
+
+// NameCleared returns if the "name" field was cleared in this mutation.
+func (m *DynamicGroupMutation) NameCleared() bool {
+	_, ok := m.clearedFields[dynamicgroup.FieldName]
+	return ok
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *DynamicGroupMutation) ResetName() {
+	m.name = nil
+	delete(m.clearedFields, dynamicgroup.FieldName)
+}
+
+// SetCode sets the "code" field.
+func (m *DynamicGroupMutation) SetCode(s string) {
+	m.code = &s
+}
+
+// Code returns the value of the "code" field in the mutation.
+func (m *DynamicGroupMutation) Code() (r string, exists bool) {
+	v := m.code
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCode returns the old "code" field's value of the DynamicGroup entity.
+// If the DynamicGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DynamicGroupMutation) OldCode(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCode: %w", err)
+	}
+	return oldValue.Code, nil
+}
+
+// ClearCode clears the value of the "code" field.
+func (m *DynamicGroupMutation) ClearCode() {
+	m.code = nil
+	m.clearedFields[dynamicgroup.FieldCode] = struct{}{}
+}
+
+// CodeCleared returns if the "code" field was cleared in this mutation.
+func (m *DynamicGroupMutation) CodeCleared() bool {
+	_, ok := m.clearedFields[dynamicgroup.FieldCode]
+	return ok
+}
+
+// ResetCode resets all changes to the "code" field.
+func (m *DynamicGroupMutation) ResetCode() {
+	m.code = nil
+	delete(m.clearedFields, dynamicgroup.FieldCode)
+}
+
+// SetDescription sets the "description" field.
+func (m *DynamicGroupMutation) SetDescription(s string) {
+	m.description = &s
+}
+
+// Description returns the value of the "description" field in the mutation.
+func (m *DynamicGroupMutation) Description() (r string, exists bool) {
+	v := m.description
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDescription returns the old "description" field's value of the DynamicGroup entity.
+// If the DynamicGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DynamicGroupMutation) OldDescription(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDescription is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDescription requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDescription: %w", err)
+	}
+	return oldValue.Description, nil
+}
+
+// ClearDescription clears the value of the "description" field.
+func (m *DynamicGroupMutation) ClearDescription() {
+	m.description = nil
+	m.clearedFields[dynamicgroup.FieldDescription] = struct{}{}
+}
+
+// DescriptionCleared returns if the "description" field was cleared in this mutation.
+func (m *DynamicGroupMutation) DescriptionCleared() bool {
+	_, ok := m.clearedFields[dynamicgroup.FieldDescription]
+	return ok
+}
+
+// ResetDescription resets all changes to the "description" field.
+func (m *DynamicGroupMutation) ResetDescription() {
+	m.description = nil
+	delete(m.clearedFields, dynamicgroup.FieldDescription)
+}
+
+// SetRule sets the "rule" field.
+func (m *DynamicGroupMutation) SetRule(s string) {
+	m.rule = &s
+}
+
+// Rule returns the value of the "rule" field in the mutation.
+func (m *DynamicGroupMutation) Rule() (r string, exists bool) {
+	v := m.rule
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRule returns the old "rule" field's value of the DynamicGroup entity.
+// If the DynamicGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DynamicGroupMutation) OldRule(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRule is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRule requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRule: %w", err)
+	}
+	return oldValue.Rule, nil
+}
+
+// ClearRule clears the value of the "rule" field.
+func (m *DynamicGroupMutation) ClearRule() {
+	m.rule = nil
+	m.clearedFields[dynamicgroup.FieldRule] = struct{}{}
+}
+
+// RuleCleared returns if the "rule" field was cleared in this mutation.
+func (m *DynamicGroupMutation) RuleCleared() bool {
+	_, ok := m.clearedFields[dynamicgroup.FieldRule]
+	return ok
+}
+
+// ResetRule resets all changes to the "rule" field.
+func (m *DynamicGroupMutation) ResetRule() {
+	m.rule = nil
+	delete(m.clearedFields, dynamicgroup.FieldRule)
+}
+
+// SetRoleID sets the "role_id" field.
+func (m *DynamicGroupMutation) SetRoleID(i int64) {
+	m.role_id = &i
+	m.addrole_id = nil
+}
+
+// RoleID returns the value of the "role_id" field in the mutation.
+func (m *DynamicGroupMutation) RoleID() (r int64, exists bool) {
+	v := m.role_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRoleID returns the old "role_id" field's value of the DynamicGroup entity.
+// If the DynamicGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DynamicGroupMutation) OldRoleID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRoleID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRoleID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRoleID: %w", err)
+	}
+	return oldValue.RoleID, nil
+}
+
+// AddRoleID adds i to the "role_id" field.
+func (m *DynamicGroupMutation) AddRoleID(i int64) {
+	if m.addrole_id != nil {
+		*m.addrole_id += i
+	} else {
+		m.addrole_id = &i
+	}
+}
+
+// AddedRoleID returns the value that was added to the "role_id" field in this mutation.
+func (m *DynamicGroupMutation) AddedRoleID() (r int64, exists bool) {
+	v := m.addrole_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearRoleID clears the value of the "role_id" field.
+func (m *DynamicGroupMutation) ClearRoleID() {
+	m.role_id = nil
+	m.addrole_id = nil
+	m.clearedFields[dynamicgroup.FieldRoleID] = struct{}{}
+}
+
+// RoleIDCleared returns if the "role_id" field was cleared in this mutation.
+func (m *DynamicGroupMutation) RoleIDCleared() bool {
+	_, ok := m.clearedFields[dynamicgroup.FieldRoleID]
+	return ok
+}
+
+// ResetRoleID resets all changes to the "role_id" field.
+func (m *DynamicGroupMutation) ResetRoleID() {
+	m.role_id = nil
+	m.addrole_id = nil
+	delete(m.clearedFields, dynamicgroup.FieldRoleID)
+}
+
+// SetStatus sets the "status" field.
+func (m *DynamicGroupMutation) SetStatus(d dynamicgroup.Status) {
+	m.status = &d
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *DynamicGroupMutation) Status() (r dynamicgroup.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the DynamicGroup entity.
+// If the DynamicGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DynamicGroupMutation) OldStatus(ctx context.Context) (v *dynamicgroup.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ClearStatus clears the value of the "status" field.
+func (m *DynamicGroupMutation) ClearStatus() {
+	m.status = nil
+	m.clearedFields[dynamicgroup.FieldStatus] = struct{}{}
+}
+
+// StatusCleared returns if the "status" field was cleared in this mutation.
+func (m *DynamicGroupMutation) StatusCleared() bool {
+	_, ok := m.clearedFields[dynamicgroup.FieldStatus]
+	return ok
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *DynamicGroupMutation) ResetStatus() {
+	m.status = nil
+	delete(m.clearedFields, dynamicgroup.FieldStatus)
+}
+
+// SetLastReconciledAt sets the "last_reconciled_at" field.
+func (m *DynamicGroupMutation) SetLastReconciledAt(t time.Time) {
+	m.last_reconciled_at = &t
+}
+
+// LastReconciledAt returns the value of the "last_reconciled_at" field in the mutation.
+func (m *DynamicGroupMutation) LastReconciledAt() (r time.Time, exists bool) {
+	v := m.last_reconciled_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastReconciledAt returns the old "last_reconciled_at" field's value of the DynamicGroup entity.
+// If the DynamicGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DynamicGroupMutation) OldLastReconciledAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastReconciledAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastReconciledAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastReconciledAt: %w", err)
+	}
+	return oldValue.LastReconciledAt, nil
+}
+
+// ClearLastReconciledAt clears the value of the "last_reconciled_at" field.
+func (m *DynamicGroupMutation) ClearLastReconciledAt() {
+	m.last_reconciled_at = nil
+	m.clearedFields[dynamicgroup.FieldLastReconciledAt] = struct{}{}
+}
+
+// LastReconciledAtCleared returns if the "last_reconciled_at" field was cleared in this mutation.
+func (m *DynamicGroupMutation) LastReconciledAtCleared() bool {
+	_, ok := m.clearedFields[dynamicgroup.FieldLastReconciledAt]
+	return ok
+}
+
+// ResetLastReconciledAt resets all changes to the "last_reconciled_at" field.
+func (m *DynamicGroupMutation) ResetLastReconciledAt() {
+	m.last_reconciled_at = nil
+	delete(m.clearedFields, dynamicgroup.FieldLastReconciledAt)
+}
+
+// SetMemberCount sets the "member_count" field.
+func (m *DynamicGroupMutation) SetMemberCount(i int32) {
+	m.member_count = &i
+	m.addmember_count = nil
+}
+
+// MemberCount returns the value of the "member_count" field in the mutation.
+func (m *DynamicGroupMutation) MemberCount() (r int32, exists bool) {
+	v := m.member_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMemberCount returns the old "member_count" field's value of the DynamicGroup entity.
+// If the DynamicGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DynamicGroupMutation) OldMemberCount(ctx context.Context) (v *int32, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMemberCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMemberCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMemberCount: %w", err)
+	}
+	return oldValue.MemberCount, nil
+}
+
+// AddMemberCount adds i to the "member_count" field.
+func (m *DynamicGroupMutation) AddMemberCount(i int32) {
+	if m.addmember_count != nil {
+		*m.addmember_count += i
+	} else {
+		m.addmember_count = &i
+	}
+}
+
+// AddedMemberCount returns the value that was added to the "member_count" field in this mutation.
+func (m *DynamicGroupMutation) AddedMemberCount() (r int32, exists bool) {
+	v := m.addmember_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearMemberCount clears the value of the "member_count" field.
+func (m *DynamicGroupMutation) ClearMemberCount() {
+	m.member_count = nil
+	m.addmember_count = nil
+	m.clearedFields[dynamicgroup.FieldMemberCount] = struct{}{}
+}
+
+// MemberCountCleared returns if the "member_count" field was cleared in this mutation.
+func (m *DynamicGroupMutation) MemberCountCleared() bool {
+	_, ok := m.clearedFields[dynamicgroup.FieldMemberCount]
+	return ok
+}
+
+// ResetMemberCount resets all changes to the "member_count" field.
+func (m *DynamicGroupMutation) ResetMemberCount() {
+	m.member_count = nil
+	m.addmember_count = nil
+	delete(m.clearedFields, dynamicgroup.FieldMemberCount)
+}
+
+// SetTenantID sets the "tenant_id" field.
+func (m *DynamicGroupMutation) SetTenantID(i int64) {
+	m.tenant_id = &i
+	m.addtenant_id = nil
+}
+
+// TenantID returns the value of the "tenant_id" field in the mutation.
+func (m *DynamicGroupMutation) TenantID() (r int64, exists bool) {
+	v := m.tenant_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTenantID returns the old "tenant_id" field's value of the DynamicGroup entity.
+// If the DynamicGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DynamicGroupMutation) OldTenantID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTenantID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
+	}
+	return oldValue.TenantID, nil
+}
+
+// AddTenantID adds i to the "tenant_id" field.
+func (m *DynamicGroupMutation) AddTenantID(i int64) {
+	if m.addtenant_id != nil {
+		*m.addtenant_id += i
+	} else {
+		m.addtenant_id = &i
+	}
+}
+
+// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
+func (m *DynamicGroupMutation) AddedTenantID() (r int64, exists bool) {
+	v := m.addtenant_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearTenantID clears the value of the "tenant_id" field.
+func (m *DynamicGroupMutation) ClearTenantID() {
+	m.tenant_id = nil
+	m.addtenant_id = nil
+	m.clearedFields[dynamicgroup.FieldTenantID] = struct{}{}
+}
+
+// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
+func (m *DynamicGroupMutation) TenantIDCleared() bool {
+	_, ok := m.clearedFields[dynamicgroup.FieldTenantID]
+	return ok
+}
+
+// ResetTenantID resets all changes to the "tenant_id" field.
+func (m *DynamicGroupMutation) ResetTenantID() {
+	m.tenant_id = nil
+	m.addtenant_id = nil
+	delete(m.clearedFields, dynamicgroup.FieldTenantID)
+}
+
+// Where appends a list predicates to the DynamicGroupMutation builder.
+func (m *DynamicGroupMutation) Where(ps ...predicate.DynamicGroup) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the DynamicGroupMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *DynamicGroupMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.DynamicGroup, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *DynamicGroupMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *DynamicGroupMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (DynamicGroup).
+func (m *DynamicGroupMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *DynamicGroupMutation) Fields() []string {
+	fields := make([]string, 0, 15)
+	if m.created_at != nil {
+		fields = append(fields, dynamicgroup.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, dynamicgroup.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, dynamicgroup.FieldDeletedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, dynamicgroup.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, dynamicgroup.FieldUpdatedBy)
+	}
+	if m.deleted_by != nil {
+		fields = append(fields, dynamicgroup.FieldDeletedBy)
+	}
+	if m.name != nil {
+		fields = append(fields, dynamicgroup.FieldName)
+	}
+	if m.code != nil {
+		fields = append(fields, dynamicgroup.FieldCode)
+	}
+	if m.description != nil {
+		fields = append(fields, dynamicgroup.FieldDescription)
+	}
+	if m.rule != nil {
+		fields = append(fields, dynamicgroup.FieldRule)
+	}
+	if m.role_id != nil {
+		fields = append(fields, dynamicgroup.FieldRoleID)
+	}
+	if m.status != nil {
+		fields = append(fields, dynamicgroup.FieldStatus)
+	}
+	if m.last_reconciled_at != nil {
+		fields = append(fields, dynamicgroup.FieldLastReconciledAt)
+	}
+	if m.member_count != nil {
+		fields = append(fields, dynamicgroup.FieldMemberCount)
+	}
+	if m.tenant_id != nil {
+		fields = append(fields, dynamicgroup.FieldTenantID)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *DynamicGroupMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case dynamicgroup.FieldCreatedAt:
+		return m.CreatedAt()
+	case dynamicgroup.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case dynamicgroup.FieldDeletedAt:
+		return m.DeletedAt()
+	case dynamicgroup.FieldCreatedBy:
+		return m.CreatedBy()
+	case dynamicgroup.FieldUpdatedBy:
+		return m.UpdatedBy()
+	case dynamicgroup.FieldDeletedBy:
+		return m.DeletedBy()
+	case dynamicgroup.FieldName:
+		return m.Name()
+	case dynamicgroup.FieldCode:
+		return m.Code()
+	case dynamicgroup.FieldDescription:
+		return m.Description()
+	case dynamicgroup.FieldRule:
+		return m.Rule()
+	case dynamicgroup.FieldRoleID:
+		return m.RoleID()
+	case dynamicgroup.FieldStatus:
+		return m.Status()
+	case dynamicgroup.FieldLastReconciledAt:
+		return m.LastReconciledAt()
+	case dynamicgroup.FieldMemberCount:
+		return m.MemberCount()
+	case dynamicgroup.FieldTenantID:
+		return m.TenantID()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *DynamicGroupMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case dynamicgroup.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case dynamicgroup.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case dynamicgroup.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case dynamicgroup.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case dynamicgroup.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
+	case dynamicgroup.FieldDeletedBy:
+		return m.OldDeletedBy(ctx)
+	case dynamicgroup.FieldName:
+		return m.OldName(ctx)
+	case dynamicgroup.FieldCode:
+		return m.OldCode(ctx)
+	case dynamicgroup.FieldDescription:
+		return m.OldDescription(ctx)
+	case dynamicgroup.FieldRule:
+		return m.OldRule(ctx)
+	case dynamicgroup.FieldRoleID:
+		return m.OldRoleID(ctx)
+	case dynamicgroup.FieldStatus:
+		return m.OldStatus(ctx)
+	case dynamicgroup.FieldLastReconciledAt:
+		return m.OldLastReconciledAt(ctx)
+	case dynamicgroup.FieldMemberCount:
+		return m.OldMemberCount(ctx)
+	case dynamicgroup.FieldTenantID:
+		return m.OldTenantID(ctx)
+	}
+	return nil, fmt.Errorf("unknown DynamicGroup field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DynamicGroupMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case dynamicgroup.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case dynamicgroup.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case dynamicgroup.FieldDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case dynamicgroup.FieldCreatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case dynamicgroup.FieldUpdatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
+		return nil
+	case dynamicgroup.FieldDeletedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedBy(v)
+		return nil
+	case dynamicgroup.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case dynamicgroup.FieldCode:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCode(v)
+		return nil
+	case dynamicgroup.FieldDescription:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDescription(v)
+		return nil
+	case dynamicgroup.FieldRule:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRule(v)
+		return nil
+	case dynamicgroup.FieldRoleID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRoleID(v)
+		return nil
+	case dynamicgroup.FieldStatus:
+		v, ok := value.(dynamicgroup.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case dynamicgroup.FieldLastReconciledAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastReconciledAt(v)
+		return nil
+	case dynamicgroup.FieldMemberCount:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMemberCount(v)
+		return nil
+	case dynamicgroup.FieldTenantID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTenantID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown DynamicGroup field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *DynamicGroupMutation) AddedFields() []string {
+	var fields []string
+	if m.addcreated_by != nil {
+		fields = append(fields, dynamicgroup.FieldCreatedBy)
+	}
+	if m.addupdated_by != nil {
+		fields = append(fields, dynamicgroup.FieldUpdatedBy)
+	}
+	if m.adddeleted_by != nil {
+		fields = append(fields, dynamicgroup.FieldDeletedBy)
+	}
+	if m.addrole_id != nil {
+		fields = append(fields, dynamicgroup.FieldRoleID)
+	}
+	if m.addmember_count != nil {
+		fields = append(fields, dynamicgroup.FieldMemberCount)
+	}
+	if m.addtenant_id != nil {
+		fields = append(fields, dynamicgroup.FieldTenantID)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *DynamicGroupMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case dynamicgroup.FieldCreatedBy:
+		return m.AddedCreatedBy()
+	case dynamicgroup.FieldUpdatedBy:
+		return m.AddedUpdatedBy()
+	case dynamicgroup.FieldDeletedBy:
+		return m.AddedDeletedBy()
+	case dynamicgroup.FieldRoleID:
+		return m.AddedRoleID()
+	case dynamicgroup.FieldMemberCount:
+		return m.AddedMemberCount()
+	case dynamicgroup.FieldTenantID:
+		return m.AddedTenantID()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DynamicGroupMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case dynamicgroup.FieldCreatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCreatedBy(v)
+		return nil
+	case dynamicgroup.FieldUpdatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUpdatedBy(v)
+		return nil
+	case dynamicgroup.FieldDeletedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDeletedBy(v)
+		return nil
+	case dynamicgroup.FieldRoleID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRoleID(v)
+		return nil
+	case dynamicgroup.FieldMemberCount:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddMemberCount(v)
+		return nil
+	case dynamicgroup.FieldTenantID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTenantID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown DynamicGroup numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *DynamicGroupMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(dynamicgroup.FieldCreatedAt) {
+		fields = append(fields, dynamicgroup.FieldCreatedAt)
+	}
+	if m.FieldCleared(dynamicgroup.FieldUpdatedAt) {
+		fields = append(fields, dynamicgroup.FieldUpdatedAt)
+	}
+	if m.FieldCleared(dynamicgroup.FieldDeletedAt) {
+		fields = append(fields, dynamicgroup.FieldDeletedAt)
+	}
+	if m.FieldCleared(dynamicgroup.FieldCreatedBy) {
+		fields = append(fields, dynamicgroup.FieldCreatedBy)
+	}
+	if m.FieldCleared(dynamicgroup.FieldUpdatedBy) {
+		fields = append(fields, dynamicgroup.FieldUpdatedBy)
+	}
+	if m.FieldCleared(dynamicgroup.FieldDeletedBy) {
+		fields = append(fields, dynamicgroup.FieldDeletedBy)
+	}
+	if m.FieldCleared(dynamicgroup.FieldName) {
+		fields = append(fields, dynamicgroup.FieldName)
+	}
+	if m.FieldCleared(dynamicgroup.FieldCode) {
+		fields = append(fields, dynamicgroup.FieldCode)
+	}
+	if m.FieldCleared(dynamicgroup.FieldDescription) {
+		fields = append(fields, dynamicgroup.FieldDescription)
+	}
+	if m.FieldCleared(dynamicgroup.FieldRule) {
+		fields = append(fields, dynamicgroup.FieldRule)
+	}
+	if m.FieldCleared(dynamicgroup.FieldRoleID) {
+		fields = append(fields, dynamicgroup.FieldRoleID)
+	}
+	if m.FieldCleared(dynamicgroup.FieldStatus) {
+		fields = append(fields, dynamicgroup.FieldStatus)
+	}
+	if m.FieldCleared(dynamicgroup.FieldLastReconciledAt) {
+		fields = append(fields, dynamicgroup.FieldLastReconciledAt)
+	}
+	if m.FieldCleared(dynamicgroup.FieldMemberCount) {
+		fields = append(fields, dynamicgroup.FieldMemberCount)
+	}
+	if m.FieldCleared(dynamicgroup.FieldTenantID) {
+		fields = append(fields, dynamicgroup.FieldTenantID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *DynamicGroupMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *DynamicGroupMutation) ClearField(name string) error {
+	switch name {
+	case dynamicgroup.FieldCreatedAt:
+		m.ClearCreatedAt()
+		return nil
+	case dynamicgroup.FieldUpdatedAt:
+		m.ClearUpdatedAt()
+		return nil
+	case dynamicgroup.FieldDeletedAt:
+		m.ClearDeletedAt()
+		return nil
+	case dynamicgroup.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case dynamicgroup.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	case dynamicgroup.FieldDeletedBy:
+		m.ClearDeletedBy()
+		return nil
+	case dynamicgroup.FieldName:
+		m.ClearName()
+		return nil
+	case dynamicgroup.FieldCode:
+		m.ClearCode()
+		return nil
+	case dynamicgroup.FieldDescription:
+		m.ClearDescription()
+		return nil
+	case dynamicgroup.FieldRule:
+		m.ClearRule()
+		return nil
+	case dynamicgroup.FieldRoleID:
+		m.ClearRoleID()
+		return nil
+	case dynamicgroup.FieldStatus:
+		m.ClearStatus()
+		return nil
+	case dynamicgroup.FieldLastReconciledAt:
+		m.ClearLastReconciledAt()
+		return nil
+	case dynamicgroup.FieldMemberCount:
+		m.ClearMemberCount()
+		return nil
+	case dynamicgroup.FieldTenantID:
+		m.ClearTenantID()
+		return nil
+	}
+	return fmt.Errorf("unknown DynamicGroup nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *DynamicGroupMutation) ResetField(name string) error {
+	switch name {
+	case dynamicgroup.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case dynamicgroup.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case dynamicgroup.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case dynamicgroup.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case dynamicgroup.FieldUpdatedBy:
+		m.ResetUpdatedBy()
+		return nil
+	case dynamicgroup.FieldDeletedBy:
+		m.ResetDeletedBy()
+		return nil
+	case dynamicgroup.FieldName:
+		m.ResetName()
+		return nil
+	case dynamicgroup.FieldCode:
+		m.ResetCode()
+		return nil
+	case dynamicgroup.FieldDescription:
+		m.ResetDescription()
+		return nil
+	case dynamicgroup.FieldRule:
+		m.ResetRule()
+		return nil
+	case dynamicgroup.FieldRoleID:
+		m.ResetRoleID()
+		return nil
+	case dynamicgroup.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case dynamicgroup.FieldLastReconciledAt:
+		m.ResetLastReconciledAt()
+		return nil
+	case dynamicgroup.FieldMemberCount:
+		m.ResetMemberCount()
+		return nil
+	case dynamicgroup.FieldTenantID:
+		m.ResetTenantID()
+		return nil
+	}
+	return fmt.Errorf("unknown DynamicGroup field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *DynamicGroupMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *DynamicGroupMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *DynamicGroupMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *DynamicGroupMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *DynamicGroupMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *DynamicGroupMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *DynamicGroupMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown DynamicGroup unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *DynamicGroupMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown DynamicGroup edge %s", name)
 }
 
 // IdentityProviderMutation represents an operation that mutates the IdentityProvider nodes in the graph.
@@ -48935,6 +50524,3023 @@ func (m *PositionMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown Position edge %s", name)
 }
 
+// PrivilegeElevationMutation represents an operation that mutates the PrivilegeElevation nodes in the graph.
+type PrivilegeElevationMutation struct {
+	config
+	op                  Op
+	typ                 string
+	id                  *int64
+	created_at          *time.Time
+	updated_at          *time.Time
+	deleted_at          *time.Time
+	created_by          *int64
+	addcreated_by       *int64
+	updated_by          *int64
+	addupdated_by       *int64
+	deleted_by          *int64
+	adddeleted_by       *int64
+	tenant_id           *int64
+	addtenant_id        *int64
+	user_id             *int64
+	adduser_id          *int64
+	role_id             *int64
+	addrole_id          *int64
+	status              *privilegeelevation.Status
+	reason              *string
+	approve_comment     *string
+	approver_id         *int64
+	addapprover_id      *int64
+	approved_at         *time.Time
+	start_at            *time.Time
+	expires_at          *time.Time
+	duration_minutes    *int32
+	addduration_minutes *int32
+	require_approval    *bool
+	clearedFields       map[string]struct{}
+	done                bool
+	oldValue            func(context.Context) (*PrivilegeElevation, error)
+	predicates          []predicate.PrivilegeElevation
+}
+
+var _ ent.Mutation = (*PrivilegeElevationMutation)(nil)
+
+// privilegeelevationOption allows management of the mutation configuration using functional options.
+type privilegeelevationOption func(*PrivilegeElevationMutation)
+
+// newPrivilegeElevationMutation creates new mutation for the PrivilegeElevation entity.
+func newPrivilegeElevationMutation(c config, op Op, opts ...privilegeelevationOption) *PrivilegeElevationMutation {
+	m := &PrivilegeElevationMutation{
+		config:        c,
+		op:            op,
+		typ:           TypePrivilegeElevation,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withPrivilegeElevationID sets the ID field of the mutation.
+func withPrivilegeElevationID(id int64) privilegeelevationOption {
+	return func(m *PrivilegeElevationMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *PrivilegeElevation
+		)
+		m.oldValue = func(ctx context.Context) (*PrivilegeElevation, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().PrivilegeElevation.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withPrivilegeElevation sets the old PrivilegeElevation of the mutation.
+func withPrivilegeElevation(node *PrivilegeElevation) privilegeelevationOption {
+	return func(m *PrivilegeElevationMutation) {
+		m.oldValue = func(context.Context) (*PrivilegeElevation, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m PrivilegeElevationMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m PrivilegeElevationMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of PrivilegeElevation entities.
+func (m *PrivilegeElevationMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *PrivilegeElevationMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *PrivilegeElevationMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().PrivilegeElevation.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *PrivilegeElevationMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *PrivilegeElevationMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the PrivilegeElevation entity.
+// If the PrivilegeElevation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PrivilegeElevationMutation) OldCreatedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ClearCreatedAt clears the value of the "created_at" field.
+func (m *PrivilegeElevationMutation) ClearCreatedAt() {
+	m.created_at = nil
+	m.clearedFields[privilegeelevation.FieldCreatedAt] = struct{}{}
+}
+
+// CreatedAtCleared returns if the "created_at" field was cleared in this mutation.
+func (m *PrivilegeElevationMutation) CreatedAtCleared() bool {
+	_, ok := m.clearedFields[privilegeelevation.FieldCreatedAt]
+	return ok
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *PrivilegeElevationMutation) ResetCreatedAt() {
+	m.created_at = nil
+	delete(m.clearedFields, privilegeelevation.FieldCreatedAt)
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *PrivilegeElevationMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *PrivilegeElevationMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the PrivilegeElevation entity.
+// If the PrivilegeElevation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PrivilegeElevationMutation) OldUpdatedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ClearUpdatedAt clears the value of the "updated_at" field.
+func (m *PrivilegeElevationMutation) ClearUpdatedAt() {
+	m.updated_at = nil
+	m.clearedFields[privilegeelevation.FieldUpdatedAt] = struct{}{}
+}
+
+// UpdatedAtCleared returns if the "updated_at" field was cleared in this mutation.
+func (m *PrivilegeElevationMutation) UpdatedAtCleared() bool {
+	_, ok := m.clearedFields[privilegeelevation.FieldUpdatedAt]
+	return ok
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *PrivilegeElevationMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+	delete(m.clearedFields, privilegeelevation.FieldUpdatedAt)
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *PrivilegeElevationMutation) SetDeletedAt(t time.Time) {
+	m.deleted_at = &t
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *PrivilegeElevationMutation) DeletedAt() (r time.Time, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the PrivilegeElevation entity.
+// If the PrivilegeElevation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PrivilegeElevationMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (m *PrivilegeElevationMutation) ClearDeletedAt() {
+	m.deleted_at = nil
+	m.clearedFields[privilegeelevation.FieldDeletedAt] = struct{}{}
+}
+
+// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
+func (m *PrivilegeElevationMutation) DeletedAtCleared() bool {
+	_, ok := m.clearedFields[privilegeelevation.FieldDeletedAt]
+	return ok
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *PrivilegeElevationMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	delete(m.clearedFields, privilegeelevation.FieldDeletedAt)
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *PrivilegeElevationMutation) SetCreatedBy(i int64) {
+	m.created_by = &i
+	m.addcreated_by = nil
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *PrivilegeElevationMutation) CreatedBy() (r int64, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the PrivilegeElevation entity.
+// If the PrivilegeElevation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PrivilegeElevationMutation) OldCreatedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// AddCreatedBy adds i to the "created_by" field.
+func (m *PrivilegeElevationMutation) AddCreatedBy(i int64) {
+	if m.addcreated_by != nil {
+		*m.addcreated_by += i
+	} else {
+		m.addcreated_by = &i
+	}
+}
+
+// AddedCreatedBy returns the value that was added to the "created_by" field in this mutation.
+func (m *PrivilegeElevationMutation) AddedCreatedBy() (r int64, exists bool) {
+	v := m.addcreated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *PrivilegeElevationMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.addcreated_by = nil
+	m.clearedFields[privilegeelevation.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *PrivilegeElevationMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[privilegeelevation.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *PrivilegeElevationMutation) ResetCreatedBy() {
+	m.created_by = nil
+	m.addcreated_by = nil
+	delete(m.clearedFields, privilegeelevation.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *PrivilegeElevationMutation) SetUpdatedBy(i int64) {
+	m.updated_by = &i
+	m.addupdated_by = nil
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *PrivilegeElevationMutation) UpdatedBy() (r int64, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the PrivilegeElevation entity.
+// If the PrivilegeElevation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PrivilegeElevationMutation) OldUpdatedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// AddUpdatedBy adds i to the "updated_by" field.
+func (m *PrivilegeElevationMutation) AddUpdatedBy(i int64) {
+	if m.addupdated_by != nil {
+		*m.addupdated_by += i
+	} else {
+		m.addupdated_by = &i
+	}
+}
+
+// AddedUpdatedBy returns the value that was added to the "updated_by" field in this mutation.
+func (m *PrivilegeElevationMutation) AddedUpdatedBy() (r int64, exists bool) {
+	v := m.addupdated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *PrivilegeElevationMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.addupdated_by = nil
+	m.clearedFields[privilegeelevation.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *PrivilegeElevationMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[privilegeelevation.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *PrivilegeElevationMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	m.addupdated_by = nil
+	delete(m.clearedFields, privilegeelevation.FieldUpdatedBy)
+}
+
+// SetDeletedBy sets the "deleted_by" field.
+func (m *PrivilegeElevationMutation) SetDeletedBy(i int64) {
+	m.deleted_by = &i
+	m.adddeleted_by = nil
+}
+
+// DeletedBy returns the value of the "deleted_by" field in the mutation.
+func (m *PrivilegeElevationMutation) DeletedBy() (r int64, exists bool) {
+	v := m.deleted_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedBy returns the old "deleted_by" field's value of the PrivilegeElevation entity.
+// If the PrivilegeElevation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PrivilegeElevationMutation) OldDeletedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedBy: %w", err)
+	}
+	return oldValue.DeletedBy, nil
+}
+
+// AddDeletedBy adds i to the "deleted_by" field.
+func (m *PrivilegeElevationMutation) AddDeletedBy(i int64) {
+	if m.adddeleted_by != nil {
+		*m.adddeleted_by += i
+	} else {
+		m.adddeleted_by = &i
+	}
+}
+
+// AddedDeletedBy returns the value that was added to the "deleted_by" field in this mutation.
+func (m *PrivilegeElevationMutation) AddedDeletedBy() (r int64, exists bool) {
+	v := m.adddeleted_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearDeletedBy clears the value of the "deleted_by" field.
+func (m *PrivilegeElevationMutation) ClearDeletedBy() {
+	m.deleted_by = nil
+	m.adddeleted_by = nil
+	m.clearedFields[privilegeelevation.FieldDeletedBy] = struct{}{}
+}
+
+// DeletedByCleared returns if the "deleted_by" field was cleared in this mutation.
+func (m *PrivilegeElevationMutation) DeletedByCleared() bool {
+	_, ok := m.clearedFields[privilegeelevation.FieldDeletedBy]
+	return ok
+}
+
+// ResetDeletedBy resets all changes to the "deleted_by" field.
+func (m *PrivilegeElevationMutation) ResetDeletedBy() {
+	m.deleted_by = nil
+	m.adddeleted_by = nil
+	delete(m.clearedFields, privilegeelevation.FieldDeletedBy)
+}
+
+// SetTenantID sets the "tenant_id" field.
+func (m *PrivilegeElevationMutation) SetTenantID(i int64) {
+	m.tenant_id = &i
+	m.addtenant_id = nil
+}
+
+// TenantID returns the value of the "tenant_id" field in the mutation.
+func (m *PrivilegeElevationMutation) TenantID() (r int64, exists bool) {
+	v := m.tenant_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTenantID returns the old "tenant_id" field's value of the PrivilegeElevation entity.
+// If the PrivilegeElevation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PrivilegeElevationMutation) OldTenantID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTenantID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
+	}
+	return oldValue.TenantID, nil
+}
+
+// AddTenantID adds i to the "tenant_id" field.
+func (m *PrivilegeElevationMutation) AddTenantID(i int64) {
+	if m.addtenant_id != nil {
+		*m.addtenant_id += i
+	} else {
+		m.addtenant_id = &i
+	}
+}
+
+// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
+func (m *PrivilegeElevationMutation) AddedTenantID() (r int64, exists bool) {
+	v := m.addtenant_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearTenantID clears the value of the "tenant_id" field.
+func (m *PrivilegeElevationMutation) ClearTenantID() {
+	m.tenant_id = nil
+	m.addtenant_id = nil
+	m.clearedFields[privilegeelevation.FieldTenantID] = struct{}{}
+}
+
+// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
+func (m *PrivilegeElevationMutation) TenantIDCleared() bool {
+	_, ok := m.clearedFields[privilegeelevation.FieldTenantID]
+	return ok
+}
+
+// ResetTenantID resets all changes to the "tenant_id" field.
+func (m *PrivilegeElevationMutation) ResetTenantID() {
+	m.tenant_id = nil
+	m.addtenant_id = nil
+	delete(m.clearedFields, privilegeelevation.FieldTenantID)
+}
+
+// SetUserID sets the "user_id" field.
+func (m *PrivilegeElevationMutation) SetUserID(i int64) {
+	m.user_id = &i
+	m.adduser_id = nil
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *PrivilegeElevationMutation) UserID() (r int64, exists bool) {
+	v := m.user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the PrivilegeElevation entity.
+// If the PrivilegeElevation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PrivilegeElevationMutation) OldUserID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// AddUserID adds i to the "user_id" field.
+func (m *PrivilegeElevationMutation) AddUserID(i int64) {
+	if m.adduser_id != nil {
+		*m.adduser_id += i
+	} else {
+		m.adduser_id = &i
+	}
+}
+
+// AddedUserID returns the value that was added to the "user_id" field in this mutation.
+func (m *PrivilegeElevationMutation) AddedUserID() (r int64, exists bool) {
+	v := m.adduser_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearUserID clears the value of the "user_id" field.
+func (m *PrivilegeElevationMutation) ClearUserID() {
+	m.user_id = nil
+	m.adduser_id = nil
+	m.clearedFields[privilegeelevation.FieldUserID] = struct{}{}
+}
+
+// UserIDCleared returns if the "user_id" field was cleared in this mutation.
+func (m *PrivilegeElevationMutation) UserIDCleared() bool {
+	_, ok := m.clearedFields[privilegeelevation.FieldUserID]
+	return ok
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *PrivilegeElevationMutation) ResetUserID() {
+	m.user_id = nil
+	m.adduser_id = nil
+	delete(m.clearedFields, privilegeelevation.FieldUserID)
+}
+
+// SetRoleID sets the "role_id" field.
+func (m *PrivilegeElevationMutation) SetRoleID(i int64) {
+	m.role_id = &i
+	m.addrole_id = nil
+}
+
+// RoleID returns the value of the "role_id" field in the mutation.
+func (m *PrivilegeElevationMutation) RoleID() (r int64, exists bool) {
+	v := m.role_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRoleID returns the old "role_id" field's value of the PrivilegeElevation entity.
+// If the PrivilegeElevation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PrivilegeElevationMutation) OldRoleID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRoleID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRoleID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRoleID: %w", err)
+	}
+	return oldValue.RoleID, nil
+}
+
+// AddRoleID adds i to the "role_id" field.
+func (m *PrivilegeElevationMutation) AddRoleID(i int64) {
+	if m.addrole_id != nil {
+		*m.addrole_id += i
+	} else {
+		m.addrole_id = &i
+	}
+}
+
+// AddedRoleID returns the value that was added to the "role_id" field in this mutation.
+func (m *PrivilegeElevationMutation) AddedRoleID() (r int64, exists bool) {
+	v := m.addrole_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearRoleID clears the value of the "role_id" field.
+func (m *PrivilegeElevationMutation) ClearRoleID() {
+	m.role_id = nil
+	m.addrole_id = nil
+	m.clearedFields[privilegeelevation.FieldRoleID] = struct{}{}
+}
+
+// RoleIDCleared returns if the "role_id" field was cleared in this mutation.
+func (m *PrivilegeElevationMutation) RoleIDCleared() bool {
+	_, ok := m.clearedFields[privilegeelevation.FieldRoleID]
+	return ok
+}
+
+// ResetRoleID resets all changes to the "role_id" field.
+func (m *PrivilegeElevationMutation) ResetRoleID() {
+	m.role_id = nil
+	m.addrole_id = nil
+	delete(m.clearedFields, privilegeelevation.FieldRoleID)
+}
+
+// SetStatus sets the "status" field.
+func (m *PrivilegeElevationMutation) SetStatus(pr privilegeelevation.Status) {
+	m.status = &pr
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *PrivilegeElevationMutation) Status() (r privilegeelevation.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the PrivilegeElevation entity.
+// If the PrivilegeElevation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PrivilegeElevationMutation) OldStatus(ctx context.Context) (v *privilegeelevation.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ClearStatus clears the value of the "status" field.
+func (m *PrivilegeElevationMutation) ClearStatus() {
+	m.status = nil
+	m.clearedFields[privilegeelevation.FieldStatus] = struct{}{}
+}
+
+// StatusCleared returns if the "status" field was cleared in this mutation.
+func (m *PrivilegeElevationMutation) StatusCleared() bool {
+	_, ok := m.clearedFields[privilegeelevation.FieldStatus]
+	return ok
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *PrivilegeElevationMutation) ResetStatus() {
+	m.status = nil
+	delete(m.clearedFields, privilegeelevation.FieldStatus)
+}
+
+// SetReason sets the "reason" field.
+func (m *PrivilegeElevationMutation) SetReason(s string) {
+	m.reason = &s
+}
+
+// Reason returns the value of the "reason" field in the mutation.
+func (m *PrivilegeElevationMutation) Reason() (r string, exists bool) {
+	v := m.reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReason returns the old "reason" field's value of the PrivilegeElevation entity.
+// If the PrivilegeElevation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PrivilegeElevationMutation) OldReason(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReason: %w", err)
+	}
+	return oldValue.Reason, nil
+}
+
+// ClearReason clears the value of the "reason" field.
+func (m *PrivilegeElevationMutation) ClearReason() {
+	m.reason = nil
+	m.clearedFields[privilegeelevation.FieldReason] = struct{}{}
+}
+
+// ReasonCleared returns if the "reason" field was cleared in this mutation.
+func (m *PrivilegeElevationMutation) ReasonCleared() bool {
+	_, ok := m.clearedFields[privilegeelevation.FieldReason]
+	return ok
+}
+
+// ResetReason resets all changes to the "reason" field.
+func (m *PrivilegeElevationMutation) ResetReason() {
+	m.reason = nil
+	delete(m.clearedFields, privilegeelevation.FieldReason)
+}
+
+// SetApproveComment sets the "approve_comment" field.
+func (m *PrivilegeElevationMutation) SetApproveComment(s string) {
+	m.approve_comment = &s
+}
+
+// ApproveComment returns the value of the "approve_comment" field in the mutation.
+func (m *PrivilegeElevationMutation) ApproveComment() (r string, exists bool) {
+	v := m.approve_comment
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldApproveComment returns the old "approve_comment" field's value of the PrivilegeElevation entity.
+// If the PrivilegeElevation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PrivilegeElevationMutation) OldApproveComment(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldApproveComment is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldApproveComment requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldApproveComment: %w", err)
+	}
+	return oldValue.ApproveComment, nil
+}
+
+// ClearApproveComment clears the value of the "approve_comment" field.
+func (m *PrivilegeElevationMutation) ClearApproveComment() {
+	m.approve_comment = nil
+	m.clearedFields[privilegeelevation.FieldApproveComment] = struct{}{}
+}
+
+// ApproveCommentCleared returns if the "approve_comment" field was cleared in this mutation.
+func (m *PrivilegeElevationMutation) ApproveCommentCleared() bool {
+	_, ok := m.clearedFields[privilegeelevation.FieldApproveComment]
+	return ok
+}
+
+// ResetApproveComment resets all changes to the "approve_comment" field.
+func (m *PrivilegeElevationMutation) ResetApproveComment() {
+	m.approve_comment = nil
+	delete(m.clearedFields, privilegeelevation.FieldApproveComment)
+}
+
+// SetApproverID sets the "approver_id" field.
+func (m *PrivilegeElevationMutation) SetApproverID(i int64) {
+	m.approver_id = &i
+	m.addapprover_id = nil
+}
+
+// ApproverID returns the value of the "approver_id" field in the mutation.
+func (m *PrivilegeElevationMutation) ApproverID() (r int64, exists bool) {
+	v := m.approver_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldApproverID returns the old "approver_id" field's value of the PrivilegeElevation entity.
+// If the PrivilegeElevation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PrivilegeElevationMutation) OldApproverID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldApproverID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldApproverID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldApproverID: %w", err)
+	}
+	return oldValue.ApproverID, nil
+}
+
+// AddApproverID adds i to the "approver_id" field.
+func (m *PrivilegeElevationMutation) AddApproverID(i int64) {
+	if m.addapprover_id != nil {
+		*m.addapprover_id += i
+	} else {
+		m.addapprover_id = &i
+	}
+}
+
+// AddedApproverID returns the value that was added to the "approver_id" field in this mutation.
+func (m *PrivilegeElevationMutation) AddedApproverID() (r int64, exists bool) {
+	v := m.addapprover_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearApproverID clears the value of the "approver_id" field.
+func (m *PrivilegeElevationMutation) ClearApproverID() {
+	m.approver_id = nil
+	m.addapprover_id = nil
+	m.clearedFields[privilegeelevation.FieldApproverID] = struct{}{}
+}
+
+// ApproverIDCleared returns if the "approver_id" field was cleared in this mutation.
+func (m *PrivilegeElevationMutation) ApproverIDCleared() bool {
+	_, ok := m.clearedFields[privilegeelevation.FieldApproverID]
+	return ok
+}
+
+// ResetApproverID resets all changes to the "approver_id" field.
+func (m *PrivilegeElevationMutation) ResetApproverID() {
+	m.approver_id = nil
+	m.addapprover_id = nil
+	delete(m.clearedFields, privilegeelevation.FieldApproverID)
+}
+
+// SetApprovedAt sets the "approved_at" field.
+func (m *PrivilegeElevationMutation) SetApprovedAt(t time.Time) {
+	m.approved_at = &t
+}
+
+// ApprovedAt returns the value of the "approved_at" field in the mutation.
+func (m *PrivilegeElevationMutation) ApprovedAt() (r time.Time, exists bool) {
+	v := m.approved_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldApprovedAt returns the old "approved_at" field's value of the PrivilegeElevation entity.
+// If the PrivilegeElevation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PrivilegeElevationMutation) OldApprovedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldApprovedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldApprovedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldApprovedAt: %w", err)
+	}
+	return oldValue.ApprovedAt, nil
+}
+
+// ClearApprovedAt clears the value of the "approved_at" field.
+func (m *PrivilegeElevationMutation) ClearApprovedAt() {
+	m.approved_at = nil
+	m.clearedFields[privilegeelevation.FieldApprovedAt] = struct{}{}
+}
+
+// ApprovedAtCleared returns if the "approved_at" field was cleared in this mutation.
+func (m *PrivilegeElevationMutation) ApprovedAtCleared() bool {
+	_, ok := m.clearedFields[privilegeelevation.FieldApprovedAt]
+	return ok
+}
+
+// ResetApprovedAt resets all changes to the "approved_at" field.
+func (m *PrivilegeElevationMutation) ResetApprovedAt() {
+	m.approved_at = nil
+	delete(m.clearedFields, privilegeelevation.FieldApprovedAt)
+}
+
+// SetStartAt sets the "start_at" field.
+func (m *PrivilegeElevationMutation) SetStartAt(t time.Time) {
+	m.start_at = &t
+}
+
+// StartAt returns the value of the "start_at" field in the mutation.
+func (m *PrivilegeElevationMutation) StartAt() (r time.Time, exists bool) {
+	v := m.start_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStartAt returns the old "start_at" field's value of the PrivilegeElevation entity.
+// If the PrivilegeElevation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PrivilegeElevationMutation) OldStartAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStartAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStartAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStartAt: %w", err)
+	}
+	return oldValue.StartAt, nil
+}
+
+// ClearStartAt clears the value of the "start_at" field.
+func (m *PrivilegeElevationMutation) ClearStartAt() {
+	m.start_at = nil
+	m.clearedFields[privilegeelevation.FieldStartAt] = struct{}{}
+}
+
+// StartAtCleared returns if the "start_at" field was cleared in this mutation.
+func (m *PrivilegeElevationMutation) StartAtCleared() bool {
+	_, ok := m.clearedFields[privilegeelevation.FieldStartAt]
+	return ok
+}
+
+// ResetStartAt resets all changes to the "start_at" field.
+func (m *PrivilegeElevationMutation) ResetStartAt() {
+	m.start_at = nil
+	delete(m.clearedFields, privilegeelevation.FieldStartAt)
+}
+
+// SetExpiresAt sets the "expires_at" field.
+func (m *PrivilegeElevationMutation) SetExpiresAt(t time.Time) {
+	m.expires_at = &t
+}
+
+// ExpiresAt returns the value of the "expires_at" field in the mutation.
+func (m *PrivilegeElevationMutation) ExpiresAt() (r time.Time, exists bool) {
+	v := m.expires_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExpiresAt returns the old "expires_at" field's value of the PrivilegeElevation entity.
+// If the PrivilegeElevation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PrivilegeElevationMutation) OldExpiresAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExpiresAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExpiresAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExpiresAt: %w", err)
+	}
+	return oldValue.ExpiresAt, nil
+}
+
+// ClearExpiresAt clears the value of the "expires_at" field.
+func (m *PrivilegeElevationMutation) ClearExpiresAt() {
+	m.expires_at = nil
+	m.clearedFields[privilegeelevation.FieldExpiresAt] = struct{}{}
+}
+
+// ExpiresAtCleared returns if the "expires_at" field was cleared in this mutation.
+func (m *PrivilegeElevationMutation) ExpiresAtCleared() bool {
+	_, ok := m.clearedFields[privilegeelevation.FieldExpiresAt]
+	return ok
+}
+
+// ResetExpiresAt resets all changes to the "expires_at" field.
+func (m *PrivilegeElevationMutation) ResetExpiresAt() {
+	m.expires_at = nil
+	delete(m.clearedFields, privilegeelevation.FieldExpiresAt)
+}
+
+// SetDurationMinutes sets the "duration_minutes" field.
+func (m *PrivilegeElevationMutation) SetDurationMinutes(i int32) {
+	m.duration_minutes = &i
+	m.addduration_minutes = nil
+}
+
+// DurationMinutes returns the value of the "duration_minutes" field in the mutation.
+func (m *PrivilegeElevationMutation) DurationMinutes() (r int32, exists bool) {
+	v := m.duration_minutes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDurationMinutes returns the old "duration_minutes" field's value of the PrivilegeElevation entity.
+// If the PrivilegeElevation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PrivilegeElevationMutation) OldDurationMinutes(ctx context.Context) (v *int32, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDurationMinutes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDurationMinutes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDurationMinutes: %w", err)
+	}
+	return oldValue.DurationMinutes, nil
+}
+
+// AddDurationMinutes adds i to the "duration_minutes" field.
+func (m *PrivilegeElevationMutation) AddDurationMinutes(i int32) {
+	if m.addduration_minutes != nil {
+		*m.addduration_minutes += i
+	} else {
+		m.addduration_minutes = &i
+	}
+}
+
+// AddedDurationMinutes returns the value that was added to the "duration_minutes" field in this mutation.
+func (m *PrivilegeElevationMutation) AddedDurationMinutes() (r int32, exists bool) {
+	v := m.addduration_minutes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearDurationMinutes clears the value of the "duration_minutes" field.
+func (m *PrivilegeElevationMutation) ClearDurationMinutes() {
+	m.duration_minutes = nil
+	m.addduration_minutes = nil
+	m.clearedFields[privilegeelevation.FieldDurationMinutes] = struct{}{}
+}
+
+// DurationMinutesCleared returns if the "duration_minutes" field was cleared in this mutation.
+func (m *PrivilegeElevationMutation) DurationMinutesCleared() bool {
+	_, ok := m.clearedFields[privilegeelevation.FieldDurationMinutes]
+	return ok
+}
+
+// ResetDurationMinutes resets all changes to the "duration_minutes" field.
+func (m *PrivilegeElevationMutation) ResetDurationMinutes() {
+	m.duration_minutes = nil
+	m.addduration_minutes = nil
+	delete(m.clearedFields, privilegeelevation.FieldDurationMinutes)
+}
+
+// SetRequireApproval sets the "require_approval" field.
+func (m *PrivilegeElevationMutation) SetRequireApproval(b bool) {
+	m.require_approval = &b
+}
+
+// RequireApproval returns the value of the "require_approval" field in the mutation.
+func (m *PrivilegeElevationMutation) RequireApproval() (r bool, exists bool) {
+	v := m.require_approval
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequireApproval returns the old "require_approval" field's value of the PrivilegeElevation entity.
+// If the PrivilegeElevation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PrivilegeElevationMutation) OldRequireApproval(ctx context.Context) (v *bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequireApproval is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequireApproval requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequireApproval: %w", err)
+	}
+	return oldValue.RequireApproval, nil
+}
+
+// ClearRequireApproval clears the value of the "require_approval" field.
+func (m *PrivilegeElevationMutation) ClearRequireApproval() {
+	m.require_approval = nil
+	m.clearedFields[privilegeelevation.FieldRequireApproval] = struct{}{}
+}
+
+// RequireApprovalCleared returns if the "require_approval" field was cleared in this mutation.
+func (m *PrivilegeElevationMutation) RequireApprovalCleared() bool {
+	_, ok := m.clearedFields[privilegeelevation.FieldRequireApproval]
+	return ok
+}
+
+// ResetRequireApproval resets all changes to the "require_approval" field.
+func (m *PrivilegeElevationMutation) ResetRequireApproval() {
+	m.require_approval = nil
+	delete(m.clearedFields, privilegeelevation.FieldRequireApproval)
+}
+
+// Where appends a list predicates to the PrivilegeElevationMutation builder.
+func (m *PrivilegeElevationMutation) Where(ps ...predicate.PrivilegeElevation) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the PrivilegeElevationMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *PrivilegeElevationMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.PrivilegeElevation, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *PrivilegeElevationMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *PrivilegeElevationMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (PrivilegeElevation).
+func (m *PrivilegeElevationMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *PrivilegeElevationMutation) Fields() []string {
+	fields := make([]string, 0, 18)
+	if m.created_at != nil {
+		fields = append(fields, privilegeelevation.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, privilegeelevation.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, privilegeelevation.FieldDeletedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, privilegeelevation.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, privilegeelevation.FieldUpdatedBy)
+	}
+	if m.deleted_by != nil {
+		fields = append(fields, privilegeelevation.FieldDeletedBy)
+	}
+	if m.tenant_id != nil {
+		fields = append(fields, privilegeelevation.FieldTenantID)
+	}
+	if m.user_id != nil {
+		fields = append(fields, privilegeelevation.FieldUserID)
+	}
+	if m.role_id != nil {
+		fields = append(fields, privilegeelevation.FieldRoleID)
+	}
+	if m.status != nil {
+		fields = append(fields, privilegeelevation.FieldStatus)
+	}
+	if m.reason != nil {
+		fields = append(fields, privilegeelevation.FieldReason)
+	}
+	if m.approve_comment != nil {
+		fields = append(fields, privilegeelevation.FieldApproveComment)
+	}
+	if m.approver_id != nil {
+		fields = append(fields, privilegeelevation.FieldApproverID)
+	}
+	if m.approved_at != nil {
+		fields = append(fields, privilegeelevation.FieldApprovedAt)
+	}
+	if m.start_at != nil {
+		fields = append(fields, privilegeelevation.FieldStartAt)
+	}
+	if m.expires_at != nil {
+		fields = append(fields, privilegeelevation.FieldExpiresAt)
+	}
+	if m.duration_minutes != nil {
+		fields = append(fields, privilegeelevation.FieldDurationMinutes)
+	}
+	if m.require_approval != nil {
+		fields = append(fields, privilegeelevation.FieldRequireApproval)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *PrivilegeElevationMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case privilegeelevation.FieldCreatedAt:
+		return m.CreatedAt()
+	case privilegeelevation.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case privilegeelevation.FieldDeletedAt:
+		return m.DeletedAt()
+	case privilegeelevation.FieldCreatedBy:
+		return m.CreatedBy()
+	case privilegeelevation.FieldUpdatedBy:
+		return m.UpdatedBy()
+	case privilegeelevation.FieldDeletedBy:
+		return m.DeletedBy()
+	case privilegeelevation.FieldTenantID:
+		return m.TenantID()
+	case privilegeelevation.FieldUserID:
+		return m.UserID()
+	case privilegeelevation.FieldRoleID:
+		return m.RoleID()
+	case privilegeelevation.FieldStatus:
+		return m.Status()
+	case privilegeelevation.FieldReason:
+		return m.Reason()
+	case privilegeelevation.FieldApproveComment:
+		return m.ApproveComment()
+	case privilegeelevation.FieldApproverID:
+		return m.ApproverID()
+	case privilegeelevation.FieldApprovedAt:
+		return m.ApprovedAt()
+	case privilegeelevation.FieldStartAt:
+		return m.StartAt()
+	case privilegeelevation.FieldExpiresAt:
+		return m.ExpiresAt()
+	case privilegeelevation.FieldDurationMinutes:
+		return m.DurationMinutes()
+	case privilegeelevation.FieldRequireApproval:
+		return m.RequireApproval()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *PrivilegeElevationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case privilegeelevation.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case privilegeelevation.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case privilegeelevation.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case privilegeelevation.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case privilegeelevation.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
+	case privilegeelevation.FieldDeletedBy:
+		return m.OldDeletedBy(ctx)
+	case privilegeelevation.FieldTenantID:
+		return m.OldTenantID(ctx)
+	case privilegeelevation.FieldUserID:
+		return m.OldUserID(ctx)
+	case privilegeelevation.FieldRoleID:
+		return m.OldRoleID(ctx)
+	case privilegeelevation.FieldStatus:
+		return m.OldStatus(ctx)
+	case privilegeelevation.FieldReason:
+		return m.OldReason(ctx)
+	case privilegeelevation.FieldApproveComment:
+		return m.OldApproveComment(ctx)
+	case privilegeelevation.FieldApproverID:
+		return m.OldApproverID(ctx)
+	case privilegeelevation.FieldApprovedAt:
+		return m.OldApprovedAt(ctx)
+	case privilegeelevation.FieldStartAt:
+		return m.OldStartAt(ctx)
+	case privilegeelevation.FieldExpiresAt:
+		return m.OldExpiresAt(ctx)
+	case privilegeelevation.FieldDurationMinutes:
+		return m.OldDurationMinutes(ctx)
+	case privilegeelevation.FieldRequireApproval:
+		return m.OldRequireApproval(ctx)
+	}
+	return nil, fmt.Errorf("unknown PrivilegeElevation field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *PrivilegeElevationMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case privilegeelevation.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case privilegeelevation.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case privilegeelevation.FieldDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case privilegeelevation.FieldCreatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case privilegeelevation.FieldUpdatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
+		return nil
+	case privilegeelevation.FieldDeletedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedBy(v)
+		return nil
+	case privilegeelevation.FieldTenantID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTenantID(v)
+		return nil
+	case privilegeelevation.FieldUserID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case privilegeelevation.FieldRoleID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRoleID(v)
+		return nil
+	case privilegeelevation.FieldStatus:
+		v, ok := value.(privilegeelevation.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case privilegeelevation.FieldReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReason(v)
+		return nil
+	case privilegeelevation.FieldApproveComment:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetApproveComment(v)
+		return nil
+	case privilegeelevation.FieldApproverID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetApproverID(v)
+		return nil
+	case privilegeelevation.FieldApprovedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetApprovedAt(v)
+		return nil
+	case privilegeelevation.FieldStartAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStartAt(v)
+		return nil
+	case privilegeelevation.FieldExpiresAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExpiresAt(v)
+		return nil
+	case privilegeelevation.FieldDurationMinutes:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDurationMinutes(v)
+		return nil
+	case privilegeelevation.FieldRequireApproval:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequireApproval(v)
+		return nil
+	}
+	return fmt.Errorf("unknown PrivilegeElevation field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *PrivilegeElevationMutation) AddedFields() []string {
+	var fields []string
+	if m.addcreated_by != nil {
+		fields = append(fields, privilegeelevation.FieldCreatedBy)
+	}
+	if m.addupdated_by != nil {
+		fields = append(fields, privilegeelevation.FieldUpdatedBy)
+	}
+	if m.adddeleted_by != nil {
+		fields = append(fields, privilegeelevation.FieldDeletedBy)
+	}
+	if m.addtenant_id != nil {
+		fields = append(fields, privilegeelevation.FieldTenantID)
+	}
+	if m.adduser_id != nil {
+		fields = append(fields, privilegeelevation.FieldUserID)
+	}
+	if m.addrole_id != nil {
+		fields = append(fields, privilegeelevation.FieldRoleID)
+	}
+	if m.addapprover_id != nil {
+		fields = append(fields, privilegeelevation.FieldApproverID)
+	}
+	if m.addduration_minutes != nil {
+		fields = append(fields, privilegeelevation.FieldDurationMinutes)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *PrivilegeElevationMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case privilegeelevation.FieldCreatedBy:
+		return m.AddedCreatedBy()
+	case privilegeelevation.FieldUpdatedBy:
+		return m.AddedUpdatedBy()
+	case privilegeelevation.FieldDeletedBy:
+		return m.AddedDeletedBy()
+	case privilegeelevation.FieldTenantID:
+		return m.AddedTenantID()
+	case privilegeelevation.FieldUserID:
+		return m.AddedUserID()
+	case privilegeelevation.FieldRoleID:
+		return m.AddedRoleID()
+	case privilegeelevation.FieldApproverID:
+		return m.AddedApproverID()
+	case privilegeelevation.FieldDurationMinutes:
+		return m.AddedDurationMinutes()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *PrivilegeElevationMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case privilegeelevation.FieldCreatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCreatedBy(v)
+		return nil
+	case privilegeelevation.FieldUpdatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUpdatedBy(v)
+		return nil
+	case privilegeelevation.FieldDeletedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDeletedBy(v)
+		return nil
+	case privilegeelevation.FieldTenantID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTenantID(v)
+		return nil
+	case privilegeelevation.FieldUserID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUserID(v)
+		return nil
+	case privilegeelevation.FieldRoleID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRoleID(v)
+		return nil
+	case privilegeelevation.FieldApproverID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddApproverID(v)
+		return nil
+	case privilegeelevation.FieldDurationMinutes:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDurationMinutes(v)
+		return nil
+	}
+	return fmt.Errorf("unknown PrivilegeElevation numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *PrivilegeElevationMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(privilegeelevation.FieldCreatedAt) {
+		fields = append(fields, privilegeelevation.FieldCreatedAt)
+	}
+	if m.FieldCleared(privilegeelevation.FieldUpdatedAt) {
+		fields = append(fields, privilegeelevation.FieldUpdatedAt)
+	}
+	if m.FieldCleared(privilegeelevation.FieldDeletedAt) {
+		fields = append(fields, privilegeelevation.FieldDeletedAt)
+	}
+	if m.FieldCleared(privilegeelevation.FieldCreatedBy) {
+		fields = append(fields, privilegeelevation.FieldCreatedBy)
+	}
+	if m.FieldCleared(privilegeelevation.FieldUpdatedBy) {
+		fields = append(fields, privilegeelevation.FieldUpdatedBy)
+	}
+	if m.FieldCleared(privilegeelevation.FieldDeletedBy) {
+		fields = append(fields, privilegeelevation.FieldDeletedBy)
+	}
+	if m.FieldCleared(privilegeelevation.FieldTenantID) {
+		fields = append(fields, privilegeelevation.FieldTenantID)
+	}
+	if m.FieldCleared(privilegeelevation.FieldUserID) {
+		fields = append(fields, privilegeelevation.FieldUserID)
+	}
+	if m.FieldCleared(privilegeelevation.FieldRoleID) {
+		fields = append(fields, privilegeelevation.FieldRoleID)
+	}
+	if m.FieldCleared(privilegeelevation.FieldStatus) {
+		fields = append(fields, privilegeelevation.FieldStatus)
+	}
+	if m.FieldCleared(privilegeelevation.FieldReason) {
+		fields = append(fields, privilegeelevation.FieldReason)
+	}
+	if m.FieldCleared(privilegeelevation.FieldApproveComment) {
+		fields = append(fields, privilegeelevation.FieldApproveComment)
+	}
+	if m.FieldCleared(privilegeelevation.FieldApproverID) {
+		fields = append(fields, privilegeelevation.FieldApproverID)
+	}
+	if m.FieldCleared(privilegeelevation.FieldApprovedAt) {
+		fields = append(fields, privilegeelevation.FieldApprovedAt)
+	}
+	if m.FieldCleared(privilegeelevation.FieldStartAt) {
+		fields = append(fields, privilegeelevation.FieldStartAt)
+	}
+	if m.FieldCleared(privilegeelevation.FieldExpiresAt) {
+		fields = append(fields, privilegeelevation.FieldExpiresAt)
+	}
+	if m.FieldCleared(privilegeelevation.FieldDurationMinutes) {
+		fields = append(fields, privilegeelevation.FieldDurationMinutes)
+	}
+	if m.FieldCleared(privilegeelevation.FieldRequireApproval) {
+		fields = append(fields, privilegeelevation.FieldRequireApproval)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *PrivilegeElevationMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *PrivilegeElevationMutation) ClearField(name string) error {
+	switch name {
+	case privilegeelevation.FieldCreatedAt:
+		m.ClearCreatedAt()
+		return nil
+	case privilegeelevation.FieldUpdatedAt:
+		m.ClearUpdatedAt()
+		return nil
+	case privilegeelevation.FieldDeletedAt:
+		m.ClearDeletedAt()
+		return nil
+	case privilegeelevation.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case privilegeelevation.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	case privilegeelevation.FieldDeletedBy:
+		m.ClearDeletedBy()
+		return nil
+	case privilegeelevation.FieldTenantID:
+		m.ClearTenantID()
+		return nil
+	case privilegeelevation.FieldUserID:
+		m.ClearUserID()
+		return nil
+	case privilegeelevation.FieldRoleID:
+		m.ClearRoleID()
+		return nil
+	case privilegeelevation.FieldStatus:
+		m.ClearStatus()
+		return nil
+	case privilegeelevation.FieldReason:
+		m.ClearReason()
+		return nil
+	case privilegeelevation.FieldApproveComment:
+		m.ClearApproveComment()
+		return nil
+	case privilegeelevation.FieldApproverID:
+		m.ClearApproverID()
+		return nil
+	case privilegeelevation.FieldApprovedAt:
+		m.ClearApprovedAt()
+		return nil
+	case privilegeelevation.FieldStartAt:
+		m.ClearStartAt()
+		return nil
+	case privilegeelevation.FieldExpiresAt:
+		m.ClearExpiresAt()
+		return nil
+	case privilegeelevation.FieldDurationMinutes:
+		m.ClearDurationMinutes()
+		return nil
+	case privilegeelevation.FieldRequireApproval:
+		m.ClearRequireApproval()
+		return nil
+	}
+	return fmt.Errorf("unknown PrivilegeElevation nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *PrivilegeElevationMutation) ResetField(name string) error {
+	switch name {
+	case privilegeelevation.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case privilegeelevation.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case privilegeelevation.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case privilegeelevation.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case privilegeelevation.FieldUpdatedBy:
+		m.ResetUpdatedBy()
+		return nil
+	case privilegeelevation.FieldDeletedBy:
+		m.ResetDeletedBy()
+		return nil
+	case privilegeelevation.FieldTenantID:
+		m.ResetTenantID()
+		return nil
+	case privilegeelevation.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case privilegeelevation.FieldRoleID:
+		m.ResetRoleID()
+		return nil
+	case privilegeelevation.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case privilegeelevation.FieldReason:
+		m.ResetReason()
+		return nil
+	case privilegeelevation.FieldApproveComment:
+		m.ResetApproveComment()
+		return nil
+	case privilegeelevation.FieldApproverID:
+		m.ResetApproverID()
+		return nil
+	case privilegeelevation.FieldApprovedAt:
+		m.ResetApprovedAt()
+		return nil
+	case privilegeelevation.FieldStartAt:
+		m.ResetStartAt()
+		return nil
+	case privilegeelevation.FieldExpiresAt:
+		m.ResetExpiresAt()
+		return nil
+	case privilegeelevation.FieldDurationMinutes:
+		m.ResetDurationMinutes()
+		return nil
+	case privilegeelevation.FieldRequireApproval:
+		m.ResetRequireApproval()
+		return nil
+	}
+	return fmt.Errorf("unknown PrivilegeElevation field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *PrivilegeElevationMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *PrivilegeElevationMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *PrivilegeElevationMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *PrivilegeElevationMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *PrivilegeElevationMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *PrivilegeElevationMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *PrivilegeElevationMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown PrivilegeElevation unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *PrivilegeElevationMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown PrivilegeElevation edge %s", name)
+}
+
+// RelationTupleMutation represents an operation that mutates the RelationTuple nodes in the graph.
+type RelationTupleMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *int64
+	created_at    *time.Time
+	updated_at    *time.Time
+	deleted_at    *time.Time
+	created_by    *int64
+	addcreated_by *int64
+	updated_by    *int64
+	addupdated_by *int64
+	deleted_by    *int64
+	adddeleted_by *int64
+	status        *relationtuple.Status
+	object        *string
+	relation      *string
+	user          *string
+	tenant_id     *int64
+	addtenant_id  *int64
+	clearedFields map[string]struct{}
+	done          bool
+	oldValue      func(context.Context) (*RelationTuple, error)
+	predicates    []predicate.RelationTuple
+}
+
+var _ ent.Mutation = (*RelationTupleMutation)(nil)
+
+// relationtupleOption allows management of the mutation configuration using functional options.
+type relationtupleOption func(*RelationTupleMutation)
+
+// newRelationTupleMutation creates new mutation for the RelationTuple entity.
+func newRelationTupleMutation(c config, op Op, opts ...relationtupleOption) *RelationTupleMutation {
+	m := &RelationTupleMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeRelationTuple,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withRelationTupleID sets the ID field of the mutation.
+func withRelationTupleID(id int64) relationtupleOption {
+	return func(m *RelationTupleMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *RelationTuple
+		)
+		m.oldValue = func(ctx context.Context) (*RelationTuple, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().RelationTuple.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withRelationTuple sets the old RelationTuple of the mutation.
+func withRelationTuple(node *RelationTuple) relationtupleOption {
+	return func(m *RelationTupleMutation) {
+		m.oldValue = func(context.Context) (*RelationTuple, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m RelationTupleMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m RelationTupleMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of RelationTuple entities.
+func (m *RelationTupleMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *RelationTupleMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *RelationTupleMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().RelationTuple.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *RelationTupleMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *RelationTupleMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the RelationTuple entity.
+// If the RelationTuple object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelationTupleMutation) OldCreatedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ClearCreatedAt clears the value of the "created_at" field.
+func (m *RelationTupleMutation) ClearCreatedAt() {
+	m.created_at = nil
+	m.clearedFields[relationtuple.FieldCreatedAt] = struct{}{}
+}
+
+// CreatedAtCleared returns if the "created_at" field was cleared in this mutation.
+func (m *RelationTupleMutation) CreatedAtCleared() bool {
+	_, ok := m.clearedFields[relationtuple.FieldCreatedAt]
+	return ok
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *RelationTupleMutation) ResetCreatedAt() {
+	m.created_at = nil
+	delete(m.clearedFields, relationtuple.FieldCreatedAt)
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *RelationTupleMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *RelationTupleMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the RelationTuple entity.
+// If the RelationTuple object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelationTupleMutation) OldUpdatedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ClearUpdatedAt clears the value of the "updated_at" field.
+func (m *RelationTupleMutation) ClearUpdatedAt() {
+	m.updated_at = nil
+	m.clearedFields[relationtuple.FieldUpdatedAt] = struct{}{}
+}
+
+// UpdatedAtCleared returns if the "updated_at" field was cleared in this mutation.
+func (m *RelationTupleMutation) UpdatedAtCleared() bool {
+	_, ok := m.clearedFields[relationtuple.FieldUpdatedAt]
+	return ok
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *RelationTupleMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+	delete(m.clearedFields, relationtuple.FieldUpdatedAt)
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *RelationTupleMutation) SetDeletedAt(t time.Time) {
+	m.deleted_at = &t
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *RelationTupleMutation) DeletedAt() (r time.Time, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the RelationTuple entity.
+// If the RelationTuple object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelationTupleMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (m *RelationTupleMutation) ClearDeletedAt() {
+	m.deleted_at = nil
+	m.clearedFields[relationtuple.FieldDeletedAt] = struct{}{}
+}
+
+// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
+func (m *RelationTupleMutation) DeletedAtCleared() bool {
+	_, ok := m.clearedFields[relationtuple.FieldDeletedAt]
+	return ok
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *RelationTupleMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	delete(m.clearedFields, relationtuple.FieldDeletedAt)
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *RelationTupleMutation) SetCreatedBy(i int64) {
+	m.created_by = &i
+	m.addcreated_by = nil
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *RelationTupleMutation) CreatedBy() (r int64, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the RelationTuple entity.
+// If the RelationTuple object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelationTupleMutation) OldCreatedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// AddCreatedBy adds i to the "created_by" field.
+func (m *RelationTupleMutation) AddCreatedBy(i int64) {
+	if m.addcreated_by != nil {
+		*m.addcreated_by += i
+	} else {
+		m.addcreated_by = &i
+	}
+}
+
+// AddedCreatedBy returns the value that was added to the "created_by" field in this mutation.
+func (m *RelationTupleMutation) AddedCreatedBy() (r int64, exists bool) {
+	v := m.addcreated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *RelationTupleMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.addcreated_by = nil
+	m.clearedFields[relationtuple.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *RelationTupleMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[relationtuple.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *RelationTupleMutation) ResetCreatedBy() {
+	m.created_by = nil
+	m.addcreated_by = nil
+	delete(m.clearedFields, relationtuple.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *RelationTupleMutation) SetUpdatedBy(i int64) {
+	m.updated_by = &i
+	m.addupdated_by = nil
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *RelationTupleMutation) UpdatedBy() (r int64, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the RelationTuple entity.
+// If the RelationTuple object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelationTupleMutation) OldUpdatedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// AddUpdatedBy adds i to the "updated_by" field.
+func (m *RelationTupleMutation) AddUpdatedBy(i int64) {
+	if m.addupdated_by != nil {
+		*m.addupdated_by += i
+	} else {
+		m.addupdated_by = &i
+	}
+}
+
+// AddedUpdatedBy returns the value that was added to the "updated_by" field in this mutation.
+func (m *RelationTupleMutation) AddedUpdatedBy() (r int64, exists bool) {
+	v := m.addupdated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *RelationTupleMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.addupdated_by = nil
+	m.clearedFields[relationtuple.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *RelationTupleMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[relationtuple.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *RelationTupleMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	m.addupdated_by = nil
+	delete(m.clearedFields, relationtuple.FieldUpdatedBy)
+}
+
+// SetDeletedBy sets the "deleted_by" field.
+func (m *RelationTupleMutation) SetDeletedBy(i int64) {
+	m.deleted_by = &i
+	m.adddeleted_by = nil
+}
+
+// DeletedBy returns the value of the "deleted_by" field in the mutation.
+func (m *RelationTupleMutation) DeletedBy() (r int64, exists bool) {
+	v := m.deleted_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedBy returns the old "deleted_by" field's value of the RelationTuple entity.
+// If the RelationTuple object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelationTupleMutation) OldDeletedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedBy: %w", err)
+	}
+	return oldValue.DeletedBy, nil
+}
+
+// AddDeletedBy adds i to the "deleted_by" field.
+func (m *RelationTupleMutation) AddDeletedBy(i int64) {
+	if m.adddeleted_by != nil {
+		*m.adddeleted_by += i
+	} else {
+		m.adddeleted_by = &i
+	}
+}
+
+// AddedDeletedBy returns the value that was added to the "deleted_by" field in this mutation.
+func (m *RelationTupleMutation) AddedDeletedBy() (r int64, exists bool) {
+	v := m.adddeleted_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearDeletedBy clears the value of the "deleted_by" field.
+func (m *RelationTupleMutation) ClearDeletedBy() {
+	m.deleted_by = nil
+	m.adddeleted_by = nil
+	m.clearedFields[relationtuple.FieldDeletedBy] = struct{}{}
+}
+
+// DeletedByCleared returns if the "deleted_by" field was cleared in this mutation.
+func (m *RelationTupleMutation) DeletedByCleared() bool {
+	_, ok := m.clearedFields[relationtuple.FieldDeletedBy]
+	return ok
+}
+
+// ResetDeletedBy resets all changes to the "deleted_by" field.
+func (m *RelationTupleMutation) ResetDeletedBy() {
+	m.deleted_by = nil
+	m.adddeleted_by = nil
+	delete(m.clearedFields, relationtuple.FieldDeletedBy)
+}
+
+// SetStatus sets the "status" field.
+func (m *RelationTupleMutation) SetStatus(r relationtuple.Status) {
+	m.status = &r
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *RelationTupleMutation) Status() (r relationtuple.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the RelationTuple entity.
+// If the RelationTuple object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelationTupleMutation) OldStatus(ctx context.Context) (v *relationtuple.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *RelationTupleMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetObject sets the "object" field.
+func (m *RelationTupleMutation) SetObject(s string) {
+	m.object = &s
+}
+
+// Object returns the value of the "object" field in the mutation.
+func (m *RelationTupleMutation) Object() (r string, exists bool) {
+	v := m.object
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldObject returns the old "object" field's value of the RelationTuple entity.
+// If the RelationTuple object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelationTupleMutation) OldObject(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldObject is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldObject requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldObject: %w", err)
+	}
+	return oldValue.Object, nil
+}
+
+// ResetObject resets all changes to the "object" field.
+func (m *RelationTupleMutation) ResetObject() {
+	m.object = nil
+}
+
+// SetRelation sets the "relation" field.
+func (m *RelationTupleMutation) SetRelation(s string) {
+	m.relation = &s
+}
+
+// Relation returns the value of the "relation" field in the mutation.
+func (m *RelationTupleMutation) Relation() (r string, exists bool) {
+	v := m.relation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRelation returns the old "relation" field's value of the RelationTuple entity.
+// If the RelationTuple object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelationTupleMutation) OldRelation(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRelation is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRelation requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRelation: %w", err)
+	}
+	return oldValue.Relation, nil
+}
+
+// ResetRelation resets all changes to the "relation" field.
+func (m *RelationTupleMutation) ResetRelation() {
+	m.relation = nil
+}
+
+// SetUser sets the "user" field.
+func (m *RelationTupleMutation) SetUser(s string) {
+	m.user = &s
+}
+
+// User returns the value of the "user" field in the mutation.
+func (m *RelationTupleMutation) User() (r string, exists bool) {
+	v := m.user
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUser returns the old "user" field's value of the RelationTuple entity.
+// If the RelationTuple object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelationTupleMutation) OldUser(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUser is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUser requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUser: %w", err)
+	}
+	return oldValue.User, nil
+}
+
+// ResetUser resets all changes to the "user" field.
+func (m *RelationTupleMutation) ResetUser() {
+	m.user = nil
+}
+
+// SetTenantID sets the "tenant_id" field.
+func (m *RelationTupleMutation) SetTenantID(i int64) {
+	m.tenant_id = &i
+	m.addtenant_id = nil
+}
+
+// TenantID returns the value of the "tenant_id" field in the mutation.
+func (m *RelationTupleMutation) TenantID() (r int64, exists bool) {
+	v := m.tenant_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTenantID returns the old "tenant_id" field's value of the RelationTuple entity.
+// If the RelationTuple object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelationTupleMutation) OldTenantID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTenantID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
+	}
+	return oldValue.TenantID, nil
+}
+
+// AddTenantID adds i to the "tenant_id" field.
+func (m *RelationTupleMutation) AddTenantID(i int64) {
+	if m.addtenant_id != nil {
+		*m.addtenant_id += i
+	} else {
+		m.addtenant_id = &i
+	}
+}
+
+// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
+func (m *RelationTupleMutation) AddedTenantID() (r int64, exists bool) {
+	v := m.addtenant_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearTenantID clears the value of the "tenant_id" field.
+func (m *RelationTupleMutation) ClearTenantID() {
+	m.tenant_id = nil
+	m.addtenant_id = nil
+	m.clearedFields[relationtuple.FieldTenantID] = struct{}{}
+}
+
+// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
+func (m *RelationTupleMutation) TenantIDCleared() bool {
+	_, ok := m.clearedFields[relationtuple.FieldTenantID]
+	return ok
+}
+
+// ResetTenantID resets all changes to the "tenant_id" field.
+func (m *RelationTupleMutation) ResetTenantID() {
+	m.tenant_id = nil
+	m.addtenant_id = nil
+	delete(m.clearedFields, relationtuple.FieldTenantID)
+}
+
+// Where appends a list predicates to the RelationTupleMutation builder.
+func (m *RelationTupleMutation) Where(ps ...predicate.RelationTuple) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the RelationTupleMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *RelationTupleMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.RelationTuple, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *RelationTupleMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *RelationTupleMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (RelationTuple).
+func (m *RelationTupleMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *RelationTupleMutation) Fields() []string {
+	fields := make([]string, 0, 11)
+	if m.created_at != nil {
+		fields = append(fields, relationtuple.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, relationtuple.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, relationtuple.FieldDeletedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, relationtuple.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, relationtuple.FieldUpdatedBy)
+	}
+	if m.deleted_by != nil {
+		fields = append(fields, relationtuple.FieldDeletedBy)
+	}
+	if m.status != nil {
+		fields = append(fields, relationtuple.FieldStatus)
+	}
+	if m.object != nil {
+		fields = append(fields, relationtuple.FieldObject)
+	}
+	if m.relation != nil {
+		fields = append(fields, relationtuple.FieldRelation)
+	}
+	if m.user != nil {
+		fields = append(fields, relationtuple.FieldUser)
+	}
+	if m.tenant_id != nil {
+		fields = append(fields, relationtuple.FieldTenantID)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *RelationTupleMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case relationtuple.FieldCreatedAt:
+		return m.CreatedAt()
+	case relationtuple.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case relationtuple.FieldDeletedAt:
+		return m.DeletedAt()
+	case relationtuple.FieldCreatedBy:
+		return m.CreatedBy()
+	case relationtuple.FieldUpdatedBy:
+		return m.UpdatedBy()
+	case relationtuple.FieldDeletedBy:
+		return m.DeletedBy()
+	case relationtuple.FieldStatus:
+		return m.Status()
+	case relationtuple.FieldObject:
+		return m.Object()
+	case relationtuple.FieldRelation:
+		return m.Relation()
+	case relationtuple.FieldUser:
+		return m.User()
+	case relationtuple.FieldTenantID:
+		return m.TenantID()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *RelationTupleMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case relationtuple.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case relationtuple.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case relationtuple.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case relationtuple.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case relationtuple.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
+	case relationtuple.FieldDeletedBy:
+		return m.OldDeletedBy(ctx)
+	case relationtuple.FieldStatus:
+		return m.OldStatus(ctx)
+	case relationtuple.FieldObject:
+		return m.OldObject(ctx)
+	case relationtuple.FieldRelation:
+		return m.OldRelation(ctx)
+	case relationtuple.FieldUser:
+		return m.OldUser(ctx)
+	case relationtuple.FieldTenantID:
+		return m.OldTenantID(ctx)
+	}
+	return nil, fmt.Errorf("unknown RelationTuple field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *RelationTupleMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case relationtuple.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case relationtuple.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case relationtuple.FieldDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case relationtuple.FieldCreatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case relationtuple.FieldUpdatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
+		return nil
+	case relationtuple.FieldDeletedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedBy(v)
+		return nil
+	case relationtuple.FieldStatus:
+		v, ok := value.(relationtuple.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case relationtuple.FieldObject:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetObject(v)
+		return nil
+	case relationtuple.FieldRelation:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRelation(v)
+		return nil
+	case relationtuple.FieldUser:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUser(v)
+		return nil
+	case relationtuple.FieldTenantID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTenantID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown RelationTuple field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *RelationTupleMutation) AddedFields() []string {
+	var fields []string
+	if m.addcreated_by != nil {
+		fields = append(fields, relationtuple.FieldCreatedBy)
+	}
+	if m.addupdated_by != nil {
+		fields = append(fields, relationtuple.FieldUpdatedBy)
+	}
+	if m.adddeleted_by != nil {
+		fields = append(fields, relationtuple.FieldDeletedBy)
+	}
+	if m.addtenant_id != nil {
+		fields = append(fields, relationtuple.FieldTenantID)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *RelationTupleMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case relationtuple.FieldCreatedBy:
+		return m.AddedCreatedBy()
+	case relationtuple.FieldUpdatedBy:
+		return m.AddedUpdatedBy()
+	case relationtuple.FieldDeletedBy:
+		return m.AddedDeletedBy()
+	case relationtuple.FieldTenantID:
+		return m.AddedTenantID()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *RelationTupleMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case relationtuple.FieldCreatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCreatedBy(v)
+		return nil
+	case relationtuple.FieldUpdatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUpdatedBy(v)
+		return nil
+	case relationtuple.FieldDeletedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDeletedBy(v)
+		return nil
+	case relationtuple.FieldTenantID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTenantID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown RelationTuple numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *RelationTupleMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(relationtuple.FieldCreatedAt) {
+		fields = append(fields, relationtuple.FieldCreatedAt)
+	}
+	if m.FieldCleared(relationtuple.FieldUpdatedAt) {
+		fields = append(fields, relationtuple.FieldUpdatedAt)
+	}
+	if m.FieldCleared(relationtuple.FieldDeletedAt) {
+		fields = append(fields, relationtuple.FieldDeletedAt)
+	}
+	if m.FieldCleared(relationtuple.FieldCreatedBy) {
+		fields = append(fields, relationtuple.FieldCreatedBy)
+	}
+	if m.FieldCleared(relationtuple.FieldUpdatedBy) {
+		fields = append(fields, relationtuple.FieldUpdatedBy)
+	}
+	if m.FieldCleared(relationtuple.FieldDeletedBy) {
+		fields = append(fields, relationtuple.FieldDeletedBy)
+	}
+	if m.FieldCleared(relationtuple.FieldTenantID) {
+		fields = append(fields, relationtuple.FieldTenantID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *RelationTupleMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *RelationTupleMutation) ClearField(name string) error {
+	switch name {
+	case relationtuple.FieldCreatedAt:
+		m.ClearCreatedAt()
+		return nil
+	case relationtuple.FieldUpdatedAt:
+		m.ClearUpdatedAt()
+		return nil
+	case relationtuple.FieldDeletedAt:
+		m.ClearDeletedAt()
+		return nil
+	case relationtuple.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case relationtuple.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	case relationtuple.FieldDeletedBy:
+		m.ClearDeletedBy()
+		return nil
+	case relationtuple.FieldTenantID:
+		m.ClearTenantID()
+		return nil
+	}
+	return fmt.Errorf("unknown RelationTuple nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *RelationTupleMutation) ResetField(name string) error {
+	switch name {
+	case relationtuple.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case relationtuple.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case relationtuple.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case relationtuple.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case relationtuple.FieldUpdatedBy:
+		m.ResetUpdatedBy()
+		return nil
+	case relationtuple.FieldDeletedBy:
+		m.ResetDeletedBy()
+		return nil
+	case relationtuple.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case relationtuple.FieldObject:
+		m.ResetObject()
+		return nil
+	case relationtuple.FieldRelation:
+		m.ResetRelation()
+		return nil
+	case relationtuple.FieldUser:
+		m.ResetUser()
+		return nil
+	case relationtuple.FieldTenantID:
+		m.ResetTenantID()
+		return nil
+	}
+	return fmt.Errorf("unknown RelationTuple field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *RelationTupleMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *RelationTupleMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *RelationTupleMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *RelationTupleMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *RelationTupleMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *RelationTupleMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *RelationTupleMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown RelationTuple unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *RelationTupleMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown RelationTuple edge %s", name)
+}
+
 // RoleMutation represents an operation that mutates the Role nodes in the graph.
 type RoleMutation struct {
 	config
@@ -57863,37 +62469,40 @@ func (m *TaskMutation) ResetEdge(name string) error {
 // TenantMutation represents an operation that mutates the Tenant nodes in the graph.
 type TenantMutation struct {
 	config
-	op                Op
-	typ               string
-	id                *int64
-	created_at        *time.Time
-	updated_at        *time.Time
-	deleted_at        *time.Time
-	created_by        *int64
-	addcreated_by     *int64
-	updated_by        *int64
-	addupdated_by     *int64
-	deleted_by        *int64
-	adddeleted_by     *int64
-	remark            *string
-	name              *string
-	code              *string
-	logo_url          *string
-	domain            *string
-	industry          *string
-	admin_user_id     *int64
-	addadmin_user_id  *int64
-	status            *tenant.Status
-	_type             *tenant.Type
-	audit_status      *tenant.AuditStatus
-	subscription_at   *time.Time
-	unsubscribe_at    *time.Time
-	subscription_plan *string
-	expired_at        *time.Time
-	clearedFields     map[string]struct{}
-	done              bool
-	oldValue          func(context.Context) (*Tenant, error)
-	predicates        []predicate.Tenant
+	op                  Op
+	typ                 string
+	id                  *int64
+	created_at          *time.Time
+	updated_at          *time.Time
+	deleted_at          *time.Time
+	created_by          *int64
+	addcreated_by       *int64
+	updated_by          *int64
+	addupdated_by       *int64
+	deleted_by          *int64
+	adddeleted_by       *int64
+	remark              *string
+	name                *string
+	code                *string
+	logo_url            *string
+	domain              *string
+	industry            *string
+	admin_user_id       *int64
+	addadmin_user_id    *int64
+	status              *tenant.Status
+	_type               *tenant.Type
+	audit_status        *tenant.AuditStatus
+	subscription_at     *time.Time
+	unsubscribe_at      *time.Time
+	subscription_plan   *string
+	expired_at          *time.Time
+	brand_display_name  *string
+	brand_primary_color *string
+	brand_login_domain  *string
+	clearedFields       map[string]struct{}
+	done                bool
+	oldValue            func(context.Context) (*Tenant, error)
+	predicates          []predicate.Tenant
 }
 
 var _ ent.Mutation = (*TenantMutation)(nil)
@@ -59064,6 +63673,153 @@ func (m *TenantMutation) ResetExpiredAt() {
 	delete(m.clearedFields, tenant.FieldExpiredAt)
 }
 
+// SetBrandDisplayName sets the "brand_display_name" field.
+func (m *TenantMutation) SetBrandDisplayName(s string) {
+	m.brand_display_name = &s
+}
+
+// BrandDisplayName returns the value of the "brand_display_name" field in the mutation.
+func (m *TenantMutation) BrandDisplayName() (r string, exists bool) {
+	v := m.brand_display_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBrandDisplayName returns the old "brand_display_name" field's value of the Tenant entity.
+// If the Tenant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMutation) OldBrandDisplayName(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBrandDisplayName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBrandDisplayName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBrandDisplayName: %w", err)
+	}
+	return oldValue.BrandDisplayName, nil
+}
+
+// ClearBrandDisplayName clears the value of the "brand_display_name" field.
+func (m *TenantMutation) ClearBrandDisplayName() {
+	m.brand_display_name = nil
+	m.clearedFields[tenant.FieldBrandDisplayName] = struct{}{}
+}
+
+// BrandDisplayNameCleared returns if the "brand_display_name" field was cleared in this mutation.
+func (m *TenantMutation) BrandDisplayNameCleared() bool {
+	_, ok := m.clearedFields[tenant.FieldBrandDisplayName]
+	return ok
+}
+
+// ResetBrandDisplayName resets all changes to the "brand_display_name" field.
+func (m *TenantMutation) ResetBrandDisplayName() {
+	m.brand_display_name = nil
+	delete(m.clearedFields, tenant.FieldBrandDisplayName)
+}
+
+// SetBrandPrimaryColor sets the "brand_primary_color" field.
+func (m *TenantMutation) SetBrandPrimaryColor(s string) {
+	m.brand_primary_color = &s
+}
+
+// BrandPrimaryColor returns the value of the "brand_primary_color" field in the mutation.
+func (m *TenantMutation) BrandPrimaryColor() (r string, exists bool) {
+	v := m.brand_primary_color
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBrandPrimaryColor returns the old "brand_primary_color" field's value of the Tenant entity.
+// If the Tenant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMutation) OldBrandPrimaryColor(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBrandPrimaryColor is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBrandPrimaryColor requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBrandPrimaryColor: %w", err)
+	}
+	return oldValue.BrandPrimaryColor, nil
+}
+
+// ClearBrandPrimaryColor clears the value of the "brand_primary_color" field.
+func (m *TenantMutation) ClearBrandPrimaryColor() {
+	m.brand_primary_color = nil
+	m.clearedFields[tenant.FieldBrandPrimaryColor] = struct{}{}
+}
+
+// BrandPrimaryColorCleared returns if the "brand_primary_color" field was cleared in this mutation.
+func (m *TenantMutation) BrandPrimaryColorCleared() bool {
+	_, ok := m.clearedFields[tenant.FieldBrandPrimaryColor]
+	return ok
+}
+
+// ResetBrandPrimaryColor resets all changes to the "brand_primary_color" field.
+func (m *TenantMutation) ResetBrandPrimaryColor() {
+	m.brand_primary_color = nil
+	delete(m.clearedFields, tenant.FieldBrandPrimaryColor)
+}
+
+// SetBrandLoginDomain sets the "brand_login_domain" field.
+func (m *TenantMutation) SetBrandLoginDomain(s string) {
+	m.brand_login_domain = &s
+}
+
+// BrandLoginDomain returns the value of the "brand_login_domain" field in the mutation.
+func (m *TenantMutation) BrandLoginDomain() (r string, exists bool) {
+	v := m.brand_login_domain
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBrandLoginDomain returns the old "brand_login_domain" field's value of the Tenant entity.
+// If the Tenant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMutation) OldBrandLoginDomain(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBrandLoginDomain is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBrandLoginDomain requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBrandLoginDomain: %w", err)
+	}
+	return oldValue.BrandLoginDomain, nil
+}
+
+// ClearBrandLoginDomain clears the value of the "brand_login_domain" field.
+func (m *TenantMutation) ClearBrandLoginDomain() {
+	m.brand_login_domain = nil
+	m.clearedFields[tenant.FieldBrandLoginDomain] = struct{}{}
+}
+
+// BrandLoginDomainCleared returns if the "brand_login_domain" field was cleared in this mutation.
+func (m *TenantMutation) BrandLoginDomainCleared() bool {
+	_, ok := m.clearedFields[tenant.FieldBrandLoginDomain]
+	return ok
+}
+
+// ResetBrandLoginDomain resets all changes to the "brand_login_domain" field.
+func (m *TenantMutation) ResetBrandLoginDomain() {
+	m.brand_login_domain = nil
+	delete(m.clearedFields, tenant.FieldBrandLoginDomain)
+}
+
 // Where appends a list predicates to the TenantMutation builder.
 func (m *TenantMutation) Where(ps ...predicate.Tenant) {
 	m.predicates = append(m.predicates, ps...)
@@ -59098,7 +63854,7 @@ func (m *TenantMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TenantMutation) Fields() []string {
-	fields := make([]string, 0, 20)
+	fields := make([]string, 0, 23)
 	if m.created_at != nil {
 		fields = append(fields, tenant.FieldCreatedAt)
 	}
@@ -59159,6 +63915,15 @@ func (m *TenantMutation) Fields() []string {
 	if m.expired_at != nil {
 		fields = append(fields, tenant.FieldExpiredAt)
 	}
+	if m.brand_display_name != nil {
+		fields = append(fields, tenant.FieldBrandDisplayName)
+	}
+	if m.brand_primary_color != nil {
+		fields = append(fields, tenant.FieldBrandPrimaryColor)
+	}
+	if m.brand_login_domain != nil {
+		fields = append(fields, tenant.FieldBrandLoginDomain)
+	}
 	return fields
 }
 
@@ -59207,6 +63972,12 @@ func (m *TenantMutation) Field(name string) (ent.Value, bool) {
 		return m.SubscriptionPlan()
 	case tenant.FieldExpiredAt:
 		return m.ExpiredAt()
+	case tenant.FieldBrandDisplayName:
+		return m.BrandDisplayName()
+	case tenant.FieldBrandPrimaryColor:
+		return m.BrandPrimaryColor()
+	case tenant.FieldBrandLoginDomain:
+		return m.BrandLoginDomain()
 	}
 	return nil, false
 }
@@ -59256,6 +64027,12 @@ func (m *TenantMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldSubscriptionPlan(ctx)
 	case tenant.FieldExpiredAt:
 		return m.OldExpiredAt(ctx)
+	case tenant.FieldBrandDisplayName:
+		return m.OldBrandDisplayName(ctx)
+	case tenant.FieldBrandPrimaryColor:
+		return m.OldBrandPrimaryColor(ctx)
+	case tenant.FieldBrandLoginDomain:
+		return m.OldBrandLoginDomain(ctx)
 	}
 	return nil, fmt.Errorf("unknown Tenant field %s", name)
 }
@@ -59405,6 +64182,27 @@ func (m *TenantMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetExpiredAt(v)
 		return nil
+	case tenant.FieldBrandDisplayName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBrandDisplayName(v)
+		return nil
+	case tenant.FieldBrandPrimaryColor:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBrandPrimaryColor(v)
+		return nil
+	case tenant.FieldBrandLoginDomain:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBrandLoginDomain(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Tenant field %s", name)
 }
@@ -59546,6 +64344,15 @@ func (m *TenantMutation) ClearedFields() []string {
 	if m.FieldCleared(tenant.FieldExpiredAt) {
 		fields = append(fields, tenant.FieldExpiredAt)
 	}
+	if m.FieldCleared(tenant.FieldBrandDisplayName) {
+		fields = append(fields, tenant.FieldBrandDisplayName)
+	}
+	if m.FieldCleared(tenant.FieldBrandPrimaryColor) {
+		fields = append(fields, tenant.FieldBrandPrimaryColor)
+	}
+	if m.FieldCleared(tenant.FieldBrandLoginDomain) {
+		fields = append(fields, tenant.FieldBrandLoginDomain)
+	}
 	return fields
 }
 
@@ -59620,6 +64427,15 @@ func (m *TenantMutation) ClearField(name string) error {
 	case tenant.FieldExpiredAt:
 		m.ClearExpiredAt()
 		return nil
+	case tenant.FieldBrandDisplayName:
+		m.ClearBrandDisplayName()
+		return nil
+	case tenant.FieldBrandPrimaryColor:
+		m.ClearBrandPrimaryColor()
+		return nil
+	case tenant.FieldBrandLoginDomain:
+		m.ClearBrandLoginDomain()
+		return nil
 	}
 	return fmt.Errorf("unknown Tenant nullable field %s", name)
 }
@@ -59687,6 +64503,15 @@ func (m *TenantMutation) ResetField(name string) error {
 		return nil
 	case tenant.FieldExpiredAt:
 		m.ResetExpiredAt()
+		return nil
+	case tenant.FieldBrandDisplayName:
+		m.ResetBrandDisplayName()
+		return nil
+	case tenant.FieldBrandPrimaryColor:
+		m.ResetBrandPrimaryColor()
+		return nil
+	case tenant.FieldBrandLoginDomain:
+		m.ResetBrandLoginDomain()
 		return nil
 	}
 	return fmt.Errorf("unknown Tenant field %s", name)
@@ -70377,6 +75202,7 @@ type UserRoleMutation struct {
 	addassigned_by *int64
 	is_primary     *bool
 	status         *userrole.Status
+	source         *userrole.Source
 	clearedFields  map[string]struct{}
 	done           bool
 	oldValue       func(context.Context) (*UserRole, error)
@@ -71315,6 +76141,42 @@ func (m *UserRoleMutation) ResetStatus() {
 	m.status = nil
 }
 
+// SetSource sets the "source" field.
+func (m *UserRoleMutation) SetSource(u userrole.Source) {
+	m.source = &u
+}
+
+// Source returns the value of the "source" field in the mutation.
+func (m *UserRoleMutation) Source() (r userrole.Source, exists bool) {
+	v := m.source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSource returns the old "source" field's value of the UserRole entity.
+// If the UserRole object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserRoleMutation) OldSource(ctx context.Context) (v userrole.Source, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSource: %w", err)
+	}
+	return oldValue.Source, nil
+}
+
+// ResetSource resets all changes to the "source" field.
+func (m *UserRoleMutation) ResetSource() {
+	m.source = nil
+}
+
 // Where appends a list predicates to the UserRoleMutation builder.
 func (m *UserRoleMutation) Where(ps ...predicate.UserRole) {
 	m.predicates = append(m.predicates, ps...)
@@ -71349,7 +76211,7 @@ func (m *UserRoleMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserRoleMutation) Fields() []string {
-	fields := make([]string, 0, 15)
+	fields := make([]string, 0, 16)
 	if m.created_at != nil {
 		fields = append(fields, userrole.FieldCreatedAt)
 	}
@@ -71395,6 +76257,9 @@ func (m *UserRoleMutation) Fields() []string {
 	if m.status != nil {
 		fields = append(fields, userrole.FieldStatus)
 	}
+	if m.source != nil {
+		fields = append(fields, userrole.FieldSource)
+	}
 	return fields
 }
 
@@ -71433,6 +76298,8 @@ func (m *UserRoleMutation) Field(name string) (ent.Value, bool) {
 		return m.IsPrimary()
 	case userrole.FieldStatus:
 		return m.Status()
+	case userrole.FieldSource:
+		return m.Source()
 	}
 	return nil, false
 }
@@ -71472,6 +76339,8 @@ func (m *UserRoleMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldIsPrimary(ctx)
 	case userrole.FieldStatus:
 		return m.OldStatus(ctx)
+	case userrole.FieldSource:
+		return m.OldSource(ctx)
 	}
 	return nil, fmt.Errorf("unknown UserRole field %s", name)
 }
@@ -71585,6 +76454,13 @@ func (m *UserRoleMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetStatus(v)
+		return nil
+	case userrole.FieldSource:
+		v, ok := value.(userrole.Source)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSource(v)
 		return nil
 	}
 	return fmt.Errorf("unknown UserRole field %s", name)
@@ -71835,6 +76711,9 @@ func (m *UserRoleMutation) ResetField(name string) error {
 		return nil
 	case userrole.FieldStatus:
 		m.ResetStatus()
+		return nil
+	case userrole.FieldSource:
+		m.ResetSource()
 		return nil
 	}
 	return fmt.Errorf("unknown UserRole field %s", name)

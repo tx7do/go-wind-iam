@@ -678,6 +678,61 @@ type TokenRequest struct {
 	ClientSecret string
 	CodeVerifier string
 	RefreshToken string
+
+	// RFC 8693 Token Exchange 字段。
+	SubjectToken       string
+	SubjectTokenType   string
+	RequestedTokenType string
+	Audience           string
+	Scope              string
+	Resource           string
+}
+
+// TokenExchange 令牌交换（RFC 8693）：以一枚已验签的 access_token 换取
+// 身份相同、权限收窄（scope / audience 可减不可增）的新 access_token。
+//
+// 校验链：客户端认证 → 源令牌验签（本签发器）→ 源令牌 typ/有效期 → 策略校验
+// （scope 必须是源 scope 子集）→ 签发带 act 委托标识的新令牌。
+func (s *OidcService) TokenExchange(ctx context.Context, req *TokenRequest) (*oidcLib.TokenResponse, *oidcLib.ProtocolError) {
+	ctx = appViewer.NewSystemViewerContext(ctx)
+
+	if _, perr := s.authenticateClient(ctx, req.ClientID, req.ClientSecret); perr != nil {
+		return nil, perr
+	}
+
+	xreq := &oidcLib.TokenExchangeRequest{
+		SubjectToken:       req.SubjectToken,
+		SubjectTokenType:   req.SubjectTokenType,
+		Audience:           req.Audience,
+		Scope:              req.Scope,
+		RequestedTokenType: req.RequestedTokenType,
+		Resource:           req.Resource,
+	}
+	if perr := oidcLib.ValidateTokenExchangeRequest(xreq); perr != nil {
+		return nil, perr
+	}
+
+	claims, err := s.tokener.ParseAccessToken(xreq.SubjectToken)
+	if err != nil {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "invalid subject_token", http.StatusBadRequest)
+	}
+
+	// 源令牌过期校验（ParseAccessToken 已含 exp 验证，此处防御性再查一次）。
+	if exp, ok := claims["exp"].(float64); ok && time.Now().After(time.Unix(int64(exp), 0)) {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "subject_token expired", http.StatusBadRequest)
+	}
+
+	resp, err := s.tokener.ExchangeAccessToken(claims, xreq, time.Now())
+	if err != nil {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidRequest, err.Error(), http.StatusBadRequest)
+	}
+
+	return &oidcLib.TokenResponse{
+		AccessToken: resp.AccessToken,
+		TokenType:   resp.TokenType,
+		ExpiresIn:   resp.ExpiresIn,
+		Scope:       resp.Scope,
+	}, nil
 }
 
 // ExchangeAuthorizationCode 授权码兑换令牌(RFC 6749 §4.1.3 + PKCE §4.6)。
@@ -686,6 +741,9 @@ func (s *OidcService) ExchangeAuthorizationCode(ctx context.Context, req *TokenR
 	ctx = appViewer.NewSystemViewerContext(ctx)
 	if req.GrantType == oidcLib.GrantTypeRefreshToken {
 		return s.RefreshGrant(ctx, req)
+	}
+	if req.GrantType == oidcLib.GrantTypeTokenExchange {
+		return s.TokenExchange(ctx, req)
 	}
 	if req.GrantType != oidcLib.GrantTypeAuthorizationCode {
 		return nil, oidcLib.NewProtocolError(oidcLib.ErrUnsupportedGrant, "unsupported grant_type", http.StatusBadRequest)
@@ -880,6 +938,16 @@ func (s *OidcService) GetUserinfoByAccessToken(ctx context.Context, bearer strin
 	claims, err := s.tokener.ParseAccessToken(bearer)
 	if err != nil {
 		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "invalid access token", http.StatusUnauthorized)
+	}
+
+	// mTLS 证书绑定（RFC 8705 §3）：令牌带 cnf.x5t#S256 时，调用方必须
+	// 携带同一张客户端证书（由协议服务从转发头提取后放进 context）。
+	if bound, _ := claims["cnf"].(map[string]interface{}); bound != nil {
+		if want, _ := bound["x5t#S256"].(string); want != "" {
+			if !oidcLib.VerifyCertThumbprint(want, oidcLib.ClientCertThumbprintFromContext(ctx)) {
+				return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidToken, "client certificate required for bound token", http.StatusUnauthorized)
+			}
+		}
 	}
 
 	sub, _ := claims["sub"].(string)

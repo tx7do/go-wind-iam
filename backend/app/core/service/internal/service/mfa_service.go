@@ -575,9 +575,7 @@ func (s *MfaService) VerifyMFAChallenge(ctx context.Context, req *authentication
 		case usedWebauthn:
 			meta.AuthMethod = "password+webauthn"
 		}
-		if tr, ok := ktransport.FromServerContext(ctx); ok {
-			meta.UserAgent = tr.RequestHeader().Get("User-Agent")
-		}
+		meta.UserAgent = clientUserAgentFromContext(ctx)
 		meta.IP = clientIPFromContext(ctx)
 		if id, err := s.oidcService.CreateSession(ctx, payload.GetUserId(), payload.GetTenantId(), payload.GetUsername(), meta); err == nil {
 			sessID = id

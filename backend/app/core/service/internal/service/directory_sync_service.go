@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"time"
 
 	"github.com/go-kratos/kratos/v2/log"
@@ -13,6 +14,8 @@ import (
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
 	"go-wind-iam/app/core/service/internal/data"
 	"go-wind-iam/pkg/directory"
+	appViewer "go-wind-iam/pkg/entgo/viewer"
+	"go-wind-iam/pkg/task"
 )
 
 // DirectorySyncService 外部目录同步（LDAP / AD 惰性导入）。
@@ -60,6 +63,10 @@ func (s *DirectorySyncService) ListDirectoryConnectors(_ context.Context, _ *emp
 }
 
 // SyncDirectory 触发一次目录同步。
+//
+// 连接器解析顺序：
+//  1. provider.config 里显式声明的 `"connector"`（已注册的自定义连接器名，企业版）；
+//  2. 否则按 provider.config 构造内置 LDAP 连接器（要求 url/base_dn 必填）。
 func (s *DirectorySyncService) SyncDirectory(ctx context.Context, req *identityV1.SyncDirectoryRequest) (*identityV1.SyncDirectoryResponse, error) {
 	tenantID := req.GetTenantId()
 	providerID := req.GetProviderId()
@@ -72,12 +79,10 @@ func (s *DirectorySyncService) SyncDirectory(ctx context.Context, req *identityV
 		return nil, identityV1.ErrorNotFound("identity provider not found")
 	}
 
-	// 按 provider.config 构造 LDAP 连接器
-	var cfg directory.LDAPConfig
-	if cerr := json.Unmarshal([]byte(provider.Config), &cfg); cerr != nil || cfg.URL == "" {
-		return nil, identityV1.ErrorBadRequest("invalid ldap config")
+	conn, err := resolveDirectoryConnector(provider.Config)
+	if err != nil {
+		return nil, err
 	}
-	conn := directory.NewLDAPConnector(cfg)
 
 	snap, err := conn.Pull(ctx, zeroTime())
 	if err != nil {
@@ -202,6 +207,41 @@ func (s *DirectorySyncService) SyncDirectory(ctx context.Context, req *identityV
 
 // ────────────────────────── 内部工具 ──────────────────────────
 
+// AsyncSyncAll LDAP / AD 目录周期同步的 asynq 周期任务 handler。
+//
+// 系统级常驻定时任务（每小时），不写入 sys_tasks 表（与通知台账清扫同构）。
+// 扫全部租户下启用的身份源，逐个调 SyncDirectory；单个失败只记日志，不影响其他。
+func (s *DirectorySyncService) AsyncSyncAll(taskType string, _ *task.DirectorySyncTaskData) error {
+	ctx := appViewer.NewSystemViewerContext(context.Background())
+
+	providers, err := s.identityProviderRepo.ListAllEnabled(ctx)
+	if err != nil {
+		s.log.Errorf("AsyncSyncAll: list providers failed: %s", err.Error())
+		return err
+	}
+
+	var okCount, failCount int
+	for _, p := range providers {
+		resp, serr := s.SyncDirectory(ctx, &identityV1.SyncDirectoryRequest{
+			TenantId:   p.TenantID,
+			ProviderId: p.ID,
+		})
+		if serr != nil {
+			failCount++
+			s.log.Errorf("AsyncSyncAll: sync provider %d (%s) failed: %s", p.ID, p.Name, serr.Error())
+			continue
+		}
+		okCount++
+		if len(resp.GetErrors()) > 0 {
+			s.log.Warnf("AsyncSyncAll: provider %d (%s) synced with %d error(s)", p.ID, p.Name, len(resp.GetErrors()))
+		}
+	}
+
+	s.log.Debugf("AsyncSyncAll(%s): %d provider(s) synced, %d failed", taskType, okCount, failCount)
+
+	return nil
+}
+
 func (s *DirectorySyncService) findOrgUnitByExternalID(ctx context.Context, tenantID int64, externalID string) (*identityV1.OrgUnit, error) {
 	resp, err := s.orgUnitRepo.List(ctx, buildScimPagingRequest(tenantID, 1, 500))
 	if err != nil {
@@ -288,8 +328,8 @@ func (s *DirectorySyncService) updateDirectoryUser(ctx context.Context, userID i
 	}
 
 	return s.userRepo.Update(ctx, &identityV1.UpdateUserRequest{
-		Id:   userID,
-		Data: data,
+		Id:         userID,
+		Data:       data,
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: paths},
 	})
 }
@@ -305,6 +345,70 @@ func (s *DirectorySyncService) assignOrgUnits(ctx context.Context, userID int64,
 	if err := s.userRepo.AssignUserOrgUnits(ctx, userID, items); err != nil {
 		s.log.Errorf("assign org units to directory user failed: %s", err.Error())
 	}
+}
+
+// resolveDirectoryConnector 按身份源 config 解析出连接器实例。
+//
+//   - `{"connector":"ldap", ...}`：用已注册的同名连接器（企业版可注入自定义实现）；
+//   - 否则按 LDAP 配置字段构造内置连接器（url 必填，base_dn 缺省沿用 url 主机名）。
+func resolveDirectoryConnector(rawConfig string) (directory.Connector, error) {
+	var cfg directory.LDAPConfig
+	if err := json.Unmarshal([]byte(rawConfig), &cfg); err != nil {
+		return nil, identityV1.ErrorBadRequest("invalid directory config")
+	}
+
+	// 显式指定连接器名：优先用已注册实现（企业版注入）
+	if name := directoryConnectorName(rawConfig); name != "" {
+		if c := directory.GetConnector(name); c != nil {
+			return c, nil
+		}
+		// 指定了未知连接器：回退内置 LDAP（配置里若无 url 则报错）
+	}
+
+	if cfg.URL == "" {
+		return nil, identityV1.ErrorBadRequest("invalid ldap config")
+	}
+	if cfg.BaseDN == "" {
+		// base_dn 缺省：从 url 主机名派生出 dc=... 形式（常见 LDAP URL 约定）
+		cfg.BaseDN = deriveBaseDNFromURL(cfg.URL)
+	}
+	return directory.NewLDAPConnector(cfg), nil
+}
+
+// directoryConnectorName 取 config 中的 connector 字段（不存在返回空串）。
+func directoryConnectorName(rawConfig string) string {
+	var probe struct {
+		Connector string `json:"connector"`
+	}
+	if err := json.Unmarshal([]byte(rawConfig), &probe); err != nil {
+		return ""
+	}
+	return probe.Connector
+}
+
+// deriveBaseDNFromURL 从 LDAP URL 的主机名派生 base_dn（如 dc.example.com → dc=example,dc=com）。
+func deriveBaseDNFromURL(rawURL string) string {
+	host := rawURL
+	if i := strings.Index(host, "://"); i >= 0 {
+		host = host[i+3:]
+	}
+	if i := strings.Index(host, "/"); i >= 0 {
+		host = host[:i]
+	}
+	if i := strings.Index(host, ":"); i >= 0 {
+		host = host[:i]
+	}
+	parts := strings.Split(host, ".")
+	if len(parts) < 2 {
+		return ""
+	}
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if p != "" {
+			out = append(out, "dc="+p)
+		}
+	}
+	return strings.Join(out, ",")
 }
 
 // zeroTime 返回零值时间（首次全量同步语义）。

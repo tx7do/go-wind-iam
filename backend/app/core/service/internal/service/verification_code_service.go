@@ -290,6 +290,42 @@ func (s *AuthenticationService) ConfirmEmailBind(ctx context.Context, req *authe
 	return &emptypb.Empty{}, nil
 }
 
+// SendInvitationMail 发送成员邀请邮件（含接受邀请链接）。
+//
+// 邀请事实（租户/角色/有效期）由 admin BFF 写在 InvitationCache 里，这里只负责
+// 把链接发到受邀人邮箱——发信能力与验证码共用同一套「启用的 EMAIL 渠道 + mailtext 文案」。
+func (s *AuthenticationService) SendInvitationMail(ctx context.Context, req *authenticationV1.SendInvitationMailRequest) (*emptypb.Empty, error) {
+	if req == nil {
+		return nil, authenticationV1.ErrorBadRequest("invalid request")
+	}
+	email := normalizeEmail(req.GetEmail())
+	if email == "" {
+		return nil, authenticationV1.ErrorBadRequest("email is required")
+	}
+	if req.GetInviteUrl() == "" {
+		return nil, authenticationV1.ErrorBadRequest("invite_url is required")
+	}
+
+	account, err := s.notificationChannelRepo.GetFirstEnabledEmailChannel(ctx)
+	if err != nil {
+		return nil, authenticationV1.ErrorServiceUnavailable("no enabled email channel")
+	}
+	title, content := mailtext.Invitation(ctx, req.GetInviterName(), req.GetInviteUrl())
+	if err = mailer.SendMail(ctx, mailer.SmtpConfig{
+		Host:     account.Host,
+		Port:     account.Port,
+		Username: account.Username,
+		Password: account.Password,
+		From:     account.From,
+		FromName: account.FromName,
+		TlsMode:  account.TlsMode,
+	}, []string{email}, title, content); err != nil {
+		s.log.Errorf("send invitation mail to [%s] failed: %s", email, err.Error())
+		return nil, authenticationV1.ErrorServiceUnavailable("send invitation mail failed")
+	}
+	return &emptypb.Empty{}, nil
+}
+
 // notifyEmailChanged 向原邮箱发送换绑通知（不阻断主流程）。
 func (s *AuthenticationService) notifyEmailChanged(ctx context.Context, oldEmail, newEmail string) error {
 	account, err := s.notificationChannelRepo.GetFirstEnabledEmailChannel(ctx)

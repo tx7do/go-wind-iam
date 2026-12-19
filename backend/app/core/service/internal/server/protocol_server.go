@@ -5,6 +5,7 @@ import (
 	"net"
 	nethttp "net/http"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 
@@ -17,6 +18,7 @@ import (
 
 	"go-wind-iam/app/core/service/internal/service"
 
+	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	oidcLib "go-wind-iam/pkg/oidc"
 )
 
@@ -28,11 +30,22 @@ import (
 func NewProtocolServer(
 	ctx *bootstrap.Context,
 	oidcService *service.OidcService,
+	brandingService *service.BrandingService,
 ) *kratoshttp.Server {
 	cfg := ctx.GetConfig()
 
 	if cfg == nil || cfg.Server == nil || cfg.Server.Rest == nil {
 		return nil
+	}
+
+	// 会话 Cookie 的 Secure 标记：优先取 configs/authenticator.yaml 的
+	// authenticator.cookie.secure（环境变量 IAM_COOKIE_SECURE 仅作兜底）；
+	// 未配置时沿用旧行为（按环境变量，默认关闭，兼容本地明文 HTTP 冒烟）。
+	if rawCfg, ok := ctx.GetCustomConfig("Authenticator"); ok {
+		if w, ok2 := rawCfg.(*authenticationV1.AuthenticatorOptionWrapper); ok2 && w.GetAuthenticator().GetCookie() != nil {
+			v := w.GetAuthenticator().GetCookie().GetSecure()
+			cookieSecureOverride = &v
+		}
 	}
 
 	// 协议端点自带最小中间件(recovery 必备;不挂鉴权——authorize/login 本身
@@ -73,10 +86,24 @@ func NewProtocolServer(
 	// ── 内置登录页(非协议端点;GET 展示表单,POST 处理)──
 	r.GET(strings.TrimPrefix(oidcLib.PathLogin, "/"), func(ctx kratoshttp.Context) error {
 		// 直接展示表单;authorize 参数经查询串透传回 POST。
-		return renderLoginPage(ctx, ctx.Request().URL.RawQuery, "")
+		return renderLoginPage(ctx, brandingService, ctx.Request().URL.RawQuery, "")
 	})
 	r.POST(strings.TrimPrefix(oidcLib.PathLogin, "/"), func(ctx kratoshttp.Context) error {
-		return handleLogin(ctx, oidcService)
+		return handleLogin(ctx, oidcService, brandingService)
+	})
+
+	// ── 公开品牌查询(登录前匿名可读;前端登录页渲染前拉取白标主题)──
+	r.GET(strings.TrimPrefix(oidcLib.PathBranding, "/"), func(ctx kratoshttp.Context) error {
+		tenantCode := ctx.Request().URL.Query().Get("tenant")
+		theme := brandingService.Resolve(ctx, tenantCode)
+		ctx.Response().Header().Set("Cache-Control", "public, max-age=60")
+		return ctx.JSON(nethttp.StatusOK, map[string]any{
+			"tenantCode":   tenantCode,
+			"displayName":  theme.DisplayName,
+			"logoUrl":      theme.LogoURL,
+			"primaryColor": theme.PrimaryColor,
+			"loginDomain":  theme.LoginDomain,
+		})
 	})
 
 	// ── 授权同意页(非协议端点;GET 展示,POST 处理)──
@@ -89,14 +116,30 @@ func NewProtocolServer(
 
 	// ── token(后端直连,表单)──
 	r.POST(strings.TrimPrefix(oidcLib.PathToken, "/"), func(ctx kratoshttp.Context) error {
+		form := ctx.Form()
+		clientID, clientSecret := form.Get("client_id"), form.Get("client_secret")
+		// RFC 6749 §2.3.1：允许 HTTP Basic 客户端认证（client_secret_basic）。
+		if clientID == "" {
+			if u, p, ok := ctx.Request().BasicAuth(); ok {
+				clientID, clientSecret = u, p
+			}
+		}
 		req := &service.TokenRequest{
-			GrantType:    ctx.Form().Get("grant_type"),
-			Code:         ctx.Form().Get("code"),
-			RedirectURI:  ctx.Form().Get("redirect_uri"),
-			ClientID:     ctx.Form().Get("client_id"),
-			ClientSecret: ctx.Form().Get("client_secret"),
-			CodeVerifier: ctx.Form().Get("code_verifier"),
-			RefreshToken: ctx.Form().Get("refresh_token"),
+			GrantType:    form.Get("grant_type"),
+			Code:         form.Get("code"),
+			RedirectURI:  form.Get("redirect_uri"),
+			ClientID:     clientID,
+			ClientSecret: clientSecret,
+			CodeVerifier: form.Get("code_verifier"),
+			RefreshToken: form.Get("refresh_token"),
+
+			// RFC 8693 Token Exchange
+			SubjectToken:       form.Get("subject_token"),
+			SubjectTokenType:   form.Get("subject_token_type"),
+			RequestedTokenType: form.Get("requested_token_type"),
+			Audience:           form.Get("audience"),
+			Scope:              form.Get("scope"),
+			Resource:           form.Get("resource"),
 		}
 
 		resp, perr := oidcService.ExchangeAuthorizationCode(ctx, req)
@@ -111,7 +154,13 @@ func NewProtocolServer(
 	// ── userinfo(Bearer)──
 	r.GET(strings.TrimPrefix(oidcLib.PathUserinfo, "/"), func(ctx kratoshttp.Context) error {
 		bearer := strings.TrimPrefix(ctx.Request().Header.Get("Authorization"), "Bearer ")
-		info, perr := oidcService.GetUserinfoByAccessToken(ctx, bearer)
+		// mTLS 证书绑定（RFC 8705 §3）：绑定了证书的令牌必须携带同一证书。
+		// 证书由 mTLS 终结代理经转发头提供；未提供时拒绝。
+		rctx := ctx.Request().Context()
+		if thumb, cerr := oidcLib.ClientCertThumbprintFromHeaders(ctx.Request().Header.Get); cerr == nil {
+			rctx = oidcLib.WithClientCertThumbprint(rctx, thumb)
+		}
+		info, perr := oidcService.GetUserinfoByAccessToken(rctx, bearer)
 		if perr != nil {
 			oidcLib.WriteError(ctx.Response(), perr)
 			return nil
@@ -167,9 +216,21 @@ func authMethodLabel(withMfa bool) string {
 	return "password"
 }
 
+// cookieSecureOverride 由 configs/authenticator.yaml 的 authenticator.cookie.secure
+// 设置（nil 表示未配置，回落到环境变量 IAM_COOKIE_SECURE）。
+var cookieSecureOverride *bool
+
 // cookieSecure 生产(HTTPS)为 true;本地明文 HTTP 冒烟需 false。
-// 由环境变量驱动,默认关闭以兼容本地开发(部署文档强调生产必须 HTTPS)。
+// 优先取 authenticator.cookie.secure；未配置时由环境变量 IAM_COOKIE_SECURE 兜底
+// （"1"/"true" 开启），默认关闭以兼容本地开发（部署文档强调生产必须 HTTPS）。
 func cookieSecure() bool {
+	if cookieSecureOverride != nil {
+		return *cookieSecureOverride
+	}
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("IAM_COOKIE_SECURE"))) {
+	case "1", "true", "yes", "on":
+		return true
+	}
 	return false
 }
 
@@ -238,7 +299,7 @@ func handleAuthorize(ctx kratoshttp.Context, oidcService *service.OidcService) e
 }
 
 // handleLogin 处理登录表单:验证 → 种会话 → 继续授权流(发码回调)。
-func handleLogin(ctx kratoshttp.Context, oidcService *service.OidcService) error {
+func handleLogin(ctx kratoshttp.Context, oidcService *service.OidcService, brandingService *service.BrandingService) error {
 	// authorize 参数从查询串或表单透传(登录页 GET→POST 接力)
 	q := ctx.Request().URL.RawQuery
 	if q == "" {
@@ -279,14 +340,14 @@ func handleLogin(ctx kratoshttp.Context, oidcService *service.OidcService) error
 		// (密码经隐藏字段接力,否则用户得从密码重输),并带上错误提示。
 		const msg = "用户名、密码或动态码错误，或账号无权访问"
 		if mfaCode != "" {
-			return renderMfaLoginPage(ctx, ensureMfaParam(ctx.Request().URL.RawQuery, true), username, password, msg)
+			return renderMfaLoginPage(ctx, brandingService, ensureMfaParam(ctx.Request().URL.RawQuery, true), username, password, msg)
 		}
-		return renderLoginPage(ctx, ctx.Request().URL.RawQuery, msg)
+		return renderLoginPage(ctx, brandingService, ctx.Request().URL.RawQuery, msg)
 	}
 	if mfaRequired {
 		// 二段式:要求补全动态码(表单追加 &mfa=1;密码经隐藏字段接力,不落存储)
 		q := ensureMfaParam(ctx.Request().URL.RawQuery, true)
-		return renderMfaLoginPage(ctx, q, username, password, "")
+		return renderMfaLoginPage(ctx, brandingService, q, username, password, "")
 	}
 
 	// 会话:tenant 取用户归属(查询略——userinfo/令牌签发时再带 tenant,
@@ -368,12 +429,16 @@ func redirectToClient(ctx kratoshttp.Context, req *service.AuthorizeRequest, per
 }
 
 // renderMfaLoginPage 渲染动态码补全页(密码经隐藏字段接力,一次性提交)。
-func renderMfaLoginPage(ctx kratoshttp.Context, query, username, password, errMsg string) error {
+func renderMfaLoginPage(ctx kratoshttp.Context, brandingService *service.BrandingService, query, username, password, errMsg string) error {
 	errHTML := ""
 	if errMsg != "" {
 		errHTML = `<div class="error">` + htmlEscape(errMsg) + `</div>`
 	}
+	title, logoHTML := resolveBrandTitle(ctx, brandingService)
 	html := fmt.Sprintf(mfaPageTemplate,
+		htmlEscape(title),
+		logoHTML,
+		htmlEscape(title),
 		htmlEscape("?"+query),
 		htmlEscape(username),
 		htmlEscape(password),
@@ -409,14 +474,16 @@ const mfaPageTemplate = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GoWind IAM - 动态码</title>
+<title>%s - 动态码</title>
 <style>
   body { font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
          background: #f0f2f5; display: flex; align-items: center; justify-content: center;
          min-height: 100vh; margin: 0; }
   .card { background: #fff; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,.08);
           padding: 36px 32px; width: 320px; }
-  h1 { font-size: 18px; margin: 0 0 8px; color: #1f2329; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .brand img { height: 32px; width: auto; max-width: 120px; object-fit: contain; }
+  h1 { font-size: 18px; margin: 0; color: #1f2329; }
   p.sub { font-size: 12px; color: #86909c; margin: 0 0 24px; }
   label { display: block; font-size: 13px; color: #4e5969; margin: 12px 0 6px; }
   input { width: 100%%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #dcdfe6;
@@ -430,7 +497,7 @@ const mfaPageTemplate = `<!DOCTYPE html>
 </head>
 <body>
 <div class="card">
-  <h1>GoWind IAM</h1>
+  <div class="brand">%s<h1>%s</h1></div>
   <p class="sub">请输入验证器 App 中的 6 位动态码</p>
   <form method="post" action="/oauth2/v2/login%s">
     <input type="hidden" name="username" value="%s">
@@ -451,29 +518,31 @@ const loginPageTemplate = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GoWind IAM - 登录</title>
+<title>%s - 登录</title>
 <style>
   body { font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
          background: #f0f2f5; display: flex; align-items: center; justify-content: center;
          min-height: 100vh; margin: 0; }
   .card { background: #fff; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,.08);
           padding: 36px 32px; width: 320px; }
-  h1 { font-size: 18px; margin: 0 0 8px; color: #1f2329; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .brand img { height: 32px; width: auto; max-width: 120px; object-fit: contain; }
+  h1 { font-size: 18px; margin: 0; color: #1f2329; }
   p.sub { font-size: 12px; color: #86909c; margin: 0 0 24px; }
   label { display: block; font-size: 13px; color: #4e5969; margin: 12px 0 6px; }
   input { width: 100%%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #dcdfe6;
           border-radius: 6px; font-size: 14px; }
-  input:focus { outline: none; border-color: #165dff; }
-  button { width: 100%%; margin-top: 20px; padding: 10px; background: #165dff; color: #fff;
+  input:focus { outline: none; border-color: %s; }
+  button { width: 100%%; margin-top: 20px; padding: 10px; background: %s; color: #fff;
            border: none; border-radius: 6px; font-size: 14px; cursor: pointer; }
-  button:hover { background: #0e42d2; }
+  button:hover { filter: brightness(.9); }
   .error { color: #f53f3f; font-size: 13px; margin-top: 12px; }
 </style>
 </head>
 <body>
 <div class="card">
-  <h1>GoWind IAM</h1>
-  <p class="sub">统一认证中心 · 请登录以继续</p>
+  <div class="brand">%s<h1>%s</h1></div>
+  <p class="sub">%s</p>
   <form method="post" action="/oauth2/v2/login%s">
     <label for="username">用户名</label>
     <input id="username" name="username" autocomplete="username" required autofocus>
@@ -486,23 +555,81 @@ const loginPageTemplate = `<!DOCTYPE html>
 </body>
 </html>`
 
+const (
+	defaultLoginTitle = "GoWind IAM"
+	defaultLoginSub   = "统一认证中心 · 请登录以继续"
+	defaultLoginColor = "#165dff"
+)
+
+// resolveBrandTheme 解析登录页品牌（标题 / Logo 片段 / 主色）。
+// 租户编码取 authorize 参数透传的 ?tenant=xxx，其次取 IAM_TENANT cookie；
+// 解析失败或未配置时回退默认主题。
+func resolveBrandTheme(ctx kratoshttp.Context, brandingService *service.BrandingService) (title, logoHTML, primary string) {
+	title = defaultLoginTitle
+	primary = defaultLoginColor
+	if brandingService == nil {
+		return title, logoHTML, primary
+	}
+
+	tenantCode := ctx.Query().Get("tenant")
+	if tenantCode == "" {
+		if c, err := ctx.Request().Cookie("IAM_TENANT"); err == nil {
+			tenantCode = c.Value
+		}
+	}
+	if tenantCode == "" {
+		return title, logoHTML, primary
+	}
+
+	theme := brandingService.Resolve(ctx, tenantCode)
+	if theme.DisplayName != "" {
+		title = theme.DisplayName
+	}
+	if theme.LogoURL != "" {
+		logoHTML = `<img src="` + htmlEscape(theme.LogoURL) + `" alt="` + htmlEscape(title) + `">`
+	}
+	if theme.PrimaryColor != "" {
+		primary = theme.PrimaryColor
+	}
+	return title, logoHTML, primary
+}
+
+// resolveBrandTitle 解析登录页品牌标题与 Logo 片段（动态码页复用）。
+func resolveBrandTitle(ctx kratoshttp.Context, brandingService *service.BrandingService) (string, string) {
+	title, logoHTML, _ := resolveBrandTheme(ctx, brandingService)
+	return title, logoHTML
+}
+
 // renderLoginPage 渲染登录页;query 为 authorize 参数透传串,error 为提示文案。
-func renderLoginPage(ctx kratoshttp.Context, query, errMsg string) error {
+// 品牌（租户名 / Logo / 主色）由 BrandingService 解析，失败或未配置时回退默认主题。
+func renderLoginPage(ctx kratoshttp.Context, brandingService *service.BrandingService, query, errMsg string) error {
 	errHTML := ""
 	if errMsg != "" {
 		errHTML = `<div class="error">` + htmlEscape(errMsg) + `</div>`
 	}
+
+	title, logoHTML, primary := resolveBrandTheme(ctx, brandingService)
+	sub := defaultLoginSub
+
 	// query 直接拼到 action(query 串本身来自受信 authorize 参数透传,
 	// 元字符已由标准库编码;双保险做一次转义)
 	action := htmlEscape("?" + query)
-	html := fmt.Sprintf(loginPageTemplate, action, errHTML)
+	html := fmt.Sprintf(loginPageTemplate,
+		htmlEscape(title),
+		primary,
+		primary,
+		logoHTML,
+		htmlEscape(title),
+		htmlEscape(sub),
+		action,
+		errHTML,
+	)
 	ctx.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
 	ctx.Response().Header().Set("Cache-Control", "no-store")
 	ctx.Response().WriteHeader(nethttp.StatusOK)
 	_, _ = ctx.Response().Write([]byte(html))
 	return nil
 }
-
 
 // handleConsentPage 授权同意页：展示客户端名称与申请权限，用户点「同意」或「拒绝」。
 // 拒绝时按 RFC 6749 回跳 error=access_denied。

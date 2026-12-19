@@ -166,6 +166,25 @@ func (r *TenantRepo) Get(ctx context.Context, req *identityV1.GetTenantRequest) 
 	return dto, err
 }
 
+// GetByCode 按租户编码取租户（登录前品牌解析用，系统视图）。
+func (r *TenantRepo) GetByCode(ctx context.Context, code string) (*identityV1.Tenant, error) {
+	if code == "" {
+		return nil, nil
+	}
+
+	builder := r.entClient.Client().Tenant.Query()
+
+	var whereCond []func(s *sql.Selector)
+	whereCond = append(whereCond, tenant.CodeEQ(code))
+
+	dto, err := r.repository.Get(ctx, builder, nil, whereCond...)
+	if err != nil {
+		return nil, err
+	}
+
+	return dto, nil
+}
+
 func (r *TenantRepo) BeginTx(ctx context.Context) (tx *ent.Tx, cleanup func(), err error) {
 	tx, err = r.entClient.Client().Tx(ctx)
 	if err != nil {

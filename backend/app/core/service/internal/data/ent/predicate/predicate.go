@@ -30,6 +30,9 @@ type DictEntryI18n func(*sql.Selector)
 // DictType is the predicate function for dicttype builders.
 type DictType func(*sql.Selector)
 
+// DynamicGroup is the predicate function for dynamicgroup builders.
+type DynamicGroup func(*sql.Selector)
+
 // IdentityProvider is the predicate function for identityprovider builders.
 type IdentityProvider func(*sql.Selector)
 
@@ -101,6 +104,12 @@ type PolicyEvaluationLog func(*sql.Selector)
 
 // Position is the predicate function for position builders.
 type Position func(*sql.Selector)
+
+// PrivilegeElevation is the predicate function for privilegeelevation builders.
+type PrivilegeElevation func(*sql.Selector)
+
+// RelationTuple is the predicate function for relationtuple builders.
+type RelationTuple func(*sql.Selector)
 
 // Role is the predicate function for role builders.
 type Role func(*sql.Selector)

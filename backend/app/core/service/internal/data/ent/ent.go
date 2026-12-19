@@ -14,6 +14,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/dictentry"
 	"go-wind-iam/app/core/service/internal/data/ent/dictentryi18n"
 	"go-wind-iam/app/core/service/internal/data/ent/dicttype"
+	"go-wind-iam/app/core/service/internal/data/ent/dynamicgroup"
 	"go-wind-iam/app/core/service/internal/data/ent/identityprovider"
 	"go-wind-iam/app/core/service/internal/data/ent/internalmessage"
 	"go-wind-iam/app/core/service/internal/data/ent/internalmessagecategory"
@@ -38,6 +39,8 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/permissionpolicy"
 	"go-wind-iam/app/core/service/internal/data/ent/policyevaluationlog"
 	"go-wind-iam/app/core/service/internal/data/ent/position"
+	"go-wind-iam/app/core/service/internal/data/ent/privilegeelevation"
+	"go-wind-iam/app/core/service/internal/data/ent/relationtuple"
 	"go-wind-iam/app/core/service/internal/data/ent/role"
 	"go-wind-iam/app/core/service/internal/data/ent/rolemetadata"
 	"go-wind-iam/app/core/service/internal/data/ent/rolepermission"
@@ -129,6 +132,7 @@ func checkColumn(t, c string) error {
 			dictentry.Table:                dictentry.ValidColumn,
 			dictentryi18n.Table:            dictentryi18n.ValidColumn,
 			dicttype.Table:                 dicttype.ValidColumn,
+			dynamicgroup.Table:             dynamicgroup.ValidColumn,
 			identityprovider.Table:         identityprovider.ValidColumn,
 			internalmessage.Table:          internalmessage.ValidColumn,
 			internalmessagecategory.Table:  internalmessagecategory.ValidColumn,
@@ -153,6 +157,8 @@ func checkColumn(t, c string) error {
 			permissionpolicy.Table:         permissionpolicy.ValidColumn,
 			policyevaluationlog.Table:      policyevaluationlog.ValidColumn,
 			position.Table:                 position.ValidColumn,
+			privilegeelevation.Table:       privilegeelevation.ValidColumn,
+			relationtuple.Table:            relationtuple.ValidColumn,
 			role.Table:                     role.ValidColumn,
 			rolemetadata.Table:             rolemetadata.ValidColumn,
 			rolepermission.Table:           rolepermission.ValidColumn,

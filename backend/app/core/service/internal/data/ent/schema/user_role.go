@@ -74,6 +74,16 @@ func (UserRole) Fields() []ent.Field {
 			).
 			Default("ACTIVE").
 			Comment("岗位状态"),
+
+		// 绑定来源：MANUAL=手工分配，DYNAMIC=动态组规则命中自动绑定
+		field.Enum("source").
+			NamedValues(
+				"Manual", "MANUAL",
+				"Dynamic", "DYNAMIC",
+				"Jit", "JIT",
+			).
+			Default("MANUAL").
+			Comment("绑定来源"),
 	}
 }
 

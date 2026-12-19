@@ -139,6 +139,21 @@ func ExpiredAt(v time.Time) predicate.Tenant {
 	return predicate.Tenant(sql.FieldEQ(FieldExpiredAt, v))
 }
 
+// BrandDisplayName applies equality check predicate on the "brand_display_name" field. It's identical to BrandDisplayNameEQ.
+func BrandDisplayName(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldEQ(FieldBrandDisplayName, v))
+}
+
+// BrandPrimaryColor applies equality check predicate on the "brand_primary_color" field. It's identical to BrandPrimaryColorEQ.
+func BrandPrimaryColor(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldEQ(FieldBrandPrimaryColor, v))
+}
+
+// BrandLoginDomain applies equality check predicate on the "brand_login_domain" field. It's identical to BrandLoginDomainEQ.
+func BrandLoginDomain(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldEQ(FieldBrandLoginDomain, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Tenant {
 	return predicate.Tenant(sql.FieldEQ(FieldCreatedAt, v))
@@ -1252,6 +1267,231 @@ func ExpiredAtIsNil() predicate.Tenant {
 // ExpiredAtNotNil applies the NotNil predicate on the "expired_at" field.
 func ExpiredAtNotNil() predicate.Tenant {
 	return predicate.Tenant(sql.FieldNotNull(FieldExpiredAt))
+}
+
+// BrandDisplayNameEQ applies the EQ predicate on the "brand_display_name" field.
+func BrandDisplayNameEQ(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldEQ(FieldBrandDisplayName, v))
+}
+
+// BrandDisplayNameNEQ applies the NEQ predicate on the "brand_display_name" field.
+func BrandDisplayNameNEQ(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldNEQ(FieldBrandDisplayName, v))
+}
+
+// BrandDisplayNameIn applies the In predicate on the "brand_display_name" field.
+func BrandDisplayNameIn(vs ...string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldIn(FieldBrandDisplayName, vs...))
+}
+
+// BrandDisplayNameNotIn applies the NotIn predicate on the "brand_display_name" field.
+func BrandDisplayNameNotIn(vs ...string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldNotIn(FieldBrandDisplayName, vs...))
+}
+
+// BrandDisplayNameGT applies the GT predicate on the "brand_display_name" field.
+func BrandDisplayNameGT(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldGT(FieldBrandDisplayName, v))
+}
+
+// BrandDisplayNameGTE applies the GTE predicate on the "brand_display_name" field.
+func BrandDisplayNameGTE(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldGTE(FieldBrandDisplayName, v))
+}
+
+// BrandDisplayNameLT applies the LT predicate on the "brand_display_name" field.
+func BrandDisplayNameLT(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldLT(FieldBrandDisplayName, v))
+}
+
+// BrandDisplayNameLTE applies the LTE predicate on the "brand_display_name" field.
+func BrandDisplayNameLTE(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldLTE(FieldBrandDisplayName, v))
+}
+
+// BrandDisplayNameContains applies the Contains predicate on the "brand_display_name" field.
+func BrandDisplayNameContains(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldContains(FieldBrandDisplayName, v))
+}
+
+// BrandDisplayNameHasPrefix applies the HasPrefix predicate on the "brand_display_name" field.
+func BrandDisplayNameHasPrefix(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldHasPrefix(FieldBrandDisplayName, v))
+}
+
+// BrandDisplayNameHasSuffix applies the HasSuffix predicate on the "brand_display_name" field.
+func BrandDisplayNameHasSuffix(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldHasSuffix(FieldBrandDisplayName, v))
+}
+
+// BrandDisplayNameIsNil applies the IsNil predicate on the "brand_display_name" field.
+func BrandDisplayNameIsNil() predicate.Tenant {
+	return predicate.Tenant(sql.FieldIsNull(FieldBrandDisplayName))
+}
+
+// BrandDisplayNameNotNil applies the NotNil predicate on the "brand_display_name" field.
+func BrandDisplayNameNotNil() predicate.Tenant {
+	return predicate.Tenant(sql.FieldNotNull(FieldBrandDisplayName))
+}
+
+// BrandDisplayNameEqualFold applies the EqualFold predicate on the "brand_display_name" field.
+func BrandDisplayNameEqualFold(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldEqualFold(FieldBrandDisplayName, v))
+}
+
+// BrandDisplayNameContainsFold applies the ContainsFold predicate on the "brand_display_name" field.
+func BrandDisplayNameContainsFold(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldContainsFold(FieldBrandDisplayName, v))
+}
+
+// BrandPrimaryColorEQ applies the EQ predicate on the "brand_primary_color" field.
+func BrandPrimaryColorEQ(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldEQ(FieldBrandPrimaryColor, v))
+}
+
+// BrandPrimaryColorNEQ applies the NEQ predicate on the "brand_primary_color" field.
+func BrandPrimaryColorNEQ(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldNEQ(FieldBrandPrimaryColor, v))
+}
+
+// BrandPrimaryColorIn applies the In predicate on the "brand_primary_color" field.
+func BrandPrimaryColorIn(vs ...string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldIn(FieldBrandPrimaryColor, vs...))
+}
+
+// BrandPrimaryColorNotIn applies the NotIn predicate on the "brand_primary_color" field.
+func BrandPrimaryColorNotIn(vs ...string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldNotIn(FieldBrandPrimaryColor, vs...))
+}
+
+// BrandPrimaryColorGT applies the GT predicate on the "brand_primary_color" field.
+func BrandPrimaryColorGT(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldGT(FieldBrandPrimaryColor, v))
+}
+
+// BrandPrimaryColorGTE applies the GTE predicate on the "brand_primary_color" field.
+func BrandPrimaryColorGTE(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldGTE(FieldBrandPrimaryColor, v))
+}
+
+// BrandPrimaryColorLT applies the LT predicate on the "brand_primary_color" field.
+func BrandPrimaryColorLT(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldLT(FieldBrandPrimaryColor, v))
+}
+
+// BrandPrimaryColorLTE applies the LTE predicate on the "brand_primary_color" field.
+func BrandPrimaryColorLTE(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldLTE(FieldBrandPrimaryColor, v))
+}
+
+// BrandPrimaryColorContains applies the Contains predicate on the "brand_primary_color" field.
+func BrandPrimaryColorContains(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldContains(FieldBrandPrimaryColor, v))
+}
+
+// BrandPrimaryColorHasPrefix applies the HasPrefix predicate on the "brand_primary_color" field.
+func BrandPrimaryColorHasPrefix(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldHasPrefix(FieldBrandPrimaryColor, v))
+}
+
+// BrandPrimaryColorHasSuffix applies the HasSuffix predicate on the "brand_primary_color" field.
+func BrandPrimaryColorHasSuffix(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldHasSuffix(FieldBrandPrimaryColor, v))
+}
+
+// BrandPrimaryColorIsNil applies the IsNil predicate on the "brand_primary_color" field.
+func BrandPrimaryColorIsNil() predicate.Tenant {
+	return predicate.Tenant(sql.FieldIsNull(FieldBrandPrimaryColor))
+}
+
+// BrandPrimaryColorNotNil applies the NotNil predicate on the "brand_primary_color" field.
+func BrandPrimaryColorNotNil() predicate.Tenant {
+	return predicate.Tenant(sql.FieldNotNull(FieldBrandPrimaryColor))
+}
+
+// BrandPrimaryColorEqualFold applies the EqualFold predicate on the "brand_primary_color" field.
+func BrandPrimaryColorEqualFold(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldEqualFold(FieldBrandPrimaryColor, v))
+}
+
+// BrandPrimaryColorContainsFold applies the ContainsFold predicate on the "brand_primary_color" field.
+func BrandPrimaryColorContainsFold(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldContainsFold(FieldBrandPrimaryColor, v))
+}
+
+// BrandLoginDomainEQ applies the EQ predicate on the "brand_login_domain" field.
+func BrandLoginDomainEQ(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldEQ(FieldBrandLoginDomain, v))
+}
+
+// BrandLoginDomainNEQ applies the NEQ predicate on the "brand_login_domain" field.
+func BrandLoginDomainNEQ(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldNEQ(FieldBrandLoginDomain, v))
+}
+
+// BrandLoginDomainIn applies the In predicate on the "brand_login_domain" field.
+func BrandLoginDomainIn(vs ...string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldIn(FieldBrandLoginDomain, vs...))
+}
+
+// BrandLoginDomainNotIn applies the NotIn predicate on the "brand_login_domain" field.
+func BrandLoginDomainNotIn(vs ...string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldNotIn(FieldBrandLoginDomain, vs...))
+}
+
+// BrandLoginDomainGT applies the GT predicate on the "brand_login_domain" field.
+func BrandLoginDomainGT(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldGT(FieldBrandLoginDomain, v))
+}
+
+// BrandLoginDomainGTE applies the GTE predicate on the "brand_login_domain" field.
+func BrandLoginDomainGTE(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldGTE(FieldBrandLoginDomain, v))
+}
+
+// BrandLoginDomainLT applies the LT predicate on the "brand_login_domain" field.
+func BrandLoginDomainLT(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldLT(FieldBrandLoginDomain, v))
+}
+
+// BrandLoginDomainLTE applies the LTE predicate on the "brand_login_domain" field.
+func BrandLoginDomainLTE(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldLTE(FieldBrandLoginDomain, v))
+}
+
+// BrandLoginDomainContains applies the Contains predicate on the "brand_login_domain" field.
+func BrandLoginDomainContains(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldContains(FieldBrandLoginDomain, v))
+}
+
+// BrandLoginDomainHasPrefix applies the HasPrefix predicate on the "brand_login_domain" field.
+func BrandLoginDomainHasPrefix(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldHasPrefix(FieldBrandLoginDomain, v))
+}
+
+// BrandLoginDomainHasSuffix applies the HasSuffix predicate on the "brand_login_domain" field.
+func BrandLoginDomainHasSuffix(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldHasSuffix(FieldBrandLoginDomain, v))
+}
+
+// BrandLoginDomainIsNil applies the IsNil predicate on the "brand_login_domain" field.
+func BrandLoginDomainIsNil() predicate.Tenant {
+	return predicate.Tenant(sql.FieldIsNull(FieldBrandLoginDomain))
+}
+
+// BrandLoginDomainNotNil applies the NotNil predicate on the "brand_login_domain" field.
+func BrandLoginDomainNotNil() predicate.Tenant {
+	return predicate.Tenant(sql.FieldNotNull(FieldBrandLoginDomain))
+}
+
+// BrandLoginDomainEqualFold applies the EqualFold predicate on the "brand_login_domain" field.
+func BrandLoginDomainEqualFold(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldEqualFold(FieldBrandLoginDomain, v))
+}
+
+// BrandLoginDomainContainsFold applies the ContainsFold predicate on the "brand_login_domain" field.
+func BrandLoginDomainContainsFold(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldContainsFold(FieldBrandLoginDomain, v))
 }
 
 // And groups predicates with the AND operator between them.

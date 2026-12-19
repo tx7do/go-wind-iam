@@ -13,6 +13,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/dictentry"
 	"go-wind-iam/app/core/service/internal/data/ent/dictentryi18n"
 	"go-wind-iam/app/core/service/internal/data/ent/dicttype"
+	"go-wind-iam/app/core/service/internal/data/ent/dynamicgroup"
 	"go-wind-iam/app/core/service/internal/data/ent/identityprovider"
 	"go-wind-iam/app/core/service/internal/data/ent/internalmessage"
 	"go-wind-iam/app/core/service/internal/data/ent/internalmessagecategory"
@@ -37,6 +38,8 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/permissionpolicy"
 	"go-wind-iam/app/core/service/internal/data/ent/policyevaluationlog"
 	"go-wind-iam/app/core/service/internal/data/ent/position"
+	"go-wind-iam/app/core/service/internal/data/ent/privilegeelevation"
+	"go-wind-iam/app/core/service/internal/data/ent/relationtuple"
 	"go-wind-iam/app/core/service/internal/data/ent/role"
 	"go-wind-iam/app/core/service/internal/data/ent/rolemetadata"
 	"go-wind-iam/app/core/service/internal/data/ent/rolepermission"
@@ -303,6 +306,35 @@ func init() {
 	dicttypeDescID := dicttypeMixinFields0[0].Descriptor()
 	// dicttype.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	dicttype.IDValidator = dicttypeDescID.Validators[0].(func(int64) error)
+	dynamicgroupMixin := schema.DynamicGroup{}.Mixin()
+	dynamicgroupMixinFields0 := dynamicgroupMixin[0].Fields()
+	_ = dynamicgroupMixinFields0
+	dynamicgroupFields := schema.DynamicGroup{}.Fields()
+	_ = dynamicgroupFields
+	// dynamicgroupDescName is the schema descriptor for name field.
+	dynamicgroupDescName := dynamicgroupFields[0].Descriptor()
+	// dynamicgroup.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	dynamicgroup.NameValidator = dynamicgroupDescName.Validators[0].(func(string) error)
+	// dynamicgroupDescCode is the schema descriptor for code field.
+	dynamicgroupDescCode := dynamicgroupFields[1].Descriptor()
+	// dynamicgroup.CodeValidator is a validator for the "code" field. It is called by the builders before save.
+	dynamicgroup.CodeValidator = dynamicgroupDescCode.Validators[0].(func(string) error)
+	// dynamicgroupDescDescription is the schema descriptor for description field.
+	dynamicgroupDescDescription := dynamicgroupFields[2].Descriptor()
+	// dynamicgroup.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
+	dynamicgroup.DescriptionValidator = dynamicgroupDescDescription.Validators[0].(func(string) error)
+	// dynamicgroupDescRule is the schema descriptor for rule field.
+	dynamicgroupDescRule := dynamicgroupFields[3].Descriptor()
+	// dynamicgroup.RuleValidator is a validator for the "rule" field. It is called by the builders before save.
+	dynamicgroup.RuleValidator = dynamicgroupDescRule.Validators[0].(func(string) error)
+	// dynamicgroupDescMemberCount is the schema descriptor for member_count field.
+	dynamicgroupDescMemberCount := dynamicgroupFields[7].Descriptor()
+	// dynamicgroup.DefaultMemberCount holds the default value on creation for the member_count field.
+	dynamicgroup.DefaultMemberCount = dynamicgroupDescMemberCount.Default.(int32)
+	// dynamicgroupDescID is the schema descriptor for id field.
+	dynamicgroupDescID := dynamicgroupMixinFields0[0].Descriptor()
+	// dynamicgroup.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	dynamicgroup.IDValidator = dynamicgroupDescID.Validators[0].(func(int64) error)
 	identityproviderMixin := schema.IdentityProvider{}.Mixin()
 	identityprovider.Policy = privacy.NewPolicies(identityproviderMixin[2], schema.IdentityProvider{})
 	identityprovider.Hooks[0] = func(next ent.Mutator) ent.Mutator {
@@ -985,6 +1017,96 @@ func init() {
 	positionDescID := positionMixinFields0[0].Descriptor()
 	// position.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	position.IDValidator = positionDescID.Validators[0].(func(int64) error)
+	privilegeelevationMixin := schema.PrivilegeElevation{}.Mixin()
+	privilegeelevationMixinFields0 := privilegeelevationMixin[0].Fields()
+	_ = privilegeelevationMixinFields0
+	privilegeelevationFields := schema.PrivilegeElevation{}.Fields()
+	_ = privilegeelevationFields
+	// privilegeelevationDescReason is the schema descriptor for reason field.
+	privilegeelevationDescReason := privilegeelevationFields[4].Descriptor()
+	// privilegeelevation.ReasonValidator is a validator for the "reason" field. It is called by the builders before save.
+	privilegeelevation.ReasonValidator = privilegeelevationDescReason.Validators[0].(func(string) error)
+	// privilegeelevationDescApproveComment is the schema descriptor for approve_comment field.
+	privilegeelevationDescApproveComment := privilegeelevationFields[5].Descriptor()
+	// privilegeelevation.ApproveCommentValidator is a validator for the "approve_comment" field. It is called by the builders before save.
+	privilegeelevation.ApproveCommentValidator = privilegeelevationDescApproveComment.Validators[0].(func(string) error)
+	// privilegeelevationDescDurationMinutes is the schema descriptor for duration_minutes field.
+	privilegeelevationDescDurationMinutes := privilegeelevationFields[10].Descriptor()
+	// privilegeelevation.DefaultDurationMinutes holds the default value on creation for the duration_minutes field.
+	privilegeelevation.DefaultDurationMinutes = privilegeelevationDescDurationMinutes.Default.(int32)
+	// privilegeelevationDescRequireApproval is the schema descriptor for require_approval field.
+	privilegeelevationDescRequireApproval := privilegeelevationFields[11].Descriptor()
+	// privilegeelevation.DefaultRequireApproval holds the default value on creation for the require_approval field.
+	privilegeelevation.DefaultRequireApproval = privilegeelevationDescRequireApproval.Default.(bool)
+	// privilegeelevationDescID is the schema descriptor for id field.
+	privilegeelevationDescID := privilegeelevationMixinFields0[0].Descriptor()
+	// privilegeelevation.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	privilegeelevation.IDValidator = privilegeelevationDescID.Validators[0].(func(int64) error)
+	relationtupleMixin := schema.RelationTuple{}.Mixin()
+	relationtupleMixinFields0 := relationtupleMixin[0].Fields()
+	_ = relationtupleMixinFields0
+	relationtupleMixinFields3 := relationtupleMixin[3].Fields()
+	_ = relationtupleMixinFields3
+	relationtupleFields := schema.RelationTuple{}.Fields()
+	_ = relationtupleFields
+	// relationtupleDescObject is the schema descriptor for object field.
+	relationtupleDescObject := relationtupleFields[0].Descriptor()
+	// relationtuple.ObjectValidator is a validator for the "object" field. It is called by the builders before save.
+	relationtuple.ObjectValidator = func() func(string) error {
+		validators := relationtupleDescObject.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(object string) error {
+			for _, fn := range fns {
+				if err := fn(object); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// relationtupleDescRelation is the schema descriptor for relation field.
+	relationtupleDescRelation := relationtupleFields[1].Descriptor()
+	// relationtuple.RelationValidator is a validator for the "relation" field. It is called by the builders before save.
+	relationtuple.RelationValidator = func() func(string) error {
+		validators := relationtupleDescRelation.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(relation string) error {
+			for _, fn := range fns {
+				if err := fn(relation); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// relationtupleDescUser is the schema descriptor for user field.
+	relationtupleDescUser := relationtupleFields[2].Descriptor()
+	// relationtuple.UserValidator is a validator for the "user" field. It is called by the builders before save.
+	relationtuple.UserValidator = func() func(string) error {
+		validators := relationtupleDescUser.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(user string) error {
+			for _, fn := range fns {
+				if err := fn(user); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// relationtupleDescID is the schema descriptor for id field.
+	relationtupleDescID := relationtupleMixinFields0[0].Descriptor()
+	// relationtuple.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	relationtuple.IDValidator = relationtupleDescID.Validators[0].(func(int64) error)
 	roleMixin := schema.Role{}.Mixin()
 	role.Policy = privacy.NewPolicies(roleMixin[6], schema.Role{})
 	role.Hooks[0] = func(next ent.Mutator) ent.Mutator {

@@ -7,8 +7,8 @@ import (
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 
 	"go-wind-iam/app/core/service/internal/data/ent"
-	"go-wind-iam/app/core/service/internal/data/ent/scimexternalid"
 	"go-wind-iam/app/core/service/internal/data/ent/privacy"
+	"go-wind-iam/app/core/service/internal/data/ent/scimexternalid"
 
 	entCrud "github.com/tx7do/go-crud/entgo"
 )

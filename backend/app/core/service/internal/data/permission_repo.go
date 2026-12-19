@@ -198,6 +198,18 @@ func (r *PermissionRepo) List(ctx context.Context, req *paginationV1.PagingReque
 	}, nil
 }
 
+// ListAllCodes 列出全部权限代码（权限同步增量补齐用：按 code 判重）。
+func (r *PermissionRepo) ListAllCodes(ctx context.Context) ([]string, error) {
+	codes, err := r.entClient.Client().Permission.Query().
+		Select(permission.FieldCode).
+		Strings(ctx)
+	if err != nil {
+		r.log.Errorf("list all permission codes failed: %s", err.Error())
+		return nil, permissionV1.ErrorInternalServerError("list all permission codes failed")
+	}
+	return codes, nil
+}
+
 // GetPermissionCodesByIDs 通过权限ID列表获取权限代码列表
 func (r *PermissionRepo) GetPermissionCodesByIDs(ctx context.Context, ids []int64) ([]string, error) {
 	q := r.entClient.Client().Permission.Query().
@@ -660,6 +672,11 @@ func (r *PermissionRepo) DeletePermissionApis(ctx context.Context, permissionID 
 }
 
 // AssignApis 给权限分配 API 资源（端点快照落库，见 PermissionApiRepo.AssignApis）。
+// AssignMenus 给权限分配菜单（模板权限菜单集重建用，与 AssignApis 对称）。
+func (r *PermissionRepo) AssignMenus(ctx context.Context, permissionID int64, menuIDs []int64) error {
+	return r.permissionMenuRepo.AssignMenus(ctx, permissionID, menuIDs)
+}
+
 func (r *PermissionRepo) AssignApis(ctx context.Context, permissionID int64, apiIDs []int64) error {
 	return r.permissionApiRepo.AssignApis(ctx, permissionID, apiIDs)
 }
@@ -671,6 +688,16 @@ func (r *PermissionRepo) ListApiEndpointsByPermissionIDs(ctx context.Context, pe
 	}
 
 	return endpoints, nil
+}
+
+// ListApiEndpointEntriesByPermissionIDs 列出权限关联的端点快照（带来源权限ID，供 ABAC 条件合并）。
+func (r *PermissionRepo) ListApiEndpointEntriesByPermissionIDs(ctx context.Context, permissionIDs []int64) ([]EndpointEntry, error) {
+	entries, err := r.permissionApiRepo.ListEndpointEntries(ctx, permissionIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	return entries, nil
 }
 
 func (r *PermissionRepo) ListApiIDsByPermissionIDs(ctx context.Context, permissionIDs []int64) ([]int64, error) {

@@ -784,6 +784,26 @@ func StatusNotIn(vs ...Status) predicate.UserRole {
 	return predicate.UserRole(sql.FieldNotIn(FieldStatus, vs...))
 }
 
+// SourceEQ applies the EQ predicate on the "source" field.
+func SourceEQ(v Source) predicate.UserRole {
+	return predicate.UserRole(sql.FieldEQ(FieldSource, v))
+}
+
+// SourceNEQ applies the NEQ predicate on the "source" field.
+func SourceNEQ(v Source) predicate.UserRole {
+	return predicate.UserRole(sql.FieldNEQ(FieldSource, v))
+}
+
+// SourceIn applies the In predicate on the "source" field.
+func SourceIn(vs ...Source) predicate.UserRole {
+	return predicate.UserRole(sql.FieldIn(FieldSource, vs...))
+}
+
+// SourceNotIn applies the NotIn predicate on the "source" field.
+func SourceNotIn(vs ...Source) predicate.UserRole {
+	return predicate.UserRole(sql.FieldNotIn(FieldSource, vs...))
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.UserRole) predicate.UserRole {
 	return predicate.UserRole(sql.AndPredicates(predicates...))

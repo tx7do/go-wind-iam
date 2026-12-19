@@ -19,6 +19,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/dictentry"
 	"go-wind-iam/app/core/service/internal/data/ent/dictentryi18n"
 	"go-wind-iam/app/core/service/internal/data/ent/dicttype"
+	"go-wind-iam/app/core/service/internal/data/ent/dynamicgroup"
 	"go-wind-iam/app/core/service/internal/data/ent/identityprovider"
 	"go-wind-iam/app/core/service/internal/data/ent/internalmessage"
 	"go-wind-iam/app/core/service/internal/data/ent/internalmessagecategory"
@@ -43,6 +44,8 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/permissionpolicy"
 	"go-wind-iam/app/core/service/internal/data/ent/policyevaluationlog"
 	"go-wind-iam/app/core/service/internal/data/ent/position"
+	"go-wind-iam/app/core/service/internal/data/ent/privilegeelevation"
+	"go-wind-iam/app/core/service/internal/data/ent/relationtuple"
 	"go-wind-iam/app/core/service/internal/data/ent/role"
 	"go-wind-iam/app/core/service/internal/data/ent/rolemetadata"
 	"go-wind-iam/app/core/service/internal/data/ent/rolepermission"
@@ -88,6 +91,8 @@ type Client struct {
 	DictEntryI18n *DictEntryI18nClient
 	// DictType is the client for interacting with the DictType builders.
 	DictType *DictTypeClient
+	// DynamicGroup is the client for interacting with the DynamicGroup builders.
+	DynamicGroup *DynamicGroupClient
 	// IdentityProvider is the client for interacting with the IdentityProvider builders.
 	IdentityProvider *IdentityProviderClient
 	// InternalMessage is the client for interacting with the InternalMessage builders.
@@ -136,6 +141,10 @@ type Client struct {
 	PolicyEvaluationLog *PolicyEvaluationLogClient
 	// Position is the client for interacting with the Position builders.
 	Position *PositionClient
+	// PrivilegeElevation is the client for interacting with the PrivilegeElevation builders.
+	PrivilegeElevation *PrivilegeElevationClient
+	// RelationTuple is the client for interacting with the RelationTuple builders.
+	RelationTuple *RelationTupleClient
 	// Role is the client for interacting with the Role builders.
 	Role *RoleClient
 	// RoleMetadata is the client for interacting with the RoleMetadata builders.
@@ -189,6 +198,7 @@ func (c *Client) init() {
 	c.DictEntry = NewDictEntryClient(c.config)
 	c.DictEntryI18n = NewDictEntryI18nClient(c.config)
 	c.DictType = NewDictTypeClient(c.config)
+	c.DynamicGroup = NewDynamicGroupClient(c.config)
 	c.IdentityProvider = NewIdentityProviderClient(c.config)
 	c.InternalMessage = NewInternalMessageClient(c.config)
 	c.InternalMessageCategory = NewInternalMessageCategoryClient(c.config)
@@ -213,6 +223,8 @@ func (c *Client) init() {
 	c.PermissionPolicy = NewPermissionPolicyClient(c.config)
 	c.PolicyEvaluationLog = NewPolicyEvaluationLogClient(c.config)
 	c.Position = NewPositionClient(c.config)
+	c.PrivilegeElevation = NewPrivilegeElevationClient(c.config)
+	c.RelationTuple = NewRelationTupleClient(c.config)
 	c.Role = NewRoleClient(c.config)
 	c.RoleMetadata = NewRoleMetadataClient(c.config)
 	c.RolePermission = NewRolePermissionClient(c.config)
@@ -330,6 +342,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		DictEntry:                NewDictEntryClient(cfg),
 		DictEntryI18n:            NewDictEntryI18nClient(cfg),
 		DictType:                 NewDictTypeClient(cfg),
+		DynamicGroup:             NewDynamicGroupClient(cfg),
 		IdentityProvider:         NewIdentityProviderClient(cfg),
 		InternalMessage:          NewInternalMessageClient(cfg),
 		InternalMessageCategory:  NewInternalMessageCategoryClient(cfg),
@@ -354,6 +367,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		PermissionPolicy:         NewPermissionPolicyClient(cfg),
 		PolicyEvaluationLog:      NewPolicyEvaluationLogClient(cfg),
 		Position:                 NewPositionClient(cfg),
+		PrivilegeElevation:       NewPrivilegeElevationClient(cfg),
+		RelationTuple:            NewRelationTupleClient(cfg),
 		Role:                     NewRoleClient(cfg),
 		RoleMetadata:             NewRoleMetadataClient(cfg),
 		RolePermission:           NewRolePermissionClient(cfg),
@@ -398,6 +413,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		DictEntry:                NewDictEntryClient(cfg),
 		DictEntryI18n:            NewDictEntryI18nClient(cfg),
 		DictType:                 NewDictTypeClient(cfg),
+		DynamicGroup:             NewDynamicGroupClient(cfg),
 		IdentityProvider:         NewIdentityProviderClient(cfg),
 		InternalMessage:          NewInternalMessageClient(cfg),
 		InternalMessageCategory:  NewInternalMessageCategoryClient(cfg),
@@ -422,6 +438,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		PermissionPolicy:         NewPermissionPolicyClient(cfg),
 		PolicyEvaluationLog:      NewPolicyEvaluationLogClient(cfg),
 		Position:                 NewPositionClient(cfg),
+		PrivilegeElevation:       NewPrivilegeElevationClient(cfg),
+		RelationTuple:            NewRelationTupleClient(cfg),
 		Role:                     NewRoleClient(cfg),
 		RoleMetadata:             NewRoleMetadataClient(cfg),
 		RolePermission:           NewRolePermissionClient(cfg),
@@ -469,17 +487,18 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.Api, c.ApiAuditLog, c.Application, c.AuthorizationCode, c.DataAccessAuditLog,
-		c.DictEntry, c.DictEntryI18n, c.DictType, c.IdentityProvider,
+		c.DictEntry, c.DictEntryI18n, c.DictType, c.DynamicGroup, c.IdentityProvider,
 		c.InternalMessage, c.InternalMessageCategory, c.InternalMessageRecipient,
 		c.Language, c.LoginAuditLog, c.LoginPolicy, c.Menu, c.NotificationChannel,
 		c.NotificationDelivery, c.NotificationPreference, c.NotificationRule,
 		c.NotificationTemplate, c.OAuthConsent, c.OperationAuditLog, c.OrgUnit,
 		c.Permission, c.PermissionApi, c.PermissionAuditLog, c.PermissionGroup,
 		c.PermissionMenu, c.PermissionPolicy, c.PolicyEvaluationLog, c.Position,
-		c.Role, c.RoleMetadata, c.RolePermission, c.ScimExternalID,
-		c.ScimProvisionTarget, c.ScimToken, c.Task, c.Tenant, c.User, c.UserBackupCode,
-		c.UserCredential, c.UserIdentity, c.UserMfaFactor, c.UserOrgUnit,
-		c.UserPosition, c.UserRole, c.UserWebauthnCredential,
+		c.PrivilegeElevation, c.RelationTuple, c.Role, c.RoleMetadata,
+		c.RolePermission, c.ScimExternalID, c.ScimProvisionTarget, c.ScimToken, c.Task,
+		c.Tenant, c.User, c.UserBackupCode, c.UserCredential, c.UserIdentity,
+		c.UserMfaFactor, c.UserOrgUnit, c.UserPosition, c.UserRole,
+		c.UserWebauthnCredential,
 	} {
 		n.Use(hooks...)
 	}
@@ -490,17 +509,18 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.Api, c.ApiAuditLog, c.Application, c.AuthorizationCode, c.DataAccessAuditLog,
-		c.DictEntry, c.DictEntryI18n, c.DictType, c.IdentityProvider,
+		c.DictEntry, c.DictEntryI18n, c.DictType, c.DynamicGroup, c.IdentityProvider,
 		c.InternalMessage, c.InternalMessageCategory, c.InternalMessageRecipient,
 		c.Language, c.LoginAuditLog, c.LoginPolicy, c.Menu, c.NotificationChannel,
 		c.NotificationDelivery, c.NotificationPreference, c.NotificationRule,
 		c.NotificationTemplate, c.OAuthConsent, c.OperationAuditLog, c.OrgUnit,
 		c.Permission, c.PermissionApi, c.PermissionAuditLog, c.PermissionGroup,
 		c.PermissionMenu, c.PermissionPolicy, c.PolicyEvaluationLog, c.Position,
-		c.Role, c.RoleMetadata, c.RolePermission, c.ScimExternalID,
-		c.ScimProvisionTarget, c.ScimToken, c.Task, c.Tenant, c.User, c.UserBackupCode,
-		c.UserCredential, c.UserIdentity, c.UserMfaFactor, c.UserOrgUnit,
-		c.UserPosition, c.UserRole, c.UserWebauthnCredential,
+		c.PrivilegeElevation, c.RelationTuple, c.Role, c.RoleMetadata,
+		c.RolePermission, c.ScimExternalID, c.ScimProvisionTarget, c.ScimToken, c.Task,
+		c.Tenant, c.User, c.UserBackupCode, c.UserCredential, c.UserIdentity,
+		c.UserMfaFactor, c.UserOrgUnit, c.UserPosition, c.UserRole,
+		c.UserWebauthnCredential,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -525,6 +545,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.DictEntryI18n.mutate(ctx, m)
 	case *DictTypeMutation:
 		return c.DictType.mutate(ctx, m)
+	case *DynamicGroupMutation:
+		return c.DynamicGroup.mutate(ctx, m)
 	case *IdentityProviderMutation:
 		return c.IdentityProvider.mutate(ctx, m)
 	case *InternalMessageMutation:
@@ -573,6 +595,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.PolicyEvaluationLog.mutate(ctx, m)
 	case *PositionMutation:
 		return c.Position.mutate(ctx, m)
+	case *PrivilegeElevationMutation:
+		return c.PrivilegeElevation.mutate(ctx, m)
+	case *RelationTupleMutation:
+		return c.RelationTuple.mutate(ctx, m)
 	case *RoleMutation:
 		return c.Role.mutate(ctx, m)
 	case *RoleMetadataMutation:
@@ -1742,6 +1768,139 @@ func (c *DictTypeClient) mutate(ctx context.Context, m *DictTypeMutation) (Value
 		return (&DictTypeDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown DictType mutation op: %q", m.Op())
+	}
+}
+
+// DynamicGroupClient is a client for the DynamicGroup schema.
+type DynamicGroupClient struct {
+	config
+}
+
+// NewDynamicGroupClient returns a client for the DynamicGroup from the given config.
+func NewDynamicGroupClient(c config) *DynamicGroupClient {
+	return &DynamicGroupClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `dynamicgroup.Hooks(f(g(h())))`.
+func (c *DynamicGroupClient) Use(hooks ...Hook) {
+	c.hooks.DynamicGroup = append(c.hooks.DynamicGroup, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `dynamicgroup.Intercept(f(g(h())))`.
+func (c *DynamicGroupClient) Intercept(interceptors ...Interceptor) {
+	c.inters.DynamicGroup = append(c.inters.DynamicGroup, interceptors...)
+}
+
+// Create returns a builder for creating a DynamicGroup entity.
+func (c *DynamicGroupClient) Create() *DynamicGroupCreate {
+	mutation := newDynamicGroupMutation(c.config, OpCreate)
+	return &DynamicGroupCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of DynamicGroup entities.
+func (c *DynamicGroupClient) CreateBulk(builders ...*DynamicGroupCreate) *DynamicGroupCreateBulk {
+	return &DynamicGroupCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *DynamicGroupClient) MapCreateBulk(slice any, setFunc func(*DynamicGroupCreate, int)) *DynamicGroupCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &DynamicGroupCreateBulk{err: fmt.Errorf("calling to DynamicGroupClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*DynamicGroupCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &DynamicGroupCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for DynamicGroup.
+func (c *DynamicGroupClient) Update() *DynamicGroupUpdate {
+	mutation := newDynamicGroupMutation(c.config, OpUpdate)
+	return &DynamicGroupUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *DynamicGroupClient) UpdateOne(_m *DynamicGroup) *DynamicGroupUpdateOne {
+	mutation := newDynamicGroupMutation(c.config, OpUpdateOne, withDynamicGroup(_m))
+	return &DynamicGroupUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *DynamicGroupClient) UpdateOneID(id int64) *DynamicGroupUpdateOne {
+	mutation := newDynamicGroupMutation(c.config, OpUpdateOne, withDynamicGroupID(id))
+	return &DynamicGroupUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for DynamicGroup.
+func (c *DynamicGroupClient) Delete() *DynamicGroupDelete {
+	mutation := newDynamicGroupMutation(c.config, OpDelete)
+	return &DynamicGroupDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *DynamicGroupClient) DeleteOne(_m *DynamicGroup) *DynamicGroupDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *DynamicGroupClient) DeleteOneID(id int64) *DynamicGroupDeleteOne {
+	builder := c.Delete().Where(dynamicgroup.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &DynamicGroupDeleteOne{builder}
+}
+
+// Query returns a query builder for DynamicGroup.
+func (c *DynamicGroupClient) Query() *DynamicGroupQuery {
+	return &DynamicGroupQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeDynamicGroup},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a DynamicGroup entity by its id.
+func (c *DynamicGroupClient) Get(ctx context.Context, id int64) (*DynamicGroup, error) {
+	return c.Query().Where(dynamicgroup.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *DynamicGroupClient) GetX(ctx context.Context, id int64) *DynamicGroup {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *DynamicGroupClient) Hooks() []Hook {
+	return c.hooks.DynamicGroup
+}
+
+// Interceptors returns the client interceptors.
+func (c *DynamicGroupClient) Interceptors() []Interceptor {
+	return c.inters.DynamicGroup
+}
+
+func (c *DynamicGroupClient) mutate(ctx context.Context, m *DynamicGroupMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&DynamicGroupCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&DynamicGroupUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&DynamicGroupUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&DynamicGroupDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown DynamicGroup mutation op: %q", m.Op())
 	}
 }
 
@@ -5045,6 +5204,272 @@ func (c *PositionClient) mutate(ctx context.Context, m *PositionMutation) (Value
 	}
 }
 
+// PrivilegeElevationClient is a client for the PrivilegeElevation schema.
+type PrivilegeElevationClient struct {
+	config
+}
+
+// NewPrivilegeElevationClient returns a client for the PrivilegeElevation from the given config.
+func NewPrivilegeElevationClient(c config) *PrivilegeElevationClient {
+	return &PrivilegeElevationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `privilegeelevation.Hooks(f(g(h())))`.
+func (c *PrivilegeElevationClient) Use(hooks ...Hook) {
+	c.hooks.PrivilegeElevation = append(c.hooks.PrivilegeElevation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `privilegeelevation.Intercept(f(g(h())))`.
+func (c *PrivilegeElevationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.PrivilegeElevation = append(c.inters.PrivilegeElevation, interceptors...)
+}
+
+// Create returns a builder for creating a PrivilegeElevation entity.
+func (c *PrivilegeElevationClient) Create() *PrivilegeElevationCreate {
+	mutation := newPrivilegeElevationMutation(c.config, OpCreate)
+	return &PrivilegeElevationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of PrivilegeElevation entities.
+func (c *PrivilegeElevationClient) CreateBulk(builders ...*PrivilegeElevationCreate) *PrivilegeElevationCreateBulk {
+	return &PrivilegeElevationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *PrivilegeElevationClient) MapCreateBulk(slice any, setFunc func(*PrivilegeElevationCreate, int)) *PrivilegeElevationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &PrivilegeElevationCreateBulk{err: fmt.Errorf("calling to PrivilegeElevationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*PrivilegeElevationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &PrivilegeElevationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for PrivilegeElevation.
+func (c *PrivilegeElevationClient) Update() *PrivilegeElevationUpdate {
+	mutation := newPrivilegeElevationMutation(c.config, OpUpdate)
+	return &PrivilegeElevationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *PrivilegeElevationClient) UpdateOne(_m *PrivilegeElevation) *PrivilegeElevationUpdateOne {
+	mutation := newPrivilegeElevationMutation(c.config, OpUpdateOne, withPrivilegeElevation(_m))
+	return &PrivilegeElevationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *PrivilegeElevationClient) UpdateOneID(id int64) *PrivilegeElevationUpdateOne {
+	mutation := newPrivilegeElevationMutation(c.config, OpUpdateOne, withPrivilegeElevationID(id))
+	return &PrivilegeElevationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for PrivilegeElevation.
+func (c *PrivilegeElevationClient) Delete() *PrivilegeElevationDelete {
+	mutation := newPrivilegeElevationMutation(c.config, OpDelete)
+	return &PrivilegeElevationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *PrivilegeElevationClient) DeleteOne(_m *PrivilegeElevation) *PrivilegeElevationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *PrivilegeElevationClient) DeleteOneID(id int64) *PrivilegeElevationDeleteOne {
+	builder := c.Delete().Where(privilegeelevation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &PrivilegeElevationDeleteOne{builder}
+}
+
+// Query returns a query builder for PrivilegeElevation.
+func (c *PrivilegeElevationClient) Query() *PrivilegeElevationQuery {
+	return &PrivilegeElevationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypePrivilegeElevation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a PrivilegeElevation entity by its id.
+func (c *PrivilegeElevationClient) Get(ctx context.Context, id int64) (*PrivilegeElevation, error) {
+	return c.Query().Where(privilegeelevation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *PrivilegeElevationClient) GetX(ctx context.Context, id int64) *PrivilegeElevation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *PrivilegeElevationClient) Hooks() []Hook {
+	return c.hooks.PrivilegeElevation
+}
+
+// Interceptors returns the client interceptors.
+func (c *PrivilegeElevationClient) Interceptors() []Interceptor {
+	return c.inters.PrivilegeElevation
+}
+
+func (c *PrivilegeElevationClient) mutate(ctx context.Context, m *PrivilegeElevationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&PrivilegeElevationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&PrivilegeElevationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&PrivilegeElevationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&PrivilegeElevationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown PrivilegeElevation mutation op: %q", m.Op())
+	}
+}
+
+// RelationTupleClient is a client for the RelationTuple schema.
+type RelationTupleClient struct {
+	config
+}
+
+// NewRelationTupleClient returns a client for the RelationTuple from the given config.
+func NewRelationTupleClient(c config) *RelationTupleClient {
+	return &RelationTupleClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `relationtuple.Hooks(f(g(h())))`.
+func (c *RelationTupleClient) Use(hooks ...Hook) {
+	c.hooks.RelationTuple = append(c.hooks.RelationTuple, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `relationtuple.Intercept(f(g(h())))`.
+func (c *RelationTupleClient) Intercept(interceptors ...Interceptor) {
+	c.inters.RelationTuple = append(c.inters.RelationTuple, interceptors...)
+}
+
+// Create returns a builder for creating a RelationTuple entity.
+func (c *RelationTupleClient) Create() *RelationTupleCreate {
+	mutation := newRelationTupleMutation(c.config, OpCreate)
+	return &RelationTupleCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of RelationTuple entities.
+func (c *RelationTupleClient) CreateBulk(builders ...*RelationTupleCreate) *RelationTupleCreateBulk {
+	return &RelationTupleCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *RelationTupleClient) MapCreateBulk(slice any, setFunc func(*RelationTupleCreate, int)) *RelationTupleCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &RelationTupleCreateBulk{err: fmt.Errorf("calling to RelationTupleClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*RelationTupleCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &RelationTupleCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for RelationTuple.
+func (c *RelationTupleClient) Update() *RelationTupleUpdate {
+	mutation := newRelationTupleMutation(c.config, OpUpdate)
+	return &RelationTupleUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *RelationTupleClient) UpdateOne(_m *RelationTuple) *RelationTupleUpdateOne {
+	mutation := newRelationTupleMutation(c.config, OpUpdateOne, withRelationTuple(_m))
+	return &RelationTupleUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *RelationTupleClient) UpdateOneID(id int64) *RelationTupleUpdateOne {
+	mutation := newRelationTupleMutation(c.config, OpUpdateOne, withRelationTupleID(id))
+	return &RelationTupleUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for RelationTuple.
+func (c *RelationTupleClient) Delete() *RelationTupleDelete {
+	mutation := newRelationTupleMutation(c.config, OpDelete)
+	return &RelationTupleDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *RelationTupleClient) DeleteOne(_m *RelationTuple) *RelationTupleDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *RelationTupleClient) DeleteOneID(id int64) *RelationTupleDeleteOne {
+	builder := c.Delete().Where(relationtuple.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &RelationTupleDeleteOne{builder}
+}
+
+// Query returns a query builder for RelationTuple.
+func (c *RelationTupleClient) Query() *RelationTupleQuery {
+	return &RelationTupleQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeRelationTuple},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a RelationTuple entity by its id.
+func (c *RelationTupleClient) Get(ctx context.Context, id int64) (*RelationTuple, error) {
+	return c.Query().Where(relationtuple.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *RelationTupleClient) GetX(ctx context.Context, id int64) *RelationTuple {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *RelationTupleClient) Hooks() []Hook {
+	return c.hooks.RelationTuple
+}
+
+// Interceptors returns the client interceptors.
+func (c *RelationTupleClient) Interceptors() []Interceptor {
+	return c.inters.RelationTuple
+}
+
+func (c *RelationTupleClient) mutate(ctx context.Context, m *RelationTupleMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&RelationTupleCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&RelationTupleUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&RelationTupleUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&RelationTupleDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown RelationTuple mutation op: %q", m.Op())
+	}
+}
+
 // RoleClient is a client for the Role schema.
 type RoleClient struct {
 	config
@@ -7326,28 +7751,28 @@ func (c *UserWebauthnCredentialClient) mutate(ctx context.Context, m *UserWebaut
 type (
 	hooks struct {
 		Api, ApiAuditLog, Application, AuthorizationCode, DataAccessAuditLog, DictEntry,
-		DictEntryI18n, DictType, IdentityProvider, InternalMessage,
+		DictEntryI18n, DictType, DynamicGroup, IdentityProvider, InternalMessage,
 		InternalMessageCategory, InternalMessageRecipient, Language, LoginAuditLog,
 		LoginPolicy, Menu, NotificationChannel, NotificationDelivery,
 		NotificationPreference, NotificationRule, NotificationTemplate, OAuthConsent,
 		OperationAuditLog, OrgUnit, Permission, PermissionApi, PermissionAuditLog,
 		PermissionGroup, PermissionMenu, PermissionPolicy, PolicyEvaluationLog,
-		Position, Role, RoleMetadata, RolePermission, ScimExternalID,
-		ScimProvisionTarget, ScimToken, Task, Tenant, User, UserBackupCode,
-		UserCredential, UserIdentity, UserMfaFactor, UserOrgUnit, UserPosition,
-		UserRole, UserWebauthnCredential []ent.Hook
+		Position, PrivilegeElevation, RelationTuple, Role, RoleMetadata,
+		RolePermission, ScimExternalID, ScimProvisionTarget, ScimToken, Task, Tenant,
+		User, UserBackupCode, UserCredential, UserIdentity, UserMfaFactor, UserOrgUnit,
+		UserPosition, UserRole, UserWebauthnCredential []ent.Hook
 	}
 	inters struct {
 		Api, ApiAuditLog, Application, AuthorizationCode, DataAccessAuditLog, DictEntry,
-		DictEntryI18n, DictType, IdentityProvider, InternalMessage,
+		DictEntryI18n, DictType, DynamicGroup, IdentityProvider, InternalMessage,
 		InternalMessageCategory, InternalMessageRecipient, Language, LoginAuditLog,
 		LoginPolicy, Menu, NotificationChannel, NotificationDelivery,
 		NotificationPreference, NotificationRule, NotificationTemplate, OAuthConsent,
 		OperationAuditLog, OrgUnit, Permission, PermissionApi, PermissionAuditLog,
 		PermissionGroup, PermissionMenu, PermissionPolicy, PolicyEvaluationLog,
-		Position, Role, RoleMetadata, RolePermission, ScimExternalID,
-		ScimProvisionTarget, ScimToken, Task, Tenant, User, UserBackupCode,
-		UserCredential, UserIdentity, UserMfaFactor, UserOrgUnit, UserPosition,
-		UserRole, UserWebauthnCredential []ent.Interceptor
+		Position, PrivilegeElevation, RelationTuple, Role, RoleMetadata,
+		RolePermission, ScimExternalID, ScimProvisionTarget, ScimToken, Task, Tenant,
+		User, UserBackupCode, UserCredential, UserIdentity, UserMfaFactor, UserOrgUnit,
+		UserPosition, UserRole, UserWebauthnCredential []ent.Interceptor
 	}
 )

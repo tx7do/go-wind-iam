@@ -437,6 +437,66 @@ func (_u *TenantUpdate) ClearExpiredAt() *TenantUpdate {
 	return _u
 }
 
+// SetBrandDisplayName sets the "brand_display_name" field.
+func (_u *TenantUpdate) SetBrandDisplayName(v string) *TenantUpdate {
+	_u.mutation.SetBrandDisplayName(v)
+	return _u
+}
+
+// SetNillableBrandDisplayName sets the "brand_display_name" field if the given value is not nil.
+func (_u *TenantUpdate) SetNillableBrandDisplayName(v *string) *TenantUpdate {
+	if v != nil {
+		_u.SetBrandDisplayName(*v)
+	}
+	return _u
+}
+
+// ClearBrandDisplayName clears the value of the "brand_display_name" field.
+func (_u *TenantUpdate) ClearBrandDisplayName() *TenantUpdate {
+	_u.mutation.ClearBrandDisplayName()
+	return _u
+}
+
+// SetBrandPrimaryColor sets the "brand_primary_color" field.
+func (_u *TenantUpdate) SetBrandPrimaryColor(v string) *TenantUpdate {
+	_u.mutation.SetBrandPrimaryColor(v)
+	return _u
+}
+
+// SetNillableBrandPrimaryColor sets the "brand_primary_color" field if the given value is not nil.
+func (_u *TenantUpdate) SetNillableBrandPrimaryColor(v *string) *TenantUpdate {
+	if v != nil {
+		_u.SetBrandPrimaryColor(*v)
+	}
+	return _u
+}
+
+// ClearBrandPrimaryColor clears the value of the "brand_primary_color" field.
+func (_u *TenantUpdate) ClearBrandPrimaryColor() *TenantUpdate {
+	_u.mutation.ClearBrandPrimaryColor()
+	return _u
+}
+
+// SetBrandLoginDomain sets the "brand_login_domain" field.
+func (_u *TenantUpdate) SetBrandLoginDomain(v string) *TenantUpdate {
+	_u.mutation.SetBrandLoginDomain(v)
+	return _u
+}
+
+// SetNillableBrandLoginDomain sets the "brand_login_domain" field if the given value is not nil.
+func (_u *TenantUpdate) SetNillableBrandLoginDomain(v *string) *TenantUpdate {
+	if v != nil {
+		_u.SetBrandLoginDomain(*v)
+	}
+	return _u
+}
+
+// ClearBrandLoginDomain clears the value of the "brand_login_domain" field.
+func (_u *TenantUpdate) ClearBrandLoginDomain() *TenantUpdate {
+	_u.mutation.ClearBrandLoginDomain()
+	return _u
+}
+
 // Mutation returns the TenantMutation object of the builder.
 func (_u *TenantUpdate) Mutation() *TenantMutation {
 	return _u.mutation
@@ -645,6 +705,24 @@ func (_u *TenantUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.ExpiredAtCleared() {
 		_spec.ClearField(tenant.FieldExpiredAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.BrandDisplayName(); ok {
+		_spec.SetField(tenant.FieldBrandDisplayName, field.TypeString, value)
+	}
+	if _u.mutation.BrandDisplayNameCleared() {
+		_spec.ClearField(tenant.FieldBrandDisplayName, field.TypeString)
+	}
+	if value, ok := _u.mutation.BrandPrimaryColor(); ok {
+		_spec.SetField(tenant.FieldBrandPrimaryColor, field.TypeString, value)
+	}
+	if _u.mutation.BrandPrimaryColorCleared() {
+		_spec.ClearField(tenant.FieldBrandPrimaryColor, field.TypeString)
+	}
+	if value, ok := _u.mutation.BrandLoginDomain(); ok {
+		_spec.SetField(tenant.FieldBrandLoginDomain, field.TypeString, value)
+	}
+	if _u.mutation.BrandLoginDomainCleared() {
+		_spec.ClearField(tenant.FieldBrandLoginDomain, field.TypeString)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -1076,6 +1154,66 @@ func (_u *TenantUpdateOne) ClearExpiredAt() *TenantUpdateOne {
 	return _u
 }
 
+// SetBrandDisplayName sets the "brand_display_name" field.
+func (_u *TenantUpdateOne) SetBrandDisplayName(v string) *TenantUpdateOne {
+	_u.mutation.SetBrandDisplayName(v)
+	return _u
+}
+
+// SetNillableBrandDisplayName sets the "brand_display_name" field if the given value is not nil.
+func (_u *TenantUpdateOne) SetNillableBrandDisplayName(v *string) *TenantUpdateOne {
+	if v != nil {
+		_u.SetBrandDisplayName(*v)
+	}
+	return _u
+}
+
+// ClearBrandDisplayName clears the value of the "brand_display_name" field.
+func (_u *TenantUpdateOne) ClearBrandDisplayName() *TenantUpdateOne {
+	_u.mutation.ClearBrandDisplayName()
+	return _u
+}
+
+// SetBrandPrimaryColor sets the "brand_primary_color" field.
+func (_u *TenantUpdateOne) SetBrandPrimaryColor(v string) *TenantUpdateOne {
+	_u.mutation.SetBrandPrimaryColor(v)
+	return _u
+}
+
+// SetNillableBrandPrimaryColor sets the "brand_primary_color" field if the given value is not nil.
+func (_u *TenantUpdateOne) SetNillableBrandPrimaryColor(v *string) *TenantUpdateOne {
+	if v != nil {
+		_u.SetBrandPrimaryColor(*v)
+	}
+	return _u
+}
+
+// ClearBrandPrimaryColor clears the value of the "brand_primary_color" field.
+func (_u *TenantUpdateOne) ClearBrandPrimaryColor() *TenantUpdateOne {
+	_u.mutation.ClearBrandPrimaryColor()
+	return _u
+}
+
+// SetBrandLoginDomain sets the "brand_login_domain" field.
+func (_u *TenantUpdateOne) SetBrandLoginDomain(v string) *TenantUpdateOne {
+	_u.mutation.SetBrandLoginDomain(v)
+	return _u
+}
+
+// SetNillableBrandLoginDomain sets the "brand_login_domain" field if the given value is not nil.
+func (_u *TenantUpdateOne) SetNillableBrandLoginDomain(v *string) *TenantUpdateOne {
+	if v != nil {
+		_u.SetBrandLoginDomain(*v)
+	}
+	return _u
+}
+
+// ClearBrandLoginDomain clears the value of the "brand_login_domain" field.
+func (_u *TenantUpdateOne) ClearBrandLoginDomain() *TenantUpdateOne {
+	_u.mutation.ClearBrandLoginDomain()
+	return _u
+}
+
 // Mutation returns the TenantMutation object of the builder.
 func (_u *TenantUpdateOne) Mutation() *TenantMutation {
 	return _u.mutation
@@ -1314,6 +1452,24 @@ func (_u *TenantUpdateOne) sqlSave(ctx context.Context) (_node *Tenant, err erro
 	}
 	if _u.mutation.ExpiredAtCleared() {
 		_spec.ClearField(tenant.FieldExpiredAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.BrandDisplayName(); ok {
+		_spec.SetField(tenant.FieldBrandDisplayName, field.TypeString, value)
+	}
+	if _u.mutation.BrandDisplayNameCleared() {
+		_spec.ClearField(tenant.FieldBrandDisplayName, field.TypeString)
+	}
+	if value, ok := _u.mutation.BrandPrimaryColor(); ok {
+		_spec.SetField(tenant.FieldBrandPrimaryColor, field.TypeString, value)
+	}
+	if _u.mutation.BrandPrimaryColorCleared() {
+		_spec.ClearField(tenant.FieldBrandPrimaryColor, field.TypeString)
+	}
+	if value, ok := _u.mutation.BrandLoginDomain(); ok {
+		_spec.SetField(tenant.FieldBrandLoginDomain, field.TypeString, value)
+	}
+	if _u.mutation.BrandLoginDomainCleared() {
+		_spec.ClearField(tenant.FieldBrandLoginDomain, field.TypeString)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Tenant{config: _u.config}

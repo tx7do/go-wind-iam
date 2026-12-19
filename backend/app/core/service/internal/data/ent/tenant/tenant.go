@@ -53,6 +53,12 @@ const (
 	FieldSubscriptionPlan = "subscription_plan"
 	// FieldExpiredAt holds the string denoting the expired_at field in the database.
 	FieldExpiredAt = "expired_at"
+	// FieldBrandDisplayName holds the string denoting the brand_display_name field in the database.
+	FieldBrandDisplayName = "brand_display_name"
+	// FieldBrandPrimaryColor holds the string denoting the brand_primary_color field in the database.
+	FieldBrandPrimaryColor = "brand_primary_color"
+	// FieldBrandLoginDomain holds the string denoting the brand_login_domain field in the database.
+	FieldBrandLoginDomain = "brand_login_domain"
 	// Table holds the table name of the tenant in the database.
 	Table = "sys_tenants"
 )
@@ -80,6 +86,9 @@ var Columns = []string{
 	FieldUnsubscribeAt,
 	FieldSubscriptionPlan,
 	FieldExpiredAt,
+	FieldBrandDisplayName,
+	FieldBrandPrimaryColor,
+	FieldBrandLoginDomain,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -288,4 +297,19 @@ func BySubscriptionPlan(opts ...sql.OrderTermOption) OrderOption {
 // ByExpiredAt orders the results by the expired_at field.
 func ByExpiredAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldExpiredAt, opts...).ToFunc()
+}
+
+// ByBrandDisplayName orders the results by the brand_display_name field.
+func ByBrandDisplayName(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBrandDisplayName, opts...).ToFunc()
+}
+
+// ByBrandPrimaryColor orders the results by the brand_primary_color field.
+func ByBrandPrimaryColor(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBrandPrimaryColor, opts...).ToFunc()
+}
+
+// ByBrandLoginDomain orders the results by the brand_login_domain field.
+func ByBrandLoginDomain(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBrandLoginDomain, opts...).ToFunc()
 }

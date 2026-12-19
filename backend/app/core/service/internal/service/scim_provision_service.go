@@ -288,13 +288,13 @@ func toProvisionTargetProto(t *data.ScimProvisionTarget) *identityV1.ProvisionTa
 		return nil
 	}
 	out := &identityV1.ProvisionTarget{
-		Id:         t.ID,
-		TenantId:   t.TenantID,
-		Name:       t.Name,
-		BaseUrl:    t.BaseURL,
-		Enabled:    t.Enabled,
-		LastError:  t.LastError,
-		OrgUnitId:  t.OrgUnitID,
+		Id:        t.ID,
+		TenantId:  t.TenantID,
+		Name:      t.Name,
+		BaseUrl:   t.BaseURL,
+		Enabled:   t.Enabled,
+		LastError: t.LastError,
+		OrgUnitId: t.OrgUnitID,
 	}
 	if t.LastSyncedAt != nil {
 		out.LastSyncedAt = timestamppb.New(*t.LastSyncedAt)

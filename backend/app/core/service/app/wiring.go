@@ -3,6 +3,7 @@ package app
 import (
 	"os"
 	"strings"
+	"time"
 
 	"github.com/go-kratos/kratos/v2"
 	appCrypto "github.com/tx7do/go-utils/crypto"
@@ -13,7 +14,10 @@ import (
 	"go-wind-iam/app/core/service/internal/service"
 
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
+	"go-wind-iam/pkg/directory"
+	"go-wind-iam/pkg/hook"
 	oidcLib "go-wind-iam/pkg/oidc"
+	"go-wind-iam/pkg/risk"
 )
 
 // initApp 手写装配整个应用,是本服务的依赖注入点(替代原 google/wire 生成)。
@@ -46,20 +50,25 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 
 	// ═══════════════════════ 一、基础设施 ═══════════════════════
 
+	authenticatorOption := data.NewAuthenticatorConfig(ctx)
+
 	// 全局凭据加密器（AES-256-GCM）：MFA TOTP secret 等凭据类字段落库加密的
-	// 总开关。key 从 ENCRYPTION_KEY 环境变量读取；未配置时降级明文并告警
-	// （生产必须配置）。
-	if encKey := os.Getenv("ENCRYPTION_KEY"); encKey != "" {
+	// 总开关。key 取 configs/authenticator.yaml 的 authenticator.encryption_key
+	// （环境变量 ENCRYPTION_KEY 仅作兜底）；未配置时降级明文并告警（生产必须配置）。
+	encKey := authenticatorOption.GetEncryptionKey()
+	if encKey == "" {
+		encKey = os.Getenv("ENCRYPTION_KEY")
+	}
+	if encKey != "" {
 		if err := appCrypto.InitGlobalEncryptor(encKey, true); err != nil {
 			rollback()
 			return nil, nil, err
 		}
 	} else {
 		ctx.NewLoggerHelper("crypto/wiring").Warnf(
-			"ENCRYPTION_KEY not set: credential encryption DISABLED (secrets stored in plaintext)")
+			"credential encryption DISABLED (set authenticator.encryption_key in authenticator.yaml): secrets stored in plaintext")
 	}
 
-	authenticatorOption := data.NewAuthenticatorConfig(ctx)
 	redisClient, cleanupRedis, err := client.NewRedisClient(ctx)
 	if err != nil {
 		rollback()
@@ -79,15 +88,24 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	crypto := data.NewPasswordCrypto()
 
 	// ═══════════ OIDC Provider(协议端点;P2)═══════════
-	// issuer:生产用 OIDC_ISSUER(如 https://auth.example.com),本地默认 :7790。
-	issuer := os.Getenv("OIDC_ISSUER")
+	// issuer 取 configs/authenticator.yaml 的 authenticator.protocol.issuer
+	// （环境变量 OIDC_ISSUER 仅作兜底），缺省本地 :7790。
+	issuer := authenticatorOption.GetProtocol().GetIssuer()
+	if issuer == "" {
+		issuer = os.Getenv("OIDC_ISSUER")
+	}
 	if issuer == "" {
 		issuer = "http://localhost:7790"
 	}
-	// 签名密钥:OIDC_SIGNING_KEY_FILE 指向 PEM;未配置用内置开发密钥并告警
+	// 签名密钥: authenticator.protocol.signing_key_file 指向 PEM（环境变量
+	// OIDC_SIGNING_KEY_FILE 仅作兜底）；未配置用内置开发密钥并告警
 	// (与 JWT 开发密钥同款约定;私钥随源码分发无保密性,生产必须覆盖)。
+	keyFile := authenticatorOption.GetProtocol().GetSigningKeyFile()
+	if keyFile == "" {
+		keyFile = os.Getenv("OIDC_SIGNING_KEY_FILE")
+	}
 	var signingKeyPEM []byte
-	if keyFile := os.Getenv("OIDC_SIGNING_KEY_FILE"); keyFile != "" {
+	if keyFile != "" {
 		raw, readErr := os.ReadFile(strings.TrimSpace(keyFile))
 		if readErr != nil {
 			rollback()
@@ -97,7 +115,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	} else {
 		signingKeyPEM = []byte(oidcLib.DevSigningKeyPEM)
 		ctx.NewLoggerHelper("oidc/wiring").Warnf(
-			"⚠️ OIDC_SIGNING_KEY_FILE not set: using built-in DEV signing key, MUST be replaced in production")
+			"⚠️ authenticator.protocol.signing_key_file not set: using built-in DEV signing key, MUST be replaced in production")
 	}
 	tokener, tokenerErr := oidcLib.NewTokenIssuer(signingKeyPEM, oidcLib.DefaultKeyID, issuer)
 	if tokenerErr != nil {
@@ -116,6 +134,10 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	permissionApiRepo := data.NewPermissionApiRepo(ctx, entClient)
 	permissionMenuRepo := data.NewPermissionMenuRepo(ctx, entClient)
 	permissionRepo := data.NewPermissionRepo(ctx, entClient, permissionApiRepo, permissionMenuRepo)
+	permissionPolicyRepo := data.NewPermissionPolicyRepo(ctx, entClient)
+	relationTupleRepo := data.NewRelationTupleRepo(ctx, entClient)
+	dynamicGroupRepo := data.NewDynamicGroupRepo(ctx, entClient)
+	privilegeElevationRepo := data.NewPrivilegeElevationRepo(ctx, entClient)
 	roleMetadataRepo := data.NewRoleMetadataRepo(ctx, entClient)
 	roleRepo := data.NewRoleRepo(ctx, entClient, rolePermissionRepo, permissionRepo, roleMetadataRepo, userRoleRepo)
 	tenantRepo := data.NewTenantRepo(ctx, entClient)
@@ -132,7 +154,15 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	permissionGroupRepo := data.NewPermissionGroupRepo(ctx, entClient)
 	applicationRepo := data.NewApplicationRepo(ctx, entClient)
 	mfaChallengeCache := data.NewMfaChallengeCache(ctx, redisClient)
+	trustedDeviceCache := data.NewTrustedDeviceCache(ctx, redisClient)
 	loginLockoutCache := data.NewLoginLockoutCache(ctx, redisClient)
+	loginRiskCache := data.NewLoginRiskCache(ctx, redisClient)
+	// 自适应风控：按 configs/authenticator.yaml 的 risk 段装配社区版评分型评估器。
+	// 未配置 risk 段（Enabled=false）时不装配，保持 AllowAll 默认行为；
+	// 企业版可在进程装配时 SetEvaluator 整体替换。
+	if rp := authenticator.RiskPolicy(); rp.Enabled {
+		risk.SetEvaluator(risk.NewScoringEvaluator(rp, nil))
+	}
 	verificationCodeCache := data.NewVerificationCodeCache(ctx, redisClient)
 	oauthConsentRepo := data.NewOAuthConsentRepo(ctx, entClient)
 	mfaFactorRepo := data.NewUserMfaFactorRepo(ctx, entClient)
@@ -171,7 +201,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	languageService := service.NewLanguageService(ctx, languageRepo)
 	tenantService := service.NewTenantService(ctx, tenantRepo, userRepo, userCredentialRepo, roleRepo)
 	userService := service.NewUserService(ctx, userRepo, roleRepo, userCredentialRepo, positionRepo, orgUnitRepo, tenantRepo)
-	roleService := service.NewRoleService(ctx, roleRepo, tenantRepo, userRoleRepo)
+	roleService := service.NewRoleService(ctx, roleRepo, tenantRepo, userRoleRepo, permissionPolicyRepo, relationTupleRepo)
 	positionService := service.NewPositionService(ctx, positionRepo, orgUnitRepo)
 	orgUnitService := service.NewOrgUnitService(ctx, orgUnitRepo, userRepo)
 	menuService := service.NewMenuService(ctx, menuRepo)
@@ -180,6 +210,20 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	permissionGroupService := service.NewPermissionGroupService(ctx, permissionGroupRepo, permissionRepo)
 	permissionAuditLogService := service.NewPermissionAuditLogService(ctx, permissionAuditLogRepo)
 	policyEvaluationLogService := service.NewPolicyEvaluationLogService(ctx, policyEvaluationLogRepo)
+	permissionPolicyService := service.NewPermissionPolicyService(ctx, permissionPolicyRepo)
+	relationTupleService := service.NewRelationTupleService(ctx, relationTupleRepo)
+	dynamicGroupService := service.NewDynamicGroupService(ctx, dynamicGroupRepo, userRoleRepo)
+	privilegeElevationService := service.NewPrivilegeElevationService(ctx, privilegeElevationRepo, userRoleRepo)
+	userService.SetDynamicGroupService(dynamicGroupService)
+
+	// ── 事件钩子（Hook / Action 扩展点）─────────────────────────────
+	// 配置来源：configs/authenticator.yaml 的 hooks 段（hooks_json）。
+	// fail-open：配置非法时仅记日志，不阻断服务启动。
+	hookHandler := buildHookHandler(ctx)
+	userService.SetHookHandler(hookHandler)
+	roleService.SetHookHandler(hookHandler)
+	dynamicGroupService.SetHookHandler(hookHandler)
+	privilegeElevationService.SetHookHandler(hookHandler)
 	loginAuditLogService := service.NewLoginAuditLogService(ctx, loginAuditLogRepo)
 	apiAuditLogService := service.NewApiAuditLogService(ctx, apiAuditLogRepo, apiRepo)
 	operationAuditLogService := service.NewOperationAuditLogService(ctx, operationAuditLogRepo)
@@ -206,7 +250,8 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 
 	// authenticationService 依赖 oidcService(会话管理面读会话域),故置于其后
 	transactionalMailer := &service.TransactionMailer{TemplateRepo: notificationTemplateRepo}
-	authenticationService := service.NewAuthenticationService(ctx, authenticator, userCredentialRepo, userRepo, roleRepo, mfaChallengeCache, loginLockoutCache, mfaFactorRepo, tenantRepo, permissionRepo, oidcService, verificationCodeCache, notificationChannelRepo, transactionalMailer)
+	authenticationService := service.NewAuthenticationService(ctx, authenticator, userCredentialRepo, userRepo, roleRepo, mfaChallengeCache, trustedDeviceCache, loginLockoutCache, mfaFactorRepo, tenantRepo, permissionRepo, oidcService, verificationCodeCache, notificationChannelRepo, transactionalMailer)
+	authenticationService.SetLoginRiskCache(loginRiskCache)
 	// WebAuthn 未配置时返回 (nil, nil)：MfaService 对 nil 守卫并回明确错误，
 	// 不因缺这段配置挡住整个服务启动
 	webauthnService, waErr := service.NewWebauthnService(ctx, mfaChallengeCache, webauthnCredRepo, userRepo, webauthnConfig(authenticatorOption))
@@ -214,10 +259,17 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		ctx.NewLoggerHelper("app/wiring").Warnf("init webauthn service failed, passkey disabled: %s", waErr.Error())
 	}
 	mfaService := service.NewMfaService(ctx, mfaFactorRepo, mfaChallengeCache, authenticator, nil, userRepo, oidcService, backupCodeRepo, webauthnService, webauthnCredRepo)
-	federationService := service.NewFederationService(identityProviderRepo, userIdentityRepo, federationStateCache, userRepo, roleRepo, authenticationService, ctx.NewLoggerHelper("federation/service").Logger())
+	federationService := service.NewFederationService(identityProviderRepo, userIdentityRepo, federationStateCache, userRepo, roleRepo, authenticationService, authenticatorOption.GetFederation(), ctx.NewLoggerHelper("federation/service").Logger())
 	scimProvisionTargetRepo := data.NewScimProvisionTargetRepo(ctx, entClient)
 	scimService := service.NewScimService(scimTokenRepo, scimExternalIDRepo, userRepo, orgUnitRepo, userOrgUnitRepo, scimProvisionTargetRepo, ctx.NewLoggerHelper("scim/service").Logger())
+	// 内置 LDAP/AD 连接器：注册进 directory 接缝，使 ListDirectoryConnectors 可见、
+	// 且按名称解析（connector="ldap"）的同步可用；企业版可追加自定义连接器覆盖。
+	directory.Register(&directory.LDAPConnector{})
 	directorySyncService := service.NewDirectorySyncService(identityProviderRepo, userIdentityRepo, userRepo, orgUnitRepo, roleRepo, ctx.NewLoggerHelper("directory-sync/service").Logger())
+
+	authenticationService.SetHookHandler(hookHandler)
+	// 风控告警（RISK_ALERT）经通知规则路由的渠道派发；未配通知规则时静默跳过。
+	authenticationService.SetNotifier(notificationService)
 
 	// ── register:service ── 新模块服务在此行后注册(make register 工具锚点,勿删)
 
@@ -257,6 +309,10 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		permissionGroupService,
 		permissionAuditLogService,
 		policyEvaluationLogService,
+		permissionPolicyService,
+		relationTupleService,
+		dynamicGroupService,
+		privilegeElevationService,
 		loginAuditLogService,
 		apiAuditLogService,
 		operationAuditLogService,
@@ -268,9 +324,25 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		return nil, nil, err
 	}
 
-	asynqServer := server.NewAsynqServer(ctx, taskService, notificationService)
+	asynqServer := server.NewAsynqServer(ctx, taskService, notificationService,
+		dynamicGroupService, privilegeElevationService, directorySyncService)
 
-	protocolServer := server.NewProtocolServer(ctx, oidcService)
+	brandingService := service.NewBrandingService(ctx, tenantRepo)
+	protocolServer := server.NewProtocolServer(ctx, oidcService, brandingService)
+
+	// 健康/指标端点（/healthz /readyz /metrics）：挂在协议端口的手写路由上，
+	// 不依赖认证，供 K8s 探针与 Prometheus 抓取。
+	healthChecker := server.NewHealthChecker(entClient, redisClient)
+	healthChecker.Hooks = func() server.HookMetrics {
+		m := hookHandler.Metrics()
+		return server.HookMetrics{
+			Actions:    m.Actions,
+			Dispatched: m.Dispatched,
+			Succeeded:  m.Succeeded,
+			Failed:     m.Failed,
+		}
+	}
+	server.RegisterHealthRoutes(protocolServer, healthChecker)
 
 	return newApp(ctx, grpcServer, asynqServer, protocolServer), rollback, nil
 }
@@ -287,4 +359,53 @@ func webauthnConfig(opt *authenticationV1.AuthenticatorOption) *service.WebAuthn
 		RPDisplayName: w.GetRpDisplayName(),
 		Origins:       w.GetOrigins(),
 	}
+}
+
+// buildHookHandler 按 configs/authenticator.yaml 的 hooks 段构建事件钩子分发器。
+//
+// fail-open：配置解析失败时记录警告并返回空注册表（不注册任何钩子），
+// 保证钩子配置问题不会导致服务起不来。
+func buildHookHandler(ctx *bootstrap.Context) *hook.Handler {
+	logger := ctx.NewLoggerHelper("hook/wiring")
+
+	configs, enabled := hookConfigsFromOption(ctx)
+
+	registry, err := hook.BuildRegistry(configs)
+	if err != nil {
+		logger.Warnf("build hook registry failed, hooks disabled: %s", err.Error())
+		return hook.NewHandler(hook.NewRegistry(), 10*time.Second)
+	}
+	registry.SetEnabled(enabled)
+
+	if len(configs) > 0 {
+		logger.Infof("registered %d event hook(s), enabled=%v", len(configs), enabled)
+	}
+
+	return hook.NewHandler(registry, 10*time.Second)
+}
+
+// hookConfigsFromOption 从认证配置的 hooks 段读出钩子配置列表。
+// 未配置或解析失败返回 nil（等同不注册任何钩子）。
+func hookConfigsFromOption(ctx *bootstrap.Context) ([]hook.HookConfig, bool) {
+	raw, ok := ctx.GetCustomConfig("Authenticator")
+	if !ok {
+		return nil, true
+	}
+	wrapper, ok := raw.(*authenticationV1.AuthenticatorOptionWrapper)
+	if !ok || wrapper.GetAuthenticator() == nil {
+		return nil, true
+	}
+	hooks := wrapper.GetAuthenticator().GetHooks()
+	if hooks == nil {
+		return nil, true
+	}
+	if hooks.GetHooksJson() == "" {
+		return nil, hooks.GetEnabled()
+	}
+	configs, err := hook.LoadConfigs(hooks.GetHooksJson())
+	if err != nil {
+		ctx.NewLoggerHelper("hook/wiring").Warnf("load hook config failed, hooks disabled: %s", err.Error())
+		return nil, hooks.GetEnabled()
+	}
+	return configs, hooks.GetEnabled()
 }

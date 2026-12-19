@@ -7,6 +7,7 @@ import (
 
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 	"google.golang.org/protobuf/types/known/emptypb"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 	"github.com/tx7do/go-utils/aggregator"
@@ -21,6 +22,7 @@ import (
 
 	"go-wind-iam/pkg/constants"
 	appViewer "go-wind-iam/pkg/entgo/viewer"
+	"go-wind-iam/pkg/hook"
 	"go-wind-iam/pkg/metadata"
 )
 
@@ -36,6 +38,35 @@ type UserService struct {
 	positionRepo *data.PositionRepo
 	orgUnitRepo  *data.OrgUnitRepo
 	tenantRepo   *data.TenantRepo
+
+	// dynamicGroupService 动态组成员：用户属性（部门/岗位/状态/邮箱...）变化后
+	// 实时重算其动态绑定。为 nil 时跳过（兼容单测）。
+	dynamicGroupService *DynamicGroupService
+
+	// hooks 事件钩子（Hook/Action 扩展点）。为 nil 时跳过（兼容单测）。
+	hooks *hook.Handler
+}
+
+// SetHookHandler 注入事件钩子分发器（wiring 在构造完成后调用）。
+func (s *UserService) SetHookHandler(h *hook.Handler) {
+	s.hooks = h
+}
+
+// emitHook 派发事件（fail-open：失败只记日志，不影响主流程）。
+func (s *UserService) emitHook(ctx context.Context, t hook.EventType, tenantID, actorID, subjectID int64, payload map[string]any) {
+	if s.hooks == nil {
+		return
+	}
+	for _, res := range s.hooks.DispatchType(ctx, t, tenantID, actorID, subjectID, payload) {
+		if res.Err != nil {
+			s.log.Errorf("hook [%s] action [%s] failed: %s", t, res.Action, res.ErrorMessage)
+		}
+	}
+}
+
+// SetDynamicGroupService 注入动态组服务（wiring 在两者都构造完成后调用，避免构造期循环依赖）。
+func (s *UserService) SetDynamicGroupService(dynamicGroupService *DynamicGroupService) {
+	s.dynamicGroupService = dynamicGroupService
 }
 
 func NewUserService(
@@ -440,6 +471,13 @@ func (s *UserService) Create(ctx context.Context, req *identityV1.CreateUserRequ
 		}
 	}
 
+	s.emitHook(ctx, hook.EventUserCreated, user.GetTenantId(), 0, user.GetId(), map[string]any{
+		"username": user.GetUsername(),
+		"realname": user.GetRealname(),
+		"email":    user.GetEmail(),
+		"mobile":   user.GetMobile(),
+	})
+
 	return user, nil
 }
 
@@ -545,6 +583,22 @@ func (s *UserService) Update(ctx context.Context, req *identityV1.UpdateUserRequ
 		}
 	}
 
+	// 用户属性变化后按规则重算动态组成员（失败不影响用户更新本身）。
+	if s.dynamicGroupService != nil && req.Data.GetId() > 0 {
+		if _, derr := s.dynamicGroupService.ReconcileUser(ctx, &permissionV1.ReconcileDynamicGroupUserRequest{
+			UserId: req.Data.GetId(),
+		}); derr != nil {
+			s.log.Errorf("reconcile dynamic groups for user %d failed: %s", req.Data.GetId(), derr.Error())
+		}
+	}
+
+	s.emitHook(ctx, hook.EventUserUpdated, req.Data.GetTenantId(), 0, req.Data.GetId(), map[string]any{
+		"username": req.Data.GetUsername(),
+		"realname": req.Data.GetRealname(),
+		"email":    req.Data.GetEmail(),
+		"mobile":   req.Data.GetMobile(),
+	})
+
 	return &emptypb.Empty{}, nil
 }
 
@@ -580,12 +634,68 @@ func (s *UserService) Delete(ctx context.Context, req *identityV1.DeleteUserRequ
 		return nil, identityV1.ErrorBadRequest("cannot delete yourself")
 	}
 
-	err = s.userRepo.Delete(ctx, req)
-	return &emptypb.Empty{}, err
+	if err = s.userRepo.Delete(ctx, req); err != nil {
+		return nil, err
+	}
+
+	s.emitHook(ctx, hook.EventUserDeleted, target.GetTenantId(), operatorUserId, target.GetId(), map[string]any{
+		"username": target.GetUsername(),
+		"realname": target.GetRealname(),
+	})
+
+	return &emptypb.Empty{}, nil
 }
 
 func (s *UserService) UserExists(ctx context.Context, req *identityV1.UserExistsRequest) (*identityV1.UserExistsResponse, error) {
 	return s.userRepo.UserExists(ctx, req)
+}
+
+// CloseAccount 注销账号。
+//
+// 只改状态为 CLOSED（保留数据，便于后台按需恢复），不删除用户行；
+// 注销后登录会被状态校验拦下。幂等：已注销再调直接返回成功。
+func (s *UserService) CloseAccount(ctx context.Context, req *identityV1.CloseAccountRequest) (*emptypb.Empty, error) {
+	if req == nil || req.GetUserId() <= 0 {
+		return nil, identityV1.ErrorBadRequest("invalid parameter")
+	}
+
+	user, err := s.userRepo.Get(ctx, &identityV1.GetUserRequest{
+		QueryBy: &identityV1.GetUserRequest_Id{Id: req.GetUserId()},
+	})
+	if err != nil {
+		return nil, err
+	}
+	if user == nil {
+		return nil, identityV1.ErrorNotFound("user not found")
+	}
+
+	// 默认超级管理员不允许注销：注销后系统会失去唯一的平台管理员且无法自助恢复。
+	if user.GetId() == 1 {
+		return nil, identityV1.ErrorBadRequest("default admin cannot be closed")
+	}
+
+	if user.GetStatus() == identityV1.User_CLOSED {
+		return &emptypb.Empty{}, nil
+	}
+
+	data := &identityV1.User{
+		Id:     trans.Ptr(user.GetId()),
+		Status: identityV1.User_CLOSED.Enum(),
+	}
+	paths := []string{"id", "status"}
+	if req.Remark != nil && req.GetRemark() != "" {
+		data.Remark = trans.Ptr(req.GetRemark())
+		paths = append(paths, "remark")
+	}
+	if err = s.userRepo.Update(ctx, &identityV1.UpdateUserRequest{
+		Id:         user.GetId(),
+		Data:       data,
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: paths},
+	}); err != nil {
+		return nil, err
+	}
+
+	return &emptypb.Empty{}, nil
 }
 
 // EditUserPassword 修改用户密码

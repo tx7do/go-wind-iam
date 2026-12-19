@@ -44,6 +44,8 @@ const (
 	FieldIsPrimary = "is_primary"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// FieldSource holds the string denoting the source field in the database.
+	FieldSource = "source"
 	// Table holds the table name of the userrole in the database.
 	Table = "sys_user_roles"
 )
@@ -66,6 +68,7 @@ var Columns = []string{
 	FieldAssignedBy,
 	FieldIsPrimary,
 	FieldStatus,
+	FieldSource,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -119,6 +122,33 @@ func StatusValidator(s Status) error {
 		return nil
 	default:
 		return fmt.Errorf("userrole: invalid enum value for status field: %q", s)
+	}
+}
+
+// Source defines the type for the "source" enum field.
+type Source string
+
+// SourceManual is the default value of the Source enum.
+const DefaultSource = SourceManual
+
+// Source values.
+const (
+	SourceManual  Source = "MANUAL"
+	SourceDynamic Source = "DYNAMIC"
+	SourceJit     Source = "JIT"
+)
+
+func (s Source) String() string {
+	return string(s)
+}
+
+// SourceValidator is a validator for the "source" field enum values. It is called by the builders before save.
+func SourceValidator(s Source) error {
+	switch s {
+	case SourceManual, SourceDynamic, SourceJit:
+		return nil
+	default:
+		return fmt.Errorf("userrole: invalid enum value for source field: %q", s)
 	}
 }
 
@@ -203,4 +233,9 @@ func ByIsPrimary(opts ...sql.OrderTermOption) OrderOption {
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+}
+
+// BySource orders the results by the source field.
+func BySource(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSource, opts...).ToFunc()
 }

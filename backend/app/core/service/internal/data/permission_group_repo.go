@@ -184,6 +184,25 @@ func (r *PermissionGroupRepo) Get(ctx context.Context, req *permissionV1.GetPerm
 	return dto, err
 }
 
+// GetByModule 按 module 查询权限组（权限同步增量补齐用：同模块复用既有权限组）。
+func (r *PermissionGroupRepo) GetByModule(ctx context.Context, module string) (*permissionV1.PermissionGroup, error) {
+	if module == "" {
+		return nil, nil
+	}
+	entity, err := r.entClient.Client().PermissionGroup.Query().
+		Where(permissiongroup.ModuleEQ(module)).
+		Order(permissiongroup.ByID()).
+		First(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return nil, nil
+		}
+		r.log.Errorf("query permission group by module failed: %s", err.Error())
+		return nil, permissionV1.ErrorInternalServerError("query permission group by module failed")
+	}
+	return r.mapper.ToDTO(entity), nil
+}
+
 // Create 创建 Permission
 func (r *PermissionGroupRepo) Create(ctx context.Context, req *permissionV1.CreatePermissionGroupRequest) (dto *permissionV1.PermissionGroup, err error) {
 	if req == nil || req.Data == nil {

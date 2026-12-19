@@ -71,6 +71,66 @@ func (s *PermissionService) init() {
 	if resp, _ := s.permissionRepo.Count(ctx, nil); resp != nil && resp.Count == 0 {
 		_ = s.createDefaultPermissions(ctx)
 	}
+	// 每次启动都收敛系统权限的资源绑定：菜单/端点可能已由其他服务补种
+	// （如 admin 的菜单同步、端点同步），这里保证 sys:platform_admin 与
+	// sys:tenant_manager 的菜单/端点集合跟上最新全集。
+	s.syncSystemPermissionBindings(ctx)
+}
+
+// syncSystemPermissionBindings 把系统权限的菜单/端点绑定收敛到最新全集：
+//   - sys:platform_admin  = 全量菜单 + 全部端点；
+//   - sys:tenant_manager  = 全量菜单 + 端点全集 − 平台专属黑名单；
+//   - 其余 sys:* 权限     = 全量菜单 + 全部端点（兜底，避免被误判无权限）。
+//
+// 权限行缺失（极早期）时静默跳过；任何一步失败仅记日志。
+func (s *PermissionService) syncSystemPermissionBindings(ctx context.Context) {
+	menuIDs, err := s.menuRepo.ListAllIDs(ctx)
+	if err != nil {
+		s.log.Warnf("sync system permission bindings: list menu ids failed: %v", err)
+		return
+	}
+	apis, err := s.apiRepo.ListAll(ctx)
+	if err != nil {
+		s.log.Warnf("sync system permission bindings: list apis failed: %v", err)
+		return
+	}
+	allApiIDs := make([]int64, 0, len(apis))
+	tenantApiIDs := make([]int64, 0, len(apis))
+	for _, a := range apis {
+		allApiIDs = append(allApiIDs, a.GetId())
+		if !constants.IsTenantManagerDeniedApiPath(a.GetPath()) {
+			tenantApiIDs = append(tenantApiIDs, a.GetId())
+		}
+	}
+
+	perms, err := s.permissionRepo.List(ctx, &paginationV1.PagingRequest{NoPaging: trans.Ptr(true)}, nil)
+	if err != nil || perms == nil {
+		s.log.Warnf("sync system permission bindings: list permissions failed: %v", err)
+		return
+	}
+
+	for _, perm := range perms.GetItems() {
+		code := perm.GetCode()
+		if !strings.HasPrefix(code, constants.SystemPermissionCodePrefix) {
+			continue
+		}
+		apiIDs := allApiIDs
+		if code == constants.SystemTenantManagerPermissionCode {
+			apiIDs = tenantApiIDs
+		}
+
+		if err = s.permissionRepo.DeletePermissionApis(ctx, perm.GetId()); err != nil {
+			s.log.Errorf("sync system permission [%s]: clean api bindings failed: %v", code, err)
+			continue
+		}
+		if err = s.permissionRepo.AssignApis(ctx, perm.GetId(), apiIDs); err != nil {
+			s.log.Errorf("sync system permission [%s]: assign apis failed: %v", code, err)
+			continue
+		}
+		if err = s.permissionRepo.AssignMenus(ctx, perm.GetId(), menuIDs); err != nil {
+			s.log.Errorf("sync system permission [%s]: assign menus failed: %v", code, err)
+		}
+	}
 }
 
 func (s *PermissionService) extractRelationIDs(
@@ -316,35 +376,71 @@ func (s *PermissionService) appendAPis(
 }
 
 // SyncPermissions 同步权限点
+//
+// 增量补齐语义（不再是"全删重建"）：
+//   - 权限组：已存在（按 module 匹配）则复用其 ID，不存在才新建；
+//   - 权限点：已存在（按 code 匹配）则跳过，不存在才创建并绑定菜单/接口；
+//   - 系统权限（sys: 前缀）本就由 TruncateBizPermissions 保护，不受影响。
+//
+// 之所以改增量：全删重建会让业务权限 ID 每次同步都变，role_permissions 里
+// 引用旧 ID 的授权全部失效；而增量只补新增，既有 ID 与授权关系保持稳定。
 func (s *PermissionService) SyncPermissions(ctx context.Context, req *permissionV1.SyncPermissionsRequest) (*emptypb.Empty, error) {
 
-	// 清理菜单相关权限
-	_ = s.permissionRepo.TruncateBizPermissions(ctx)
-	_ = s.permissionGroupRepo.TruncateBizGroup(ctx)
-
-	// 为权限追加对应的 API 资源 ID 列表
+	// 为权限追加对应的 API 资源 ID 列表（只补缺，不改既有）
 	var mapPermissions = make(map[string][]*permissionV1.Permission)
 	_ = s.appendAPis(ctx, &req.Permissions, &mapPermissions, req.GetOperatorId())
 
-	var err error
-
-	var finalPermissionGroups []*permissionV1.PermissionGroup
-	if finalPermissionGroups, err = s.permissionGroupRepo.BatchCreate(ctx, req.PermissionGroups); err != nil {
-		s.log.Errorf("batch create permission groups failed: %s", err.Error())
-		return nil, err
+	// 复用已存在的权限组（按 module），缺失的才新建
+	groupByModule := make(map[string]*permissionV1.PermissionGroup, len(req.PermissionGroups))
+	var newGroups []*permissionV1.PermissionGroup
+	for _, pg := range req.PermissionGroups {
+		if existing, err := s.permissionGroupRepo.GetByModule(ctx, pg.GetModule()); err == nil && existing != nil && existing.GetId() > 0 {
+			groupByModule[pg.GetModule()] = existing
+			continue
+		}
+		newGroups = append(newGroups, pg)
+	}
+	if len(newGroups) > 0 {
+		createdGroups, err := s.permissionGroupRepo.BatchCreate(ctx, newGroups)
+		if err != nil {
+			s.log.Errorf("batch create permission groups failed: %s", err.Error())
+			return nil, err
+		}
+		for _, pg := range createdGroups {
+			groupByModule[pg.GetModule()] = pg
+		}
 	}
 
 	// 为权限分配权限组 ID
-	for _, pg := range finalPermissionGroups {
+	for _, pg := range groupByModule {
 		curPers := mapPermissions[pg.GetModule()]
 		for _, p := range curPers {
 			p.GroupId = pg.Id
 		}
 	}
 
-	if _, err = s.permissionRepo.BatchCreate(ctx, req.Permissions); err != nil {
-		s.log.Errorf("batch create permissions failed: %s", err.Error())
+	// 只创建尚不存在的权限点（按 code 判重），既有权限保持原样
+	existingCodes, err := s.permissionRepo.ListAllCodes(ctx)
+	if err != nil {
+		s.log.Errorf("list existing permission codes failed: %s", err.Error())
 		return nil, err
+	}
+	existingSet := make(map[string]struct{}, len(existingCodes))
+	for _, code := range existingCodes {
+		existingSet[code] = struct{}{}
+	}
+	var toCreate []*permissionV1.Permission
+	for _, p := range req.Permissions {
+		if _, ok := existingSet[p.GetCode()]; ok {
+			continue
+		}
+		toCreate = append(toCreate, p)
+	}
+	if len(toCreate) > 0 {
+		if _, err = s.permissionRepo.BatchCreate(ctx, toCreate); err != nil {
+			s.log.Errorf("batch create permissions failed: %s", err.Error())
+			return nil, err
+		}
 	}
 
 	return &emptypb.Empty{}, nil

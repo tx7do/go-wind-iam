@@ -497,6 +497,49 @@ var (
 			},
 		},
 	}
+	// SysDynamicGroupsColumns holds the columns for the "sys_dynamic_groups" table.
+	SysDynamicGroupsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
+		{Name: "created_at", Type: field.TypeTime, Nullable: true, Comment: "创建时间"},
+		{Name: "updated_at", Type: field.TypeTime, Nullable: true, Comment: "更新时间"},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
+		{Name: "created_by", Type: field.TypeInt64, Nullable: true, Comment: "创建者ID"},
+		{Name: "updated_by", Type: field.TypeInt64, Nullable: true, Comment: "更新者ID"},
+		{Name: "deleted_by", Type: field.TypeInt64, Nullable: true, Comment: "删除者ID"},
+		{Name: "name", Type: field.TypeString, Nullable: true, Size: 128, Comment: "动态组名称"},
+		{Name: "code", Type: field.TypeString, Nullable: true, Size: 128, Comment: "动态组编码"},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 512, Comment: "描述"},
+		{Name: "rule", Type: field.TypeString, Nullable: true, Size: 4096, Comment: "成员规则（JSON）"},
+		{Name: "role_id", Type: field.TypeInt64, Nullable: true, Comment: "命中后自动绑定的角色ID"},
+		{Name: "status", Type: field.TypeEnum, Nullable: true, Comment: "状态", Enums: []string{"DISABLED", "ENABLED"}, Default: "ENABLED"},
+		{Name: "last_reconciled_at", Type: field.TypeTime, Nullable: true, Comment: "上次重算时间"},
+		{Name: "member_count", Type: field.TypeInt32, Nullable: true, Comment: "上次重算命中的成员数", Default: 0},
+		{Name: "tenant_id", Type: field.TypeInt64, Nullable: true, Comment: "租户ID（0=平台级）"},
+	}
+	// SysDynamicGroupsTable holds the schema information for the "sys_dynamic_groups" table.
+	SysDynamicGroupsTable = &schema.Table{
+		Name:       "sys_dynamic_groups",
+		Comment:    "动态组表",
+		Columns:    SysDynamicGroupsColumns,
+		PrimaryKey: []*schema.Column{SysDynamicGroupsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "idx_dynamic_group_tenant_code",
+				Unique:  true,
+				Columns: []*schema.Column{SysDynamicGroupsColumns[15], SysDynamicGroupsColumns[8]},
+			},
+			{
+				Name:    "idx_dynamic_group_tenant_status",
+				Unique:  false,
+				Columns: []*schema.Column{SysDynamicGroupsColumns[15], SysDynamicGroupsColumns[12]},
+			},
+			{
+				Name:    "idx_dynamic_group_role",
+				Unique:  false,
+				Columns: []*schema.Column{SysDynamicGroupsColumns[11]},
+			},
+		},
+	}
 	// SysIdentityProvidersColumns holds the columns for the "sys_identity_providers" table.
 	SysIdentityProvidersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
@@ -1914,6 +1957,96 @@ var (
 			},
 		},
 	}
+	// SysPrivilegeElevationsColumns holds the columns for the "sys_privilege_elevations" table.
+	SysPrivilegeElevationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
+		{Name: "created_at", Type: field.TypeTime, Nullable: true, Comment: "创建时间"},
+		{Name: "updated_at", Type: field.TypeTime, Nullable: true, Comment: "更新时间"},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
+		{Name: "created_by", Type: field.TypeInt64, Nullable: true, Comment: "创建者ID"},
+		{Name: "updated_by", Type: field.TypeInt64, Nullable: true, Comment: "更新者ID"},
+		{Name: "deleted_by", Type: field.TypeInt64, Nullable: true, Comment: "删除者ID"},
+		{Name: "tenant_id", Type: field.TypeInt64, Nullable: true, Comment: "租户ID"},
+		{Name: "user_id", Type: field.TypeInt64, Nullable: true, Comment: "申请人用户ID"},
+		{Name: "role_id", Type: field.TypeInt64, Nullable: true, Comment: "临时激活的角色ID"},
+		{Name: "status", Type: field.TypeEnum, Nullable: true, Comment: "激活状态", Enums: []string{"PENDING", "APPROVED", "REJECTED", "REVOKED", "EXPIRED"}, Default: "PENDING"},
+		{Name: "reason", Type: field.TypeString, Nullable: true, Size: 512, Comment: "申请理由"},
+		{Name: "approve_comment", Type: field.TypeString, Nullable: true, Size: 512, Comment: "审批意见"},
+		{Name: "approver_id", Type: field.TypeInt64, Nullable: true, Comment: "审批人用户ID"},
+		{Name: "approved_at", Type: field.TypeTime, Nullable: true, Comment: "审批时间"},
+		{Name: "start_at", Type: field.TypeTime, Nullable: true, Comment: "生效时间"},
+		{Name: "expires_at", Type: field.TypeTime, Nullable: true, Comment: "到期时间"},
+		{Name: "duration_minutes", Type: field.TypeInt32, Nullable: true, Comment: "申请的最长激活时长（分钟）", Default: 60},
+		{Name: "require_approval", Type: field.TypeBool, Nullable: true, Comment: "是否需要审批", Default: true},
+	}
+	// SysPrivilegeElevationsTable holds the schema information for the "sys_privilege_elevations" table.
+	SysPrivilegeElevationsTable = &schema.Table{
+		Name:       "sys_privilege_elevations",
+		Comment:    "特权激活申请表",
+		Columns:    SysPrivilegeElevationsColumns,
+		PrimaryKey: []*schema.Column{SysPrivilegeElevationsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "idx_elevation_tenant_user_status",
+				Unique:  false,
+				Columns: []*schema.Column{SysPrivilegeElevationsColumns[7], SysPrivilegeElevationsColumns[8], SysPrivilegeElevationsColumns[10]},
+			},
+			{
+				Name:    "idx_elevation_status_expires",
+				Unique:  false,
+				Columns: []*schema.Column{SysPrivilegeElevationsColumns[10], SysPrivilegeElevationsColumns[16]},
+			},
+			{
+				Name:    "idx_elevation_role",
+				Unique:  false,
+				Columns: []*schema.Column{SysPrivilegeElevationsColumns[9]},
+			},
+		},
+	}
+	// SysRelationTuplesColumns holds the columns for the "sys_relation_tuples" table.
+	SysRelationTuplesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
+		{Name: "created_at", Type: field.TypeTime, Nullable: true, Comment: "创建时间"},
+		{Name: "updated_at", Type: field.TypeTime, Nullable: true, Comment: "更新时间"},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
+		{Name: "created_by", Type: field.TypeInt64, Nullable: true, Comment: "创建者ID"},
+		{Name: "updated_by", Type: field.TypeInt64, Nullable: true, Comment: "更新者ID"},
+		{Name: "deleted_by", Type: field.TypeInt64, Nullable: true, Comment: "删除者ID"},
+		{Name: "status", Type: field.TypeEnum, Comment: "状态", Enums: []string{"OFF", "ON"}, Default: "ON"},
+		{Name: "object", Type: field.TypeString, Size: 255, Comment: "对象（如 document:readme）"},
+		{Name: "relation", Type: field.TypeString, Size: 64, Comment: "关系（如 viewer/owner/parent/member）"},
+		{Name: "user", Type: field.TypeString, Size: 255, Comment: "主体（如 user:42 / group:eng#member）"},
+		{Name: "tenant_id", Type: field.TypeInt64, Nullable: true, Comment: "租户ID（0=平台级）"},
+	}
+	// SysRelationTuplesTable holds the schema information for the "sys_relation_tuples" table.
+	SysRelationTuplesTable = &schema.Table{
+		Name:       "sys_relation_tuples",
+		Comment:    "关系元组表（ReBAC）",
+		Columns:    SysRelationTuplesColumns,
+		PrimaryKey: []*schema.Column{SysRelationTuplesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "idx_relation_tuple_obj_rel",
+				Unique:  false,
+				Columns: []*schema.Column{SysRelationTuplesColumns[8], SysRelationTuplesColumns[9]},
+			},
+			{
+				Name:    "idx_relation_tuple_user_rel",
+				Unique:  false,
+				Columns: []*schema.Column{SysRelationTuplesColumns[10], SysRelationTuplesColumns[9]},
+			},
+			{
+				Name:    "idx_relation_tuple_unique",
+				Unique:  true,
+				Columns: []*schema.Column{SysRelationTuplesColumns[8], SysRelationTuplesColumns[9], SysRelationTuplesColumns[10]},
+			},
+			{
+				Name:    "idx_relation_tuple_tenant",
+				Unique:  false,
+				Columns: []*schema.Column{SysRelationTuplesColumns[11]},
+			},
+		},
+	}
 	// SysRolesColumns holds the columns for the "sys_roles" table.
 	SysRolesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
@@ -2294,6 +2427,9 @@ var (
 		{Name: "unsubscribe_at", Type: field.TypeTime, Nullable: true, Comment: "取消订阅时间"},
 		{Name: "subscription_plan", Type: field.TypeString, Nullable: true, Comment: "订阅套餐"},
 		{Name: "expired_at", Type: field.TypeTime, Nullable: true, Comment: "租户有效期"},
+		{Name: "brand_display_name", Type: field.TypeString, Nullable: true, Comment: "登录页展示名（白标，空则回退租户名称）"},
+		{Name: "brand_primary_color", Type: field.TypeString, Nullable: true, Comment: "登录页主色（白标，如 #1677ff，空则默认主题）"},
+		{Name: "brand_login_domain", Type: field.TypeString, Nullable: true, Comment: "独立登录域名（白标，空则共用部署域名）"},
 	}
 	// SysTenantsTable holds the schema information for the "sys_tenants" table.
 	SysTenantsTable = &schema.Table{
@@ -2816,6 +2952,7 @@ var (
 		{Name: "assigned_by", Type: field.TypeInt64, Nullable: true, Comment: "分配者用户ID"},
 		{Name: "is_primary", Type: field.TypeBool, Comment: "是否为主角色", Default: false},
 		{Name: "status", Type: field.TypeEnum, Comment: "岗位状态", Enums: []string{"PENDING", "ACTIVE", "DISABLED", "EXPIRED"}, Default: "ACTIVE"},
+		{Name: "source", Type: field.TypeEnum, Comment: "绑定来源", Enums: []string{"MANUAL", "DYNAMIC", "JIT"}, Default: "MANUAL"},
 	}
 	// SysUserRolesTable holds the schema information for the "sys_user_roles" table.
 	SysUserRolesTable = &schema.Table{
@@ -2928,6 +3065,7 @@ var (
 		SysDictEntriesTable,
 		SysDictEntryI18nTable,
 		SysDictTypesTable,
+		SysDynamicGroupsTable,
 		SysIdentityProvidersTable,
 		InternalMessagesTable,
 		InternalMessageCategoriesTable,
@@ -2952,6 +3090,8 @@ var (
 		SysPermissionPoliciesTable,
 		SysPolicyEvaluationLogsTable,
 		SysPositionsTable,
+		SysPrivilegeElevationsTable,
+		SysRelationTuplesTable,
 		SysRolesTable,
 		SysRoleMetadataTable,
 		SysRolePermissionsTable,
@@ -3012,6 +3152,11 @@ func init() {
 	}
 	SysDictTypesTable.Annotation = &entsql.Annotation{
 		Table:     "sys_dict_types",
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	SysDynamicGroupsTable.Annotation = &entsql.Annotation{
+		Table:     "sys_dynamic_groups",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}
@@ -3135,6 +3280,16 @@ func init() {
 	}
 	SysPositionsTable.Annotation = &entsql.Annotation{
 		Table:     "sys_positions",
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	SysPrivilegeElevationsTable.Annotation = &entsql.Annotation{
+		Table:     "sys_privilege_elevations",
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	SysRelationTuplesTable.Annotation = &entsql.Annotation{
+		Table:     "sys_relation_tuples",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

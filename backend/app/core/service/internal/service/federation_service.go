@@ -14,12 +14,12 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/tx7do/go-utils/trans"
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
 	"go-wind-iam/app/core/service/internal/data"
 	"go-wind-iam/pkg/constants"
 	"go-wind-iam/pkg/federation"
-	"github.com/tx7do/go-utils/trans"
 )
 
 // FederationService 身份联邦服务：外部身份源登录 + 账号链接。
@@ -40,6 +40,10 @@ type FederationService struct {
 	// authenticationService 复用其签发令牌的入口（含 MFA 闸门与权限解析）
 	authenticationService *AuthenticationService
 
+	// federationCfg 联邦配置（configs/authenticator.yaml 的 federation 段）。
+	// 为 nil 时全部走默认值/环境变量兜底。
+	federationCfg *authenticationV1.Federation
+
 	log *log.Helper
 }
 
@@ -50,6 +54,7 @@ func NewFederationService(
 	userRepo data.UserRepo,
 	roleRepo *data.RoleRepo,
 	authenticationService *AuthenticationService,
+	federationCfg *authenticationV1.Federation,
 	logger log.Logger,
 ) *FederationService {
 	return &FederationService{
@@ -59,6 +64,7 @@ func NewFederationService(
 		userRepo:              userRepo,
 		roleRepo:              roleRepo,
 		authenticationService: authenticationService,
+		federationCfg:         federationCfg,
 		log:                   log.NewHelper(logger),
 	}
 }
@@ -139,7 +145,7 @@ func (s *FederationService) Authorize(ctx context.Context, req *identityV1.Autho
 	}
 
 	// 回调地址：由部署决定（admin BFF 的 /admin/v1/federation/callback/<name>）
-	callbackURL := federationCallbackURL(provider.Name)
+	callbackURL := s.federationCallbackURL(provider.Name)
 	fp, err := federation.New(federation.Config{
 		Type:        federation.ProviderType(provider.Type),
 		Name:        provider.Name,
@@ -198,7 +204,7 @@ func (s *FederationService) Callback(ctx context.Context, req *identityV1.Callba
 
 	callbackURL := req.GetCallbackUrl()
 	if callbackURL == "" {
-		callbackURL = federationCallbackURL(provider.Name)
+		callbackURL = s.federationCallbackURL(provider.Name)
 	}
 	fp, err := federation.New(federation.Config{
 		Type:        federation.ProviderType(provider.Type),
@@ -337,7 +343,10 @@ func (s *FederationService) resolveOrCreateUser(ctx context.Context, tenantID in
 // 未配置时用 federation:user（非模板角色，见 constants.FederationUserRoleCode；
 // template: 前缀的角色不进 OPA 策略装载，联邦用户登录后会 403）。
 func (s *FederationService) defaultFederationRoleIDs(ctx context.Context) []int64 {
-	codes := os.Getenv("FEDERATION_DEFAULT_ROLE_CODES")
+	codes := s.federationCfg.GetDefaultRoleCodes()
+	if codes == "" {
+		codes = os.Getenv("FEDERATION_DEFAULT_ROLE_CODES")
+	}
 	if codes == "" {
 		codes = constants.FederationUserRoleCode
 	}
@@ -529,13 +538,22 @@ func (s *FederationService) UnlinkIdentity(ctx context.Context, req *identityV1.
 
 // federationCallbackURL 由部署的回调基址拼出某身份源的回调地址。
 // 回调地址指向 admin BFF 的公开回调端点（由前端路由转发到 core）。
-func federationCallbackURL(providerName string) string {
-	return federationCallbackBase + "/" + providerName
+func (s *FederationService) federationCallbackURL(providerName string) string {
+	return s.callbackBase() + "/" + providerName
 }
 
-// federationCallbackBase 联邦回调基址。
-// 默认指向本机 admin 的公开回调端点；部署时用环境变量 FEDERATION_CALLBACK_BASE 覆盖。
-var federationCallbackBase = envOrString("FEDERATION_CALLBACK_BASE", "http://localhost:5600/admin/v1/federation/callback")
+// callbackBase 联邦回调基址：优先 configs/authenticator.yaml 的
+// federation.callback_base，其次环境变量 FEDERATION_CALLBACK_BASE，
+// 缺省指向本机 admin 的公开回调端点。
+func (s *FederationService) callbackBase() string {
+	if v := strings.TrimRight(s.federationCfg.GetCallbackBase(), "/"); v != "" {
+		return v
+	}
+	if v := os.Getenv("FEDERATION_CALLBACK_BASE"); v != "" {
+		return strings.TrimRight(v, "/")
+	}
+	return "http://localhost:5600/admin/v1/federation/callback"
+}
 
 func envOrString(key, def string) string {
 	if v := os.Getenv(key); v != "" {

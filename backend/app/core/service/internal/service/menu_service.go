@@ -5,6 +5,7 @@ import (
 
 	"github.com/go-kratos/kratos/v2/log"
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
+	"github.com/tx7do/go-utils/trans"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 	"google.golang.org/protobuf/types/known/emptypb"
 
@@ -39,6 +40,39 @@ func (s *MenuService) init() {
 	ctx := appViewer.NewSystemViewerContext(context.Background())
 	if count, _ := s.menuRepo.Count(ctx, nil); count == 0 {
 		_ = s.createDefaultMenus(ctx)
+		return
+	}
+	// 已有库（旧版本播种过菜单）：补齐新增的默认菜单（按 ID / 路径幂等，不碰已有菜单）。
+	s.syncDefaultMenus(ctx)
+}
+
+// syncDefaultMenus 增量补齐 DefaultMenus 中尚未入库的菜单。
+// 仅补缺失项：已存在的菜单（同 ID 或同父同路径）保持原样，不会覆盖管理员的修改。
+func (s *MenuService) syncDefaultMenus(ctx context.Context) {
+	resp, err := s.menuRepo.List(ctx, &paginationV1.PagingRequest{NoPaging: trans.Ptr(true)}, false)
+	if err != nil || resp == nil {
+		return
+	}
+	existing := resp.GetItems()
+	idSet := make(map[int64]bool, len(existing))
+	pathSet := make(map[string]bool, len(existing))
+	for _, m := range existing {
+		idSet[m.GetId()] = true
+		pathSet[m.GetPath()] = true
+	}
+	for _, m := range constants.DefaultMenus {
+		if idSet[m.GetId()] {
+			continue
+		}
+		if pathSet[m.GetPath()] {
+			continue
+		}
+		if err := s.menuRepo.Create(ctx, &resourceV1.CreateMenuRequest{Data: m}); err != nil {
+			s.log.Errorf("sync default menu [%s] err: %v", m.GetName(), err)
+			continue
+		}
+		idSet[m.GetId()] = true
+		pathSet[m.GetPath()] = true
 	}
 }
 

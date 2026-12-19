@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/brand/vortex-tile.svg" width="120" alt="GoWind IAM" />
+
 # GoWind IAM
 
 **The standalone identity provider of the go-wind family: standard OIDC / OAuth 2.0 · zero-adaptation onboarding · fully open source**
@@ -146,6 +148,80 @@ SPAs use `@go-wind-iam/iam-sdk` (authorization code + PKCE, silent renewal); det
 └──────────────────────────────────────────────────────────────┘
 ```
 
+## Feature list
+
+> Every console list page supports exporting under the current filters, as XLSX / CSV.
+
+### Auth protocols & single sign-on
+
+| Feature | Description |
+|------|-----|
+| OIDC provider | Authorization code + PKCE; Discovery / JWKS / UserInfo hand-written on their spec paths, with a built-in login page; third parties (Grafana / GitLab / Jenkins) onboard via Discovery alone, with zero adaptation code |
+| Token endpoint hardening | One-shot refresh token rotation (replay revokes the whole chain), DPoP-Nonce challenges, mTLS direct-connection fallback |
+| Token exchange | RFC 8693 Token Exchange: swap a verified access_token for a token on the target audience; refresh_token exchange supported |
+| Back-channel logout | Logout notifications reach every integrated app over the back channel, and the centralized session is revoked with them |
+| Federated login | Upstream IdPs: OIDC / OAuth2 (GitHub / GitLab / Google and other social logins) / SAML 2.0 SP — after callback signature verification, accounts are matched or auto-provisioned |
+
+### Login & identity assurance
+
+| Feature | Description |
+|------|-----|
+| Account authentication | Username/password login; transactional email verification codes (password reset, email rebinding, etc.) |
+| TOTP MFA | Two-step login challenge; every uncertain state fails closed |
+| WebAuthn / Passkey | Registration and assertion ceremonies for passwordless login |
+| Login policies | Manage login restriction policies: target users, restriction type, mode, value and reason |
+| Session management | Centralized sessions with online session listing and per-session force logout |
+| Login risk scoring | Scoring-based risk policies (editable in the console, hot-reloaded), with a queryable risk event ledger |
+| Privilege elevation | JIT / PIM-style on-demand activation of privileged roles; auto-revoked on expiry, with reminders before it |
+
+### Organization & authorization
+
+| Feature | Description |
+|------|-----|
+| Tenants / orgs / users | Tenant management, org trees, users and positions; member invitations (invitation mail sent directly) |
+| Roles / permissions | Role hierarchy, permission groups / points, menus and API management |
+| RBAC + OPA | The OPA engine authorizes on (path, method) policy snapshots, hot-reloaded on role changes and reconciled with the API surface |
+| ABAC condition narrowing | Condition-expression policies per permission point (merged by eval_order), applied as OPA narrowing with cache_ttl result caching |
+| ReBAC relation tuples | Relation tuple management with batch import / export and reverse queries by object |
+| Dynamic groups | Rule-engine-driven user groups; members join and leave automatically as rules evaluate |
+| Client applications | Registration and management of OIDC / OAuth2 clients (integrated apps) |
+
+### Directory & sync
+
+| Feature | Description |
+|------|-----|
+| SCIM 2.0 inbound | RFC 7644 user / group endpoints — downstream systems manage identities over SCIM |
+| SCIM outbound provisioning | Provision targets push user / group changes downstream with reconciliation (PUT when present, POST otherwise) |
+| LDAP / AD sync | Directory connector pulls org units and users with an incremental watermark for resumable sync; results land in the operation audit log |
+
+### Notifications & messaging
+
+| Feature | Description |
+|------|-----|
+| Notification domain | Four-level management of channels / routing rules / templates / user preferences, delivered by event rules |
+| In-app messages | Message categories, sending and recipient read tracking |
+| Transactional mail | Verification codes, invitations and similar scenarios (template-rendered, sent directly) |
+
+### Audit & logs
+
+| Feature | Description |
+|------|-----|
+| Six audit log types | Login / operation / API / data access / permission change / policy evaluation — policy-evaluation logs carry trace_id for troubleshooting |
+| Audit export | Each audit list exports XLSX / CSV under the current filters |
+
+### Platform & system
+
+| Feature | Description |
+|------|-----|
+| White-labelling | Login page and brand customization, effective per tenant |
+| Hook events | Domain events dispatched as HTTP actions; dispatch history persisted and filterable by event type |
+| Task scheduling | Asynq async tasks and periodic tasks (period gating), with queryable run logs |
+| Dicts / languages / APIs | Data dictionaries (types + entries), language management, API registry |
+| Personal center | Profile and credential management, password change |
+| Console portal | Aggregated delivery of navigation menus, permission codes and initial context |
+
+---
+
 ## Where it sits in the GoWind family
 
 | Project | Relationship |
@@ -167,9 +243,11 @@ Entry point: [docs/README.md](./docs/README.md)
 ## Roadmap
 
 P0–P8 have shipped (dual-service skeleton, RBAC + OPA, OIDC provider, refresh rotation + TOTP,
-both SDKs, back-channel logout, console plus notification/audit domains). Planned: WebAuthn/Passkey,
-SAML 2.0 / CAS, LDAP and Feishu/DingTalk sync, adaptive risk scoring, white-labelling — all
-landing on the existing extension points; see [docs/README.md](./docs/README.md).
+both SDKs, back-channel logout, console plus notification/audit domains), followed by
+WebAuthn/Passkey, SAML 2.0 SP / OAuth2 federated login, SCIM 2.0 inbound + outbound provisioning,
+LDAP directory sync, ABAC narrowing / ReBAC tuples, login risk scoring, white-labelling and JIT
+privilege elevation. Planned: CAS, Feishu/DingTalk/WeCom directory connectors, device
+fingerprinting — all landing on the existing extension points; see [docs/README.md](./docs/README.md).
 
 ## License
 

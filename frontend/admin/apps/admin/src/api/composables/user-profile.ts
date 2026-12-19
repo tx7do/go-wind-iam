@@ -1,6 +1,7 @@
 import type {
   identityservicev1_BindContactRequest,
   identityservicev1_ChangePasswordRequest,
+  identityservicev1_CloseAccountRequest,
   identityservicev1_UpdateUserRequest,
   identityservicev1_UploadAvatarRequest,
   identityservicev1_UploadAvatarResponse,
@@ -56,6 +57,15 @@ export async function verifyMyContact(
   request: identityservicev1_VerifyContactRequest,
 ) {
   return apiClient.userProfileService.VerifyContact(request);
+}
+
+/** 注销当前账号（状态置为 CLOSED 并吊销令牌/会话） */
+export async function closeMyAccount(
+  request: Partial<identityservicev1_CloseAccountRequest> = {},
+) {
+  return apiClient.userProfileService.CloseAccount(
+    request as identityservicev1_CloseAccountRequest,
+  );
 }
 
 export function useGetUserProfile(
@@ -159,6 +169,19 @@ export function useVerifyContact(
   });
 }
 
+export function useCloseAccount(
+  options?: UseMutationOptions<
+    object,
+    Error,
+    identityservicev1_CloseAccountRequest
+  >,
+) {
+  return useMutation({
+    mutationFn: (data) => closeMyAccount(data),
+    ...options,
+  });
+}
+
 // ==============================
 // 便捷方法（供组件直接调用，保持原有调用习惯）
 // ==============================
@@ -172,6 +195,7 @@ function omit<T extends Record<string, any>, K extends string>(
   const keysArr = Array.isArray(keys) ? keys : [keys];
   for (const key of keysArr) {
     if (Object.prototype.hasOwnProperty.call(result, key)) {
+      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
       delete result[key];
     }
   }

@@ -1394,15 +1394,26 @@ export type authenticationservicev1_LoginRequest = {
   client_type?: authenticationservicev1_ClientType;
   code?: string;
   device_id?: string;
+  // 设备令牌：已信任设备再次登录时携带，命中且未过期则跳过 MFA 挑战。
+  device_token?: string;
+  // DPoP 公钥指纹（RFC 9449 §10）：客户端把 DPoP 证明公钥的 JWK thumbprint 放在这里，
+  // 服务端签发时把 cnf.jkt 绑定到令牌；非空时后续用该令牌必须携带匹配的 DPoP 证明。
+  dpop_jkt?: string;
   email?: string;
   //
   // Behaviors: REQUIRED
   grant_type: authenticationservicev1_GrantType | undefined;
   jti?: string;
   mobile?: string;
+  // mTLS 客户端证书指纹（RFC 8705 §3.1，x5t#S256）：非空时把令牌绑定到该证书，
+  // 后续使用该令牌必须携带同一证书（经网关转发头提供）。
+  mtls_x5t_s256?: string;
   password?: string;
   redirect_uri?: string;
   refresh_token?: string;
+  // 记住本设备（信任设备）：为 true 且登录成功时签发设备令牌，
+  // 后续同一设备登录可凭设备令牌跳过 MFA 挑战。
+  remember_device?: boolean;
   scope?: string;
   user_id?: string;
   username?: string;
@@ -1422,6 +1433,11 @@ export type authenticationservicev1_ClientType =
 // 用户登录 - 回应
 export type authenticationservicev1_LoginResponse = {
   access_token: string | undefined;
+  // 信任设备令牌：仅当请求带 remember_device=true 且登录成功时返回；
+  // 客户端保存后，下次登录在 device_token 里带上即可跳过 MFA 挑战。
+  device_token?: string;
+  // 令牌绑定到的 DPoP 公钥指纹（请求未带 dpop_jkt 时为空）。
+  dpop_jkt?: string;
   expires_in: string | undefined;
   id_token?: string;
   // MFA 挑战操作标识：当用户绑定了 MFA 因子且密码校验通过时，服务端不签发
@@ -1429,6 +1445,8 @@ export type authenticationservicev1_LoginResponse = {
   // TOTP 验证码到 MFAService.VerifyMFAChallenge。该字段非空时 access_token
   // 必为空字符串；验证通过后由 VerifyMFAChallenge 返回真 token。
   mfa_operation_id?: string;
+  // 令牌绑定到的 mTLS 证书指纹（未绑定时为空）。
+  mtls_x5t_s256?: string;
   refresh_expires_in?: string;
   refresh_token?: string;
   scope?: string;
@@ -1441,7 +1459,9 @@ export type authenticationservicev1_LoginResponse = {
 // 令牌类型
 export type authenticationservicev1_TokenType =
   | 'bearer'
-  | 'mac';
+  | 'dpop'
+  | 'mac'
+  | 'mtls';
 export type authenticationservicev1_GetLoginLockoutRequest = {
   // 客户端 IP（可选；传入则同时查询 IP 维度的锁定）
   ip: string | undefined;
@@ -2156,6 +2176,385 @@ export type dictservicev1_UpdateDictTypeRequest = {
 // 批量删除字典 - 请求
 export type dictservicev1_DeleteDictTypeRequest = {
   ids: string[] | undefined;
+};
+
+export type ListDirectoryConnectorsResponse = {
+  names: string[] | undefined;
+};
+
+export type SyncDirectoryRequest = {
+  full: boolean | undefined;
+  providerId: string | undefined;
+};
+
+export type SyncDirectoryResponse = {
+  errors: string[] | undefined;
+  linksCreated: number | undefined;
+  orgUnitsCreated: number | undefined;
+  orgUnitsUpdated: number | undefined;
+  usersCreated: number | undefined;
+  usersDisabled: number | undefined;
+  usersUpdated: number | undefined;
+};
+
+// 目录同步管理服务（LDAP / AD 惰性导入）。
+//
+// 同步引擎在 core（DirectorySyncService），这里只做转发与权限收敛。
+export interface DirectorySyncService {
+  // 已注册的连接器名称（诊断）
+  ListDirectoryConnectors(
+    request: wellKnownEmpty,
+  ): Promise<ListDirectoryConnectorsResponse>;
+  // 触发一次目录同步
+  SyncDirectory(
+    request: SyncDirectoryRequest,
+  ): Promise<SyncDirectoryResponse>;
+}
+
+export function createDirectorySyncServiceClient(
+  transport: ClientTransport,
+): DirectorySyncService {
+  return {
+    ListDirectoryConnectors(_request) {
+      const path = `/admin/v1/directory/connectors`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'DirectorySyncService',
+        method: 'ListDirectoryConnectors',
+      }) as Promise<ListDirectoryConnectorsResponse>;
+    },
+    SyncDirectory(request) {
+      const path = `/admin/v1/directory/sync`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'DirectorySyncService',
+        method: 'SyncDirectory',
+      }) as Promise<SyncDirectoryResponse>;
+    },
+  };
+}
+// 动态组服务（基于属性的动态组成员）
+export interface DynamicGroupService {
+  // 查询动态组列表
+  List(
+    request: pagination_PagingRequest,
+  ): Promise<permissionservicev1_ListDynamicGroupResponse>;
+  // 查询动态组详情
+  Get(
+    request: permissionservicev1_GetDynamicGroupRequest,
+  ): Promise<permissionservicev1_DynamicGroup>;
+  // 创建动态组
+  Create(
+    request: permissionservicev1_CreateDynamicGroupRequest,
+  ): Promise<wellKnownEmpty>;
+  // 更新动态组
+  Update(
+    request: permissionservicev1_UpdateDynamicGroupRequest,
+  ): Promise<wellKnownEmpty>;
+  // 删除动态组
+  Delete(
+    request: permissionservicev1_DeleteDynamicGroupRequest,
+  ): Promise<wellKnownEmpty>;
+  // 重算单个动态组
+  Reconcile(
+    request: permissionservicev1_ReconcileDynamicGroupRequest,
+  ): Promise<permissionservicev1_ReconcileDynamicGroupResponse>;
+  // 重算全部启用的动态组
+  ReconcileAll(
+    request: permissionservicev1_ReconcileAllDynamicGroupsRequest,
+  ): Promise<permissionservicev1_ReconcileAllDynamicGroupsResponse>;
+  // 预演规则（不落库）
+  Preview(
+    request: permissionservicev1_PreviewDynamicGroupRequest,
+  ): Promise<permissionservicev1_PreviewDynamicGroupResponse>;
+  // 查询某用户的动态组成员身份
+  ListGroupsForUser(
+    request: permissionservicev1_ListDynamicGroupsForUserRequest,
+  ): Promise<permissionservicev1_ListDynamicGroupsForUserResponse>;
+  // 按当前用户属性实时重算其动态绑定
+  ReconcileUser(
+    request: permissionservicev1_ReconcileDynamicGroupUserRequest,
+  ): Promise<permissionservicev1_ReconcileDynamicGroupUserResponse>;
+}
+
+export function createDynamicGroupServiceClient(
+  transport: ClientTransport,
+): DynamicGroupService {
+  return {
+    List(request) {
+      const path = `/admin/v1/dynamic-groups`;
+      const body = null;
+      const queryParams: string[] = [];
+      if (request.page) {
+        queryParams.push(
+          `page=${encodeURIComponent(request.page.toString())}`,
+        );
+      }
+      if (request.pageSize) {
+        queryParams.push(
+          `pageSize=${encodeURIComponent(request.pageSize.toString())}`,
+        );
+      }
+      if (request.offset) {
+        queryParams.push(
+          `offset=${encodeURIComponent(request.offset.toString())}`,
+        );
+      }
+      if (request.limit) {
+        queryParams.push(
+          `limit=${encodeURIComponent(request.limit.toString())}`,
+        );
+      }
+      if (request.token) {
+        queryParams.push(
+          `token=${encodeURIComponent(request.token.toString())}`,
+        );
+      }
+      if (request.noPaging) {
+        queryParams.push(
+          `noPaging=${encodeURIComponent(request.noPaging.toString())}`,
+        );
+      }
+      if (request.query) {
+        queryParams.push(
+          `query=${encodeURIComponent(request.query.toString())}`,
+        );
+      }
+      if (request.filter) {
+        queryParams.push(
+          `filter=${encodeURIComponent(request.filter.toString())}`,
+        );
+      }
+      if (request.filterExpr?.type) {
+        queryParams.push(
+          `filterExpr.type=${encodeURIComponent(request.filterExpr.type.toString())}`,
+        );
+      }
+      if (request.orderBy) {
+        queryParams.push(
+          `orderBy=${encodeURIComponent(request.orderBy.toString())}`,
+        );
+      }
+      if (request.fieldMask) {
+        queryParams.push(
+          `fieldMask=${encodeURIComponent(request.fieldMask.toString())}`,
+        );
+      }
+      let uri = path;
+      if (queryParams.length > 0) {
+        uri += `?${queryParams.join('&')}`;
+      }
+      return transport.unary(uri, 'GET', body, {
+        service: 'DynamicGroupService',
+        method: 'List',
+      }) as Promise<permissionservicev1_ListDynamicGroupResponse>;
+    },
+    Get(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/dynamic-groups/${request.id}`;
+      const body = null;
+      const queryParams: string[] = [];
+      if (request.code) {
+        queryParams.push(
+          `code=${encodeURIComponent(request.code.toString())}`,
+        );
+      }
+      let uri = path;
+      if (queryParams.length > 0) {
+        uri += `?${queryParams.join('&')}`;
+      }
+      return transport.unary(uri, 'GET', body, {
+        service: 'DynamicGroupService',
+        method: 'Get',
+      }) as Promise<permissionservicev1_DynamicGroup>;
+    },
+    Create(request) {
+      const path = `/admin/v1/dynamic-groups`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'DynamicGroupService',
+        method: 'Create',
+      }) as Promise<wellKnownEmpty>;
+    },
+    Update(request) {
+      if (request.data?.id === undefined || request.data?.id === null) {
+        throw new Error('missing required field request.data.id');
+      }
+      const path = `/admin/v1/dynamic-groups/${request.data.id}`;
+      const bodyMap = { ...request } as Record<string, unknown>;
+      bodyMap["data"] = { ...bodyMap["data"] };
+      delete bodyMap["data"]["id"];
+      const body = JSON.stringify(bodyMap);
+      return transport.unary(path, 'PUT', body, {
+        service: 'DynamicGroupService',
+        method: 'Update',
+      }) as Promise<wellKnownEmpty>;
+    },
+    Delete(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/dynamic-groups/${request.id}`;
+      const body = null;
+      return transport.unary(path, 'DELETE', body, {
+        service: 'DynamicGroupService',
+        method: 'Delete',
+      }) as Promise<wellKnownEmpty>;
+    },
+    Reconcile(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/dynamic-groups/${request.id}/reconcile`;
+      const bodyMap = { ...request } as Record<string, unknown>;
+      delete bodyMap["id"];
+      const body = JSON.stringify(bodyMap);
+      return transport.unary(path, 'POST', body, {
+        service: 'DynamicGroupService',
+        method: 'Reconcile',
+      }) as Promise<permissionservicev1_ReconcileDynamicGroupResponse>;
+    },
+    ReconcileAll(request) {
+      const path = `/admin/v1/dynamic-groups/reconcile-all`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'DynamicGroupService',
+        method: 'ReconcileAll',
+      }) as Promise<permissionservicev1_ReconcileAllDynamicGroupsResponse>;
+    },
+    Preview(request) {
+      const path = `/admin/v1/dynamic-groups/preview`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'DynamicGroupService',
+        method: 'Preview',
+      }) as Promise<permissionservicev1_PreviewDynamicGroupResponse>;
+    },
+    ListGroupsForUser(request) {
+      if (request.userId === undefined || request.userId === null) {
+        throw new Error('missing required field request.user_id');
+      }
+      const path = `/admin/v1/dynamic-groups/user/${request.userId}`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'DynamicGroupService',
+        method: 'ListGroupsForUser',
+      }) as Promise<permissionservicev1_ListDynamicGroupsForUserResponse>;
+    },
+    ReconcileUser(request) {
+      if (request.userId === undefined || request.userId === null) {
+        throw new Error('missing required field request.user_id');
+      }
+      const path = `/admin/v1/dynamic-groups/user/${request.userId}/reconcile`;
+      const bodyMap = { ...request } as Record<string, unknown>;
+      delete bodyMap["userId"];
+      const body = JSON.stringify(bodyMap);
+      return transport.unary(path, 'POST', body, {
+        service: 'DynamicGroupService',
+        method: 'ReconcileUser',
+      }) as Promise<permissionservicev1_ReconcileDynamicGroupUserResponse>;
+    },
+  };
+}
+export type permissionservicev1_ListDynamicGroupResponse = {
+  items: permissionservicev1_DynamicGroup[] | undefined;
+  total: number | undefined;
+};
+
+// 动态组
+export type permissionservicev1_DynamicGroup = {
+  code?: string;
+  createdAt?: wellKnownTimestamp;
+  createdBy?: string;
+  description?: string;
+  id?: string;
+  // 上次重算时间与命中人数（便于管理面观测）
+  lastReconciledAt?: wellKnownTimestamp;
+  memberCount?: number;
+  name?: string;
+  // 命中的用户自动绑定到的角色（重算时必须指定，否则无法落库）
+  roleId?: string;
+  // 成员规则（JSON）：{"match":"all"|"any","conditions":[{"field":"...","op":"eq","value":"..."}]}
+  rule?: string;
+  status?: permissionservicev1_DynamicGroup_Status;
+  tenantId?: string;
+  updatedAt?: wellKnownTimestamp;
+  updatedBy?: string;
+};
+
+// 状态
+export type permissionservicev1_DynamicGroup_Status =
+  | 'DISABLED'
+  | 'ENABLED';
+export type permissionservicev1_GetDynamicGroupRequest = {
+  code?: string;
+  id?: string;
+};
+
+export type permissionservicev1_CreateDynamicGroupRequest = {
+  data: permissionservicev1_DynamicGroup | undefined;
+};
+
+export type permissionservicev1_UpdateDynamicGroupRequest = {
+  data: permissionservicev1_DynamicGroup | undefined;
+};
+
+export type permissionservicev1_DeleteDynamicGroupRequest = {
+  id: string | undefined;
+};
+
+// 重算单个动态组
+export type permissionservicev1_ReconcileDynamicGroupRequest = {
+  id: string | undefined;
+  // 是否清理已不满足规则的动态绑定（默认 true）
+  prune?: boolean;
+};
+
+export type permissionservicev1_ReconcileDynamicGroupResponse = {
+  added: number | undefined;
+  groupId: string | undefined;
+  matched: number | undefined;
+  removed: number | undefined;
+  userIds: string[] | undefined;
+};
+
+export type permissionservicev1_ReconcileAllDynamicGroupsRequest = {
+  prune?: boolean;
+};
+
+export type permissionservicev1_ReconcileAllDynamicGroupsResponse = {
+  results: permissionservicev1_ReconcileDynamicGroupResponse[] | undefined;
+};
+
+// 预演：不落库，返回命中用户
+export type permissionservicev1_PreviewDynamicGroupRequest = {
+  rule: string | undefined;
+  tenantId?: string;
+};
+
+export type permissionservicev1_PreviewDynamicGroupResponse = {
+  total: number | undefined;
+  userIds: string[] | undefined;
+};
+
+export type permissionservicev1_ListDynamicGroupsForUserRequest = {
+  userId: string | undefined;
+};
+
+export type permissionservicev1_ListDynamicGroupsForUserResponse = {
+  items: permissionservicev1_DynamicGroup[] | undefined;
+  total: number | undefined;
+};
+
+export type permissionservicev1_ReconcileDynamicGroupUserRequest = {
+  userId: string | undefined;
+};
+
+export type permissionservicev1_ReconcileDynamicGroupUserResponse = {
+  addedGroupIds: string[] | undefined;
+  removedGroupIds: string[] | undefined;
 };
 
 // 联邦登录回调 - 请求
@@ -3106,6 +3505,146 @@ export type internal_messageservicev1_DeleteNotificationFromInboxRequest = {
 export type internal_messageservicev1_MarkNotificationAsReadRequest = {
   recipientIds: string[] | undefined;
   userId: string | undefined;
+};
+
+// 成员邀请服务
+export interface InvitationService {
+  // 创建邀请并发送邀请邮件
+  CreateInvitation(
+    request: identityservicev1_CreateInvitationRequest,
+  ): Promise<identityservicev1_CreateInvitationResponse>;
+  // 查看邀请详情（公开，用于邀请落地页展示）
+  GetInvitation(
+    request: identityservicev1_GetInvitationRequest,
+  ): Promise<identityservicev1_Invitation>;
+  // 接受邀请（公开，被邀请人自助完成注册并加入租户）
+  AcceptInvitation(
+    request: identityservicev1_AcceptInvitationRequest,
+  ): Promise<identityservicev1_AcceptInvitationResponse>;
+  // 撤销邀请
+  RevokeInvitation(
+    request: identityservicev1_RevokeInvitationRequest,
+  ): Promise<wellKnownEmpty>;
+}
+
+export function createInvitationServiceClient(
+  transport: ClientTransport,
+): InvitationService {
+  return {
+    CreateInvitation(request) {
+      const path = `/admin/v1/invitations`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'InvitationService',
+        method: 'CreateInvitation',
+      }) as Promise<identityservicev1_CreateInvitationResponse>;
+    },
+    GetInvitation(request) {
+      if (request.token === undefined || request.token === null) {
+        throw new Error('missing required field request.token');
+      }
+      const path = `/admin/v1/invitations/${request.token}`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'InvitationService',
+        method: 'GetInvitation',
+      }) as Promise<identityservicev1_Invitation>;
+    },
+    AcceptInvitation(request) {
+      if (request.token === undefined || request.token === null) {
+        throw new Error('missing required field request.token');
+      }
+      const path = `/admin/v1/invitations/${request.token}/accept`;
+      const bodyMap = { ...request } as Record<string, unknown>;
+      delete bodyMap["token"];
+      const body = JSON.stringify(bodyMap);
+      return transport.unary(path, 'POST', body, {
+        service: 'InvitationService',
+        method: 'AcceptInvitation',
+      }) as Promise<identityservicev1_AcceptInvitationResponse>;
+    },
+    RevokeInvitation(request) {
+      if (request.token === undefined || request.token === null) {
+        throw new Error('missing required field request.token');
+      }
+      const path = `/admin/v1/invitations/${request.token}`;
+      const body = null;
+      return transport.unary(path, 'DELETE', body, {
+        service: 'InvitationService',
+        method: 'RevokeInvitation',
+      }) as Promise<wellKnownEmpty>;
+    },
+  };
+}
+// 创建邀请 - 请求
+export type identityservicev1_CreateInvitationRequest = {
+  // 受邀人邮箱
+  email: string | undefined;
+  // 邀请链接前缀（默认取站点地址）
+  inviteBaseUrl: string | undefined;
+  // 受邀人加入后归属的组织
+  orgUnitIds: string[] | undefined;
+  // 受邀人加入后分配的角色
+  roleIds: string[] | undefined;
+  // 是否发送邀请邮件
+  sendEmail: boolean | undefined;
+  // 目标租户ID（0 = 平台级）
+  tenantId: string | undefined;
+};
+
+// 创建邀请 - 响应
+export type identityservicev1_CreateInvitationResponse = {
+  // 过期时间
+  expiresAt: undefined | wellKnownTimestamp;
+  // 接受邀请的完整链接
+  inviteUrl: string | undefined;
+  // 邀请令牌
+  token: string | undefined;
+};
+
+// 查看邀请 - 请求
+export type identityservicev1_GetInvitationRequest = {
+  token: string | undefined;
+};
+
+// 成员邀请事实（公开视图，不含任何敏感信息）
+export type identityservicev1_Invitation = {
+  // 受邀人邮箱
+  email: string | undefined;
+  // 过期时间
+  expiresAt: undefined | wellKnownTimestamp;
+  // 邀请人展示名
+  inviterName: string | undefined;
+  // 目标租户ID
+  tenantId: string | undefined;
+  // 租户名称（展示用）
+  tenantName: string | undefined;
+  // 邀请令牌
+  token: string | undefined;
+};
+
+// 接受邀请 - 请求
+export type identityservicev1_AcceptInvitationRequest = {
+  // 受邀人昵称
+  nickname: string | undefined;
+  // 受邀人密码
+  password: string | undefined;
+  // 受邀人真实姓名
+  realname: string | undefined;
+  token: string | undefined;
+};
+
+// 接受邀请 - 响应
+export type identityservicev1_AcceptInvitationResponse = {
+  // 加入的租户ID
+  tenantId: string | undefined;
+  // 新用户ID
+  userId: string | undefined;
+};
+
+// 撤销邀请 - 请求
+export type identityservicev1_RevokeInvitationRequest = {
+  token: string | undefined;
 };
 
 // 语言管理服务
@@ -6307,6 +6846,217 @@ export type permissionservicev1_DeletePermissionGroupRequest = {
   id?: string;
 };
 
+// 权限策略服务（ABAC 条件收窄）
+export interface PermissionPolicyService {
+  // 查询权限策略列表
+  List(
+    request: pagination_PagingRequest,
+  ): Promise<permissionservicev1_ListPermissionPolicyResponse>;
+  // 查询权限策略详情
+  Get(
+    request: permissionservicev1_GetPermissionPolicyRequest,
+  ): Promise<permissionservicev1_PermissionPolicy>;
+  // 创建权限策略
+  Create(
+    request: permissionservicev1_CreatePermissionPolicyRequest,
+  ): Promise<wellKnownEmpty>;
+  // 更新权限策略
+  Update(
+    request: permissionservicev1_UpdatePermissionPolicyRequest,
+  ): Promise<wellKnownEmpty>;
+  // 删除权限策略
+  Delete(
+    request: permissionservicev1_DeletePermissionPolicyRequest,
+  ): Promise<wellKnownEmpty>;
+}
+
+export function createPermissionPolicyServiceClient(
+  transport: ClientTransport,
+): PermissionPolicyService {
+  return {
+    List(request) {
+      const path = `/admin/v1/permission-policies`;
+      const body = null;
+      const queryParams: string[] = [];
+      if (request.page) {
+        queryParams.push(
+          `page=${encodeURIComponent(request.page.toString())}`,
+        );
+      }
+      if (request.pageSize) {
+        queryParams.push(
+          `pageSize=${encodeURIComponent(request.pageSize.toString())}`,
+        );
+      }
+      if (request.offset) {
+        queryParams.push(
+          `offset=${encodeURIComponent(request.offset.toString())}`,
+        );
+      }
+      if (request.limit) {
+        queryParams.push(
+          `limit=${encodeURIComponent(request.limit.toString())}`,
+        );
+      }
+      if (request.token) {
+        queryParams.push(
+          `token=${encodeURIComponent(request.token.toString())}`,
+        );
+      }
+      if (request.noPaging) {
+        queryParams.push(
+          `noPaging=${encodeURIComponent(request.noPaging.toString())}`,
+        );
+      }
+      if (request.query) {
+        queryParams.push(
+          `query=${encodeURIComponent(request.query.toString())}`,
+        );
+      }
+      if (request.filter) {
+        queryParams.push(
+          `filter=${encodeURIComponent(request.filter.toString())}`,
+        );
+      }
+      if (request.filterExpr?.type) {
+        queryParams.push(
+          `filterExpr.type=${encodeURIComponent(request.filterExpr.type.toString())}`,
+        );
+      }
+      if (request.orderBy) {
+        queryParams.push(
+          `orderBy=${encodeURIComponent(request.orderBy.toString())}`,
+        );
+      }
+      if (request.fieldMask) {
+        queryParams.push(
+          `fieldMask=${encodeURIComponent(request.fieldMask.toString())}`,
+        );
+      }
+      let uri = path;
+      if (queryParams.length > 0) {
+        uri += `?${queryParams.join('&')}`;
+      }
+      return transport.unary(uri, 'GET', body, {
+        service: 'PermissionPolicyService',
+        method: 'List',
+      }) as Promise<permissionservicev1_ListPermissionPolicyResponse>;
+    },
+    Get(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/permission-policies/${request.id}`;
+      const body = null;
+      const queryParams: string[] = [];
+      if (request.viewMask) {
+        queryParams.push(
+          `viewMask=${encodeURIComponent(request.viewMask.toString())}`,
+        );
+      }
+      let uri = path;
+      if (queryParams.length > 0) {
+        uri += `?${queryParams.join('&')}`;
+      }
+      return transport.unary(uri, 'GET', body, {
+        service: 'PermissionPolicyService',
+        method: 'Get',
+      }) as Promise<permissionservicev1_PermissionPolicy>;
+    },
+    Create(request) {
+      const path = `/admin/v1/permission-policies`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'PermissionPolicyService',
+        method: 'Create',
+      }) as Promise<wellKnownEmpty>;
+    },
+    Update(request) {
+      if (request.data?.id === undefined || request.data?.id === null) {
+        throw new Error('missing required field request.data.id');
+      }
+      const path = `/admin/v1/permission-policies/${request.data.id}`;
+      const bodyMap = { ...request } as Record<string, unknown>;
+      bodyMap["data"] = { ...bodyMap["data"] };
+      delete bodyMap["data"]["id"];
+      const body = JSON.stringify(bodyMap);
+      return transport.unary(path, 'PUT', body, {
+        service: 'PermissionPolicyService',
+        method: 'Update',
+      }) as Promise<wellKnownEmpty>;
+    },
+    Delete(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/permission-policies/${request.id}`;
+      const body = null;
+      return transport.unary(path, 'DELETE', body, {
+        service: 'PermissionPolicyService',
+        method: 'Delete',
+      }) as Promise<wellKnownEmpty>;
+    },
+  };
+}
+// 查询权限策略列表 - 答复
+export type permissionservicev1_ListPermissionPolicyResponse = {
+  items: permissionservicev1_PermissionPolicy[] | undefined;
+  total: string | undefined;
+};
+
+// 权限策略
+export type permissionservicev1_PermissionPolicy = {
+  cacheTtl?: number;
+  createdAt?: wellKnownTimestamp;
+  createdBy?: string;
+  definition?: string;
+  deletedAt?: wellKnownTimestamp;
+  deletedBy?: string;
+  evalOrder?: number;
+  id?: string;
+  permissionId?: string;
+  policyEngine?: permissionservicev1_PermissionPolicy_PolicyEngine;
+  status?: permissionservicev1_PermissionPolicy_Status;
+  tenantId?: string;
+  updatedAt?: wellKnownTimestamp;
+  updatedBy?: string;
+  version?: number;
+};
+
+// 策略引擎类型
+export type permissionservicev1_PermissionPolicy_PolicyEngine =
+  | 'CASBIN'
+  | 'CEL'
+  | 'OPA'
+  | 'POLICY_ENGINE_UNSPECIFIED'
+  | 'SQL';
+// 状态
+export type permissionservicev1_PermissionPolicy_Status =
+  | 'OFF'
+  | 'ON';
+// 查询权限策略详情 - 请求
+export type permissionservicev1_GetPermissionPolicyRequest = {
+  id?: string;
+  viewMask?: wellKnownFieldMask;
+};
+
+// 创建权限策略 - 请求
+export type permissionservicev1_CreatePermissionPolicyRequest = {
+  data: permissionservicev1_PermissionPolicy | undefined;
+};
+
+// 更新权限策略 - 请求
+export type permissionservicev1_UpdatePermissionPolicyRequest = {
+  data: permissionservicev1_PermissionPolicy | undefined;
+  updateMask: undefined | wellKnownFieldMask;
+  viewMask?: wellKnownFieldMask;
+};
+
+// 删除权限策略 - 请求
+export type permissionservicev1_DeletePermissionPolicyRequest = {
+  id: string | undefined;
+};
+
 // 策略评估日志服务
 export interface PolicyEvaluationLogService {
   // 查询策略评估日志列表
@@ -6683,6 +7433,490 @@ export type identityservicev1_DeletePositionRequest = {
   id?: string;
 };
 
+// 特权激活服务（JIT / PIM 式）
+export interface PrivilegeElevationService {
+  // 查询特权激活申请列表
+  List(
+    request: pagination_PagingRequest,
+  ): Promise<permissionservicev1_ListPrivilegeElevationResponse>;
+  // 查询特权激活申请详情
+  Get(
+    request: permissionservicev1_GetPrivilegeElevationRequest,
+  ): Promise<permissionservicev1_PrivilegeElevation>;
+  // 提交特权激活申请
+  Create(
+    request: permissionservicev1_CreatePrivilegeElevationRequest,
+  ): Promise<permissionservicev1_PrivilegeElevation>;
+  // 审批（批准 / 驳回）
+  Approve(
+    request: permissionservicev1_ApprovePrivilegeElevationRequest,
+  ): Promise<wellKnownEmpty>;
+  // 提前撤销（回收临时角色）
+  Revoke(
+    request: permissionservicev1_RevokePrivilegeElevationRequest,
+  ): Promise<wellKnownEmpty>;
+  // 查询某用户当前生效中的特权激活
+  ListActiveForUser(
+    request: permissionservicev1_ListActivePrivilegeElevationsRequest,
+  ): Promise<permissionservicev1_ListPrivilegeElevationResponse>;
+  // 扫描并回收已到期的激活
+  Expire(
+    request: permissionservicev1_ExpirePrivilegeElevationsRequest,
+  ): Promise<permissionservicev1_ExpirePrivilegeElevationsResponse>;
+}
+
+export function createPrivilegeElevationServiceClient(
+  transport: ClientTransport,
+): PrivilegeElevationService {
+  return {
+    List(request) {
+      const path = `/admin/v1/privilege-elevations`;
+      const body = null;
+      const queryParams: string[] = [];
+      if (request.page) {
+        queryParams.push(
+          `page=${encodeURIComponent(request.page.toString())}`,
+        );
+      }
+      if (request.pageSize) {
+        queryParams.push(
+          `pageSize=${encodeURIComponent(request.pageSize.toString())}`,
+        );
+      }
+      if (request.offset) {
+        queryParams.push(
+          `offset=${encodeURIComponent(request.offset.toString())}`,
+        );
+      }
+      if (request.limit) {
+        queryParams.push(
+          `limit=${encodeURIComponent(request.limit.toString())}`,
+        );
+      }
+      if (request.token) {
+        queryParams.push(
+          `token=${encodeURIComponent(request.token.toString())}`,
+        );
+      }
+      if (request.noPaging) {
+        queryParams.push(
+          `noPaging=${encodeURIComponent(request.noPaging.toString())}`,
+        );
+      }
+      if (request.query) {
+        queryParams.push(
+          `query=${encodeURIComponent(request.query.toString())}`,
+        );
+      }
+      if (request.filter) {
+        queryParams.push(
+          `filter=${encodeURIComponent(request.filter.toString())}`,
+        );
+      }
+      if (request.filterExpr?.type) {
+        queryParams.push(
+          `filterExpr.type=${encodeURIComponent(request.filterExpr.type.toString())}`,
+        );
+      }
+      if (request.orderBy) {
+        queryParams.push(
+          `orderBy=${encodeURIComponent(request.orderBy.toString())}`,
+        );
+      }
+      if (request.fieldMask) {
+        queryParams.push(
+          `fieldMask=${encodeURIComponent(request.fieldMask.toString())}`,
+        );
+      }
+      let uri = path;
+      if (queryParams.length > 0) {
+        uri += `?${queryParams.join('&')}`;
+      }
+      return transport.unary(uri, 'GET', body, {
+        service: 'PrivilegeElevationService',
+        method: 'List',
+      }) as Promise<permissionservicev1_ListPrivilegeElevationResponse>;
+    },
+    Get(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/privilege-elevations/${request.id}`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'PrivilegeElevationService',
+        method: 'Get',
+      }) as Promise<permissionservicev1_PrivilegeElevation>;
+    },
+    Create(request) {
+      const path = `/admin/v1/privilege-elevations`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'PrivilegeElevationService',
+        method: 'Create',
+      }) as Promise<permissionservicev1_PrivilegeElevation>;
+    },
+    Approve(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/privilege-elevations/${request.id}/approve`;
+      const bodyMap = { ...request } as Record<string, unknown>;
+      delete bodyMap["id"];
+      const body = JSON.stringify(bodyMap);
+      return transport.unary(path, 'POST', body, {
+        service: 'PrivilegeElevationService',
+        method: 'Approve',
+      }) as Promise<wellKnownEmpty>;
+    },
+    Revoke(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/privilege-elevations/${request.id}/revoke`;
+      const bodyMap = { ...request } as Record<string, unknown>;
+      delete bodyMap["id"];
+      const body = JSON.stringify(bodyMap);
+      return transport.unary(path, 'POST', body, {
+        service: 'PrivilegeElevationService',
+        method: 'Revoke',
+      }) as Promise<wellKnownEmpty>;
+    },
+    ListActiveForUser(request) {
+      if (request.userId === undefined || request.userId === null) {
+        throw new Error('missing required field request.user_id');
+      }
+      const path = `/admin/v1/privilege-elevations/user/${request.userId}/active`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'PrivilegeElevationService',
+        method: 'ListActiveForUser',
+      }) as Promise<permissionservicev1_ListPrivilegeElevationResponse>;
+    },
+    Expire(request) {
+      const path = `/admin/v1/privilege-elevations/expire`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'PrivilegeElevationService',
+        method: 'Expire',
+      }) as Promise<permissionservicev1_ExpirePrivilegeElevationsResponse>;
+    },
+  };
+}
+export type permissionservicev1_ListPrivilegeElevationResponse = {
+  items: permissionservicev1_PrivilegeElevation[] | undefined;
+  total: number | undefined;
+};
+
+// 特权激活申请
+export type permissionservicev1_PrivilegeElevation = {
+  // 审批意见
+  approveComment?: string;
+  approvedAt?: wellKnownTimestamp;
+  // 审批人
+  approverId?: string;
+  createdAt?: wellKnownTimestamp;
+  createdBy?: string;
+  // 申请的最长激活时长（分钟）
+  durationMinutes?: number;
+  expiresAt?: wellKnownTimestamp;
+  id?: string;
+  // 申请理由
+  reason?: string;
+  // 是否需要在审批后才生效（false = 申请即生效）
+  requireApproval?: boolean;
+  roleId?: string;
+  // 生效/到期时间（approve 时按 duration_minutes 计算）
+  startAt?: wellKnownTimestamp;
+  // 激活状态（PENDING / APPROVED / REJECTED / REVOKED / EXPIRED）
+  status?: permissionservicev1_PrivilegeElevation_Status;
+  tenantId?: string;
+  updatedAt?: wellKnownTimestamp;
+  updatedBy?: string;
+  userId?: string;
+};
+
+// 激活状态
+export type permissionservicev1_PrivilegeElevation_Status =
+  | 'APPROVED'
+  | 'EXPIRED'
+  | 'PENDING'
+  | 'REJECTED'
+  | 'REVOKED'
+  | 'STATUS_UNSPECIFIED';
+export type permissionservicev1_GetPrivilegeElevationRequest = {
+  id: string | undefined;
+};
+
+export type permissionservicev1_CreatePrivilegeElevationRequest = {
+  data: permissionservicev1_PrivilegeElevation | undefined;
+};
+
+export type permissionservicev1_ApprovePrivilegeElevationRequest = {
+  // true=批准，false=驳回
+  approved: boolean | undefined;
+  comment: string | undefined;
+  // 批准后的激活时长（分钟），0 时用申请里的 duration_minutes
+  durationMinutes: number | undefined;
+  id: string | undefined;
+};
+
+export type permissionservicev1_RevokePrivilegeElevationRequest = {
+  comment: string | undefined;
+  id: string | undefined;
+};
+
+export type permissionservicev1_ListActivePrivilegeElevationsRequest = {
+  userId: string | undefined;
+};
+
+export type permissionservicev1_ExpirePrivilegeElevationsRequest = {
+  // 只扫描指定用户（0=全部）
+  userId: string | undefined;
+};
+
+export type permissionservicev1_ExpirePrivilegeElevationsResponse = {
+  elevationIds: string[] | undefined;
+  expired: number | undefined;
+};
+
+// 关系元组服务（ReBAC / Zanzibar 子集）
+export interface RelationTupleService {
+  // 查询关系元组列表
+  List(
+    request: pagination_PagingRequest,
+  ): Promise<permissionservicev1_ListRelationTupleResponse>;
+  // 查询关系元组详情
+  Get(
+    request: permissionservicev1_GetRelationTupleRequest,
+  ): Promise<permissionservicev1_RelationTuple>;
+  // 创建关系元组
+  Create(
+    request: permissionservicev1_CreateRelationTupleRequest,
+  ): Promise<wellKnownEmpty>;
+  // 更新关系元组
+  Update(
+    request: permissionservicev1_UpdateRelationTupleRequest,
+  ): Promise<wellKnownEmpty>;
+  // 删除关系元组
+  Delete(
+    request: permissionservicev1_DeleteRelationTupleRequest,
+  ): Promise<wellKnownEmpty>;
+  // 对象级关系检查：user 是否对 object 拥有 relation
+  Check(
+    request: permissionservicev1_CheckRelationTupleRequest,
+  ): Promise<permissionservicev1_CheckRelationTupleResponse>;
+}
+
+export function createRelationTupleServiceClient(
+  transport: ClientTransport,
+): RelationTupleService {
+  return {
+    List(request) {
+      const path = `/admin/v1/relation-tuples`;
+      const body = null;
+      const queryParams: string[] = [];
+      if (request.page) {
+        queryParams.push(
+          `page=${encodeURIComponent(request.page.toString())}`,
+        );
+      }
+      if (request.pageSize) {
+        queryParams.push(
+          `pageSize=${encodeURIComponent(request.pageSize.toString())}`,
+        );
+      }
+      if (request.offset) {
+        queryParams.push(
+          `offset=${encodeURIComponent(request.offset.toString())}`,
+        );
+      }
+      if (request.limit) {
+        queryParams.push(
+          `limit=${encodeURIComponent(request.limit.toString())}`,
+        );
+      }
+      if (request.token) {
+        queryParams.push(
+          `token=${encodeURIComponent(request.token.toString())}`,
+        );
+      }
+      if (request.noPaging) {
+        queryParams.push(
+          `noPaging=${encodeURIComponent(request.noPaging.toString())}`,
+        );
+      }
+      if (request.query) {
+        queryParams.push(
+          `query=${encodeURIComponent(request.query.toString())}`,
+        );
+      }
+      if (request.filter) {
+        queryParams.push(
+          `filter=${encodeURIComponent(request.filter.toString())}`,
+        );
+      }
+      if (request.filterExpr?.type) {
+        queryParams.push(
+          `filterExpr.type=${encodeURIComponent(request.filterExpr.type.toString())}`,
+        );
+      }
+      if (request.orderBy) {
+        queryParams.push(
+          `orderBy=${encodeURIComponent(request.orderBy.toString())}`,
+        );
+      }
+      if (request.fieldMask) {
+        queryParams.push(
+          `fieldMask=${encodeURIComponent(request.fieldMask.toString())}`,
+        );
+      }
+      let uri = path;
+      if (queryParams.length > 0) {
+        uri += `?${queryParams.join('&')}`;
+      }
+      return transport.unary(uri, 'GET', body, {
+        service: 'RelationTupleService',
+        method: 'List',
+      }) as Promise<permissionservicev1_ListRelationTupleResponse>;
+    },
+    Get(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/relation-tuples/${request.id}`;
+      const body = null;
+      const queryParams: string[] = [];
+      if (request.viewMask) {
+        queryParams.push(
+          `viewMask=${encodeURIComponent(request.viewMask.toString())}`,
+        );
+      }
+      let uri = path;
+      if (queryParams.length > 0) {
+        uri += `?${queryParams.join('&')}`;
+      }
+      return transport.unary(uri, 'GET', body, {
+        service: 'RelationTupleService',
+        method: 'Get',
+      }) as Promise<permissionservicev1_RelationTuple>;
+    },
+    Create(request) {
+      const path = `/admin/v1/relation-tuples`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'RelationTupleService',
+        method: 'Create',
+      }) as Promise<wellKnownEmpty>;
+    },
+    Update(request) {
+      if (request.data?.id === undefined || request.data?.id === null) {
+        throw new Error('missing required field request.data.id');
+      }
+      const path = `/admin/v1/relation-tuples/${request.data.id}`;
+      const bodyMap = { ...request } as Record<string, unknown>;
+      bodyMap["data"] = { ...bodyMap["data"] };
+      delete bodyMap["data"]["id"];
+      const body = JSON.stringify(bodyMap);
+      return transport.unary(path, 'PUT', body, {
+        service: 'RelationTupleService',
+        method: 'Update',
+      }) as Promise<wellKnownEmpty>;
+    },
+    Delete(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/relation-tuples/${request.id}`;
+      const body = null;
+      return transport.unary(path, 'DELETE', body, {
+        service: 'RelationTupleService',
+        method: 'Delete',
+      }) as Promise<wellKnownEmpty>;
+    },
+    Check(request) {
+      const path = `/admin/v1/relation-tuples/check`;
+      const body = null;
+      const queryParams: string[] = [];
+      if (request.object) {
+        queryParams.push(
+          `object=${encodeURIComponent(request.object.toString())}`,
+        );
+      }
+      if (request.relation) {
+        queryParams.push(
+          `relation=${encodeURIComponent(request.relation.toString())}`,
+        );
+      }
+      if (request.user) {
+        queryParams.push(
+          `user=${encodeURIComponent(request.user.toString())}`,
+        );
+      }
+      let uri = path;
+      if (queryParams.length > 0) {
+        uri += `?${queryParams.join('&')}`;
+      }
+      return transport.unary(uri, 'GET', body, {
+        service: 'RelationTupleService',
+        method: 'Check',
+      }) as Promise<permissionservicev1_CheckRelationTupleResponse>;
+    },
+  };
+}
+// 关系元组列表
+export type permissionservicev1_ListRelationTupleResponse = {
+  items: permissionservicev1_RelationTuple[] | undefined;
+  total: number | undefined;
+};
+
+// 关系元组
+export type permissionservicev1_RelationTuple = {
+  createdAt?: wellKnownTimestamp;
+  createdBy?: string;
+  id?: string;
+  object?: string;
+  relation?: string;
+  status?: number;
+  tenantId?: string;
+  updatedAt?: wellKnownTimestamp;
+  updatedBy?: string;
+  user?: string;
+};
+
+// 查询关系元组详情请求
+export type permissionservicev1_GetRelationTupleRequest = {
+  id?: string;
+  viewMask?: string;
+};
+
+// 创建关系元组请求
+export type permissionservicev1_CreateRelationTupleRequest = {
+  data: permissionservicev1_RelationTuple | undefined;
+};
+
+// 更新关系元组请求
+export type permissionservicev1_UpdateRelationTupleRequest = {
+  data: permissionservicev1_RelationTuple | undefined;
+};
+
+// 删除关系元组请求
+export type permissionservicev1_DeleteRelationTupleRequest = {
+  id: string | undefined;
+};
+
+// 对象级关系检查请求
+export type permissionservicev1_CheckRelationTupleRequest = {
+  object: string | undefined;
+  relation: string | undefined;
+  user: string | undefined;
+};
+
+// 对象级关系检查响应
+export type permissionservicev1_CheckRelationTupleResponse = {
+  allowed: boolean | undefined;
+};
+
 // 角色管理服务
 export interface RoleService {
   // 查询角色列表
@@ -6925,6 +8159,237 @@ export type permissionservicev1_DeleteRoleRequest = {
   tenantId?: string;
 };
 
+export type ScimToken = {
+  createdAt?: wellKnownTimestamp;
+  enabled: boolean | undefined;
+  expiresAt?: wellKnownTimestamp;
+  id: string | undefined;
+  lastUsedAt?: wellKnownTimestamp;
+  name: string | undefined;
+  tokenPrefix: string | undefined;
+};
+
+export type CreateScimTokenRequest = {
+  expiresAt?: wellKnownTimestamp;
+  name: string | undefined;
+};
+
+export type CreateScimTokenResponse = {
+  // 明文令牌，只在此处返回一次
+  plainToken: string | undefined;
+  token: ScimToken | undefined;
+};
+
+export type ListScimTokensResponse = {
+  items: ScimToken[] | undefined;
+};
+
+export type DeleteScimTokenRequest = {
+  id: string | undefined;
+};
+
+export type ProvisionTarget = {
+  baseUrl: string | undefined;
+  createdAt?: wellKnownTimestamp;
+  enabled: boolean | undefined;
+  id: string | undefined;
+  lastError: string | undefined;
+  lastSyncedAt?: wellKnownTimestamp;
+  name: string | undefined;
+  orgUnitId: string | undefined;
+};
+
+export type CreateProvisionTargetRequest = {
+  baseUrl: string | undefined;
+  enabled: boolean | undefined;
+  name: string | undefined;
+  orgUnitId: string | undefined;
+  token: string | undefined;
+};
+
+export type ListProvisionTargetsResponse = {
+  items: ProvisionTarget[] | undefined;
+};
+
+export type DeleteProvisionTargetRequest = {
+  id: string | undefined;
+};
+
+export type SetProvisionTargetEnabledRequest = {
+  enabled: boolean | undefined;
+  id: string | undefined;
+};
+
+export type PushUserToTargetsRequest = {
+  targetIds: string[] | undefined;
+  userId: string | undefined;
+};
+
+export type PushGroupToTargetsRequest = {
+  orgUnitId: string | undefined;
+  targetIds: string[] | undefined;
+};
+
+export type PushAllToTargetRequest = {
+  id: string | undefined;
+};
+
+export type PushProvisionResponse = {
+  errors: string[] | undefined;
+  failed: number | undefined;
+  pushed: number | undefined;
+};
+
+// SCIM 令牌管理服务（企业目录同步：Okta / Azure AD / Entra ID）。
+//
+// SCIM 协议端点本身（/scim/v2/Users、/scim/v2/Groups）用 SCIM Token 鉴权、
+// 由 admin 手写路由承载；这里只负责「管理员给 SCIM 客户端发令牌」的管理面，
+// 走平台 JWT + OPA。
+export interface ScimTokenService {
+  // 创建 SCIM 令牌（明文只返回一次）
+  CreateScimToken(
+    request: CreateScimTokenRequest,
+  ): Promise<CreateScimTokenResponse>;
+  // 列出 SCIM 令牌
+  ListScimTokens(
+    request: wellKnownEmpty,
+  ): Promise<ListScimTokensResponse>;
+  // 删除 SCIM 令牌
+  DeleteScimToken(
+    request: DeleteScimTokenRequest,
+  ): Promise<wellKnownEmpty>;
+  // 创建出向推送目标
+  CreateProvisionTarget(
+    request: CreateProvisionTargetRequest,
+  ): Promise<ProvisionTarget>;
+  // 列出出向推送目标
+  ListProvisionTargets(
+    request: wellKnownEmpty,
+  ): Promise<ListProvisionTargetsResponse>;
+  // 删除出向推送目标
+  DeleteProvisionTarget(
+    request: DeleteProvisionTargetRequest,
+  ): Promise<wellKnownEmpty>;
+  // 启用/禁用出向推送目标
+  SetProvisionTargetEnabled(
+    request: SetProvisionTargetEnabledRequest,
+  ): Promise<wellKnownEmpty>;
+  // 立即推送某个用户
+  PushUserToTargets(
+    request: PushUserToTargetsRequest,
+  ): Promise<PushProvisionResponse>;
+  // 立即推送某个组（组织单元）
+  PushGroupToTargets(
+    request: PushGroupToTargetsRequest,
+  ): Promise<PushProvisionResponse>;
+  // 全量对账推送
+  PushAllToTarget(
+    request: PushAllToTargetRequest,
+  ): Promise<PushProvisionResponse>;
+}
+
+export function createScimTokenServiceClient(
+  transport: ClientTransport,
+): ScimTokenService {
+  return {
+    CreateScimToken(request) {
+      const path = `/admin/v1/scim/tokens`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'ScimTokenService',
+        method: 'CreateScimToken',
+      }) as Promise<CreateScimTokenResponse>;
+    },
+    ListScimTokens(_request) {
+      const path = `/admin/v1/scim/tokens`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'ScimTokenService',
+        method: 'ListScimTokens',
+      }) as Promise<ListScimTokensResponse>;
+    },
+    DeleteScimToken(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/scim/tokens/${request.id}`;
+      const body = null;
+      return transport.unary(path, 'DELETE', body, {
+        service: 'ScimTokenService',
+        method: 'DeleteScimToken',
+      }) as Promise<wellKnownEmpty>;
+    },
+    CreateProvisionTarget(request) {
+      const path = `/admin/v1/scim/provision-targets`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'ScimTokenService',
+        method: 'CreateProvisionTarget',
+      }) as Promise<ProvisionTarget>;
+    },
+    ListProvisionTargets(_request) {
+      const path = `/admin/v1/scim/provision-targets`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'ScimTokenService',
+        method: 'ListProvisionTargets',
+      }) as Promise<ListProvisionTargetsResponse>;
+    },
+    DeleteProvisionTarget(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/scim/provision-targets/${request.id}`;
+      const body = null;
+      return transport.unary(path, 'DELETE', body, {
+        service: 'ScimTokenService',
+        method: 'DeleteProvisionTarget',
+      }) as Promise<wellKnownEmpty>;
+    },
+    SetProvisionTargetEnabled(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/scim/provision-targets/${request.id}/enabled`;
+      const bodyMap = { ...request } as Record<string, unknown>;
+      delete bodyMap["id"];
+      const body = JSON.stringify(bodyMap);
+      return transport.unary(path, 'PUT', body, {
+        service: 'ScimTokenService',
+        method: 'SetProvisionTargetEnabled',
+      }) as Promise<wellKnownEmpty>;
+    },
+    PushUserToTargets(request) {
+      const path = `/admin/v1/scim/provision-targets/push-user`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'ScimTokenService',
+        method: 'PushUserToTargets',
+      }) as Promise<PushProvisionResponse>;
+    },
+    PushGroupToTargets(request) {
+      const path = `/admin/v1/scim/provision-targets/push-group`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'ScimTokenService',
+        method: 'PushGroupToTargets',
+      }) as Promise<PushProvisionResponse>;
+    },
+    PushAllToTarget(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/scim/provision-targets/${request.id}/push-all`;
+      const bodyMap = { ...request } as Record<string, unknown>;
+      delete bodyMap["id"];
+      const body = JSON.stringify(bodyMap);
+      return transport.unary(path, 'POST', body, {
+        service: 'ScimTokenService',
+        method: 'PushAllToTarget',
+      }) as Promise<PushProvisionResponse>;
+    },
+  };
+}
 // 会话条目
 export type Session = {
   authMethod: string | undefined;
@@ -7470,6 +8935,11 @@ export type taskservicev1_ControlTaskRequest_ControlType =
   | 'Restart'
   | 'Start'
   | 'Stop';
+// 查询登录页品牌 - 请求
+export type GetBrandingRequest = {
+  code: string | undefined;
+};
+
 // 租户管理服务
 export interface TenantService {
   // 获取租户列表
@@ -7500,6 +8970,10 @@ export interface TenantService {
   TenantExists(
     request: identityservicev1_TenantExistsRequest,
   ): Promise<identityservicev1_TenantExistsResponse>;
+  // 查询登录页品牌（白标主题；登录前公开可读）
+  GetBranding(
+    request: GetBrandingRequest,
+  ): Promise<identityservicev1_Tenant>;
 }
 
 export function createTenantServiceClient(
@@ -7678,6 +9152,24 @@ export function createTenantServiceClient(
         method: 'TenantExists',
       }) as Promise<identityservicev1_TenantExistsResponse>;
     },
+    GetBranding(request) {
+      const path = `/admin/v1/branding`;
+      const body = null;
+      const queryParams: string[] = [];
+      if (request.code) {
+        queryParams.push(
+          `code=${encodeURIComponent(request.code.toString())}`,
+        );
+      }
+      let uri = path;
+      if (queryParams.length > 0) {
+        uri += `?${queryParams.join('&')}`;
+      }
+      return transport.unary(uri, 'GET', body, {
+        service: 'TenantService',
+        method: 'GetBranding',
+      }) as Promise<identityservicev1_Tenant>;
+    },
   };
 }
 // 租户列表 - 答复
@@ -7691,6 +9183,9 @@ export type identityservicev1_Tenant = {
   adminUserId?: string;
   adminUserName?: string;
   auditStatus?: identityservicev1_Tenant_AuditStatus;
+  brandDisplayName?: string;
+  brandLoginDomain?: string;
+  brandPrimaryColor?: string;
   code?: string;
   createdAt?: wellKnownTimestamp;
   createdBy?: string;
@@ -7867,6 +9362,10 @@ export interface UserService {
   UserExists(
     request: identityservicev1_UserExistsRequest,
   ): Promise<identityservicev1_UserExistsResponse>;
+  // 批量创建用户
+  BatchCreate(
+    request: identityservicev1_BatchCreateUsersRequest,
+  ): Promise<identityservicev1_BatchCreateUsersResponse>;
   // 修改用户密码
   EditUserPassword(
     request: identityservicev1_EditUserPasswordRequest,
@@ -8107,6 +9606,14 @@ export function createUserServiceClient(
         method: 'UserExists',
       }) as Promise<identityservicev1_UserExistsResponse>;
     },
+    BatchCreate(request) {
+      const path = `/admin/v1/users/batch`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'UserService',
+        method: 'BatchCreate',
+      }) as Promise<identityservicev1_BatchCreateUsersResponse>;
+    },
     EditUserPassword(request) {
       if (request.userId === undefined || request.userId === null) {
         throw new Error('missing required field request.user_id');
@@ -8171,6 +9678,14 @@ export type identityservicev1_UserExistsResponse = {
   exist: boolean | undefined;
 };
 
+export type identityservicev1_BatchCreateUsersRequest = {
+  items: identityservicev1_User[] | undefined;
+};
+
+export type identityservicev1_BatchCreateUsersResponse = {
+  createdIds: string[] | undefined;
+};
+
 // 强制修改用户密码（不验证） - 请求
 export type identityservicev1_EditUserPasswordRequest = {
   newPassword: string | undefined;
@@ -8206,6 +9721,10 @@ export interface UserProfileService {
   // 验证手机号码/邮箱
   VerifyContact(
     request: identityservicev1_VerifyContactRequest,
+  ): Promise<wellKnownEmpty>;
+  // 注销当前账号（状态置为 CLOSED，吊销令牌与会话）
+  CloseAccount(
+    request: identityservicev1_CloseAccountRequest,
   ): Promise<wellKnownEmpty>;
 }
 
@@ -8269,6 +9788,14 @@ export function createUserProfileServiceClient(
         method: 'VerifyContact',
       }) as Promise<wellKnownEmpty>;
     },
+    CloseAccount(request) {
+      const path = `/admin/v1/me/close`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'UserProfileService',
+        method: 'CloseAccount',
+      }) as Promise<wellKnownEmpty>;
+    },
   };
 }
 // 修改用户密码（需要验证旧密码） - 请求
@@ -8324,6 +9851,13 @@ export type identityservicev1_EmailVerification = {
   email: string | undefined;
 };
 
+// 账号注销 - 请求
+export type identityservicev1_CloseAccountRequest = {
+  // 注销时填写的备注（可选）
+  remark?: string;
+  userId: string | undefined;
+};
+
 export class ApiClient {
   private _adminPortalService?: AdminPortalService;
   private _apiAuditLogService?: ApiAuditLogService;
@@ -8333,10 +9867,13 @@ export class ApiClient {
   private _dataAccessAuditLogService?: DataAccessAuditLogService;
   private _dictEntryService?: DictEntryService;
   private _dictTypeService?: DictTypeService;
+  private _directorySyncService?: DirectorySyncService;
+  private _dynamicGroupService?: DynamicGroupService;
   private _federationService?: FederationService;
   private _internalMessageCategoryService?: InternalMessageCategoryService;
   private _internalMessageRecipientService?: InternalMessageRecipientService;
   private _internalMessageService?: InternalMessageService;
+  private _invitationService?: InvitationService;
   private _languageService?: LanguageService;
   private _loginAuditLogService?: LoginAuditLogService;
   private _loginPolicyService?: LoginPolicyService;
@@ -8351,10 +9888,14 @@ export class ApiClient {
   private _orgUnitService?: OrgUnitService;
   private _permissionAuditLogService?: PermissionAuditLogService;
   private _permissionGroupService?: PermissionGroupService;
+  private _permissionPolicyService?: PermissionPolicyService;
   private _permissionService?: PermissionService;
   private _policyEvaluationLogService?: PolicyEvaluationLogService;
   private _positionService?: PositionService;
+  private _privilegeElevationService?: PrivilegeElevationService;
+  private _relationTupleService?: RelationTupleService;
   private _roleService?: RoleService;
+  private _scimTokenService?: ScimTokenService;
   private _sessionService?: SessionService;
   private _taskService?: TaskService;
   private _tenantService?: TenantService;
@@ -8398,6 +9939,14 @@ export class ApiClient {
     return this._dictTypeService ??= createDictTypeServiceClient(this._transport);
   }
 
+  get directorySyncService(): DirectorySyncService {
+    return this._directorySyncService ??= createDirectorySyncServiceClient(this._transport);
+  }
+
+  get dynamicGroupService(): DynamicGroupService {
+    return this._dynamicGroupService ??= createDynamicGroupServiceClient(this._transport);
+  }
+
   get federationService(): FederationService {
     return this._federationService ??= createFederationServiceClient(this._transport);
   }
@@ -8412,6 +9961,10 @@ export class ApiClient {
 
   get internalMessageService(): InternalMessageService {
     return this._internalMessageService ??= createInternalMessageServiceClient(this._transport);
+  }
+
+  get invitationService(): InvitationService {
+    return this._invitationService ??= createInvitationServiceClient(this._transport);
   }
 
   get languageService(): LanguageService {
@@ -8470,6 +10023,10 @@ export class ApiClient {
     return this._permissionGroupService ??= createPermissionGroupServiceClient(this._transport);
   }
 
+  get permissionPolicyService(): PermissionPolicyService {
+    return this._permissionPolicyService ??= createPermissionPolicyServiceClient(this._transport);
+  }
+
   get permissionService(): PermissionService {
     return this._permissionService ??= createPermissionServiceClient(this._transport);
   }
@@ -8482,8 +10039,20 @@ export class ApiClient {
     return this._positionService ??= createPositionServiceClient(this._transport);
   }
 
+  get privilegeElevationService(): PrivilegeElevationService {
+    return this._privilegeElevationService ??= createPrivilegeElevationServiceClient(this._transport);
+  }
+
+  get relationTupleService(): RelationTupleService {
+    return this._relationTupleService ??= createRelationTupleServiceClient(this._transport);
+  }
+
   get roleService(): RoleService {
     return this._roleService ??= createRoleServiceClient(this._transport);
+  }
+
+  get scimTokenService(): ScimTokenService {
+    return this._scimTokenService ??= createScimTokenServiceClient(this._transport);
   }
 
   get sessionService(): SessionService {

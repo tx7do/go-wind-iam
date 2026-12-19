@@ -19,6 +19,8 @@ import {
   listMyConsentsApi,
   revokeMyConsentApi,
 } from '#/api/composables/session';
+import { closeMyAccount } from '#/api/composables/user-profile';
+import { useAuthStore } from '#/stores';
 import { createCredential, isWebAuthnSupported } from '#/utils/webauthn';
 
 const ListItem = List.Item;
@@ -70,6 +72,31 @@ const passkeySupported = isWebAuthnSupported();
 /** 已授权应用（OIDC consent），可逐条撤销 */
 const consents = ref<Consent[]>([]);
 const consentsLoading = ref(false);
+
+/** 账号注销 */
+const authStore = useAuthStore();
+const closeOpen = ref(false);
+const closeBusy = ref(false);
+const closeReason = ref('');
+
+/** 打开注销确认弹窗 */
+function onCloseAccount() {
+  closeReason.value = '';
+  closeOpen.value = true;
+}
+
+/** 确认注销：状态置为 CLOSED 并吊销令牌/会话，前端引导重新登录 */
+async function onConfirmClose() {
+  closeBusy.value = true;
+  try {
+    await closeMyAccount({ remark: closeReason.value.trim() || undefined });
+    message.success('账号已注销');
+    closeOpen.value = false;
+    await authStore.reauthenticate();
+  } finally {
+    closeBusy.value = false;
+  }
+}
 
 /** 备份码是明文的最后机会：弹窗让用户抄走，关掉后无法再查 */
 function openCodes(codes: string[]) {
@@ -327,6 +354,35 @@ onMounted(() => {
         </div>
       </Spin>
     </Card>
+
+    <!-- 账号注销：状态置为 CLOSED，保留数据，可由管理员恢复 -->
+    <Card class="mt-4" size="small" title="注销账号">
+      <p class="text-muted-foreground text-sm">
+        注销后账号将无法登录，当前会话立即失效；数据会被保留，管理员可按需恢复。
+        默认超级管理员不可注销。
+      </p>
+      <Button class="mt-3" danger @click="onCloseAccount">注销账号</Button>
+    </Card>
+
+    <Modal
+      :confirm-loading="closeBusy"
+      :open="closeOpen"
+      ok-text="确认注销"
+      ok-type="danger"
+      title="注销账号"
+      @cancel="closeOpen = false"
+      @ok="onConfirmClose"
+    >
+      <p class="text-sm">
+        注销后账号将无法登录，当前会话立即失效。请输入注销原因（可选）：
+      </p>
+      <textarea
+        v-model="closeReason"
+        class="border-input mt-2 w-full rounded border p-2 text-sm"
+        placeholder="例如：不再使用"
+        rows="3"
+      ></textarea>
+    </Modal>
 
     <Modal
       :footer="null"

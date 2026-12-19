@@ -1,4 +1,6 @@
 import type {
+  identityservicev1_BatchCreateUsersRequest,
+  identityservicev1_BatchCreateUsersResponse,
   identityservicev1_EditUserPasswordRequest,
   identityservicev1_GetUserRequest,
   identityservicev1_ListUserResponse,
@@ -100,6 +102,15 @@ export function useCreateUser(
     },
     ...options,
   });
+}
+
+// ==============================
+// 批量创建用户（CSV 导入）
+// ==============================
+export async function batchCreateUsersApi(
+  request: identityservicev1_BatchCreateUsersRequest,
+): Promise<identityservicev1_BatchCreateUsersResponse> {
+  return apiClient.userService.BatchCreate(request);
 }
 
 // ==============================

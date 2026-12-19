@@ -209,10 +209,15 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       loginLoading.value = true;
 
+      // 信任设备：携带上次勾选「记住本设备」拿到的令牌，命中则跳过 MFA 挑战
+      const deviceToken =
+        localStorage.getItem('iam-trusted-device-token') || undefined;
       const resp = await loginMutation.execute({
         username: params.username,
         password: encryptPassword(params.password),
         grant_type: 'password',
+        remember_device: Boolean(params.rememberDevice),
+        device_token: deviceToken,
       });
 
       // 服务端要求二次验证时不签发令牌，只回 operation_id；
@@ -220,6 +225,13 @@ export const useAuthStore = defineStore('auth', () => {
       mfaOperationId = (resp as any)?.mfa_operation_id || undefined;
       if (mfaOperationId) {
         return { mfaOperationId, userInfo };
+      }
+
+      // 登录成功：服务端按 remember_device 签发信任设备令牌时落盘（30 天），
+      // 下次登录在 device_token 里带上即可跳过 MFA 挑战。
+      const trustedToken = (resp as any)?.device_token;
+      if (trustedToken) {
+        localStorage.setItem('iam-trusted-device-token', trustedToken);
       }
 
       ({ userInfo } = await applyLoginSession(resp, onSuccess));

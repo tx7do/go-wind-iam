@@ -67,5 +67,6 @@
   "mfaCodeTip": "Enter the 6-digit code or a backup code",
   "mfaSubmit": "Verify and sign in",
   "mfaBack": "Back to password",
+  "rememberDevice": "Remember this device (skip verification for 30 days)",
   "mfaVerifyFailed": "Invalid code, please try again"
 }

@@ -195,7 +195,7 @@ const gridOptions: VxeGridProps<OperationAuditLog> = {
       title: $t('ui.table.action'),
       field: 'operation',
       fixed: 'right',
-      slots: { default: 'action' },
+      slots: { default: 'operation' },
       width: 100,
     },
   ],
@@ -316,10 +316,10 @@ function buildRowActions(): TableAction[] {
           {{ operationAuditLogActionToName(row.action) }}
         </a-tag>
       </template>
-      <template #action="{ row }">
+      <template #operation="{ row }">
         <TableActions :row="row" :actions="buildRowActions()" />
       </template>
     </Grid>
-  <Drawer />
+    <Drawer />
   </Page>
 </template>

@@ -19,6 +19,7 @@ import {
 
 import {
   confirmEmailBind,
+  getMe,
   listMyIdentitiesApi,
   sendEmailBindCode,
   unlinkMyIdentityApi,
@@ -95,8 +96,26 @@ async function onConfirmBind() {
     message.success('邮箱换绑成功');
     bindEmail.value = '';
     bindCode.value = '';
+    await loadCurrentEmail();
   } finally {
     bindSubmitting.value = false;
+  }
+}
+
+// ── 当前已绑定邮箱 ──
+const currentEmail = ref('');
+const currentEmailLoading = ref(false);
+
+/** 拉取当前账号邮箱，展示在换绑卡片上方 */
+async function loadCurrentEmail() {
+  currentEmailLoading.value = true;
+  try {
+    const me = await getMe();
+    currentEmail.value = me?.email ?? '';
+  } catch {
+    currentEmail.value = '';
+  } finally {
+    currentEmailLoading.value = false;
   }
 }
 
@@ -104,7 +123,10 @@ onUnmounted(() => {
   if (bindTimer) clearInterval(bindTimer);
 });
 
-onMounted(loadIdentities);
+onMounted(() => {
+  loadIdentities();
+  loadCurrentEmail();
+});
 </script>
 
 <template>
@@ -148,6 +170,14 @@ onMounted(loadIdentities);
     </Spin>
 
     <Card class="mt-4" size="small" title="邮箱换绑">
+      <div class="mb-3 flex items-center gap-2 text-sm">
+        <span class="text-muted-foreground">当前邮箱：</span>
+        <span v-if="currentEmailLoading" class="text-muted-foreground">
+          加载中…
+        </span>
+        <span v-else-if="currentEmail">{{ currentEmail }}</span>
+        <span v-else class="text-muted-foreground">未绑定</span>
+      </div>
       <div class="flex flex-wrap items-center gap-2">
         <Input
           v-model:value="bindEmail"

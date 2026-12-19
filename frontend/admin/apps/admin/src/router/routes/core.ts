@@ -99,6 +99,14 @@ const coreRoutes: RouteRecordRaw[] = [
           title: $t('page.auth.register'),
         },
       },
+      {
+        name: 'InvitationAccept',
+        path: 'invite/:token',
+        component: () => import('#/views/_core/authentication/invite.vue'),
+        meta: {
+          title: '接受邀请',
+        },
+      },
     ],
   },
 ];

@@ -126,6 +126,76 @@ const system: RouteRecordRaw[] = [
             },
             component: () => import('#/views/app/permission/role/index.vue'),
           },
+          {
+            path: 'permission-policies',
+            name: 'PermissionPolicyManagement',
+            meta: {
+              order: 3,
+              icon: 'lucide:file-lock',
+              title: $t('menu.permission.permissionPolicy'),
+              authority: AUTH,
+            },
+            component: () =>
+              import('#/views/app/permission/permission-policy/index.vue'),
+          },
+          {
+            path: 'relation-tuples',
+            name: 'RelationTupleManagement',
+            meta: {
+              order: 4,
+              icon: 'lucide:git-branch',
+              title: $t('menu.permission.relationTuple'),
+              authority: AUTH,
+            },
+            component: () =>
+              import('#/views/app/permission/relation-tuple/index.vue'),
+          },
+          {
+            path: 'dynamic-groups',
+            name: 'DynamicGroupManagement',
+            meta: {
+              order: 5,
+              icon: 'lucide:users-round',
+              title: $t('menu.permission.dynamicGroup'),
+              authority: AUTH,
+            },
+            component: () =>
+              import('#/views/app/permission/dynamic-group/index.vue'),
+          },
+          {
+            path: 'privilege-elevations',
+            name: 'PrivilegeElevationManagement',
+            meta: {
+              order: 6,
+              icon: 'lucide:shield-plus',
+              title: $t('menu.permission.privilegeElevation'),
+              authority: AUTH,
+            },
+            component: () =>
+              import('#/views/app/permission/privilege-elevation/index.vue'),
+          },
+          {
+            path: 'hooks',
+            name: 'HookObservability',
+            meta: {
+              order: 7,
+              icon: 'lucide:webhook',
+              title: $t('menu.permission.hook'),
+              authority: AUTH,
+            },
+            component: () => import('#/views/app/system/hook/index.vue'),
+          },
+          {
+            path: 'risk-policy',
+            name: 'RiskPolicyManagement',
+            meta: {
+              order: 8,
+              icon: 'lucide:shield-alert',
+              title: $t('menu.permission.riskPolicy'),
+              authority: AUTH,
+            },
+            component: () => import('#/views/app/system/risk/index.vue'),
+          },
         ],
       },
       {
@@ -150,8 +220,7 @@ const system: RouteRecordRaw[] = [
           keepAlive: true,
           authority: AUTH,
         },
-        children: [
-        ],
+        children: [],
       },
       {
         path: '/log',
@@ -184,8 +253,7 @@ const system: RouteRecordRaw[] = [
               title: $t('menu.log.apiAuditLog'),
               authority: AUTH,
             },
-            component: () =>
-              import('#/views/app/log/api_audit_log/index.vue'),
+            component: () => import('#/views/app/log/api_audit_log/index.vue'),
           },
           {
             path: 'operation-audit-logs',
@@ -268,6 +336,54 @@ const system: RouteRecordRaw[] = [
             },
             component: () =>
               import('#/views/app/system/identity_provider/index.vue'),
+          },
+          {
+            path: '/system/scim',
+            name: 'ScimManagement',
+            redirect: '/system/scim/tokens',
+            meta: {
+              order: 5,
+              icon: 'lucide:scan-line',
+              title: $t('menu.system.scim'),
+              authority: AUTH,
+            },
+            children: [
+              {
+                path: '/system/scim/tokens',
+                name: 'ScimTokenManagement',
+                meta: {
+                  order: 1,
+                  icon: 'lucide:key-square',
+                  title: $t('menu.system.scimToken'),
+                  authority: AUTH,
+                },
+                component: () => import('#/views/app/system/scim/index.vue'),
+              },
+              {
+                path: '/system/scim/provision-targets',
+                name: 'ScimProvisionTargetManagement',
+                meta: {
+                  order: 2,
+                  icon: 'lucide:send',
+                  title: $t('menu.system.scimProvisionTarget'),
+                  authority: AUTH,
+                },
+                component: () =>
+                  import('#/views/app/system/scim/provision-targets.vue'),
+              },
+              {
+                path: '/system/scim/directory-sync',
+                name: 'DirectorySyncManagement',
+                meta: {
+                  order: 3,
+                  icon: 'lucide:refresh-cw',
+                  title: $t('menu.system.directorySync'),
+                  authority: AUTH,
+                },
+                component: () =>
+                  import('#/views/app/system/scim/directory-sync.vue'),
+              },
+            ],
           },
         ],
       },

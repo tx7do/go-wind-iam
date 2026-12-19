@@ -15,7 +15,13 @@
   "permission": {
     "moduleName": "Permission Management",
     "role": "Role Management",
-    "permission": "Permission Management"
+    "permission": "Permission Management",
+    "permissionPolicy": "Condition Policies (ABAC)",
+    "relationTuple": "Relation Tuples (ReBAC)",
+    "dynamicGroup": "Dynamic Groups",
+    "privilegeElevation": "Privilege Elevation (JIT)",
+    "riskPolicy": "Risk Policy",
+    "hook": "Event Hooks"
   },
   "opm": {
     "moduleName": "Organization & Personnel",
@@ -37,7 +43,11 @@
     "loginPolicy": "Login Policy",
     "menu": "Menu Management",
     "api": "API Management",
-    "language": "Language Management"
+    "language": "Language Management",
+    "scim": "Directory Sync",
+    "scimToken": "SCIM Tokens",
+    "scimProvisionTarget": "Provisioning Targets",
+    "directorySync": "Inbound Directory Sync"
   },
   "log": {
     "moduleName": "Audit Logs",

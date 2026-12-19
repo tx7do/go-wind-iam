@@ -63,6 +63,22 @@ const configTemplates: Record<string, string> = {
     null,
     2,
   ),
+  ldap: JSON.stringify(
+    {
+      connector: 'ldap',
+      url: 'ldap://127.0.0.1:1389',
+      bind_dn: 'cn=svc,dc=example,dc=com',
+      bind_password: 'secret',
+      base_dn: 'dc=example,dc=com',
+      user_filter: '(objectClass=person)',
+      group_filter: '(objectClass=groupOfNames)',
+      start_tls: false,
+      insecure_skip_verify: false,
+      timeout_seconds: 10,
+    },
+    null,
+    2,
+  ),
   saml: JSON.stringify(
     {
       metadataUrl: 'https://idp.example.com/metadata',
@@ -142,6 +158,7 @@ function onOk() {
             { label: 'OAuth2（社交登录）', value: 'oauth2' },
             { label: 'OIDC', value: 'oidc' },
             { label: 'SAML 2.0', value: 'saml' },
+            { label: 'LDAP / AD（目录同步）', value: 'ldap' },
           ]"
           @change="onTypeChange"
         />

@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
-import { useFormCloseGuard } from '#/composables/use-form-close-guard';
 import { $t } from '@vben/locales';
 
 import { notification } from 'ant-design-vue';
@@ -17,6 +16,7 @@ import {
   useUpdateTenant,
   useUserExists,
 } from '#/api';
+import { useFormCloseGuard } from '#/composables/use-form-close-guard';
 
 const { mutateAsync: updateTenantMut } = useUpdateTenant();
 const { mutateAsync: createTenantWithAdminUserMut } =
@@ -111,6 +111,43 @@ const [BaseForm, baseFormApi] = useVbenForm({
       component: 'Textarea',
       fieldName: 'remark',
       label: $t('ui.table.remark'),
+      componentProps: {
+        placeholder: $t('ui.placeholder.input'),
+        allowClear: true,
+      },
+    },
+
+    {
+      component: 'Input',
+      fieldName: 'brandDisplayName',
+      label: $t('page.tenant.brandDisplayName'),
+      componentProps: {
+        placeholder: $t('ui.placeholder.input'),
+        allowClear: true,
+      },
+    },
+    {
+      component: 'Input',
+      fieldName: 'brandPrimaryColor',
+      label: $t('page.tenant.brandPrimaryColor'),
+      componentProps: {
+        placeholder: $t('page.tenant.brandPrimaryColorPlaceholder'),
+        allowClear: true,
+      },
+    },
+    {
+      component: 'Input',
+      fieldName: 'brandLoginDomain',
+      label: $t('page.tenant.brandLoginDomain'),
+      componentProps: {
+        placeholder: $t('ui.placeholder.input'),
+        allowClear: true,
+      },
+    },
+    {
+      component: 'Input',
+      fieldName: 'logoUrl',
+      label: $t('page.tenant.logoUrl'),
       componentProps: {
         placeholder: $t('ui.placeholder.input'),
         allowClear: true,

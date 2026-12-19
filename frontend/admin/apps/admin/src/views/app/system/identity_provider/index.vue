@@ -42,6 +42,7 @@ const columns = [
 ];
 
 const typeColor: Record<string, string> = {
+  ldap: 'orange',
   oauth2: 'blue',
   oidc: 'green',
   saml: 'purple',

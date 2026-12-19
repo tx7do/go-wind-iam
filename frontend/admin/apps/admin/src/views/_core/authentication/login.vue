@@ -8,10 +8,11 @@ import { useRoute } from 'vue-router';
 import { AuthenticationLogin, VbenButton, z } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
-import { Input } from 'ant-design-vue';
+import { Checkbox, Input } from 'ant-design-vue';
 
 import {
   federationAuthorizeApi,
+  fetchBranding,
   fetchCapabilities,
   listEnabledProvidersApi,
   ssoAuthorize,
@@ -44,8 +45,38 @@ const passkeySupported = isWebAuthnSupported();
 const passkeyLoading = ref(false);
 const mfaCode = ref('');
 const mfaError = ref('');
+/** 记住本设备（信任设备）：勾选后登录成功拿到的 device_token 存本地，30 天内免验证码。 */
+const rememberDevice = ref(false);
+
+/** 登录页白标品牌（展示名 / Logo / 主色；空则回退默认主题）。 */
+const brand = ref<{
+  displayName?: string;
+  logoUrl?: string;
+  primaryColor?: string;
+} | null>(null);
 
 onMounted(async () => {
+  // 白标：按租户编码（?tenant=）拉取品牌主题，失败静默回退默认主题
+  const tenantCode = (route.query.tenant as string | undefined) ?? '';
+  try {
+    const resp = await fetchBranding(tenantCode);
+    if (resp) {
+      brand.value = {
+        displayName: resp.brandDisplayName || resp.name || '',
+        logoUrl: resp.logoUrl || '',
+        primaryColor: resp.brandPrimaryColor || '',
+      };
+      if (brand.value.primaryColor) {
+        document.documentElement.style.setProperty(
+          '--brand-primary-color',
+          brand.value.primaryColor,
+        );
+      }
+    }
+  } catch {
+    brand.value = null;
+  }
+
   // 联邦登录要求二次验证时，回调页会带 mfa_operation_id 回到本页
   const mfaOp = route.query.mfa_operation_id as string | undefined;
   if (mfaOp) {
@@ -70,7 +101,10 @@ onMounted(async () => {
  */
 async function onLogin(params: Recordable<any>) {
   if (mfaOperationId.value) return;
-  const resp = await authStore.authLogin(params);
+  const resp = await authStore.authLogin({
+    ...params,
+    rememberDevice: rememberDevice.value,
+  });
   const opId = (resp as any)?.mfaOperationId;
   if (opId) {
     mfaOperationId.value = opId;
@@ -238,6 +272,26 @@ const formSchema = computed((): VbenFormSchema[] => {
     </div>
 
     <template v-else>
+      <div
+        v-if="brand && (brand.displayName || brand.logoUrl)"
+        class="mb-4 flex flex-col items-center gap-2"
+      >
+        <img
+          v-if="brand.logoUrl"
+          :src="brand.logoUrl"
+          alt=""
+          class="h-10 w-auto"
+        />
+        <div
+          v-if="brand.displayName"
+          class="text-lg font-medium"
+          :style="
+            brand.primaryColor ? { color: brand.primaryColor } : undefined
+          "
+        >
+          {{ brand.displayName }}
+        </div>
+      </div>
       <AuthenticationLogin
         :form-schema="formSchema"
         :loading="authStore.loginLoading"
@@ -248,6 +302,11 @@ const formSchema = computed((): VbenFormSchema[] => {
         :show-third-party-login="false"
         @submit="onLogin"
       />
+      <div class="mb-1 mt-2">
+        <Checkbox v-model:checked="rememberDevice">
+          {{ $t('authentication.rememberDevice') }}
+        </Checkbox>
+      </div>
       <VbenButton
         v-if="ssoEnabled"
         :loading="ssoJumping"

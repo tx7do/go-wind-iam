@@ -1,6 +1,7 @@
-<script lang="ts" setup>import type { VxeGridListeners, VxeGridProps } from '#/adapter/vxe-table';
+<script lang="ts" setup>
+import type { VxeGridListeners, VxeGridProps } from '#/adapter/vxe-table';
 
-import { h, watch } from 'vue';
+import { h, ref, watch } from 'vue';
 
 import { useVbenDrawer, type VbenFormProps } from '@vben/common-ui';
 import { LucideFilePenLine, LucideInfo, LucideTrash2 } from '@vben/icons';
@@ -9,9 +10,6 @@ import { isEqual } from '@vben/utils';
 import { notification } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
-import { type identityservicev1_User as User } from '#/generated/api/admin/service/v1';
-import { $t } from '#/locales';
-import { router } from '#/router';
 import {
   fetchListPositions,
   fetchListRoles,
@@ -23,12 +21,17 @@ import {
   userStatusToColor,
   userStatusToName,
 } from '#/api';
-
+import { type identityservicev1_User as User } from '#/generated/api/admin/service/v1';
+import { $t } from '#/locales';
+import { router } from '#/router';
 import { getRandomColor } from '#/utils/color';
 import { useUserViewStore } from '#/views/app/opm/user/user-view.state';
-const userViewStore = useUserViewStore();
 
 import UserDrawer from './user-drawer.vue';
+import UserImportModal from './user-import-modal.vue';
+import UserInviteModal from './user-invite-modal.vue';
+
+const userViewStore = useUserViewStore();
 
 const { mutateAsync: deleteUser } = useDeleteUser();
 
@@ -269,6 +272,10 @@ const [Drawer, drawerApi] = useVbenDrawer({
   },
 });
 
+/* 批量导入弹窗 */
+const importOpen = ref(false);
+const inviteOpen = ref(false);
+
 /* 打开模态窗口 */
 function openDrawer(create: boolean, row?: any) {
   drawerApi.setData({
@@ -328,6 +335,10 @@ watch(
       <a-button type="primary" @click="handleCreate">
         {{ $t('page.user.button.create') }}
       </a-button>
+      <a-button @click="importOpen = true">
+        {{ $t('page.user.button.import') }}
+      </a-button>
+      <a-button @click="inviteOpen = true">邀请成员</a-button>
     </template>
     <template #status="{ row }">
       <a-tag :color="userStatusToColor(row.status)">
@@ -414,6 +425,8 @@ watch(
     </template>
   </Grid>
   <Drawer />
+  <UserImportModal v-model:open="importOpen" @success="gridApi.reload()" />
+  <UserInviteModal v-model:open="inviteOpen" />
 </template>
 
 <style scoped></style>

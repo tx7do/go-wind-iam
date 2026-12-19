@@ -15,7 +15,13 @@
   "permission": {
     "moduleName": "权限管理",
     "role": "角色管理",
-    "permission": "权限管理"
+    "permission": "权限管理",
+    "permissionPolicy": "条件策略（ABAC）",
+    "relationTuple": "关系元组（ReBAC）",
+    "dynamicGroup": "动态组",
+    "privilegeElevation": "特权激活（JIT）",
+    "riskPolicy": "风控策略",
+    "hook": "事件钩子（Hook）"
   },
   "opm": {
     "moduleName": "组织人员",
@@ -37,7 +43,11 @@
     "loginPolicy": "登录策略",
     "menu": "菜单管理",
     "api": "API管理",
-    "language": "语言管理"
+    "language": "语言管理",
+    "scim": "企业目录同步",
+    "scimToken": "SCIM 令牌",
+    "scimProvisionTarget": "出向推送目标",
+    "directorySync": "入向目录同步"
   },
   "log": {
     "moduleName": "日志审计",

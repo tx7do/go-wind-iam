@@ -115,6 +115,27 @@ claims, err := c.VerifyIDToken(ctx, tokens.IDToken) // 本地 JWKS 验签，零�
 SPA 用 `@go-wind-iam/iam-sdk`（授权码 + PKCE，静默续期）；细节见
 [sdk/README.md](./sdk/README.md)。
 
+## 界面预览
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/login.png" alt="登录页" /><br/><sub>内置登录页：密码 + 联邦登录入口 + 信任设备（30 天免验证码）</sub></td>
+    <td width="50%"><img src="docs/screenshots/mfa-challenge.png" alt="两步验证" /><br/><sub>TOTP 两步验证：动态码 / 备份码 / Passkey 三种兑换方式</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/dashboard.png" alt="控制台仪表盘" /><br/><sub>控制台仪表盘：能力概览与快捷入口</sub></td>
+    <td><img src="docs/screenshots/users.png" alt="用户管理" /><br/><sub>用户管理：多租户组织树 + 创建 / 批量导入 / 成员邀请</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/roles.png" alt="角色管理" /><br/><sub>角色与权限：RBAC 角色管理，配套 ABAC 条件策略 / ReBAC 关系元组 / 动态组 / JIT 特权激活</sub></td>
+    <td><img src="docs/screenshots/login-audit.png" alt="登录审计" /><br/><sub>登录审计：风险等级 / 地理位置与设备指纹 / 全量导出</sub></td>
+  </tr>
+</table>
+
+> 更多管理页（条件策略 / 关系元组 / 动态组 / JIT 特权激活 / 事件钩子 / 风控策略 /
+> 周期任务 / SCIM 出向推送等）见 [docs/screenshots/](./docs/screenshots/) 与
+> [docs/gap_analysis.md](./docs/gap_analysis.md)。
+
 ## 架构一览
 
 ```

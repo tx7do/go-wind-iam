@@ -47,6 +47,7 @@ await iam.signOut(); // 跳 IAM 登出端点，back-channel 通知由服务端�
 
 ## 提交前自查
 
-1. `pnpm i && pnpm typecheck`（strict 模式零错误）；
-2. 改 types.ts → 同步 `backend/pkg/oidc/token.go` 与 `sdk/go/iam/types.go`；
+1. `pnpm i && pnpm typecheck && pnpm test`（strict 零错误；契约金样 19 例全绿）；
+2. 改 types.ts → 同步 `backend/pkg/oidc/token.go` 与 `sdk/go/iam/types.go`，
+   并更新 `src/contract.test.ts` 金样；
 3. README 与 AGENTS.md 同步更新。

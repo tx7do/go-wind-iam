@@ -1,10 +1,9 @@
-export { IamClient } from './client';
-export {
-  IamConfig,
-  IamError,
-  Tokens,
-  IDTokenClaims,
-  UserInfo,
+export { IamClient, type PendingAuth } from './client';
+export { IamError } from './types';
+export type {
   DiscoveryDocument,
-  PendingAuth,
+  IamConfig,
+  IDTokenClaims,
+  Tokens,
+  UserInfo,
 } from './types';

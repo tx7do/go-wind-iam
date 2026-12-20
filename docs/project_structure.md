@@ -173,18 +173,18 @@ IAM SDK 是**调用 API 的客户端**，布局采用 `sdk/<语言>/<产品>/` �
 
 ```
 sdk/
-├── README.md              # 各端选型表 + 共同契约 + "改契约先改 proto 再同步全部 SDK" 铁律
+├── README.md              # 各端选型表 + 共同契约 + 语言扩展策略 + "改契约先改 proto 再同步全部 SDK" 铁律
 ├── go/iam/                # 服务端 SDK + Kratos 中间件形态（接入 GoWind 矩阵的主力）
 │   ├── go.mod             # module go-wind-iam/sdk/go/iam
 │   ├── client.go / config.go / types.go / utils.go + *_test.go   # 单层平铺
 │   └── kratos/            # kratos-authn 中间件封装：token 校验 + 权限检查（可分可合的切换件）
 ├── web/iam/               # TS SDK（Vue3/React 通用）：登录跳转/回调/code 兑换/静默续期
-│   └── package.json       # 包名 @go-wind-iam/iam-sdk
-└── python/iam/            # pyproject.toml，包名 gowind-iam-sdk
+│   └── package.json       # 包名 @go-wind-iam/iam-sdk；src/contract.test.ts 契约金样
+└── python/iam/            # （按需触发，未立项）pyproject.toml，包名 gowind-iam-sdk
 ```
 
 - **契约金样机制**（家族验证过的防漂移方案）：契约唯一真相源在 `backend/api/protos` 的 `json_name`；每端 SDK 带"契约金样测试"，字段漂移即失败；每端自带 README + AGENTS（+CLAUDE）三文档。
-- 优先级：Go（矩阵接入）→ Web（控制台与自研前端）→ Python（脚本/AI 场景）。Node/移动端按社区贡献节奏再扩。
+- 已交付：Go（矩阵接入）→ Web（控制台与自研前端）。其余语言端（Python/Node/移动端）**按需触发**：出现真实第一方消费者、且其生态标准 OIDC 库验证不满足需求时再立项（判据见 sdk/README.md「语言扩展策略」）；第三方系统一律走 OIDC 协议面及其生态标准库，不为其维护语言 SDK——多语言公共投入走协议面（如 OIDC 集成调试器）。
 
 ---
 

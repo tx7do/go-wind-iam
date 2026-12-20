@@ -184,8 +184,27 @@ export class IamClient {
       }
       throw new IamError(code, desc, resp.status);
     }
-    return (await resp.json()) as Tokens;
+    // 线格式为 snake_case(RFC 6749 §5.1),显式映射进 camelCase Tokens——
+    // 直接 `as Tokens` 会让调用方拿到全 undefined 字段(契约金样测试兜底)。
+    return toTokens((await resp.json()) as Record<string, unknown>);
   }
+}
+
+/** 可选字符串字段:缺省/空不造值。 */
+function optionalStr(v: unknown): string | undefined {
+  return v == null ? undefined : String(v);
+}
+
+/** 签发端 TokenResponse JSON(snake_case)→ Tokens(camelCase)。 */
+function toTokens(raw: Record<string, unknown>): Tokens {
+  return {
+    accessToken: String(raw['access_token'] ?? ''),
+    tokenType: String(raw['token_type'] ?? ''),
+    expiresIn: Number(raw['expires_in'] ?? 0),
+    refreshToken: optionalStr(raw['refresh_token']),
+    idToken: optionalStr(raw['id_token']),
+    scope: String(raw['scope'] ?? ''),
+  };
 }
 
 /** 生成 n 字节加密随机的 base64url 串(PKCE verifier/state/nonce 共用语法)。 */

@@ -17,7 +17,11 @@ export interface IamConfig {
   scopes?: string[];
 }
 
-/** 令牌集(RFC 6749 §5.1 + OIDC id_token)。 */
+/**
+ * 令牌集(RFC 6749 §5.1 + OIDC id_token)。
+ * 线格式为 snake_case(access_token/...),由 client.ts 的 toTokens 映射进本接口;
+ * 映射由契约金样测试(src/contract.test.ts)兜底。
+ */
 export interface Tokens {
   accessToken: string;
   tokenType: string;

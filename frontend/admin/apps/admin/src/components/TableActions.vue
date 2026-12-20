@@ -1,8 +1,11 @@
 <script lang="ts" setup>
 import type { VNode } from 'vue';
 import { computed } from 'vue';
+
 import { LucideChevronDown } from '@vben/icons';
+
 import { Modal } from 'ant-design-vue';
+
 import { $t } from '#/locales';
 
 /**
@@ -52,15 +55,17 @@ export interface TableAction {
 
 const props = withDefaults(
   defineProps<{
-    row: any;
     actions: TableAction[];
     /** 行内最多按钮数，超出收「更多」；默认 3（§4 定式值） */
     maxInline?: number;
+    row: any;
   }>(),
   { maxInline: 3 },
 );
 
-const visible = computed(() => (props.actions ?? []).filter((item) => !item.hidden));
+const visible = computed(() =>
+  (props.actions ?? []).filter((item) => !item.hidden),
+);
 const inline = computed(() => visible.value.slice(0, props.maxInline));
 const overflow = computed(() => visible.value.slice(props.maxInline));
 
@@ -158,10 +163,11 @@ function menuItems() {
     </template>
   </template>
   <a-dropdown v-if="overflow.length > 0">
-    <a-button type="link" size="small" @click.prevent>
-      {{ $t('ui.button.more') }}
-      <LucideChevronDown class="ml-1 size-4" />
-    </a-button>
+    <a-tooltip :title="$t('ui.button.more')">
+      <a-button type="link" size="small" @click.prevent>
+        <LucideChevronDown class="size-4" />
+      </a-button>
+    </a-tooltip>
     <template #overlay>
       <a-menu :items="menuItems()" />
     </template>

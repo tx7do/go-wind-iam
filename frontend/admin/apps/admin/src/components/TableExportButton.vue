@@ -17,11 +17,18 @@ const props = withDefaults(
   defineProps<{
     columns?: any[];
     // 契约：(page, pageSize) => 生成响应（int64 total 经 protojson 为 string）
-    fetcher: (page: number, pageSize: number) => Promise<any>;
+    fetcher: (
+      page: number,
+      pageSize: number,
+    ) => Promise<{ items?: any[]; total?: number | string }>;
     filename?: string;
     maxRows?: number;
   }>(),
-  { filename: 'export', maxRows: 10_000 },
+  {
+    columns: () => [],
+    filename: 'export',
+    maxRows: 10_000,
+  },
 );
 
 const emit = defineEmits<{
@@ -36,7 +43,7 @@ function exportColumns() {
     .map((c) => ({ title: c.title as string, key: c.field as string }));
 }
 
-async function handleMenuClick(info: { key: string | number }) {
+async function handleMenuClick(info: { key: number | string }) {
   const format = String(info.key) as TableExportFormat;
   if (format !== 'csv' && format !== 'xlsx') return;
 
@@ -65,8 +72,8 @@ async function handleMenuClick(info: { key: string | number }) {
     );
     message.success($t('ui.export.success', { count: sliced.length }));
     emit('exported', sliced.length);
-  } catch (err: any) {
-    message.error(`${$t('ui.export.failed')}：${err?.message ?? ''}`);
+  } catch (error: any) {
+    message.error(`${$t('ui.export.failed')}：${error?.message ?? ''}`);
   } finally {
     exporting.value = false;
   }

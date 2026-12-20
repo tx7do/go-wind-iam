@@ -432,6 +432,50 @@ func handleLogin(ctx kratoshttp.Context, oidcService *service.OidcService, brand
 		return ctx.Form().Get(key)
 	}
 
+	// ── Device Flow 批准链(RFC 8628 §3.3):设备批准页无会话时 302 到本登录页,
+	// 查询串只有 user_code(无 client_id/redirect_uri 授权链参数)——登录成功
+	// 直接回设备批准页,不走 authorize 发码链。
+	if uc := getParam("user_code"); uc != "" {
+		username := ctx.Form().Get("username")
+		password := ctx.Form().Get("password")
+		mfaCode := ctx.Form().Get("mfa_code")
+
+		userID, mfaRequired, lerr := oidcService.VerifyLoginForm(ctx, username, password, mfaCode)
+		if lerr != nil {
+			// 与 authorize 链同款防枚举文案;动态码阶段留在动态码页(密码隐藏字段接力)
+			const msg = "用户名、密码或动态码错误，或账号无权访问"
+			if mfaCode != "" {
+				return renderMfaLoginPage(ctx, brandingService, ensureMfaParam(ctx.Request().URL.RawQuery, true), username, password, msg)
+			}
+			return renderLoginPage(ctx, brandingService, ctx.Request().URL.RawQuery, msg)
+		}
+		if mfaRequired {
+			return renderMfaLoginPage(ctx, brandingService, ensureMfaParam(ctx.Request().URL.RawQuery, true), username, password, "")
+		}
+
+		sid, serr := oidcService.CreateSession(ctx, userID, 0, username, service.SessionMeta{
+			UserAgent:  ctx.Request().Header.Get("User-Agent"),
+			IP:         clientIP(ctx),
+			AuthMethod: authMethodLabel(mfaCode != ""),
+		})
+		if serr != nil {
+			oidcLib.WriteError(ctx.Response(), oidcLib.NewProtocolError(oidcLib.ErrServerError, "create session failed", nethttp.StatusInternalServerError))
+			return nil
+		}
+		nethttp.SetCookie(ctx.Response(), &nethttp.Cookie{
+			Name:     sessionCookieName,
+			Value:    sid,
+			Path:     "/",
+			MaxAge:   int((8 * time.Hour).Seconds()),
+			HttpOnly: true,
+			Secure:   cookieSecure(),
+			SameSite: nethttp.SameSiteLaxMode,
+		})
+		ctx.Response().Header().Set("Location", oidcLib.PathDevice+"?user_code="+url.QueryEscape(uc))
+		ctx.Response().WriteHeader(nethttp.StatusFound)
+		return nil
+	}
+
 	req := &service.AuthorizeRequest{
 		ClientID:            getParam("client_id"),
 		RedirectURI:         getParam("redirect_uri"),

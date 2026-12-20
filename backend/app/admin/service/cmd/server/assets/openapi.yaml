@@ -529,6 +529,45 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/ResetClientSecretResponse'
+    /admin/v1/auth/otp/login:
+        post:
+            tags:
+                - AuthenticationService
+            description: OTP 登录(公开):校验验证码 → 登录流程状态机(风控/MFA/令牌签发与密码同路径)
+            operationId: AuthenticationService_LoginByOtp
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/LoginByOtpRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/LoginResponse'
+            security:
+                - {}
+    /admin/v1/auth/otp/send-code:
+        post:
+            tags:
+                - AuthenticationService
+            description: 发送 OTP 登录验证码(公开;account=邮箱,防枚举:不存在同样返回成功)
+            operationId: AuthenticationService_SendLoginOtpCode
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/SendLoginOtpCodeRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+            security:
+                - {}
     /admin/v1/branding:
         get:
             tags:
@@ -9931,6 +9970,35 @@ components:
                     description: 日志创建时间
                     format: date-time
             description: 登录审计日志
+        LoginByOtpRequest:
+            type: object
+            properties:
+                account:
+                    type: string
+                    description: 邮箱或手机号（与发码时一致）
+                code:
+                    type: string
+                    description: 验证码
+                clientType:
+                    enum:
+                        - admin
+                        - client
+                    type: string
+                    description: 客户端上下文（与 LoginRequest 同义）
+                    format: enum
+                clientId:
+                    type: string
+                deviceId:
+                    type: string
+                deviceToken:
+                    type: string
+                    description: 信任设备令牌（命中即跳过 MFA 挑战）
+                dpopJkt:
+                    type: string
+                    description: DPoP 公钥指纹（非空则令牌绑定到该公钥）
+                mtlsX5ts256:
+                    type: string
+            description: OTP 登录 - 请求（复用 LoginRequest 的客户端上下文字段）
         LoginPolicy:
             type: object
             properties:
@@ -12063,6 +12131,12 @@ components:
                     type: string
                     description: 新邮箱地址
             description: 发送邮箱换绑验证码请求
+        SendLoginOtpCodeRequest:
+            type: object
+            properties:
+                account:
+                    type: string
+            description: 发送 OTP 登录验证码 - 请求（account=邮箱或手机号）
         SendMessageRequest:
             type: object
             properties:

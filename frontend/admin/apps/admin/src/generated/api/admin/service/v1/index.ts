@@ -1272,6 +1272,14 @@ export interface AuthenticationService {
   RegisterByCode(
     request: authenticationservicev1_RegisterByCodeRequest,
   ): Promise<authenticationservicev1_RegisterUserResponse>;
+  // 发送 OTP 登录验证码(公开;account=邮箱,防枚举:不存在同样返回成功)
+  SendLoginOtpCode(
+    request: authenticationservicev1_SendLoginOtpCodeRequest,
+  ): Promise<wellKnownEmpty>;
+  // OTP 登录(公开):校验验证码 → 登录流程状态机(风控/MFA/令牌签发与密码同路径)
+  LoginByOtp(
+    request: authenticationservicev1_LoginByOtpRequest,
+  ): Promise<authenticationservicev1_LoginResponse>;
   // 发送找回密码验证码(公开)
   SendPasswordResetCode(
     request: authenticationservicev1_SendVerificationCodeRequest,
@@ -1369,6 +1377,22 @@ export function createAuthenticationServiceClient(
         service: 'AuthenticationService',
         method: 'RegisterByCode',
       }) as Promise<authenticationservicev1_RegisterUserResponse>;
+    },
+    SendLoginOtpCode(request) {
+      const path = `/admin/v1/auth/otp/send-code`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'AuthenticationService',
+        method: 'SendLoginOtpCode',
+      }) as Promise<wellKnownEmpty>;
+    },
+    LoginByOtp(request) {
+      const path = `/admin/v1/auth/otp/login`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'AuthenticationService',
+        method: 'LoginByOtp',
+      }) as Promise<authenticationservicev1_LoginResponse>;
     },
     SendPasswordResetCode(request) {
       const path = `/admin/v1/password/reset-code`;
@@ -1551,6 +1575,28 @@ export type authenticationservicev1_RegisterByCodeRequest = {
 
 export type authenticationservicev1_RegisterUserResponse = {
   userId: string | undefined;
+};
+
+// 发送 OTP 登录验证码 - 请求（account=邮箱或手机号）
+export type authenticationservicev1_SendLoginOtpCodeRequest = {
+  account: string | undefined;
+};
+
+// OTP 登录 - 请求（复用 LoginRequest 的客户端上下文字段）
+export type authenticationservicev1_LoginByOtpRequest = {
+  // 邮箱或手机号（与发码时一致）
+  account: string | undefined;
+  clientId: string | undefined;
+  // 客户端上下文（与 LoginRequest 同义）
+  clientType: authenticationservicev1_ClientType | undefined;
+  // 验证码
+  code: string | undefined;
+  deviceId: string | undefined;
+  // 信任设备令牌（命中即跳过 MFA 挑战）
+  deviceToken: string | undefined;
+  // DPoP 公钥指纹（非空则令牌绑定到该公钥）
+  dpopJkt: string | undefined;
+  mtlsX5ts256: string | undefined;
 };
 
 // 凭验证码重置密码请求

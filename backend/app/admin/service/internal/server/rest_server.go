@@ -55,6 +55,9 @@ func NewRestMiddleware(
 		// 自助注册与找回密码(公开:登录页/注册页调用)
 		adminV1.OperationAuthenticationServiceSendRegisterCode,
 		adminV1.OperationAuthenticationServiceRegisterByCode,
+		// OTP 登录（公开:登录页验证码方式）
+		adminV1.OperationAuthenticationServiceSendLoginOtpCode,
+		adminV1.OperationAuthenticationServiceLoginByOtp,
 		adminV1.OperationAuthenticationServiceSendPasswordResetCode,
 		adminV1.OperationAuthenticationServiceResetPasswordByCode,
 		// 身份联邦:登录页列身份源与发起跳转(公开)

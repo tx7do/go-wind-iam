@@ -150,6 +150,28 @@ func (s *redactedAuthenticationServiceServer) SendEmailBindCode(ctx context.Cont
 	return res, err
 }
 
+// SendLoginOtpCode is the redacted wrapper for the actual AuthenticationServiceServer.SendLoginOtpCode method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) SendLoginOtpCode(ctx context.Context, in *SendLoginOtpCodeRequest) (*emptypb.Empty, error) {
+	res, err := s.srv.SendLoginOtpCode(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// LoginByOtp is the redacted wrapper for the actual AuthenticationServiceServer.LoginByOtp method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) LoginByOtp(ctx context.Context, in *LoginByOtpRequest) (*LoginResponse, error) {
+	res, err := s.srv.LoginByOtp(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
 // ConfirmEmailBind is the redacted wrapper for the actual AuthenticationServiceServer.ConfirmEmailBind method
 // Unary RPC
 func (s *redactedAuthenticationServiceServer) ConfirmEmailBind(ctx context.Context, in *ConfirmEmailBindRequest) (*emptypb.Empty, error) {
@@ -1076,5 +1098,39 @@ func (x *RevokeTokenByIdRequest) Redact() string {
 	// Safe field: Reason
 
 	// Safe field: UserId
+	return x.String()
+}
+
+// Redact method implementation for SendLoginOtpCodeRequest
+func (x *SendLoginOtpCodeRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Account
+	return x.String()
+}
+
+// Redact method implementation for LoginByOtpRequest
+func (x *LoginByOtpRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Account
+
+	// Safe field: Code
+
+	// Safe field: ClientType
+
+	// Safe field: ClientId
+
+	// Safe field: DeviceId
+
+	// Safe field: DeviceToken
+
+	// Safe field: DpopJkt
+
+	// Safe field: MtlsX5Ts256
 	return x.String()
 }

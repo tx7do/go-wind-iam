@@ -276,6 +276,16 @@ func (s *AuthenticationService) RegisterByCode(ctx context.Context, req *authent
 	return s.authenticationServiceClient.RegisterByCode(ctx, req)
 }
 
+// SendLoginOtpCode 发送 OTP 登录验证码（公开）。
+func (s *AuthenticationService) SendLoginOtpCode(ctx context.Context, req *authenticationV1.SendLoginOtpCodeRequest) (*emptypb.Empty, error) {
+	return s.authenticationServiceClient.SendLoginOtpCode(ctx, req)
+}
+
+// LoginByOtp OTP 登录（公开；走 core 登录流程状态机）。
+func (s *AuthenticationService) LoginByOtp(ctx context.Context, req *authenticationV1.LoginByOtpRequest) (*authenticationV1.LoginResponse, error) {
+	return s.authenticationServiceClient.LoginByOtp(ctx, req)
+}
+
 // SendPasswordResetCode 发送找回密码验证码（公开）。
 func (s *AuthenticationService) SendPasswordResetCode(ctx context.Context, req *authenticationV1.SendVerificationCodeRequest) (*emptypb.Empty, error) {
 	return s.authenticationServiceClient.SendPasswordResetCode(ctx, req)

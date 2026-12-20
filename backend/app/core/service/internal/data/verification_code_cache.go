@@ -20,6 +20,8 @@ const (
 	VerificationSceneResetPassword = "reset_password"
 	// VerificationSceneEmailBind 邮箱换绑
 	VerificationSceneEmailBind = "email_bind"
+	// VerificationSceneLoginOtp OTP 登录（邮箱或手机号收码）
+	VerificationSceneLoginOtp = "login_otp"
 )
 
 const (

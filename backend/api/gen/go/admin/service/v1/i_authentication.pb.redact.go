@@ -143,6 +143,28 @@ func (s *redactedAuthenticationServiceServer) RegisterByCode(ctx context.Context
 	return res, err
 }
 
+// SendLoginOtpCode is the redacted wrapper for the actual AuthenticationServiceServer.SendLoginOtpCode method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) SendLoginOtpCode(ctx context.Context, in *authenticationpb.SendLoginOtpCodeRequest) (*emptypb.Empty, error) {
+	res, err := s.srv.SendLoginOtpCode(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// LoginByOtp is the redacted wrapper for the actual AuthenticationServiceServer.LoginByOtp method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) LoginByOtp(ctx context.Context, in *authenticationpb.LoginByOtpRequest) (*authenticationpb.LoginResponse, error) {
+	res, err := s.srv.LoginByOtp(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
 // SendPasswordResetCode is the redacted wrapper for the actual AuthenticationServiceServer.SendPasswordResetCode method
 // Unary RPC
 func (s *redactedAuthenticationServiceServer) SendPasswordResetCode(ctx context.Context, in *authenticationpb.SendVerificationCodeRequest) (*emptypb.Empty, error) {

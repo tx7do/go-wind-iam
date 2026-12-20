@@ -30,6 +30,8 @@ const (
 	AuthenticationService_SsoAuthorize_FullMethodName          = "/admin.service.v1.AuthenticationService/SsoAuthorize"
 	AuthenticationService_SendRegisterCode_FullMethodName      = "/admin.service.v1.AuthenticationService/SendRegisterCode"
 	AuthenticationService_RegisterByCode_FullMethodName        = "/admin.service.v1.AuthenticationService/RegisterByCode"
+	AuthenticationService_SendLoginOtpCode_FullMethodName      = "/admin.service.v1.AuthenticationService/SendLoginOtpCode"
+	AuthenticationService_LoginByOtp_FullMethodName            = "/admin.service.v1.AuthenticationService/LoginByOtp"
 	AuthenticationService_SendPasswordResetCode_FullMethodName = "/admin.service.v1.AuthenticationService/SendPasswordResetCode"
 	AuthenticationService_ResetPasswordByCode_FullMethodName   = "/admin.service.v1.AuthenticationService/ResetPasswordByCode"
 	AuthenticationService_SendEmailBindCode_FullMethodName     = "/admin.service.v1.AuthenticationService/SendEmailBindCode"
@@ -61,6 +63,10 @@ type AuthenticationServiceClient interface {
 	SendRegisterCode(ctx context.Context, in *v1.SendVerificationCodeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 凭验证码自助注册(公开)
 	RegisterByCode(ctx context.Context, in *v1.RegisterByCodeRequest, opts ...grpc.CallOption) (*v1.RegisterUserResponse, error)
+	// 发送 OTP 登录验证码(公开;account=邮箱,防枚举:不存在同样返回成功)
+	SendLoginOtpCode(ctx context.Context, in *v1.SendLoginOtpCodeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// OTP 登录(公开):校验验证码 → 登录流程状态机(风控/MFA/令牌签发与密码同路径)
+	LoginByOtp(ctx context.Context, in *v1.LoginByOtpRequest, opts ...grpc.CallOption) (*v1.LoginResponse, error)
 	// 发送找回密码验证码(公开)
 	SendPasswordResetCode(ctx context.Context, in *v1.SendVerificationCodeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 凭验证码重置密码(公开)
@@ -171,6 +177,26 @@ func (c *authenticationServiceClient) RegisterByCode(ctx context.Context, in *v1
 	return out, nil
 }
 
+func (c *authenticationServiceClient) SendLoginOtpCode(ctx context.Context, in *v1.SendLoginOtpCodeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, AuthenticationService_SendLoginOtpCode_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authenticationServiceClient) LoginByOtp(ctx context.Context, in *v1.LoginByOtpRequest, opts ...grpc.CallOption) (*v1.LoginResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.LoginResponse)
+	err := c.cc.Invoke(ctx, AuthenticationService_LoginByOtp_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *authenticationServiceClient) SendPasswordResetCode(ctx context.Context, in *v1.SendVerificationCodeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
@@ -245,6 +271,10 @@ type AuthenticationServiceServer interface {
 	SendRegisterCode(context.Context, *v1.SendVerificationCodeRequest) (*emptypb.Empty, error)
 	// 凭验证码自助注册(公开)
 	RegisterByCode(context.Context, *v1.RegisterByCodeRequest) (*v1.RegisterUserResponse, error)
+	// 发送 OTP 登录验证码(公开;account=邮箱,防枚举:不存在同样返回成功)
+	SendLoginOtpCode(context.Context, *v1.SendLoginOtpCodeRequest) (*emptypb.Empty, error)
+	// OTP 登录(公开):校验验证码 → 登录流程状态机(风控/MFA/令牌签发与密码同路径)
+	LoginByOtp(context.Context, *v1.LoginByOtpRequest) (*v1.LoginResponse, error)
 	// 发送找回密码验证码(公开)
 	SendPasswordResetCode(context.Context, *v1.SendVerificationCodeRequest) (*emptypb.Empty, error)
 	// 凭验证码重置密码(公开)
@@ -291,6 +321,12 @@ func (UnimplementedAuthenticationServiceServer) SendRegisterCode(context.Context
 }
 func (UnimplementedAuthenticationServiceServer) RegisterByCode(context.Context, *v1.RegisterByCodeRequest) (*v1.RegisterUserResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RegisterByCode not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) SendLoginOtpCode(context.Context, *v1.SendLoginOtpCodeRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method SendLoginOtpCode not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) LoginByOtp(context.Context, *v1.LoginByOtpRequest) (*v1.LoginResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method LoginByOtp not implemented")
 }
 func (UnimplementedAuthenticationServiceServer) SendPasswordResetCode(context.Context, *v1.SendVerificationCodeRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method SendPasswordResetCode not implemented")
@@ -490,6 +526,42 @@ func _AuthenticationService_RegisterByCode_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuthenticationService_SendLoginOtpCode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v1.SendLoginOtpCodeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).SendLoginOtpCode(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_SendLoginOtpCode_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).SendLoginOtpCode(ctx, req.(*v1.SendLoginOtpCodeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthenticationService_LoginByOtp_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v1.LoginByOtpRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).LoginByOtp(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_LoginByOtp_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).LoginByOtp(ctx, req.(*v1.LoginByOtpRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AuthenticationService_SendPasswordResetCode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(v1.SendVerificationCodeRequest)
 	if err := dec(in); err != nil {
@@ -622,6 +694,14 @@ var AuthenticationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RegisterByCode",
 			Handler:    _AuthenticationService_RegisterByCode_Handler,
+		},
+		{
+			MethodName: "SendLoginOtpCode",
+			Handler:    _AuthenticationService_SendLoginOtpCode_Handler,
+		},
+		{
+			MethodName: "LoginByOtp",
+			Handler:    _AuthenticationService_LoginByOtp_Handler,
 		},
 		{
 			MethodName: "SendPasswordResetCode",

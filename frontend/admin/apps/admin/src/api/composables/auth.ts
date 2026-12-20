@@ -1,4 +1,5 @@
 import type {
+  authenticationservicev1_LoginByOtpRequest,
   authenticationservicev1_LoginRequest,
   authenticationservicev1_LoginResponse,
 } from '#/generated/api/admin/service/v1';
@@ -75,6 +76,28 @@ export const loginMutation = queryClient.getMutationCache().build(queryClient, {
   mutationFn: login,
   retry: 0,
 });
+
+// ------------------------------
+// OTP 登录（邮箱收码；公开端点）
+// ------------------------------
+export async function sendLoginOtpCodeApi(account: string): Promise<void> {
+  await apiClient.authenticationService.SendLoginOtpCode({ account });
+}
+
+export async function loginByOtp(
+  req: authenticationservicev1_LoginByOtpRequest,
+): Promise<authenticationservicev1_LoginResponse> {
+  return apiClient.authenticationService.LoginByOtp(req);
+}
+
+export const otpLoginMutation = queryClient.getMutationCache().build(
+  queryClient,
+  {
+    mutationKey: ['loginByOtp'],
+    mutationFn: loginByOtp,
+    retry: 0,
+  },
+);
 
 // ------------------------------
 // 登出（Mutation）

@@ -30,6 +30,8 @@ const (
 	AuthenticationService_SendPasswordResetCode_FullMethodName   = "/authentication.service.v1.AuthenticationService/SendPasswordResetCode"
 	AuthenticationService_ResetPasswordByCode_FullMethodName     = "/authentication.service.v1.AuthenticationService/ResetPasswordByCode"
 	AuthenticationService_SendEmailBindCode_FullMethodName       = "/authentication.service.v1.AuthenticationService/SendEmailBindCode"
+	AuthenticationService_SendLoginOtpCode_FullMethodName        = "/authentication.service.v1.AuthenticationService/SendLoginOtpCode"
+	AuthenticationService_LoginByOtp_FullMethodName              = "/authentication.service.v1.AuthenticationService/LoginByOtp"
 	AuthenticationService_ConfirmEmailBind_FullMethodName        = "/authentication.service.v1.AuthenticationService/ConfirmEmailBind"
 	AuthenticationService_SendInvitationMail_FullMethodName      = "/authentication.service.v1.AuthenticationService/SendInvitationMail"
 	AuthenticationService_RefreshToken_FullMethodName            = "/authentication.service.v1.AuthenticationService/RefreshToken"
@@ -78,6 +80,10 @@ type AuthenticationServiceClient interface {
 	ResetPasswordByCode(ctx context.Context, in *ResetPasswordByCodeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 发送邮箱换绑验证码(发到新邮箱,需已登录)
 	SendEmailBindCode(ctx context.Context, in *SendEmailBindCodeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// 发送 OTP 登录验证码（account 为邮箱或手机号；防枚举:账号不存在同样返回成功但不发码）
+	SendLoginOtpCode(ctx context.Context, in *SendLoginOtpCodeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// OTP 登录:校验验证码 → 复用登录流程状态机（风控/MFA/令牌签发与密码登录同路径）
+	LoginByOtp(ctx context.Context, in *LoginByOtpRequest, opts ...grpc.CallOption) (*LoginResponse, error)
 	// 确认邮箱换绑(校验验证码 → 更新用户邮箱)
 	ConfirmEmailBind(ctx context.Context, in *ConfirmEmailBindRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 发送成员邀请邮件(发往受邀人邮箱,含接受邀请链接)
@@ -214,6 +220,26 @@ func (c *authenticationServiceClient) SendEmailBindCode(ctx context.Context, in 
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
 	err := c.cc.Invoke(ctx, AuthenticationService_SendEmailBindCode_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authenticationServiceClient) SendLoginOtpCode(ctx context.Context, in *SendLoginOtpCodeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, AuthenticationService_SendLoginOtpCode_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authenticationServiceClient) LoginByOtp(ctx context.Context, in *LoginByOtpRequest, opts ...grpc.CallOption) (*LoginResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LoginResponse)
+	err := c.cc.Invoke(ctx, AuthenticationService_LoginByOtp_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -455,6 +481,10 @@ type AuthenticationServiceServer interface {
 	ResetPasswordByCode(context.Context, *ResetPasswordByCodeRequest) (*emptypb.Empty, error)
 	// 发送邮箱换绑验证码(发到新邮箱,需已登录)
 	SendEmailBindCode(context.Context, *SendEmailBindCodeRequest) (*emptypb.Empty, error)
+	// 发送 OTP 登录验证码（account 为邮箱或手机号；防枚举:账号不存在同样返回成功但不发码）
+	SendLoginOtpCode(context.Context, *SendLoginOtpCodeRequest) (*emptypb.Empty, error)
+	// OTP 登录:校验验证码 → 复用登录流程状态机（风控/MFA/令牌签发与密码登录同路径）
+	LoginByOtp(context.Context, *LoginByOtpRequest) (*LoginResponse, error)
 	// 确认邮箱换绑(校验验证码 → 更新用户邮箱)
 	ConfirmEmailBind(context.Context, *ConfirmEmailBindRequest) (*emptypb.Empty, error)
 	// 发送成员邀请邮件(发往受邀人邮箱,含接受邀请链接)
@@ -533,6 +563,12 @@ func (UnimplementedAuthenticationServiceServer) ResetPasswordByCode(context.Cont
 }
 func (UnimplementedAuthenticationServiceServer) SendEmailBindCode(context.Context, *SendEmailBindCodeRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method SendEmailBindCode not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) SendLoginOtpCode(context.Context, *SendLoginOtpCodeRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method SendLoginOtpCode not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) LoginByOtp(context.Context, *LoginByOtpRequest) (*LoginResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method LoginByOtp not implemented")
 }
 func (UnimplementedAuthenticationServiceServer) ConfirmEmailBind(context.Context, *ConfirmEmailBindRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method ConfirmEmailBind not implemented")
@@ -776,6 +812,42 @@ func _AuthenticationService_SendEmailBindCode_Handler(srv interface{}, ctx conte
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(AuthenticationServiceServer).SendEmailBindCode(ctx, req.(*SendEmailBindCodeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthenticationService_SendLoginOtpCode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SendLoginOtpCodeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).SendLoginOtpCode(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_SendLoginOtpCode_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).SendLoginOtpCode(ctx, req.(*SendLoginOtpCodeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthenticationService_LoginByOtp_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LoginByOtpRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).LoginByOtp(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_LoginByOtp_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).LoginByOtp(ctx, req.(*LoginByOtpRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1200,6 +1272,14 @@ var AuthenticationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SendEmailBindCode",
 			Handler:    _AuthenticationService_SendEmailBindCode_Handler,
+		},
+		{
+			MethodName: "SendLoginOtpCode",
+			Handler:    _AuthenticationService_SendLoginOtpCode_Handler,
+		},
+		{
+			MethodName: "LoginByOtp",
+			Handler:    _AuthenticationService_LoginByOtp_Handler,
 		},
 		{
 			MethodName: "ConfirmEmailBind",

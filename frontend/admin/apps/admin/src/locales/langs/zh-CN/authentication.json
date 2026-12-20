@@ -3,5 +3,17 @@
   "pageDesc": "标准 OIDC / OAuth 2.0 单点登录 · 零适配接入 · 纯开源",
   "loginSubtitle": "请输入您的账户信息以登录管理控制台",
   "ssoLogin": "企业单点登录",
-  "ssoLoggingIn": "单点登录验证中..."
+  "ssoLoggingIn": "单点登录验证中...",
+  "passwordTab": "密码登录",
+  "otpTab": "验证码登录",
+  "otpAccountPlaceholder": "邮箱（接收登录验证码）",
+  "otpCodePlaceholder": "登录验证码",
+  "otpSend": "发送验证码",
+  "otpAccountTip": "请输入接收验证码的邮箱",
+  "otpRequiredTip": "请填写邮箱与验证码",
+  "otpSent": "验证码已发送，请查收邮箱",
+  "otpSendFailed": "验证码发送失败",
+  "otpLoginFailed": "验证码登录失败",
+  "otpLogin": "登录",
+  "otpHint": "验证码 10 分钟内有效；连续失败会触发频控。"
 }

@@ -25,11 +25,13 @@ const OperationAuthenticationServiceCapabilities = "/admin.service.v1.Authentica
 const OperationAuthenticationServiceConfirmEmailBind = "/admin.service.v1.AuthenticationService/ConfirmEmailBind"
 const OperationAuthenticationServiceGetLoginLockout = "/admin.service.v1.AuthenticationService/GetLoginLockout"
 const OperationAuthenticationServiceLogin = "/admin.service.v1.AuthenticationService/Login"
+const OperationAuthenticationServiceLoginByOtp = "/admin.service.v1.AuthenticationService/LoginByOtp"
 const OperationAuthenticationServiceLogout = "/admin.service.v1.AuthenticationService/Logout"
 const OperationAuthenticationServiceRefreshToken = "/admin.service.v1.AuthenticationService/RefreshToken"
 const OperationAuthenticationServiceRegisterByCode = "/admin.service.v1.AuthenticationService/RegisterByCode"
 const OperationAuthenticationServiceResetPasswordByCode = "/admin.service.v1.AuthenticationService/ResetPasswordByCode"
 const OperationAuthenticationServiceSendEmailBindCode = "/admin.service.v1.AuthenticationService/SendEmailBindCode"
+const OperationAuthenticationServiceSendLoginOtpCode = "/admin.service.v1.AuthenticationService/SendLoginOtpCode"
 const OperationAuthenticationServiceSendPasswordResetCode = "/admin.service.v1.AuthenticationService/SendPasswordResetCode"
 const OperationAuthenticationServiceSendRegisterCode = "/admin.service.v1.AuthenticationService/SendRegisterCode"
 const OperationAuthenticationServiceSsoAuthorize = "/admin.service.v1.AuthenticationService/SsoAuthorize"
@@ -45,6 +47,8 @@ type AuthenticationServiceHTTPServer interface {
 	GetLoginLockout(context.Context, *v1.GetLoginLockoutRequest) (*v1.GetLoginLockoutResponse, error)
 	// Login 登录
 	Login(context.Context, *v1.LoginRequest) (*v1.LoginResponse, error)
+	// LoginByOtp OTP 登录(公开):校验验证码 → 登录流程状态机(风控/MFA/令牌签发与密码同路径)
+	LoginByOtp(context.Context, *v1.LoginByOtpRequest) (*v1.LoginResponse, error)
 	// Logout 登出
 	Logout(context.Context, *emptypb.Empty) (*emptypb.Empty, error)
 	// RefreshToken 刷新认证令牌
@@ -55,6 +59,8 @@ type AuthenticationServiceHTTPServer interface {
 	ResetPasswordByCode(context.Context, *v1.ResetPasswordByCodeRequest) (*emptypb.Empty, error)
 	// SendEmailBindCode 发送邮箱换绑验证码(需登录,发到新邮箱)
 	SendEmailBindCode(context.Context, *v1.SendEmailBindCodeRequest) (*emptypb.Empty, error)
+	// SendLoginOtpCode 发送 OTP 登录验证码(公开;account=邮箱,防枚举:不存在同样返回成功)
+	SendLoginOtpCode(context.Context, *v1.SendLoginOtpCodeRequest) (*emptypb.Empty, error)
 	// SendPasswordResetCode 发送找回密码验证码(公开)
 	SendPasswordResetCode(context.Context, *v1.SendVerificationCodeRequest) (*emptypb.Empty, error)
 	// SendRegisterCode 发送注册验证码(公开)
@@ -78,6 +84,8 @@ func RegisterAuthenticationServiceHTTPServer(s *http.Server, srv AuthenticationS
 	r.GET("/admin/v1/sso/authorize", _AuthenticationService_SsoAuthorize0_HTTP_Handler(srv))
 	r.POST("/admin/v1/register/send-code", _AuthenticationService_SendRegisterCode0_HTTP_Handler(srv))
 	r.POST("/admin/v1/register", _AuthenticationService_RegisterByCode0_HTTP_Handler(srv))
+	r.POST("/admin/v1/auth/otp/send-code", _AuthenticationService_SendLoginOtpCode0_HTTP_Handler(srv))
+	r.POST("/admin/v1/auth/otp/login", _AuthenticationService_LoginByOtp0_HTTP_Handler(srv))
 	r.POST("/admin/v1/password/reset-code", _AuthenticationService_SendPasswordResetCode0_HTTP_Handler(srv))
 	r.POST("/admin/v1/password/reset", _AuthenticationService_ResetPasswordByCode0_HTTP_Handler(srv))
 	r.POST("/admin/v1/profile/email/bind-code", _AuthenticationService_SendEmailBindCode0_HTTP_Handler(srv))
@@ -277,6 +285,50 @@ func _AuthenticationService_RegisterByCode0_HTTP_Handler(srv AuthenticationServi
 	}
 }
 
+func _AuthenticationService_SendLoginOtpCode0_HTTP_Handler(srv AuthenticationServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in v1.SendLoginOtpCodeRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAuthenticationServiceSendLoginOtpCode)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.SendLoginOtpCode(ctx, req.(*v1.SendLoginOtpCodeRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*emptypb.Empty)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AuthenticationService_LoginByOtp0_HTTP_Handler(srv AuthenticationServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in v1.LoginByOtpRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAuthenticationServiceLoginByOtp)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.LoginByOtp(ctx, req.(*v1.LoginByOtpRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*v1.LoginResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
 func _AuthenticationService_SendPasswordResetCode0_HTTP_Handler(srv AuthenticationServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v1.SendVerificationCodeRequest
@@ -393,6 +445,8 @@ type AuthenticationServiceHTTPClient interface {
 	GetLoginLockout(ctx context.Context, req *v1.GetLoginLockoutRequest, opts ...http.CallOption) (rsp *v1.GetLoginLockoutResponse, err error)
 	// Login 登录
 	Login(ctx context.Context, req *v1.LoginRequest, opts ...http.CallOption) (rsp *v1.LoginResponse, err error)
+	// LoginByOtp OTP 登录(公开):校验验证码 → 登录流程状态机(风控/MFA/令牌签发与密码同路径)
+	LoginByOtp(ctx context.Context, req *v1.LoginByOtpRequest, opts ...http.CallOption) (rsp *v1.LoginResponse, err error)
 	// Logout 登出
 	Logout(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// RefreshToken 刷新认证令牌
@@ -403,6 +457,8 @@ type AuthenticationServiceHTTPClient interface {
 	ResetPasswordByCode(ctx context.Context, req *v1.ResetPasswordByCodeRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// SendEmailBindCode 发送邮箱换绑验证码(需登录,发到新邮箱)
 	SendEmailBindCode(ctx context.Context, req *v1.SendEmailBindCodeRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	// SendLoginOtpCode 发送 OTP 登录验证码(公开;account=邮箱,防枚举:不存在同样返回成功)
+	SendLoginOtpCode(ctx context.Context, req *v1.SendLoginOtpCodeRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// SendPasswordResetCode 发送找回密码验证码(公开)
 	SendPasswordResetCode(ctx context.Context, req *v1.SendVerificationCodeRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// SendRegisterCode 发送注册验证码(公开)
@@ -479,6 +535,20 @@ func (c *AuthenticationServiceHTTPClientImpl) Login(ctx context.Context, in *v1.
 	return &out, nil
 }
 
+// LoginByOtp OTP 登录(公开):校验验证码 → 登录流程状态机(风控/MFA/令牌签发与密码同路径)
+func (c *AuthenticationServiceHTTPClientImpl) LoginByOtp(ctx context.Context, in *v1.LoginByOtpRequest, opts ...http.CallOption) (*v1.LoginResponse, error) {
+	var out v1.LoginResponse
+	pattern := "/admin/v1/auth/otp/login"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationAuthenticationServiceLoginByOtp))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // Logout 登出
 func (c *AuthenticationServiceHTTPClientImpl) Logout(ctx context.Context, in *emptypb.Empty, opts ...http.CallOption) (*emptypb.Empty, error) {
 	var out emptypb.Empty
@@ -541,6 +611,20 @@ func (c *AuthenticationServiceHTTPClientImpl) SendEmailBindCode(ctx context.Cont
 	pattern := "/admin/v1/profile/email/bind-code"
 	path := binding.EncodeURL(pattern, in, false)
 	opts = append(opts, http.Operation(OperationAuthenticationServiceSendEmailBindCode))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// SendLoginOtpCode 发送 OTP 登录验证码(公开;account=邮箱,防枚举:不存在同样返回成功)
+func (c *AuthenticationServiceHTTPClientImpl) SendLoginOtpCode(ctx context.Context, in *v1.SendLoginOtpCodeRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
+	var out emptypb.Empty
+	pattern := "/admin/v1/auth/otp/send-code"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationAuthenticationServiceSendLoginOtpCode))
 	opts = append(opts, http.PathTemplate(pattern))
 	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
 	if err != nil {

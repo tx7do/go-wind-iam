@@ -2,18 +2,19 @@
 import type { VbenFormSchema } from '@vben/common-ui';
 import type { Recordable } from '@vben/types';
 
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 
 import { AuthenticationLogin, VbenButton, z } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
-import { Checkbox, Input } from 'ant-design-vue';
+import { Checkbox, Input, message } from 'ant-design-vue';
 
 import {
   federationAuthorizeApi,
   fetchBranding,
   fetchCapabilities,
+  sendLoginOtpCodeApi,
   listEnabledProvidersApi,
   ssoAuthorize,
   startMfaChallenge,
@@ -99,6 +100,10 @@ onMounted(async () => {
   } catch {
     federationProviders.value = [];
   }
+});
+
+onUnmounted(() => {
+  if (otpTimer) clearInterval(otpTimer);
 });
 
 /**
@@ -189,6 +194,63 @@ function backToPassword() {
  * 身份联邦登录：取 IdP 授权地址后整页跳转。
  * 回跳地址指向前端回调页(由后端在 state 里记住，处理完 302 回来)。
  */
+// ============ OTP 验证码登录（邮箱收码；公开端点） ============
+const loginTab = ref('password');
+const otpAccount = ref('');
+const otpCode = ref('');
+const otpSending = ref(false);
+const otpCountdown = ref(0);
+const otpError = ref('');
+let otpTimer: ReturnType<typeof setInterval> | undefined;
+
+async function onSendOtpCode() {
+  const account = otpAccount.value.trim();
+  if (!account) {
+    otpError.value = $t('authentication.otpAccountTip');
+    return;
+  }
+  otpSending.value = true;
+  otpError.value = '';
+  try {
+    await sendLoginOtpCodeApi(account);
+    message.success($t('authentication.otpSent'));
+    otpCountdown.value = 60;
+    if (otpTimer) clearInterval(otpTimer);
+    otpTimer = setInterval(() => {
+      otpCountdown.value -= 1;
+      if (otpCountdown.value <= 0 && otpTimer) {
+        clearInterval(otpTimer);
+        otpCountdown.value = 0;
+      }
+    }, 1000);
+  } catch (error: any) {
+    otpError.value = error?.message || $t('authentication.otpSendFailed');
+  } finally {
+    otpSending.value = false;
+  }
+}
+
+async function onOtpLogin() {
+  if (!otpAccount.value.trim() || !otpCode.value.trim()) {
+    otpError.value = $t('authentication.otpRequiredTip');
+    return;
+  }
+  otpError.value = '';
+  const resp = await authStore.authLoginByOtp({
+    account: otpAccount.value.trim(),
+    code: otpCode.value.trim(),
+  });
+  const opId = (resp as any)?.mfaOperationId;
+  if (opId) {
+    mfaOperationId.value = opId;
+    mfaCode.value = '';
+  }
+}
+
+onUnmounted(() => {
+  if (otpTimer) clearInterval(otpTimer);
+});
+
 async function onFederationLogin(provider: string) {
   if (federationJumping.value) return;
   federationJumping.value = provider;
@@ -313,6 +375,11 @@ const formSchema = computed((): VbenFormSchema[] => {
           {{ brand.displayName }}
         </div>
       </div>
+      <a-tabs v-model:active-key="loginTab" class="mb-1">
+        <a-tab-pane key="password" :tab="$t('authentication.passwordTab')" />
+        <a-tab-pane key="otp" :tab="$t('authentication.otpTab')" />
+      </a-tabs>
+      <template v-if="loginTab === 'password'">
       <AuthenticationLogin
         :form-schema="formSchema"
         :loading="authStore.loginLoading"
@@ -323,6 +390,39 @@ const formSchema = computed((): VbenFormSchema[] => {
         :show-third-party-login="false"
         @submit="onLogin"
       />
+      </template>
+      <template v-else>
+        <div class="flex flex-col gap-2">
+          <Input
+            v-model:value="otpAccount"
+            :placeholder="$t('authentication.otpAccountPlaceholder')"
+            @press-enter="onOtpLogin"
+          />
+          <div class="flex gap-2">
+            <Input
+              v-model:value="otpCode"
+              :placeholder="$t('authentication.otpCodePlaceholder')"
+              @press-enter="onOtpLogin"
+            />
+            <VbenButton
+              :disabled="otpCountdown > 0"
+              :loading="otpSending"
+              class="shrink-0"
+              variant="outline"
+              @click="onSendOtpCode"
+            >
+              {{ otpCountdown > 0 ? `${otpCountdown}s` : $t('authentication.otpSend') }}
+            </VbenButton>
+          </div>
+          <div v-if="otpError" class="text-destructive text-xs">{{ otpError }}</div>
+          <VbenButton :loading="authStore.loginLoading" type="primary" @click="onOtpLogin">
+            {{ $t('authentication.otpLogin') }}
+          </VbenButton>
+          <div class="text-muted-foreground text-xs">
+            {{ $t('authentication.otpHint') }}
+          </div>
+        </div>
+      </template>
       <div class="mb-1 mt-2">
         <Checkbox v-model:checked="rememberDevice">
           {{ $t('authentication.rememberDevice') }}

@@ -5591,3 +5591,225 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = RevokeTokenByIdRequestValidationError{}
+
+// Validate checks the field values on SendLoginOtpCodeRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *SendLoginOtpCodeRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SendLoginOtpCodeRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// SendLoginOtpCodeRequestMultiError, or nil if none found.
+func (m *SendLoginOtpCodeRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SendLoginOtpCodeRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Account
+
+	if len(errors) > 0 {
+		return SendLoginOtpCodeRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// SendLoginOtpCodeRequestMultiError is an error wrapping multiple validation
+// errors returned by SendLoginOtpCodeRequest.ValidateAll() if the designated
+// constraints aren't met.
+type SendLoginOtpCodeRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SendLoginOtpCodeRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SendLoginOtpCodeRequestMultiError) AllErrors() []error { return m }
+
+// SendLoginOtpCodeRequestValidationError is the validation error returned by
+// SendLoginOtpCodeRequest.Validate if the designated constraints aren't met.
+type SendLoginOtpCodeRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SendLoginOtpCodeRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SendLoginOtpCodeRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SendLoginOtpCodeRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SendLoginOtpCodeRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SendLoginOtpCodeRequestValidationError) ErrorName() string {
+	return "SendLoginOtpCodeRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e SendLoginOtpCodeRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSendLoginOtpCodeRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SendLoginOtpCodeRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SendLoginOtpCodeRequestValidationError{}
+
+// Validate checks the field values on LoginByOtpRequest with the rules defined
+// in the proto definition for this message. If any rules are violated, the
+// first error encountered is returned, or nil if there are no violations.
+func (m *LoginByOtpRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on LoginByOtpRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// LoginByOtpRequestMultiError, or nil if none found.
+func (m *LoginByOtpRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *LoginByOtpRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Account
+
+	// no validation rules for Code
+
+	// no validation rules for ClientType
+
+	// no validation rules for ClientId
+
+	// no validation rules for DeviceId
+
+	// no validation rules for DeviceToken
+
+	// no validation rules for DpopJkt
+
+	// no validation rules for MtlsX5Ts256
+
+	if len(errors) > 0 {
+		return LoginByOtpRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// LoginByOtpRequestMultiError is an error wrapping multiple validation errors
+// returned by LoginByOtpRequest.ValidateAll() if the designated constraints
+// aren't met.
+type LoginByOtpRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m LoginByOtpRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m LoginByOtpRequestMultiError) AllErrors() []error { return m }
+
+// LoginByOtpRequestValidationError is the validation error returned by
+// LoginByOtpRequest.Validate if the designated constraints aren't met.
+type LoginByOtpRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e LoginByOtpRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e LoginByOtpRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e LoginByOtpRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e LoginByOtpRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e LoginByOtpRequestValidationError) ErrorName() string {
+	return "LoginByOtpRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e LoginByOtpRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sLoginByOtpRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = LoginByOtpRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = LoginByOtpRequestValidationError{}

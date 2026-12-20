@@ -14,6 +14,7 @@ import {
   fetchMyPermissionCode,
   fetchUserProfile,
   loginMutation,
+  otpLoginMutation,
   logoutMutation,
   refreshTokenMutation,
   ssoCallback,
@@ -84,6 +85,43 @@ export const useAuthStore = defineStore('auth', () => {
    * @param resp 登录响应(两种登录返回同构的令牌结构)
    * @param onSuccess 登录成功后的自定义跳转
    */
+  /** OTP 验证码登录（公开端点；走与密码登录同一套会话落地/MFA 闸门）。 */
+  async function authLoginByOtp(
+    params: { account: string; code: string },
+    onSuccess?: () => Promise<void> | void,
+  ): Promise<{
+    mfaOperationId?: string;
+    userInfo: null | UserInfo;
+  } | null> {
+    let userInfo: null | UserInfo = null;
+    try {
+      loginLoading.value = true;
+      const deviceToken =
+        localStorage.getItem('iam-trusted-device-token') || undefined;
+      const resp = await otpLoginMutation.execute({
+        account: params.account,
+        code: params.code,
+        client_type: 'ADMIN',
+        device_token: deviceToken,
+      } as never);
+
+      const mfaOperationId = (resp as any)?.mfa_operation_id || undefined;
+      if (mfaOperationId) {
+        return { mfaOperationId, userInfo };
+      }
+      const trustedToken = (resp as any)?.device_token;
+      if (trustedToken) {
+        localStorage.setItem('iam-trusted-device-token', trustedToken);
+      }
+      ({ userInfo } = await applyLoginSession(resp, onSuccess));
+      return { userInfo, mfaOperationId: undefined };
+    } catch (error) {
+      return await reportLoginFailure(error);
+    } finally {
+      loginLoading.value = false;
+    }
+  }
+
   async function applyLoginSession(
     resp: Recordable<any>,
     onSuccess?: () => Promise<void> | void,
@@ -652,6 +690,7 @@ export const useAuthStore = defineStore('auth', () => {
   return {
     $reset,
     authLogin,
+    authLoginByOtp,
     fetchUserInfo,
     fetchAccessCodes,
     loginLoading,

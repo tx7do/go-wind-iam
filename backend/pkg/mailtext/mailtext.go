@@ -46,6 +46,8 @@ type mailCopy struct {
 	passwordResetBody  string
 	contactBindTitle   string
 	contactBindBody    string
+	loginOtpTitle      string
+	loginOtpBody       string
 	invitationTitle    string
 	invitationBody     string
 	channelTestTitle   string
@@ -71,6 +73,8 @@ var tables = map[Locale]mailCopy{
 		passwordResetBody:  "您的密码重置验证码是：%s\n\n10 分钟内有效。若非本人操作请忽略本邮件。\n",
 		contactBindTitle:   "GoWind Admin 邮箱绑定验证码",
 		contactBindBody:    "您的邮箱绑定验证码是：%s\n\n10 分钟内有效。若非本人操作请忽略本邮件。\n",
+		loginOtpTitle:      "GoWind Admin 登录验证码",
+		loginOtpBody:       "您的登录验证码是：%s\n\n10 分钟内有效。若非本人操作，请忽略本邮件并检查账号安全。\n",
 		invitationTitle:    "GoWind Admin 成员邀请",
 		invitationBody:     "您被邀请加入 GoWind Admin。\n\n邀请人：%s\n点击以下链接接受邀请（7 天内有效）：\n%s\n\n若非本人操作请忽略本邮件。\n",
 		channelTestTitle:   "GoWind Admin 通知渠道测试邮件",
@@ -94,6 +98,8 @@ var tables = map[Locale]mailCopy{
 		passwordResetBody:  "Your password reset code is %s.\n\nIt expires in 10 minutes. Ignore this email if you did not request it.\n",
 		contactBindTitle:   "GoWind Admin email binding code",
 		contactBindBody:    "Your email binding code is %s.\n\nIt expires in 10 minutes. Ignore this email if you did not request it.\n",
+		loginOtpTitle:      "GoWind Admin login code",
+		loginOtpBody:       "Your login code is %s.\n\nIt expires in 10 minutes. If this was not you, ignore this email and check your account security.\n",
 		invitationTitle:    "GoWind Admin member invitation",
 		invitationBody:     "You are invited to join GoWind Admin.\n\nInvited by: %s\nAccept the invitation via this link (valid for 7 days):\n%s\n\nIgnore this email if you were not expecting it.\n",
 		channelTestTitle:   "GoWind Admin notification channel test email",
@@ -195,6 +201,12 @@ func Invitation(ctx context.Context, inviter, link string) (title, content strin
 func ContactBindCode(ctx context.Context, code string) (title, content string) {
 	t := tableOf(ctx)
 	return t.contactBindTitle, fmt.Sprintf(t.contactBindBody, code)
+}
+
+// LoginCode OTP 登录验证码邮件（登录页「验证码登录」场景）。
+func LoginCode(ctx context.Context, code string) (title, content string) {
+	t := tableOf(ctx)
+	return t.loginOtpTitle, fmt.Sprintf(t.loginOtpBody, code)
 }
 
 // ChannelTestEmail 渠道测试邮件，对应 EventType_CHANNEL_TEST_EMAIL。

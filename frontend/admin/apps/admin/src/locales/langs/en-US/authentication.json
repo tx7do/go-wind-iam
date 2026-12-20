@@ -15,5 +15,7 @@
   "otpSendFailed": "Failed to send the code",
   "otpLoginFailed": "Code login failed",
   "otpLogin": "Sign In",
-  "otpHint": "The code is valid for 10 minutes; repeated failures trigger rate limiting."
+  "otpHint": "The code is valid for 10 minutes; repeated failures trigger rate limiting.",
+  "passkeyFirstLogin": "Sign in with Passkey",
+  "passkeyFirstFailed": "Passkey login failed"
 }

@@ -5813,3 +5813,228 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = LoginByOtpRequestValidationError{}
+
+// Validate checks the field values on StartPasskeyLoginResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *StartPasskeyLoginResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on StartPasskeyLoginResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// StartPasskeyLoginResponseMultiError, or nil if none found.
+func (m *StartPasskeyLoginResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *StartPasskeyLoginResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for OperationId
+
+	// no validation rules for OptionsJson
+
+	if len(errors) > 0 {
+		return StartPasskeyLoginResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// StartPasskeyLoginResponseMultiError is an error wrapping multiple validation
+// errors returned by StartPasskeyLoginResponse.ValidateAll() if the
+// designated constraints aren't met.
+type StartPasskeyLoginResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m StartPasskeyLoginResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m StartPasskeyLoginResponseMultiError) AllErrors() []error { return m }
+
+// StartPasskeyLoginResponseValidationError is the validation error returned by
+// StartPasskeyLoginResponse.Validate if the designated constraints aren't met.
+type StartPasskeyLoginResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e StartPasskeyLoginResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e StartPasskeyLoginResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e StartPasskeyLoginResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e StartPasskeyLoginResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e StartPasskeyLoginResponseValidationError) ErrorName() string {
+	return "StartPasskeyLoginResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e StartPasskeyLoginResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sStartPasskeyLoginResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = StartPasskeyLoginResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = StartPasskeyLoginResponseValidationError{}
+
+// Validate checks the field values on CompletePasskeyLoginRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *CompletePasskeyLoginRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on CompletePasskeyLoginRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// CompletePasskeyLoginRequestMultiError, or nil if none found.
+func (m *CompletePasskeyLoginRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *CompletePasskeyLoginRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for OperationId
+
+	// no validation rules for ResponseJson
+
+	// no validation rules for ClientType
+
+	// no validation rules for ClientId
+
+	// no validation rules for DeviceId
+
+	// no validation rules for DeviceToken
+
+	// no validation rules for DpopJkt
+
+	// no validation rules for MtlsX5Ts256
+
+	if len(errors) > 0 {
+		return CompletePasskeyLoginRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// CompletePasskeyLoginRequestMultiError is an error wrapping multiple
+// validation errors returned by CompletePasskeyLoginRequest.ValidateAll() if
+// the designated constraints aren't met.
+type CompletePasskeyLoginRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m CompletePasskeyLoginRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m CompletePasskeyLoginRequestMultiError) AllErrors() []error { return m }
+
+// CompletePasskeyLoginRequestValidationError is the validation error returned
+// by CompletePasskeyLoginRequest.Validate if the designated constraints
+// aren't met.
+type CompletePasskeyLoginRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CompletePasskeyLoginRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CompletePasskeyLoginRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CompletePasskeyLoginRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CompletePasskeyLoginRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CompletePasskeyLoginRequestValidationError) ErrorName() string {
+	return "CompletePasskeyLoginRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e CompletePasskeyLoginRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCompletePasskeyLoginRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CompletePasskeyLoginRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CompletePasskeyLoginRequestValidationError{}

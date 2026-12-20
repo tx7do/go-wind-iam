@@ -55,6 +55,13 @@ service AuthenticationService {
   // OTP 登录:校验验证码 → 复用登录流程状态机（风控/MFA/令牌签发与密码登录同路径）
   rpc LoginByOtp (LoginByOtpRequest) returns (LoginResponse) {}
 
+  // Passkey 优先登录:生成无用户名断言挑战（allowCredentials 空,authenticator
+  // 弹出 passkey 选择器）
+  rpc StartPasskeyLogin (google.protobuf.Empty) returns (StartPasskeyLoginResponse) {}
+
+  // 完成 Passkey 登录:校验断言 → 凭据反查用户 → 登录流程状态机
+  rpc CompletePasskeyLogin (CompletePasskeyLoginRequest) returns (LoginResponse) {}
+
   // 确认邮箱换绑(校验验证码 → 更新用户邮箱)
   rpc ConfirmEmailBind (ConfirmEmailBindRequest) returns (google.protobuf.Empty) {}
 
@@ -1048,6 +1055,27 @@ message LoginByOtpRequest {
   // 信任设备令牌（命中即跳过 MFA 挑战）
   string device_token = 6;
   // DPoP 公钥指纹（非空则令牌绑定到该公钥）
+  string dpop_jkt = 7;
+  string mtls_x5ts256 = 8;
+}
+
+// Passkey 优先登录 - 答复（publicKey assertion options JSON）
+message StartPasskeyLoginResponse {
+  string operation_id = 1 [json_name = "operationId"];
+  // WebAuthn assertion options（PublicKeyCredentialRequestOptions JSON）
+  string options_json = 2 [json_name = "optionsJson"];
+}
+
+// 完成 Passkey 登录 - 请求（浏览器 navigator.credentials.get() 原始响应 JSON）
+message CompletePasskeyLoginRequest {
+  string operation_id = 1 [json_name = "operationId"];
+  // 浏览器 assertion 响应（PublicKeyCredentialJSON 文本）
+  string response_json = 2 [json_name = "responseJson"];
+  // 客户端上下文（与 LoginRequest 同义）
+  ClientType client_type = 3;
+  string client_id = 4;
+  string device_id = 5;
+  string device_token = 6;
   string dpop_jkt = 7;
   string mtls_x5ts256 = 8;
 }

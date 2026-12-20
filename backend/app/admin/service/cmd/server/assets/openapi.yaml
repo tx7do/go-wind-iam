@@ -568,6 +568,46 @@ paths:
                     content: {}
             security:
                 - {}
+    /admin/v1/auth/passkey/complete:
+        post:
+            tags:
+                - AuthenticationService
+            description: 完成 Passkey 登录(公开)
+            operationId: AuthenticationService_CompletePasskeyLogin
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CompletePasskeyLoginRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/LoginResponse'
+            security:
+                - {}
+    /admin/v1/auth/passkey/start:
+        post:
+            tags:
+                - AuthenticationService
+            description: Passkey 优先登录:生成无用户名断言挑战(公开)
+            operationId: AuthenticationService_StartPasskeyLogin
+            requestBody:
+                content:
+                    application/json: {}
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/StartPasskeyLoginResponse'
+            security:
+                - {}
     /admin/v1/branding:
         get:
             tags:
@@ -7829,6 +7869,32 @@ components:
                     type: string
                     description: 注销备注
             description: 账号注销 - 请求
+        CompletePasskeyLoginRequest:
+            type: object
+            properties:
+                operationId:
+                    type: string
+                responseJson:
+                    type: string
+                    description: 浏览器 assertion 响应（PublicKeyCredentialJSON 文本）
+                clientType:
+                    enum:
+                        - admin
+                        - client
+                    type: string
+                    description: 客户端上下文（与 LoginRequest 同义）
+                    format: enum
+                clientId:
+                    type: string
+                deviceId:
+                    type: string
+                deviceToken:
+                    type: string
+                dpopJkt:
+                    type: string
+                mtlsX5ts256:
+                    type: string
+            description: 完成 Passkey 登录 - 请求（浏览器 navigator.credentials.get() 原始响应 JSON）
         ConfirmEmailBindRequest:
             type: object
             properties:
@@ -12350,6 +12416,15 @@ components:
                     description: |-
                         发起挑战时使用的登录 operation_id（前端 Verify 时一并回传：
                          operation_id 定位断言 ceremony，login_operation_id 定位登录挑战）
+        StartPasskeyLoginResponse:
+            type: object
+            properties:
+                operationId:
+                    type: string
+                optionsJson:
+                    type: string
+                    description: WebAuthn assertion options（PublicKeyCredentialRequestOptions JSON）
+            description: Passkey 优先登录 - 答复（publicKey assertion options JSON）
         SyncDirectoryRequest:
             type: object
             properties:

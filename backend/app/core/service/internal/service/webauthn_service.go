@@ -286,6 +286,88 @@ func (s *WebauthnService) BeginLogin(ctx context.Context, tenantID, userID int64
 	return opID, string(optionsJSON), nil
 }
 
+// ── Discoverable（Passkey 优先）登录：无用户名主入口 ──
+
+// webauthnDiscoverableLogKeyFmt discoverable 登录 ceremony 独立 kind（与
+// MFA 二次因子的 log key 隔离，避免互相取走对方的 ceremony）。
+func webauthnDiscoverableLogKeyFmt() string {
+	return data.WebauthnLogKeyFmt() + ":disc"
+}
+
+// BeginDiscoverableLogin 生成无用户名断言挑战（allowCredentials 为空，
+// authenticator 弹出 passkey 选择器）。返回 operation_id 与 assertion options。
+func (s *WebauthnService) BeginDiscoverableLogin(ctx context.Context, tenantID int64) (string, string, error) {
+	assertion, session, err := s.wa.BeginDiscoverableLogin(
+		webauthn.WithUserVerification(protocol.VerificationPreferred),
+	)
+	if err != nil {
+		s.log.Errorf("begin discoverable login failed: %s", err.Error())
+		return "", "", fmt.Errorf("begin login failed")
+	}
+
+	session.Expires = time.Now().Add(webauthnCeremonyTTL)
+	raw, err := json.Marshal(session)
+	if err != nil {
+		return "", "", fmt.Errorf("marshal session failed")
+	}
+	opID, err := s.cache.SetWebauthnCeremony(ctx, webauthnDiscoverableLogKeyFmt(), raw)
+	if err != nil {
+		return "", "", err
+	}
+
+	optionsJSON, err := json.Marshal(assertion)
+	if err != nil {
+		return "", "", fmt.Errorf("marshal assertion options failed")
+	}
+	return opID, string(optionsJSON), nil
+}
+
+// FinishDiscoverableLogin 校验无用户名断言：凭据 ID 反查归属用户，成功返回
+// (userID, credentialID)。UpdateAfterAssertion 维护签名计数。
+func (s *WebauthnService) FinishDiscoverableLogin(ctx context.Context, tenantID int64, opID string, responseJSON []byte) (int64, string, error) {
+	raw, err := s.cache.TakeWebauthnCeremony(ctx, webauthnDiscoverableLogKeyFmt(), opID)
+	if err != nil {
+		return 0, "", fmt.Errorf("ceremony expired")
+	}
+
+	var session webauthn.SessionData
+	if err := json.Unmarshal(raw, &session); err != nil {
+		return 0, "", fmt.Errorf("unmarshal session failed")
+	}
+
+	parsed, err := protocol.ParseCredentialRequestResponseBody(bytes.NewReader(responseJSON))
+	if err != nil {
+		return 0, "", fmt.Errorf("parse assertion failed")
+	}
+
+	handler := func(rawID, userHandle []byte) (webauthn.User, error) {
+		credData, uid, utid, cerr := s.repo.GetByCredentialID(ctx, string(rawID))
+		if cerr != nil || credData == nil {
+			return nil, fmt.Errorf("unknown credential")
+		}
+		// userHandle 应与归属用户一致（多租户下 tenant 亦校验，双保险）
+		if uerr := userIDBytes(uid); !bytes.Equal(uerr, userHandle) {
+			return nil, fmt.Errorf("user handle mismatch")
+		}
+		_ = utid
+		return s.buildUser(ctx, utid, uid, credData.DisplayName, credData.DisplayName)
+	}
+
+	cred, uerr := s.wa.ValidateDiscoverableLogin(handler, session, parsed)
+	if uerr != nil {
+		s.log.Warnf("discoverable login validation failed: %s", uerr.Error())
+		return 0, "", fmt.Errorf("assertion validation failed")
+	}
+
+	credData, uid, _, lerr := s.repo.GetByCredentialID(ctx, string(cred.ID))
+	if lerr != nil || credData == nil {
+		return 0, "", fmt.Errorf("credential not found")
+	}
+	_ = s.repo.UpdateAfterAssertion(ctx, string(cred.ID), cred.Authenticator.SignCount)
+
+	return uid, string(cred.ID), nil
+}
+
 // FinishLogin 校验断言响应，成功返回凭据 ID。
 // 计数器回退只告警不拒绝：真实世界里同步凭据（iCloud/Google）计数器本就可能不变，
 // 严格拒绝反而误伤；回退时留日志供事后排查克隆。

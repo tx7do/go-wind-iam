@@ -58,6 +58,9 @@ func NewRestMiddleware(
 		// OTP 登录（公开:登录页验证码方式）
 		adminV1.OperationAuthenticationServiceSendLoginOtpCode,
 		adminV1.OperationAuthenticationServiceLoginByOtp,
+		// Passkey 优先登录（公开）
+		adminV1.OperationAuthenticationServiceStartPasskeyLogin,
+		adminV1.OperationAuthenticationServiceCompletePasskeyLogin,
 		adminV1.OperationAuthenticationServiceSendPasswordResetCode,
 		adminV1.OperationAuthenticationServiceResetPasswordByCode,
 		// 身份联邦:登录页列身份源与发起跳转(公开)

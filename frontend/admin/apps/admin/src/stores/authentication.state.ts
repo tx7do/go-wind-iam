@@ -15,6 +15,7 @@ import {
   fetchUserProfile,
   loginMutation,
   otpLoginMutation,
+  completePasskeyLoginApi,
   logoutMutation,
   refreshTokenMutation,
   ssoCallback,
@@ -85,6 +86,32 @@ export const useAuthStore = defineStore('auth', () => {
    * @param resp 登录响应(两种登录返回同构的令牌结构)
    * @param onSuccess 登录成功后的自定义跳转
    */
+  /** Passkey 优先登录：断言校验由服务端完成，这里只做会话落地。 */
+  async function authPasskeyFirstLogin(
+    params: { operationId: string; responseJson: string },
+    onSuccess?: () => Promise<void> | void,
+  ): Promise<{ mfaOperationId?: string; userInfo: null | UserInfo } | null> {
+    let userInfo: null | UserInfo = null;
+    try {
+      loginLoading.value = true;
+      const resp = await completePasskeyLoginApi({
+        operationId: params.operationId,
+        responseJson: params.responseJson,
+      });
+
+      const mfaOperationId = (resp as any)?.mfa_operation_id || undefined;
+      if (mfaOperationId) {
+        return { mfaOperationId, userInfo };
+      }
+      ({ userInfo } = await applyLoginSession(resp, onSuccess));
+      return { userInfo, mfaOperationId: undefined };
+    } catch (error) {
+      return await reportLoginFailure(error);
+    } finally {
+      loginLoading.value = false;
+    }
+  }
+
   /** OTP 验证码登录（公开端点；走与密码登录同一套会话落地/MFA 闸门）。 */
   async function authLoginByOtp(
     params: { account: string; code: string },
@@ -691,6 +718,7 @@ export const useAuthStore = defineStore('auth', () => {
     $reset,
     authLogin,
     authLoginByOtp,
+    authPasskeyFirstLogin,
     fetchUserInfo,
     fetchAccessCodes,
     loginLoading,

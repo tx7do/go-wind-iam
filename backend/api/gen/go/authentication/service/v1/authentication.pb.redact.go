@@ -172,6 +172,28 @@ func (s *redactedAuthenticationServiceServer) LoginByOtp(ctx context.Context, in
 	return res, err
 }
 
+// StartPasskeyLogin is the redacted wrapper for the actual AuthenticationServiceServer.StartPasskeyLogin method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) StartPasskeyLogin(ctx context.Context, in *emptypb.Empty) (*StartPasskeyLoginResponse, error) {
+	res, err := s.srv.StartPasskeyLogin(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// CompletePasskeyLogin is the redacted wrapper for the actual AuthenticationServiceServer.CompletePasskeyLogin method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) CompletePasskeyLogin(ctx context.Context, in *CompletePasskeyLoginRequest) (*LoginResponse, error) {
+	res, err := s.srv.CompletePasskeyLogin(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
 // ConfirmEmailBind is the redacted wrapper for the actual AuthenticationServiceServer.ConfirmEmailBind method
 // Unary RPC
 func (s *redactedAuthenticationServiceServer) ConfirmEmailBind(ctx context.Context, in *ConfirmEmailBindRequest) (*emptypb.Empty, error) {
@@ -1120,6 +1142,42 @@ func (x *LoginByOtpRequest) Redact() string {
 	// Safe field: Account
 
 	// Safe field: Code
+
+	// Safe field: ClientType
+
+	// Safe field: ClientId
+
+	// Safe field: DeviceId
+
+	// Safe field: DeviceToken
+
+	// Safe field: DpopJkt
+
+	// Safe field: MtlsX5Ts256
+	return x.String()
+}
+
+// Redact method implementation for StartPasskeyLoginResponse
+func (x *StartPasskeyLoginResponse) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: OperationId
+
+	// Safe field: OptionsJson
+	return x.String()
+}
+
+// Redact method implementation for CompletePasskeyLoginRequest
+func (x *CompletePasskeyLoginRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: OperationId
+
+	// Safe field: ResponseJson
 
 	// Safe field: ClientType
 

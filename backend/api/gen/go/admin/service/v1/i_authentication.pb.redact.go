@@ -165,6 +165,28 @@ func (s *redactedAuthenticationServiceServer) LoginByOtp(ctx context.Context, in
 	return res, err
 }
 
+// StartPasskeyLogin is the redacted wrapper for the actual AuthenticationServiceServer.StartPasskeyLogin method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) StartPasskeyLogin(ctx context.Context, in *emptypb.Empty) (*authenticationpb.StartPasskeyLoginResponse, error) {
+	res, err := s.srv.StartPasskeyLogin(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// CompletePasskeyLogin is the redacted wrapper for the actual AuthenticationServiceServer.CompletePasskeyLogin method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) CompletePasskeyLogin(ctx context.Context, in *authenticationpb.CompletePasskeyLoginRequest) (*authenticationpb.LoginResponse, error) {
+	res, err := s.srv.CompletePasskeyLogin(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
 // SendPasswordResetCode is the redacted wrapper for the actual AuthenticationServiceServer.SendPasswordResetCode method
 // Unary RPC
 func (s *redactedAuthenticationServiceServer) SendPasswordResetCode(ctx context.Context, in *authenticationpb.SendVerificationCodeRequest) (*emptypb.Empty, error) {

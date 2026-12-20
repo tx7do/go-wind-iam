@@ -15,13 +15,14 @@ import {
   fetchBranding,
   fetchCapabilities,
   sendLoginOtpCodeApi,
+  startPasskeyLoginApi,
   listEnabledProvidersApi,
   ssoAuthorize,
   startMfaChallenge,
   verifyMfaWebauthn,
 } from '#/api/composables';
 import { useAuthStore } from '#/stores';
-import { getAssertion, isWebAuthnSupported } from '#/utils/webauthn';
+import { getAssertion, getDiscoverableAssertionRaw, isWebAuthnSupported } from '#/utils/webauthn';
 
 defineOptions({ name: 'Login' });
 
@@ -105,6 +106,32 @@ onMounted(async () => {
 onUnmounted(() => {
   if (otpTimer) clearInterval(otpTimer);
 });
+
+// ============ Passkey 优先登录（无用户名主入口） ============
+const passkeyFirstLoading = ref(false);
+
+async function onPasskeyFirstLogin() {
+  if (passkeyFirstLoading.value) return;
+  passkeyFirstLoading.value = true;
+  otpError.value = '';
+  try {
+    const challenge = await startPasskeyLoginApi();
+    const assertion = await getDiscoverableAssertionRaw(challenge.optionsJson);
+    const resp = await authStore.authPasskeyFirstLogin({
+      operationId: challenge.operationId,
+      responseJson: assertion,
+    });
+    const opId = (resp as any)?.mfaOperationId;
+    if (opId) {
+      mfaOperationId.value = opId;
+      mfaCode.value = '';
+    }
+  } catch (error: any) {
+    otpError.value = error?.message || $t('authentication.passkeyFirstFailed');
+  } finally {
+    passkeyFirstLoading.value = false;
+  }
+}
 
 /**
  * 登录提交:一段式直接进后台;服务端要求二次验证时切到动态码步骤。
@@ -417,6 +444,14 @@ const formSchema = computed((): VbenFormSchema[] => {
           <div v-if="otpError" class="text-destructive text-xs">{{ otpError }}</div>
           <VbenButton :loading="authStore.loginLoading" type="primary" @click="onOtpLogin">
             {{ $t('authentication.otpLogin') }}
+          </VbenButton>
+          <VbenButton
+            v-if="isWebAuthnSupported()"
+            :loading="passkeyFirstLoading"
+            variant="outline"
+            @click="onPasskeyFirstLogin"
+          >
+            {{ $t('authentication.passkeyFirstLogin') }}
           </VbenButton>
           <div class="text-muted-foreground text-xs">
             {{ $t('authentication.otpHint') }}

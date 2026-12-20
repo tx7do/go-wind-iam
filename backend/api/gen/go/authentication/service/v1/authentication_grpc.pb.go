@@ -32,6 +32,8 @@ const (
 	AuthenticationService_SendEmailBindCode_FullMethodName       = "/authentication.service.v1.AuthenticationService/SendEmailBindCode"
 	AuthenticationService_SendLoginOtpCode_FullMethodName        = "/authentication.service.v1.AuthenticationService/SendLoginOtpCode"
 	AuthenticationService_LoginByOtp_FullMethodName              = "/authentication.service.v1.AuthenticationService/LoginByOtp"
+	AuthenticationService_StartPasskeyLogin_FullMethodName       = "/authentication.service.v1.AuthenticationService/StartPasskeyLogin"
+	AuthenticationService_CompletePasskeyLogin_FullMethodName    = "/authentication.service.v1.AuthenticationService/CompletePasskeyLogin"
 	AuthenticationService_ConfirmEmailBind_FullMethodName        = "/authentication.service.v1.AuthenticationService/ConfirmEmailBind"
 	AuthenticationService_SendInvitationMail_FullMethodName      = "/authentication.service.v1.AuthenticationService/SendInvitationMail"
 	AuthenticationService_RefreshToken_FullMethodName            = "/authentication.service.v1.AuthenticationService/RefreshToken"
@@ -84,6 +86,11 @@ type AuthenticationServiceClient interface {
 	SendLoginOtpCode(ctx context.Context, in *SendLoginOtpCodeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// OTP 登录:校验验证码 → 复用登录流程状态机（风控/MFA/令牌签发与密码登录同路径）
 	LoginByOtp(ctx context.Context, in *LoginByOtpRequest, opts ...grpc.CallOption) (*LoginResponse, error)
+	// Passkey 优先登录:生成无用户名断言挑战（allowCredentials 空,authenticator
+	// 弹出 passkey 选择器）
+	StartPasskeyLogin(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*StartPasskeyLoginResponse, error)
+	// 完成 Passkey 登录:校验断言 → 凭据反查用户 → 登录流程状态机
+	CompletePasskeyLogin(ctx context.Context, in *CompletePasskeyLoginRequest, opts ...grpc.CallOption) (*LoginResponse, error)
 	// 确认邮箱换绑(校验验证码 → 更新用户邮箱)
 	ConfirmEmailBind(ctx context.Context, in *ConfirmEmailBindRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 发送成员邀请邮件(发往受邀人邮箱,含接受邀请链接)
@@ -240,6 +247,26 @@ func (c *authenticationServiceClient) LoginByOtp(ctx context.Context, in *LoginB
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(LoginResponse)
 	err := c.cc.Invoke(ctx, AuthenticationService_LoginByOtp_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authenticationServiceClient) StartPasskeyLogin(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*StartPasskeyLoginResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StartPasskeyLoginResponse)
+	err := c.cc.Invoke(ctx, AuthenticationService_StartPasskeyLogin_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authenticationServiceClient) CompletePasskeyLogin(ctx context.Context, in *CompletePasskeyLoginRequest, opts ...grpc.CallOption) (*LoginResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LoginResponse)
+	err := c.cc.Invoke(ctx, AuthenticationService_CompletePasskeyLogin_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -485,6 +512,11 @@ type AuthenticationServiceServer interface {
 	SendLoginOtpCode(context.Context, *SendLoginOtpCodeRequest) (*emptypb.Empty, error)
 	// OTP 登录:校验验证码 → 复用登录流程状态机（风控/MFA/令牌签发与密码登录同路径）
 	LoginByOtp(context.Context, *LoginByOtpRequest) (*LoginResponse, error)
+	// Passkey 优先登录:生成无用户名断言挑战（allowCredentials 空,authenticator
+	// 弹出 passkey 选择器）
+	StartPasskeyLogin(context.Context, *emptypb.Empty) (*StartPasskeyLoginResponse, error)
+	// 完成 Passkey 登录:校验断言 → 凭据反查用户 → 登录流程状态机
+	CompletePasskeyLogin(context.Context, *CompletePasskeyLoginRequest) (*LoginResponse, error)
 	// 确认邮箱换绑(校验验证码 → 更新用户邮箱)
 	ConfirmEmailBind(context.Context, *ConfirmEmailBindRequest) (*emptypb.Empty, error)
 	// 发送成员邀请邮件(发往受邀人邮箱,含接受邀请链接)
@@ -569,6 +601,12 @@ func (UnimplementedAuthenticationServiceServer) SendLoginOtpCode(context.Context
 }
 func (UnimplementedAuthenticationServiceServer) LoginByOtp(context.Context, *LoginByOtpRequest) (*LoginResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method LoginByOtp not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) StartPasskeyLogin(context.Context, *emptypb.Empty) (*StartPasskeyLoginResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method StartPasskeyLogin not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) CompletePasskeyLogin(context.Context, *CompletePasskeyLoginRequest) (*LoginResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CompletePasskeyLogin not implemented")
 }
 func (UnimplementedAuthenticationServiceServer) ConfirmEmailBind(context.Context, *ConfirmEmailBindRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method ConfirmEmailBind not implemented")
@@ -848,6 +886,42 @@ func _AuthenticationService_LoginByOtp_Handler(srv interface{}, ctx context.Cont
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(AuthenticationServiceServer).LoginByOtp(ctx, req.(*LoginByOtpRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthenticationService_StartPasskeyLogin_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).StartPasskeyLogin(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_StartPasskeyLogin_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).StartPasskeyLogin(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthenticationService_CompletePasskeyLogin_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CompletePasskeyLoginRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).CompletePasskeyLogin(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_CompletePasskeyLogin_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).CompletePasskeyLogin(ctx, req.(*CompletePasskeyLoginRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1280,6 +1354,14 @@ var AuthenticationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "LoginByOtp",
 			Handler:    _AuthenticationService_LoginByOtp_Handler,
+		},
+		{
+			MethodName: "StartPasskeyLogin",
+			Handler:    _AuthenticationService_StartPasskeyLogin_Handler,
+		},
+		{
+			MethodName: "CompletePasskeyLogin",
+			Handler:    _AuthenticationService_CompletePasskeyLogin_Handler,
 		},
 		{
 			MethodName: "ConfirmEmailBind",

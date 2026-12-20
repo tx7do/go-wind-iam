@@ -288,6 +288,8 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	webauthnService, waErr := service.NewWebauthnService(ctx, mfaChallengeCache, webauthnCredRepo, userRepo, webauthnConfig(authenticatorOption))
 	if waErr != nil {
 		ctx.NewLoggerHelper("app/wiring").Warnf("init webauthn service failed, passkey disabled: %s", waErr.Error())
+	} else {
+		authenticationService.SetWebauthnService(webauthnService) // Passkey 优先登录
 	}
 	// MFA 挑战限流器：错码计入账号+IP 双维度锁定（审计修复——此前传 nil,
 	// 已获 operation_id 的攻击者可对 6 位 TOTP 在线无限试错）。

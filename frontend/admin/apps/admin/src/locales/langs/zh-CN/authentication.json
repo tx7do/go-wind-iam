@@ -15,5 +15,7 @@
   "otpSendFailed": "验证码发送失败",
   "otpLoginFailed": "验证码登录失败",
   "otpLogin": "登录",
-  "otpHint": "验证码 10 分钟内有效；连续失败会触发频控。"
+  "otpHint": "验证码 10 分钟内有效；连续失败会触发频控。",
+  "passkeyFirstLogin": "使用 Passkey 登录",
+  "passkeyFirstFailed": "Passkey 登录失败"
 }

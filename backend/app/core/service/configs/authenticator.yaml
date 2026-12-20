@@ -19,6 +19,8 @@ authenticator:
     origins:
       - "http://localhost:5888"
       - "http://127.0.0.1:5888"
+      - "http://localhost:5889"
+      - "http://127.0.0.1:5889"
   # 登录失败锁定：按账号 + IP 双维度计数，任一维度达阈值即锁定。
   # max_failures 为 0 表示关闭锁定；duration 是锁定时长，window 是计数窗口
   # （窗口内没有新的失败则计数自动归零，不需要定时清理）。

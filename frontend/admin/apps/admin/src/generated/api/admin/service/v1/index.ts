@@ -1280,6 +1280,14 @@ export interface AuthenticationService {
   LoginByOtp(
     request: authenticationservicev1_LoginByOtpRequest,
   ): Promise<authenticationservicev1_LoginResponse>;
+  // Passkey 优先登录:生成无用户名断言挑战(公开)
+  StartPasskeyLogin(
+    request: wellKnownEmpty,
+  ): Promise<authenticationservicev1_StartPasskeyLoginResponse>;
+  // 完成 Passkey 登录(公开)
+  CompletePasskeyLogin(
+    request: authenticationservicev1_CompletePasskeyLoginRequest,
+  ): Promise<authenticationservicev1_LoginResponse>;
   // 发送找回密码验证码(公开)
   SendPasswordResetCode(
     request: authenticationservicev1_SendVerificationCodeRequest,
@@ -1392,6 +1400,22 @@ export function createAuthenticationServiceClient(
       return transport.unary(path, 'POST', body, {
         service: 'AuthenticationService',
         method: 'LoginByOtp',
+      }) as Promise<authenticationservicev1_LoginResponse>;
+    },
+    StartPasskeyLogin(request) {
+      const path = `/admin/v1/auth/passkey/start`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'AuthenticationService',
+        method: 'StartPasskeyLogin',
+      }) as Promise<authenticationservicev1_StartPasskeyLoginResponse>;
+    },
+    CompletePasskeyLogin(request) {
+      const path = `/admin/v1/auth/passkey/complete`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'AuthenticationService',
+        method: 'CompletePasskeyLogin',
       }) as Promise<authenticationservicev1_LoginResponse>;
     },
     SendPasswordResetCode(request) {
@@ -1597,6 +1621,27 @@ export type authenticationservicev1_LoginByOtpRequest = {
   // DPoP 公钥指纹（非空则令牌绑定到该公钥）
   dpopJkt: string | undefined;
   mtlsX5ts256: string | undefined;
+};
+
+// Passkey 优先登录 - 答复（publicKey assertion options JSON）
+export type authenticationservicev1_StartPasskeyLoginResponse = {
+  operationId: string | undefined;
+  // WebAuthn assertion options（PublicKeyCredentialRequestOptions JSON）
+  optionsJson: string | undefined;
+};
+
+// 完成 Passkey 登录 - 请求（浏览器 navigator.credentials.get() 原始响应 JSON）
+export type authenticationservicev1_CompletePasskeyLoginRequest = {
+  clientId: string | undefined;
+  // 客户端上下文（与 LoginRequest 同义）
+  clientType: authenticationservicev1_ClientType | undefined;
+  deviceId: string | undefined;
+  deviceToken: string | undefined;
+  dpopJkt: string | undefined;
+  mtlsX5ts256: string | undefined;
+  operationId: string | undefined;
+  // 浏览器 assertion 响应（PublicKeyCredentialJSON 文本）
+  responseJson: string | undefined;
 };
 
 // 凭验证码重置密码请求

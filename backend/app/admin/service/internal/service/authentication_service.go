@@ -276,6 +276,16 @@ func (s *AuthenticationService) RegisterByCode(ctx context.Context, req *authent
 	return s.authenticationServiceClient.RegisterByCode(ctx, req)
 }
 
+// StartPasskeyLogin Passkey 优先登录第一步（公开）。
+func (s *AuthenticationService) StartPasskeyLogin(ctx context.Context, req *emptypb.Empty) (*authenticationV1.StartPasskeyLoginResponse, error) {
+	return s.authenticationServiceClient.StartPasskeyLogin(ctx, req)
+}
+
+// CompletePasskeyLogin 完成 Passkey 登录（公开）。
+func (s *AuthenticationService) CompletePasskeyLogin(ctx context.Context, req *authenticationV1.CompletePasskeyLoginRequest) (*authenticationV1.LoginResponse, error) {
+	return s.authenticationServiceClient.CompletePasskeyLogin(ctx, req)
+}
+
 // SendLoginOtpCode 发送 OTP 登录验证码（公开）。
 func (s *AuthenticationService) SendLoginOtpCode(ctx context.Context, req *authenticationV1.SendLoginOtpCodeRequest) (*emptypb.Empty, error) {
 	return s.authenticationServiceClient.SendLoginOtpCode(ctx, req)

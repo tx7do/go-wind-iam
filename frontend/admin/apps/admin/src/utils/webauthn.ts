@@ -67,6 +67,32 @@ export async function createCredential(
   };
 }
 
+/** 跑一次 discoverable 断言 ceremony（Passkey 优先登录用）：
+ * 返回浏览器完整 PublicKeyCredential 序列化 JSON（含 rawId/type/response.userHandle），
+ * 服务端 protocol.ParseCredentialRequestResponseBody 直接解析。 */
+export async function getDiscoverableAssertionRaw(
+  optionsJson: string,
+): Promise<string> {
+  const options = JSON.parse(optionsJson);
+  const pk: PublicKeyCredentialRequestOptions = options.publicKey;
+
+  pk.challenge = fromB64u(pk.challenge as unknown as string) as BufferSource;
+  // allowCredentials 为空 = discoverable（authenticator 弹选择器）
+  pk.userVerification = 'preferred';
+
+  const cred = (await navigator.credentials.get({
+    publicKey: pk,
+    mediation: 'optional',
+  })) as null | PublicKeyCredential;
+  if (!cred) {
+    throw new Error('Passkey 验证被取消');
+  }
+
+  // PublicKeyCredential.toJSON 在 TS DOM lib 与浏览器均可用（Chrome 86+），
+  // 类型声明缺失故走 as any。
+  return JSON.stringify((cred as any).toJSON ? (cred as any).toJSON() : cred);
+}
+
 /** 跑一次断言 ceremony（登录用）。 */
 export async function getAssertion(
   optionsJson: string,

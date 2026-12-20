@@ -129,6 +129,30 @@ service AuthenticationService {
     };
   }
 
+  // Passkey 优先登录:生成无用户名断言挑战(公开)
+  rpc StartPasskeyLogin (google.protobuf.Empty) returns (authentication.service.v1.StartPasskeyLoginResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/auth/passkey/start"
+      body: "*"
+    };
+
+    option(gnostic.openapi.v3.operation) = {
+      security: {}
+    };
+  }
+
+  // 完成 Passkey 登录(公开)
+  rpc CompletePasskeyLogin (authentication.service.v1.CompletePasskeyLoginRequest) returns (authentication.service.v1.LoginResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/auth/passkey/complete"
+      body: "*"
+    };
+
+    option(gnostic.openapi.v3.operation) = {
+      security: {}
+    };
+  }
+
   // 发送找回密码验证码(公开)
   rpc SendPasswordResetCode (authentication.service.v1.SendVerificationCodeRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {

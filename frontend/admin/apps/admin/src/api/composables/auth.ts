@@ -90,6 +90,30 @@ export async function loginByOtp(
   return apiClient.authenticationService.LoginByOtp(req);
 }
 
+export async function startPasskeyLoginApi(): Promise<{
+  operationId: string;
+  optionsJson: string;
+}> {
+  const resp = await apiClient.authenticationService.StartPasskeyLogin({});
+  return {
+    operationId: resp.operationId ?? '',
+    optionsJson: resp.optionsJson ?? '',
+  };
+}
+
+export async function completePasskeyLoginApi(req: {
+  operationId: string;
+  responseJson: string;
+  clientType?: string;
+  deviceId?: string;
+}): Promise<authenticationservicev1_LoginResponse> {
+  return apiClient.authenticationService.CompletePasskeyLogin({
+    clientType: 'ADMIN',
+    deviceId: '',
+    ...req,
+  } as never) as Promise<authenticationservicev1_LoginResponse>;
+}
+
 export const otpLoginMutation = queryClient.getMutationCache().build(
   queryClient,
   {

@@ -52,6 +52,8 @@ type AuthenticationService struct {
 
 	// 验证码缓存与邮件发送（自助注册 / 找回密码 / 邮箱换绑）
 	verificationCodeCache   *data.VerificationCodeCache
+	// webauthnService Passkey 优先登录用（wiring 构造后注入）。
+	webauthnService *WebauthnService
 	notificationChannelRepo *data.NotificationChannelRepo
 	transactionalMailer     *TransactionMailer
 
@@ -480,6 +482,77 @@ func (s *AuthenticationService) issueMfaChallenge(
 }
 
 // doGrantTypePassword 处理授权类型 - 密码
+// SetWebauthnService 注入 Passkey 服务（wiring 构造完成后调用）。
+func (s *AuthenticationService) SetWebauthnService(w *WebauthnService) {
+	s.webauthnService = w
+}
+
+// StartPasskeyLogin Passkey 优先登录第一步：无用户名断言挑战（公开）。
+func (s *AuthenticationService) StartPasskeyLogin(ctx context.Context, _ *emptypb.Empty) (*authenticationV1.StartPasskeyLoginResponse, error) {
+	if s.webauthnService == nil {
+		return nil, authenticationV1.ErrorServiceUnavailable("passkey login is not available")
+	}
+	opID, optionsJSON, err := s.webauthnService.BeginDiscoverableLogin(ctx, 0)
+	if err != nil {
+		s.log.Warnf("start passkey login failed: %s", err.Error())
+		return nil, authenticationV1.ErrorServiceUnavailable("passkey login is not available")
+	}
+	return &authenticationV1.StartPasskeyLoginResponse{
+		OperationId: opID,
+		OptionsJson: optionsJSON,
+	}, nil
+}
+
+// CompletePasskeyLogin Passkey 优先登录第二步：断言校验 → 凭据反查用户 →
+// 登录流程状态机（网络策略/风控/MFA 闸门/令牌签发与密码登录同路径）。
+func (s *AuthenticationService) CompletePasskeyLogin(ctx context.Context, req *authenticationV1.CompletePasskeyLoginRequest) (*authenticationV1.LoginResponse, error) {
+	if s.webauthnService == nil {
+		return nil, authenticationV1.ErrorServiceUnavailable("passkey login is not available")
+	}
+	if req.GetOperationId() == "" || req.GetResponseJson() == "" {
+		return nil, authenticationV1.ErrorBadRequest("operation_id and response_json are required")
+	}
+
+	clientIP := clientIPFromContext(ctx)
+	if nperr := networkpolicy.CheckLoginIP(clientIP); nperr != nil {
+		s.log.Warnf("passkey login blocked by network policy: ip=%s", clientIP)
+		return nil, authenticationV1.ErrorForbidden("login from this network is not allowed")
+	}
+
+	userID, credID, err := s.webauthnService.FinishDiscoverableLogin(ctx, 0, req.GetOperationId(), []byte(req.GetResponseJson()))
+	if err != nil {
+		return nil, authenticationV1.ErrorBadRequest("passkey assertion rejected: %s", err.Error())
+	}
+
+	user, err := s.userRepo.Get(ctx, &identityV1.GetUserRequest{
+		QueryBy: &identityV1.GetUserRequest_Id{Id: userID},
+	})
+	if err != nil || user == nil {
+		return nil, authenticationV1.ErrorNotFound("user not found")
+	}
+	if user.GetStatus() != identityV1.User_NORMAL {
+		return nil, authenticationV1.ErrorForbidden("account is disabled")
+	}
+
+	flow := newLoginFlow(s, ctx, user)
+	flow.deviceFingerprint = req.GetDeviceId()
+	if ferr := flow.evaluateRisk(); ferr != nil {
+		return nil, ferr
+	}
+
+	return flow.finalize(finalizeParams{
+		ClientType:  req.GetClientType(),
+		ClientID:    req.GetClientId(),
+		DeviceID:    req.GetDeviceId(),
+		DeviceToken: req.GetDeviceToken(),
+		DpopJkt:     req.GetDpopJkt(),
+		MtlsX5TS256: req.GetMtlsX5Ts256(),
+		GrantType:   "passkey",
+		AuthMethod:  "passkey",
+		HookExtra:   map[string]any{"credential_id": credID},
+	})
+}
+
 func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *authenticationV1.LoginRequest) (*authenticationV1.LoginResponse, error) {
 	username := req.GetUsername()
 	clientIP := clientIPFromContext(ctx)

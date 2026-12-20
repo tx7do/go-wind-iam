@@ -262,6 +262,20 @@ func (_c *ApplicationCreate) SetNillableSamlConfigJSON(v *string) *ApplicationCr
 	return _c
 }
 
+// SetRegistrationTokenHash sets the "registration_token_hash" field.
+func (_c *ApplicationCreate) SetRegistrationTokenHash(v string) *ApplicationCreate {
+	_c.mutation.SetRegistrationTokenHash(v)
+	return _c
+}
+
+// SetNillableRegistrationTokenHash sets the "registration_token_hash" field if the given value is not nil.
+func (_c *ApplicationCreate) SetNillableRegistrationTokenHash(v *string) *ApplicationCreate {
+	if v != nil {
+		_c.SetRegistrationTokenHash(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *ApplicationCreate) SetID(v int64) *ApplicationCreate {
 	_c.mutation.SetID(v)
@@ -470,6 +484,10 @@ func (_c *ApplicationCreate) createSpec() (*Application, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.SamlConfigJSON(); ok {
 		_spec.SetField(application.FieldSamlConfigJSON, field.TypeString, value)
 		_node.SamlConfigJSON = &value
+	}
+	if value, ok := _c.mutation.RegistrationTokenHash(); ok {
+		_spec.SetField(application.FieldRegistrationTokenHash, field.TypeString, value)
+		_node.RegistrationTokenHash = &value
 	}
 	return _node, _spec
 }
@@ -838,6 +856,24 @@ func (u *ApplicationUpsert) UpdateSamlConfigJSON() *ApplicationUpsert {
 // ClearSamlConfigJSON clears the value of the "saml_config_json" field.
 func (u *ApplicationUpsert) ClearSamlConfigJSON() *ApplicationUpsert {
 	u.SetNull(application.FieldSamlConfigJSON)
+	return u
+}
+
+// SetRegistrationTokenHash sets the "registration_token_hash" field.
+func (u *ApplicationUpsert) SetRegistrationTokenHash(v string) *ApplicationUpsert {
+	u.Set(application.FieldRegistrationTokenHash, v)
+	return u
+}
+
+// UpdateRegistrationTokenHash sets the "registration_token_hash" field to the value that was provided on create.
+func (u *ApplicationUpsert) UpdateRegistrationTokenHash() *ApplicationUpsert {
+	u.SetExcluded(application.FieldRegistrationTokenHash)
+	return u
+}
+
+// ClearRegistrationTokenHash clears the value of the "registration_token_hash" field.
+func (u *ApplicationUpsert) ClearRegistrationTokenHash() *ApplicationUpsert {
+	u.SetNull(application.FieldRegistrationTokenHash)
 	return u
 }
 
@@ -1260,6 +1296,27 @@ func (u *ApplicationUpsertOne) UpdateSamlConfigJSON() *ApplicationUpsertOne {
 func (u *ApplicationUpsertOne) ClearSamlConfigJSON() *ApplicationUpsertOne {
 	return u.Update(func(s *ApplicationUpsert) {
 		s.ClearSamlConfigJSON()
+	})
+}
+
+// SetRegistrationTokenHash sets the "registration_token_hash" field.
+func (u *ApplicationUpsertOne) SetRegistrationTokenHash(v string) *ApplicationUpsertOne {
+	return u.Update(func(s *ApplicationUpsert) {
+		s.SetRegistrationTokenHash(v)
+	})
+}
+
+// UpdateRegistrationTokenHash sets the "registration_token_hash" field to the value that was provided on create.
+func (u *ApplicationUpsertOne) UpdateRegistrationTokenHash() *ApplicationUpsertOne {
+	return u.Update(func(s *ApplicationUpsert) {
+		s.UpdateRegistrationTokenHash()
+	})
+}
+
+// ClearRegistrationTokenHash clears the value of the "registration_token_hash" field.
+func (u *ApplicationUpsertOne) ClearRegistrationTokenHash() *ApplicationUpsertOne {
+	return u.Update(func(s *ApplicationUpsert) {
+		s.ClearRegistrationTokenHash()
 	})
 }
 
@@ -1848,6 +1905,27 @@ func (u *ApplicationUpsertBulk) UpdateSamlConfigJSON() *ApplicationUpsertBulk {
 func (u *ApplicationUpsertBulk) ClearSamlConfigJSON() *ApplicationUpsertBulk {
 	return u.Update(func(s *ApplicationUpsert) {
 		s.ClearSamlConfigJSON()
+	})
+}
+
+// SetRegistrationTokenHash sets the "registration_token_hash" field.
+func (u *ApplicationUpsertBulk) SetRegistrationTokenHash(v string) *ApplicationUpsertBulk {
+	return u.Update(func(s *ApplicationUpsert) {
+		s.SetRegistrationTokenHash(v)
+	})
+}
+
+// UpdateRegistrationTokenHash sets the "registration_token_hash" field to the value that was provided on create.
+func (u *ApplicationUpsertBulk) UpdateRegistrationTokenHash() *ApplicationUpsertBulk {
+	return u.Update(func(s *ApplicationUpsert) {
+		s.UpdateRegistrationTokenHash()
+	})
+}
+
+// ClearRegistrationTokenHash clears the value of the "registration_token_hash" field.
+func (u *ApplicationUpsertBulk) ClearRegistrationTokenHash() *ApplicationUpsertBulk {
+	return u.Update(func(s *ApplicationUpsert) {
+		s.ClearRegistrationTokenHash()
 	})
 }
 

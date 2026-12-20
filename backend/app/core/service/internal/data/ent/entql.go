@@ -147,26 +147,27 @@ var schemaGraph = func() *sqlgraph.Schema {
 		},
 		Type: "Application",
 		Fields: map[string]*sqlgraph.FieldSpec{
-			application.FieldCreatedAt:            {Type: field.TypeTime, Column: application.FieldCreatedAt},
-			application.FieldUpdatedAt:            {Type: field.TypeTime, Column: application.FieldUpdatedAt},
-			application.FieldDeletedAt:            {Type: field.TypeTime, Column: application.FieldDeletedAt},
-			application.FieldCreatedBy:            {Type: field.TypeInt64, Column: application.FieldCreatedBy},
-			application.FieldUpdatedBy:            {Type: field.TypeInt64, Column: application.FieldUpdatedBy},
-			application.FieldDeletedBy:            {Type: field.TypeInt64, Column: application.FieldDeletedBy},
-			application.FieldRemark:               {Type: field.TypeString, Column: application.FieldRemark},
-			application.FieldTenantID:             {Type: field.TypeInt64, Column: application.FieldTenantID},
-			application.FieldName:                 {Type: field.TypeString, Column: application.FieldName},
-			application.FieldClientID:             {Type: field.TypeString, Column: application.FieldClientID},
-			application.FieldClientSecretHash:     {Type: field.TypeString, Column: application.FieldClientSecretHash},
-			application.FieldRedirectUris:         {Type: field.TypeJSON, Column: application.FieldRedirectUris},
-			application.FieldGrantTypes:           {Type: field.TypeJSON, Column: application.FieldGrantTypes},
-			application.FieldScopes:               {Type: field.TypeJSON, Column: application.FieldScopes},
-			application.FieldBackchannelLogoutURI: {Type: field.TypeString, Column: application.FieldBackchannelLogoutURI},
-			application.FieldLogoURL:              {Type: field.TypeString, Column: application.FieldLogoURL},
-			application.FieldDescription:          {Type: field.TypeString, Column: application.FieldDescription},
-			application.FieldStatus:               {Type: field.TypeString, Column: application.FieldStatus},
-			application.FieldCustomClaimsJSON:     {Type: field.TypeString, Column: application.FieldCustomClaimsJSON},
-			application.FieldSamlConfigJSON:       {Type: field.TypeString, Column: application.FieldSamlConfigJSON},
+			application.FieldCreatedAt:             {Type: field.TypeTime, Column: application.FieldCreatedAt},
+			application.FieldUpdatedAt:             {Type: field.TypeTime, Column: application.FieldUpdatedAt},
+			application.FieldDeletedAt:             {Type: field.TypeTime, Column: application.FieldDeletedAt},
+			application.FieldCreatedBy:             {Type: field.TypeInt64, Column: application.FieldCreatedBy},
+			application.FieldUpdatedBy:             {Type: field.TypeInt64, Column: application.FieldUpdatedBy},
+			application.FieldDeletedBy:             {Type: field.TypeInt64, Column: application.FieldDeletedBy},
+			application.FieldRemark:                {Type: field.TypeString, Column: application.FieldRemark},
+			application.FieldTenantID:              {Type: field.TypeInt64, Column: application.FieldTenantID},
+			application.FieldName:                  {Type: field.TypeString, Column: application.FieldName},
+			application.FieldClientID:              {Type: field.TypeString, Column: application.FieldClientID},
+			application.FieldClientSecretHash:      {Type: field.TypeString, Column: application.FieldClientSecretHash},
+			application.FieldRedirectUris:          {Type: field.TypeJSON, Column: application.FieldRedirectUris},
+			application.FieldGrantTypes:            {Type: field.TypeJSON, Column: application.FieldGrantTypes},
+			application.FieldScopes:                {Type: field.TypeJSON, Column: application.FieldScopes},
+			application.FieldBackchannelLogoutURI:  {Type: field.TypeString, Column: application.FieldBackchannelLogoutURI},
+			application.FieldLogoURL:               {Type: field.TypeString, Column: application.FieldLogoURL},
+			application.FieldDescription:           {Type: field.TypeString, Column: application.FieldDescription},
+			application.FieldStatus:                {Type: field.TypeString, Column: application.FieldStatus},
+			application.FieldCustomClaimsJSON:      {Type: field.TypeString, Column: application.FieldCustomClaimsJSON},
+			application.FieldSamlConfigJSON:        {Type: field.TypeString, Column: application.FieldSamlConfigJSON},
+			application.FieldRegistrationTokenHash: {Type: field.TypeString, Column: application.FieldRegistrationTokenHash},
 		},
 	}
 	graph.Nodes[3] = &sqlgraph.Node{
@@ -2155,6 +2156,11 @@ func (f *ApplicationFilter) WhereCustomClaimsJSON(p entql.StringP) {
 // WhereSamlConfigJSON applies the entql string predicate on the saml_config_json field.
 func (f *ApplicationFilter) WhereSamlConfigJSON(p entql.StringP) {
 	f.Where(p.Field(application.FieldSamlConfigJSON))
+}
+
+// WhereRegistrationTokenHash applies the entql string predicate on the registration_token_hash field.
+func (f *ApplicationFilter) WhereRegistrationTokenHash(p entql.StringP) {
+	f.Where(p.Field(application.FieldRegistrationTokenHash))
 }
 
 // addPredicate implements the predicateAdder interface.

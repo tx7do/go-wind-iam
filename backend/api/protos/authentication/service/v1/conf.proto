@@ -112,6 +112,9 @@ message Protocol {
   string issuer = 1;
   // OIDC 签名私钥文件路径（PEM）；空表示用内置开发密钥（生产必须替换）
   string signing_key_file = 2;
+  // 动态客户端注册（RFC 7591）初始访问令牌；空=开放注册（任何人可注册），
+  // 非空=POST /oauth2/v2/register 必须带 Bearer 且精确匹配。生产建议设置。
+  string dcr_initial_access_token = 3;
 }
 
 // 会话 Cookie 配置。

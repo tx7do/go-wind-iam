@@ -21,6 +21,9 @@ type DiscoveryDocument struct {
 	IntrospectionEndpoint       string `json:"introspection_endpoint,omitempty"`
 	DeviceAuthorizationEndpoint string `json:"device_authorization_endpoint,omitempty"`
 
+	// 动态客户端注册（RFC 7591/7592）。
+	RegistrationEndpoint string `json:"registration_endpoint,omitempty"`
+
 	// TokenExchange / RFC 8693 扩展声明。
 	TokenEndpointAuthMethodsSupported []string `json:"token_endpoint_auth_methods_supported,omitempty"`
 	TokenExchangeSupported            bool     `json:"token_exchange_supported,omitempty"`
@@ -37,6 +40,8 @@ const (
 	PathLogin     = "/oauth2/v2/login" // 内置登录页表单提交端点(非协议端点)
 	// PathIntrospection 令牌自检端点(RFC 7662 §2;client 认证后查询令牌状态)。
 	PathIntrospection = "/oauth2/v2/token/introspection"
+	// PathRegister 动态客户端注册端点(RFC 7591;管理子端点为 /{client_id})。
+	PathRegister = "/oauth2/v2/register"
 	// PathDevice 设备授权码验证/批准页(RFC 8628 §3.3)。
 	PathDevice  = "/oauth2/v2/device"
 	PathLogout  = "/oauth2/v2/logout"  // RP 发起的单点登出(front-channel 简化版)
@@ -70,6 +75,7 @@ func NewDiscoveryDocument(issuer string) *DiscoveryDocument {
 
 		IntrospectionEndpoint:             issuer + PathIntrospection,
 		DeviceAuthorizationEndpoint:       issuer + PathDevice,
+		RegistrationEndpoint:              issuer + PathRegister,
 		TokenEndpointAuthMethodsSupported: []string{"client_secret_post", "client_secret_basic"},
 		TokenExchangeSupported:            true,
 		TokenTypesSupported:               []string{TokenTypeAccessToken},

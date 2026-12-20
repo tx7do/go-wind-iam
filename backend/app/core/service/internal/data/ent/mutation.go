@@ -3922,40 +3922,41 @@ func (m *ApiAuditLogMutation) ResetEdge(name string) error {
 // ApplicationMutation represents an operation that mutates the Application nodes in the graph.
 type ApplicationMutation struct {
 	config
-	op                     Op
-	typ                    string
-	id                     *int64
-	created_at             *time.Time
-	updated_at             *time.Time
-	deleted_at             *time.Time
-	created_by             *int64
-	addcreated_by          *int64
-	updated_by             *int64
-	addupdated_by          *int64
-	deleted_by             *int64
-	adddeleted_by          *int64
-	remark                 *string
-	tenant_id              *int64
-	addtenant_id           *int64
-	name                   *string
-	client_id              *string
-	client_secret_hash     *string
-	redirect_uris          *[]string
-	appendredirect_uris    []string
-	grant_types            *[]string
-	appendgrant_types      []string
-	scopes                 *[]string
-	appendscopes           []string
-	backchannel_logout_uri *string
-	logo_url               *string
-	description            *string
-	status                 *string
-	custom_claims_json     *string
-	saml_config_json       *string
-	clearedFields          map[string]struct{}
-	done                   bool
-	oldValue               func(context.Context) (*Application, error)
-	predicates             []predicate.Application
+	op                      Op
+	typ                     string
+	id                      *int64
+	created_at              *time.Time
+	updated_at              *time.Time
+	deleted_at              *time.Time
+	created_by              *int64
+	addcreated_by           *int64
+	updated_by              *int64
+	addupdated_by           *int64
+	deleted_by              *int64
+	adddeleted_by           *int64
+	remark                  *string
+	tenant_id               *int64
+	addtenant_id            *int64
+	name                    *string
+	client_id               *string
+	client_secret_hash      *string
+	redirect_uris           *[]string
+	appendredirect_uris     []string
+	grant_types             *[]string
+	appendgrant_types       []string
+	scopes                  *[]string
+	appendscopes            []string
+	backchannel_logout_uri  *string
+	logo_url                *string
+	description             *string
+	status                  *string
+	custom_claims_json      *string
+	saml_config_json        *string
+	registration_token_hash *string
+	clearedFields           map[string]struct{}
+	done                    bool
+	oldValue                func(context.Context) (*Application, error)
+	predicates              []predicate.Application
 }
 
 var _ ent.Mutation = (*ApplicationMutation)(nil)
@@ -5066,6 +5067,55 @@ func (m *ApplicationMutation) ResetSamlConfigJSON() {
 	delete(m.clearedFields, application.FieldSamlConfigJSON)
 }
 
+// SetRegistrationTokenHash sets the "registration_token_hash" field.
+func (m *ApplicationMutation) SetRegistrationTokenHash(s string) {
+	m.registration_token_hash = &s
+}
+
+// RegistrationTokenHash returns the value of the "registration_token_hash" field in the mutation.
+func (m *ApplicationMutation) RegistrationTokenHash() (r string, exists bool) {
+	v := m.registration_token_hash
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRegistrationTokenHash returns the old "registration_token_hash" field's value of the Application entity.
+// If the Application object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApplicationMutation) OldRegistrationTokenHash(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRegistrationTokenHash is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRegistrationTokenHash requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRegistrationTokenHash: %w", err)
+	}
+	return oldValue.RegistrationTokenHash, nil
+}
+
+// ClearRegistrationTokenHash clears the value of the "registration_token_hash" field.
+func (m *ApplicationMutation) ClearRegistrationTokenHash() {
+	m.registration_token_hash = nil
+	m.clearedFields[application.FieldRegistrationTokenHash] = struct{}{}
+}
+
+// RegistrationTokenHashCleared returns if the "registration_token_hash" field was cleared in this mutation.
+func (m *ApplicationMutation) RegistrationTokenHashCleared() bool {
+	_, ok := m.clearedFields[application.FieldRegistrationTokenHash]
+	return ok
+}
+
+// ResetRegistrationTokenHash resets all changes to the "registration_token_hash" field.
+func (m *ApplicationMutation) ResetRegistrationTokenHash() {
+	m.registration_token_hash = nil
+	delete(m.clearedFields, application.FieldRegistrationTokenHash)
+}
+
 // Where appends a list predicates to the ApplicationMutation builder.
 func (m *ApplicationMutation) Where(ps ...predicate.Application) {
 	m.predicates = append(m.predicates, ps...)
@@ -5100,7 +5150,7 @@ func (m *ApplicationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ApplicationMutation) Fields() []string {
-	fields := make([]string, 0, 20)
+	fields := make([]string, 0, 21)
 	if m.created_at != nil {
 		fields = append(fields, application.FieldCreatedAt)
 	}
@@ -5161,6 +5211,9 @@ func (m *ApplicationMutation) Fields() []string {
 	if m.saml_config_json != nil {
 		fields = append(fields, application.FieldSamlConfigJSON)
 	}
+	if m.registration_token_hash != nil {
+		fields = append(fields, application.FieldRegistrationTokenHash)
+	}
 	return fields
 }
 
@@ -5209,6 +5262,8 @@ func (m *ApplicationMutation) Field(name string) (ent.Value, bool) {
 		return m.CustomClaimsJSON()
 	case application.FieldSamlConfigJSON:
 		return m.SamlConfigJSON()
+	case application.FieldRegistrationTokenHash:
+		return m.RegistrationTokenHash()
 	}
 	return nil, false
 }
@@ -5258,6 +5313,8 @@ func (m *ApplicationMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldCustomClaimsJSON(ctx)
 	case application.FieldSamlConfigJSON:
 		return m.OldSamlConfigJSON(ctx)
+	case application.FieldRegistrationTokenHash:
+		return m.OldRegistrationTokenHash(ctx)
 	}
 	return nil, fmt.Errorf("unknown Application field %s", name)
 }
@@ -5407,6 +5464,13 @@ func (m *ApplicationMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetSamlConfigJSON(v)
 		return nil
+	case application.FieldRegistrationTokenHash:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRegistrationTokenHash(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Application field %s", name)
 }
@@ -5524,6 +5588,9 @@ func (m *ApplicationMutation) ClearedFields() []string {
 	if m.FieldCleared(application.FieldSamlConfigJSON) {
 		fields = append(fields, application.FieldSamlConfigJSON)
 	}
+	if m.FieldCleared(application.FieldRegistrationTokenHash) {
+		fields = append(fields, application.FieldRegistrationTokenHash)
+	}
 	return fields
 }
 
@@ -5573,6 +5640,9 @@ func (m *ApplicationMutation) ClearField(name string) error {
 		return nil
 	case application.FieldSamlConfigJSON:
 		m.ClearSamlConfigJSON()
+		return nil
+	case application.FieldRegistrationTokenHash:
+		m.ClearRegistrationTokenHash()
 		return nil
 	}
 	return fmt.Errorf("unknown Application nullable field %s", name)
@@ -5641,6 +5711,9 @@ func (m *ApplicationMutation) ResetField(name string) error {
 		return nil
 	case application.FieldSamlConfigJSON:
 		m.ResetSamlConfigJSON()
+		return nil
+	case application.FieldRegistrationTokenHash:
+		m.ResetRegistrationTokenHash()
 		return nil
 	}
 	return fmt.Errorf("unknown Application field %s", name)

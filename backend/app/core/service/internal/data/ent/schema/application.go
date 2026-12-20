@@ -89,6 +89,11 @@ func (Application) Fields() []ent.Field {
 			Optional().
 			Nillable(),
 
+		field.Text("registration_token_hash").
+			Comment("动态客户端注册(RFC 7591/7592)的 registration_access_token sha256 hash;空=非动态注册").
+			Optional().
+			Nillable(),
+
 	}
 }
 

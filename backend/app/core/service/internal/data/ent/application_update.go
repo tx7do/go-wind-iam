@@ -384,6 +384,26 @@ func (_u *ApplicationUpdate) ClearSamlConfigJSON() *ApplicationUpdate {
 	return _u
 }
 
+// SetRegistrationTokenHash sets the "registration_token_hash" field.
+func (_u *ApplicationUpdate) SetRegistrationTokenHash(v string) *ApplicationUpdate {
+	_u.mutation.SetRegistrationTokenHash(v)
+	return _u
+}
+
+// SetNillableRegistrationTokenHash sets the "registration_token_hash" field if the given value is not nil.
+func (_u *ApplicationUpdate) SetNillableRegistrationTokenHash(v *string) *ApplicationUpdate {
+	if v != nil {
+		_u.SetRegistrationTokenHash(*v)
+	}
+	return _u
+}
+
+// ClearRegistrationTokenHash clears the value of the "registration_token_hash" field.
+func (_u *ApplicationUpdate) ClearRegistrationTokenHash() *ApplicationUpdate {
+	_u.mutation.ClearRegistrationTokenHash()
+	return _u
+}
+
 // Mutation returns the ApplicationMutation object of the builder.
 func (_u *ApplicationUpdate) Mutation() *ApplicationMutation {
 	return _u.mutation
@@ -568,6 +588,12 @@ func (_u *ApplicationUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if _u.mutation.SamlConfigJSONCleared() {
 		_spec.ClearField(application.FieldSamlConfigJSON, field.TypeString)
+	}
+	if value, ok := _u.mutation.RegistrationTokenHash(); ok {
+		_spec.SetField(application.FieldRegistrationTokenHash, field.TypeString, value)
+	}
+	if _u.mutation.RegistrationTokenHashCleared() {
+		_spec.ClearField(application.FieldRegistrationTokenHash, field.TypeString)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -945,6 +971,26 @@ func (_u *ApplicationUpdateOne) ClearSamlConfigJSON() *ApplicationUpdateOne {
 	return _u
 }
 
+// SetRegistrationTokenHash sets the "registration_token_hash" field.
+func (_u *ApplicationUpdateOne) SetRegistrationTokenHash(v string) *ApplicationUpdateOne {
+	_u.mutation.SetRegistrationTokenHash(v)
+	return _u
+}
+
+// SetNillableRegistrationTokenHash sets the "registration_token_hash" field if the given value is not nil.
+func (_u *ApplicationUpdateOne) SetNillableRegistrationTokenHash(v *string) *ApplicationUpdateOne {
+	if v != nil {
+		_u.SetRegistrationTokenHash(*v)
+	}
+	return _u
+}
+
+// ClearRegistrationTokenHash clears the value of the "registration_token_hash" field.
+func (_u *ApplicationUpdateOne) ClearRegistrationTokenHash() *ApplicationUpdateOne {
+	_u.mutation.ClearRegistrationTokenHash()
+	return _u
+}
+
 // Mutation returns the ApplicationMutation object of the builder.
 func (_u *ApplicationUpdateOne) Mutation() *ApplicationMutation {
 	return _u.mutation
@@ -1159,6 +1205,12 @@ func (_u *ApplicationUpdateOne) sqlSave(ctx context.Context) (_node *Application
 	}
 	if _u.mutation.SamlConfigJSONCleared() {
 		_spec.ClearField(application.FieldSamlConfigJSON, field.TypeString)
+	}
+	if value, ok := _u.mutation.RegistrationTokenHash(); ok {
+		_spec.SetField(application.FieldRegistrationTokenHash, field.TypeString, value)
+	}
+	if _u.mutation.RegistrationTokenHashCleared() {
+		_spec.ClearField(application.FieldRegistrationTokenHash, field.TypeString)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Application{config: _u.config}

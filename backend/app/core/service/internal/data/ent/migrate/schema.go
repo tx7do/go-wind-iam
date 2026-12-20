@@ -184,6 +184,7 @@ var (
 		{Name: "status", Type: field.TypeString, Comment: "状态（ON/OFF；string 与 DTO 直通，非管理枚举域）", Default: "ON"},
 		{Name: "custom_claims_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Comment: "自定义 claims 注入(JSON object 文本;键值对并入该应用的 id_token/access_token,协议保留键不覆盖)"},
 		{Name: "saml_config_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Comment: "SAML SP 配置(JSON object 文本;spEntityId/acsUrl/nameIdFormat;本系统作为 SAML IdP 对该 SP 签发断言)"},
+		{Name: "registration_token_hash", Type: field.TypeString, Nullable: true, Size: 2147483647, Comment: "动态客户端注册(RFC 7591/7592)的 registration_access_token sha256 hash;空=非动态注册"},
 	}
 	// IamApplicationsTable holds the schema information for the "iam_applications" table.
 	IamApplicationsTable = &schema.Table{

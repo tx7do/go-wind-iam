@@ -2,6 +2,7 @@ package data
 
 import (
 	"context"
+	"os"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -298,4 +299,124 @@ func (r *ApplicationRepo) UpdateClientSecretHash(ctx context.Context, id int64, 
 		SetClientSecretHash(hash).
 		SetUpdatedAt(time.Now()).
 		Exec(ctx)
+}
+
+// ═══════════════ 动态客户端注册（RFC 7591/7592 专用） ═══════════════
+// 刻意不走管理台 DTO/proto：registration_token_hash 是内部凭据哈希，
+// 不进 copier 映射即不进任何管理端响应。
+
+// DynamicClientRow 动态注册读路径的窄投影（不含 hash 原文）。
+type DynamicClientRow struct {
+	ID                   int64
+	TenantID             int64
+	ClientID             string
+	ClientSecretHash     string
+	ClientName           string
+	RedirectUris         []string
+	GrantTypes           []string
+	Scopes               []string
+	TokenEndpointAuth    string
+	RegistrationTokenSet bool
+	Status               string
+}
+
+// CreateDynamicClient 动态注册建行：client_id/secret hash/注册令牌 hash 一次写入。
+// token_endpoint_auth_method 无独立列——机密性由 clientSecretHash 是否为空表达
+// （空即 public client，响应侧据此回填 none）。
+func (r *ApplicationRepo) CreateDynamicClient(
+	ctx context.Context,
+	clientID, name, clientSecretHash, registrationTokenHash string,
+	redirectUris, grantTypes, scopes []string,
+) (*DynamicClientRow, error) {
+	if name == "" {
+		name = "dcr-" + clientID
+	}
+	builder := r.entClient.Client().Application.Create().
+		SetName(name).
+		SetClientID(clientID).
+		SetClientSecretHash(clientSecretHash).
+		SetRedirectUris(redirectUris).
+		SetGrantTypes(grantTypes).
+		SetScopes(scopes).
+		SetStatus("ON").
+		SetCreatedAt(time.Now())
+	if registrationTokenHash != "" {
+		builder = builder.SetRegistrationTokenHash(registrationTokenHash)
+	}
+	ret, err := builder.Save(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return DynamicRowOf(ret), nil
+}
+
+// GetDynamicClient 按 client_id 读动态注册投影；非动态注册行(registration_token_hash
+// 空)返回 ErrNotExist——管理端点不得操作手工建的应用。
+func (r *ApplicationRepo) GetDynamicClient(ctx context.Context, clientID string) (*DynamicClientRow, error) {
+	row, err := r.GetByClientID(ctx, clientID)
+	if err != nil {
+		return nil, err
+	}
+	if row.RegistrationTokenHash == nil || *row.RegistrationTokenHash == "" {
+		return nil, os.ErrNotExist
+	}
+	return DynamicRowOf(row), nil
+}
+
+// UpdateDynamicClient 动态注册更新（仅白名单字段；name/status 不在 DCR 可改域）。
+func (r *ApplicationRepo) UpdateDynamicClient(
+	ctx context.Context, clientID string,
+	redirectUris, grantTypes, scopes []string,
+) error {
+	return r.entClient.Client().Application.Update().
+		Where(application.ClientIDEQ(clientID)).
+		SetRedirectUris(redirectUris).
+		SetGrantTypes(grantTypes).
+		SetScopes(scopes).
+		SetUpdatedAt(time.Now()).
+		Exec(ctx)
+}
+
+// DeleteDynamicClient 软删动态注册的应用（RFC 7592 §2.5）。
+func (r *ApplicationRepo) DeleteDynamicClient(ctx context.Context, clientID string) error {
+	now := time.Now()
+	return r.entClient.Client().Application.Update().
+		Where(application.ClientIDEQ(clientID)).
+		SetDeletedAt(now).
+		SetUpdatedAt(now).
+		Exec(ctx)
+}
+
+// DynamicRowOf ent 行 → 窄投影（导出：service 层 DCR 校验复用）。
+func DynamicRowOf(row *ent.Application) *DynamicClientRow {
+	tokenSet := row.RegistrationTokenHash != nil && *row.RegistrationTokenHash != ""
+	secretHash := ""
+	if row.ClientSecretHash != nil {
+		secretHash = *row.ClientSecretHash
+	}
+	auth := "client_secret_basic"
+	if secretHash == "" {
+		auth = "none"
+	}
+	status := "ON"
+	if row.Status != nil {
+		status = *row.Status
+	}
+	var tenantID int64
+	if row.TenantID != nil {
+		tenantID = *row.TenantID
+	}
+	return &DynamicClientRow{
+		ID:                   row.ID,
+		TenantID:             tenantID,
+		ClientID:             row.ClientID,
+		ClientSecretHash:     secretHash,
+		ClientName:           row.Name,
+		RedirectUris:         row.RedirectUris,
+		GrantTypes:           row.GrantTypes,
+		Scopes:               row.Scopes,
+		TokenEndpointAuth:    auth,
+		RegistrationTokenSet: tokenSet,
+		Status:               status,
+	}
 }

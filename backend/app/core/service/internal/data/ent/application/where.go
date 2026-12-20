@@ -139,6 +139,11 @@ func SamlConfigJSON(v string) predicate.Application {
 	return predicate.Application(sql.FieldEQ(FieldSamlConfigJSON, v))
 }
 
+// RegistrationTokenHash applies equality check predicate on the "registration_token_hash" field. It's identical to RegistrationTokenHashEQ.
+func RegistrationTokenHash(v string) predicate.Application {
+	return predicate.Application(sql.FieldEQ(FieldRegistrationTokenHash, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Application {
 	return predicate.Application(sql.FieldEQ(FieldCreatedAt, v))
@@ -1187,6 +1192,81 @@ func SamlConfigJSONEqualFold(v string) predicate.Application {
 // SamlConfigJSONContainsFold applies the ContainsFold predicate on the "saml_config_json" field.
 func SamlConfigJSONContainsFold(v string) predicate.Application {
 	return predicate.Application(sql.FieldContainsFold(FieldSamlConfigJSON, v))
+}
+
+// RegistrationTokenHashEQ applies the EQ predicate on the "registration_token_hash" field.
+func RegistrationTokenHashEQ(v string) predicate.Application {
+	return predicate.Application(sql.FieldEQ(FieldRegistrationTokenHash, v))
+}
+
+// RegistrationTokenHashNEQ applies the NEQ predicate on the "registration_token_hash" field.
+func RegistrationTokenHashNEQ(v string) predicate.Application {
+	return predicate.Application(sql.FieldNEQ(FieldRegistrationTokenHash, v))
+}
+
+// RegistrationTokenHashIn applies the In predicate on the "registration_token_hash" field.
+func RegistrationTokenHashIn(vs ...string) predicate.Application {
+	return predicate.Application(sql.FieldIn(FieldRegistrationTokenHash, vs...))
+}
+
+// RegistrationTokenHashNotIn applies the NotIn predicate on the "registration_token_hash" field.
+func RegistrationTokenHashNotIn(vs ...string) predicate.Application {
+	return predicate.Application(sql.FieldNotIn(FieldRegistrationTokenHash, vs...))
+}
+
+// RegistrationTokenHashGT applies the GT predicate on the "registration_token_hash" field.
+func RegistrationTokenHashGT(v string) predicate.Application {
+	return predicate.Application(sql.FieldGT(FieldRegistrationTokenHash, v))
+}
+
+// RegistrationTokenHashGTE applies the GTE predicate on the "registration_token_hash" field.
+func RegistrationTokenHashGTE(v string) predicate.Application {
+	return predicate.Application(sql.FieldGTE(FieldRegistrationTokenHash, v))
+}
+
+// RegistrationTokenHashLT applies the LT predicate on the "registration_token_hash" field.
+func RegistrationTokenHashLT(v string) predicate.Application {
+	return predicate.Application(sql.FieldLT(FieldRegistrationTokenHash, v))
+}
+
+// RegistrationTokenHashLTE applies the LTE predicate on the "registration_token_hash" field.
+func RegistrationTokenHashLTE(v string) predicate.Application {
+	return predicate.Application(sql.FieldLTE(FieldRegistrationTokenHash, v))
+}
+
+// RegistrationTokenHashContains applies the Contains predicate on the "registration_token_hash" field.
+func RegistrationTokenHashContains(v string) predicate.Application {
+	return predicate.Application(sql.FieldContains(FieldRegistrationTokenHash, v))
+}
+
+// RegistrationTokenHashHasPrefix applies the HasPrefix predicate on the "registration_token_hash" field.
+func RegistrationTokenHashHasPrefix(v string) predicate.Application {
+	return predicate.Application(sql.FieldHasPrefix(FieldRegistrationTokenHash, v))
+}
+
+// RegistrationTokenHashHasSuffix applies the HasSuffix predicate on the "registration_token_hash" field.
+func RegistrationTokenHashHasSuffix(v string) predicate.Application {
+	return predicate.Application(sql.FieldHasSuffix(FieldRegistrationTokenHash, v))
+}
+
+// RegistrationTokenHashIsNil applies the IsNil predicate on the "registration_token_hash" field.
+func RegistrationTokenHashIsNil() predicate.Application {
+	return predicate.Application(sql.FieldIsNull(FieldRegistrationTokenHash))
+}
+
+// RegistrationTokenHashNotNil applies the NotNil predicate on the "registration_token_hash" field.
+func RegistrationTokenHashNotNil() predicate.Application {
+	return predicate.Application(sql.FieldNotNull(FieldRegistrationTokenHash))
+}
+
+// RegistrationTokenHashEqualFold applies the EqualFold predicate on the "registration_token_hash" field.
+func RegistrationTokenHashEqualFold(v string) predicate.Application {
+	return predicate.Application(sql.FieldEqualFold(FieldRegistrationTokenHash, v))
+}
+
+// RegistrationTokenHashContainsFold applies the ContainsFold predicate on the "registration_token_hash" field.
+func RegistrationTokenHashContainsFold(v string) predicate.Application {
+	return predicate.Application(sql.FieldContainsFold(FieldRegistrationTokenHash, v))
 }
 
 // And groups predicates with the AND operator between them.

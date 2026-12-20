@@ -59,7 +59,9 @@ type Application struct {
 	CustomClaimsJSON *string `json:"custom_claims_json,omitempty"`
 	// SAML SP 配置(JSON object 文本;spEntityId/acsUrl/nameIdFormat;本系统作为 SAML IdP 对该 SP 签发断言)
 	SamlConfigJSON *string `json:"saml_config_json,omitempty"`
-	selectValues   sql.SelectValues
+	// 动态客户端注册(RFC 7591/7592)的 registration_access_token sha256 hash;空=非动态注册
+	RegistrationTokenHash *string `json:"registration_token_hash,omitempty"`
+	selectValues          sql.SelectValues
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -71,7 +73,7 @@ func (*Application) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case application.FieldID, application.FieldCreatedBy, application.FieldUpdatedBy, application.FieldDeletedBy, application.FieldTenantID:
 			values[i] = new(sql.NullInt64)
-		case application.FieldRemark, application.FieldName, application.FieldClientID, application.FieldClientSecretHash, application.FieldBackchannelLogoutURI, application.FieldLogoURL, application.FieldDescription, application.FieldStatus, application.FieldCustomClaimsJSON, application.FieldSamlConfigJSON:
+		case application.FieldRemark, application.FieldName, application.FieldClientID, application.FieldClientSecretHash, application.FieldBackchannelLogoutURI, application.FieldLogoURL, application.FieldDescription, application.FieldStatus, application.FieldCustomClaimsJSON, application.FieldSamlConfigJSON, application.FieldRegistrationTokenHash:
 			values[i] = new(sql.NullString)
 		case application.FieldCreatedAt, application.FieldUpdatedAt, application.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -237,6 +239,13 @@ func (_m *Application) assignValues(columns []string, values []any) error {
 				_m.SamlConfigJSON = new(string)
 				*_m.SamlConfigJSON = value.String
 			}
+		case application.FieldRegistrationTokenHash:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field registration_token_hash", values[i])
+			} else if value.Valid {
+				_m.RegistrationTokenHash = new(string)
+				*_m.RegistrationTokenHash = value.String
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -360,6 +369,11 @@ func (_m *Application) String() string {
 	builder.WriteString(", ")
 	if v := _m.SamlConfigJSON; v != nil {
 		builder.WriteString("saml_config_json=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.RegistrationTokenHash; v != nil {
+		builder.WriteString("registration_token_hash=")
 		builder.WriteString(*v)
 	}
 	builder.WriteByte(')')

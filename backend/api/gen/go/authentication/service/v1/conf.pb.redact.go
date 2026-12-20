@@ -127,6 +127,8 @@ func (x *Protocol) Redact() string {
 	// Safe field: Issuer
 
 	// Safe field: SigningKeyFile
+
+	// Safe field: DcrInitialAccessToken
 	return x.String()
 }
 

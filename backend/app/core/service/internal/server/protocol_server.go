@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/json"
 	"fmt"
 	"net"
 	nethttp "net/http"
@@ -12,6 +13,7 @@ import (
 	"github.com/go-kratos/kratos/v2/middleware"
 	"github.com/go-kratos/kratos/v2/middleware/recovery"
 	kratoshttp "github.com/go-kratos/kratos/v2/transport/http"
+	"github.com/gorilla/mux"
 
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 	"github.com/tx7do/kratos-bootstrap/rpc"
@@ -21,6 +23,15 @@ import (
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	oidcLib "go-wind-iam/pkg/oidc"
 )
+
+// bearerOf 提取 Authorization: Bearer <token> 的 token 部分。
+func bearerOf(r *nethttp.Request) string {
+	h := r.Header.Get("Authorization")
+	if strings.HasPrefix(h, "Bearer ") {
+		return strings.TrimPrefix(h, "Bearer ")
+	}
+	return ""
+}
 
 // NewProtocolServer 装配 OIDC Provider 端点(规范路径,手写路由)。
 //
@@ -42,10 +53,12 @@ func NewProtocolServer(
 	// 会话 Cookie 的 Secure 标记：优先取 configs/authenticator.yaml 的
 	// authenticator.cookie.secure（环境变量 IAM_COOKIE_SECURE 仅作兜底）；
 	// 未配置时沿用旧行为（按环境变量，默认关闭，兼容本地明文 HTTP 冒烟）。
+	var dcrInitialToken string
 	if rawCfg, ok := ctx.GetCustomConfig("Authenticator"); ok {
 		if w, ok2 := rawCfg.(*authenticationV1.AuthenticatorOptionWrapper); ok2 && w.GetAuthenticator().GetCookie() != nil {
 			v := w.GetAuthenticator().GetCookie().GetSecure()
 			cookieSecureOverride = &v
+			dcrInitialToken = w.GetAuthenticator().GetProtocol().GetDcrInitialAccessToken()
 		}
 	}
 
@@ -85,6 +98,91 @@ func NewProtocolServer(
 			return nil
 		}
 		samlIdpService.NewIdPHandler().ServeSSO(ctx.Response(), ctx.Request())
+		return nil
+	})
+
+	// ── Dynamic Client Registration（RFC 7591/7592）──
+	// 注册鉴权：dcr_initial_access_token 非空时要求 Bearer 精确匹配；
+	// 管理端点一律 registration_access_token（行内 hash 比对）。
+	dcrAuth := func(ctx kratoshttp.Context, expect string) bool {
+		if expect == "" {
+			return true
+		}
+		h := ctx.Request().Header.Get("Authorization")
+		return h == "Bearer "+expect
+	}
+	dcrRegAuth := func(ctx kratoshttp.Context) bool {
+		if dcrInitialToken == "" {
+			return true
+		}
+		return dcrAuth(ctx, dcrInitialToken)
+	}
+	dcrWriteErr := func(ctx kratoshttp.Context, code int, desc string) {
+		oidcLib.WriteError(ctx.Response(), oidcLib.NewProtocolError(oidcLib.ErrInvalidRequest, desc, code))
+	}
+	r.POST("oauth2/v2/register", func(ctx kratoshttp.Context) error {
+		if !dcrRegAuth(ctx) {
+			dcrWriteErr(ctx, 401, "invalid initial access token")
+			return nil
+		}
+		var reg service.DynamicClientRegistration
+		if err := json.NewDecoder(ctx.Request().Body).Decode(&reg); err != nil {
+			dcrWriteErr(ctx, 400, "invalid_client_metadata")
+			return nil
+		}
+		out, err := oidcService.RegisterDynamicClient(ctx, &reg, oidcService.Issuer())
+		if err != nil {
+			dcrWriteErr(ctx, 400, err.Error())
+			return nil
+		}
+		ctx.Response().Header().Set("Content-Type", "application/json")
+		ctx.Response().Header().Set("Cache-Control", "no-store")
+		return ctx.JSON(nethttp.StatusCreated, out)
+	})
+	r.GET("oauth2/v2/register/{client_id}", func(ctx kratoshttp.Context) error {
+		vars := mux.Vars(ctx.Request())
+		row, err := oidcService.VerifyRegistrationToken(ctx, vars["client_id"], bearerOf(ctx.Request()))
+		if err != nil {
+			dcrWriteErr(ctx, 401, "invalid registration access token")
+			return nil
+		}
+		out, _ := oidcService.GetDynamicClientRegistration(oidcService.Issuer(), row)
+		ctx.Response().Header().Set("Content-Type", "application/json")
+		ctx.Response().Header().Set("Cache-Control", "no-store")
+		return ctx.JSON(nethttp.StatusOK, out)
+	})
+	r.PUT("oauth2/v2/register/{client_id}", func(ctx kratoshttp.Context) error {
+		vars := mux.Vars(ctx.Request())
+		row, err := oidcService.VerifyRegistrationToken(ctx, vars["client_id"], bearerOf(ctx.Request()))
+		if err != nil {
+			dcrWriteErr(ctx, 401, "invalid registration access token")
+			return nil
+		}
+		var reg service.DynamicClientRegistration
+		if err := json.NewDecoder(ctx.Request().Body).Decode(&reg); err != nil {
+			dcrWriteErr(ctx, 400, "invalid_client_metadata")
+			return nil
+		}
+		out, err := oidcService.UpdateDynamicClientRegistration(ctx, row, &reg, oidcService.Issuer())
+		if err != nil {
+			dcrWriteErr(ctx, 400, err.Error())
+			return nil
+		}
+		ctx.Response().Header().Set("Content-Type", "application/json")
+		ctx.Response().Header().Set("Cache-Control", "no-store")
+		return ctx.JSON(nethttp.StatusOK, out)
+	})
+	r.DELETE("oauth2/v2/register/{client_id}", func(ctx kratoshttp.Context) error {
+		vars := mux.Vars(ctx.Request())
+		if _, err := oidcService.VerifyRegistrationToken(ctx, vars["client_id"], bearerOf(ctx.Request())); err != nil {
+			dcrWriteErr(ctx, 401, "invalid registration access token")
+			return nil
+		}
+		if err := oidcService.DeleteDynamicClientRegistration(ctx, vars["client_id"]); err != nil {
+			dcrWriteErr(ctx, 400, err.Error())
+			return nil
+		}
+		ctx.Response().WriteHeader(nethttp.StatusNoContent)
 		return nil
 	})
 

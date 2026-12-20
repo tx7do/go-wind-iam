@@ -52,6 +52,8 @@ const (
 	FieldCustomClaimsJSON = "custom_claims_json"
 	// FieldSamlConfigJSON holds the string denoting the saml_config_json field in the database.
 	FieldSamlConfigJSON = "saml_config_json"
+	// FieldRegistrationTokenHash holds the string denoting the registration_token_hash field in the database.
+	FieldRegistrationTokenHash = "registration_token_hash"
 	// Table holds the table name of the application in the database.
 	Table = "iam_applications"
 )
@@ -79,6 +81,7 @@ var Columns = []string{
 	FieldStatus,
 	FieldCustomClaimsJSON,
 	FieldSamlConfigJSON,
+	FieldRegistrationTokenHash,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -203,4 +206,9 @@ func ByCustomClaimsJSON(opts ...sql.OrderTermOption) OrderOption {
 // BySamlConfigJSON orders the results by the saml_config_json field.
 func BySamlConfigJSON(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSamlConfigJSON, opts...).ToFunc()
+}
+
+// ByRegistrationTokenHash orders the results by the registration_token_hash field.
+func ByRegistrationTokenHash(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRegistrationTokenHash, opts...).ToFunc()
 }

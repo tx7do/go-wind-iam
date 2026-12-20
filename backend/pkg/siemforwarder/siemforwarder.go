@@ -196,7 +196,11 @@ func (f *Forwarder) Enqueue(kind string, msg proto.Message) {
 		f.failed.Add(1)
 		return
 	}
-	ev := Event{Kind: kind, Timestamp: time.Now().UTC().Format(time.RFC3339Nano), Data: raw}
+	f.enqueueEvent(Event{Kind: kind, Timestamp: time.Now().UTC().Format(time.RFC3339Nano), Data: raw})
+}
+
+// enqueueEvent Event 入队（队列满丢弃并计数）。
+func (f *Forwarder) enqueueEvent(ev Event) {
 	select {
 	case f.queue <- ev:
 	default:

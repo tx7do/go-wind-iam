@@ -17,9 +17,9 @@ func TestTenantService_GetBranding_Empty(t *testing.T) {
 	out, err := svc.GetBranding(context.Background(), nil)
 	require.NoError(t, err)
 	require.NotNil(t, out)
-	require.Equal(t, "", out.GetCode())
+	require.Equal(t, "", out.GetTenantCode())
 
 	out, err = svc.GetBranding(context.Background(), &adminV1.GetBrandingRequest{})
 	require.NoError(t, err)
-	require.Equal(t, "", out.GetCode())
+	require.Equal(t, "", out.GetTenantCode())
 }

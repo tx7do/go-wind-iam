@@ -5,6 +5,7 @@ import type { RiskPolicy } from '#/generated/api/admin/service/v1';
 import { useQuery } from '@tanstack/vue-query';
 
 import { apiClient } from '#/api/client';
+import { $t } from '#/locales';
 import { PaginationQuery } from '#/transport/rest';
 
 // ==============================
@@ -87,6 +88,54 @@ export interface RiskEvent {
 export interface RiskEventListResponse {
   total: number;
   items: RiskEvent[];
+}
+
+// ── 命中信号展示名 ──
+//
+// 后端 reason 是逗号分隔的信号 token（pkg/risk/scoring.go reasonOf），
+// 形如 `failed_attempts=12,new_device`；展示层翻译成人话，
+// 未知键（后端新增信号 / 测试数据里的变体）原样透出，保证审计可对照原文。
+
+/** 单个信号 token（`key` 或 `key=value`）→ 本地化文本 */
+function riskSignalText(token: string): string {
+  const eq = token.indexOf('=');
+  const key = (eq === -1 ? token : token.slice(0, eq)).trim();
+  const value = eq === -1 ? '' : token.slice(eq + 1).trim();
+  switch (key) {
+    case 'blacklisted_ip': {
+      return $t('page.risk.signalBlacklistedIp');
+    }
+    case 'distinct_ips': {
+      return value
+        ? $t('page.risk.signalDistinctIpsCount', { count: value })
+        : $t('page.risk.signalDistinctIps');
+    }
+    case 'failed_attempts': {
+      return value
+        ? $t('page.risk.signalFailedAttemptsCount', { count: value })
+        : $t('page.risk.signalFailedAttempts');
+    }
+    case 'new_device': {
+      return $t('page.risk.signalNewDevice');
+    }
+    case 'new_ip': {
+      return $t('page.risk.signalNewIp');
+    }
+    default: {
+      return token;
+    }
+  }
+}
+
+/** 风控命中原因（逗号分隔信号串）→ 本地化可读文本；空入参原样返回 */
+export function riskReasonToText(reason?: string): string {
+  if (!reason) return reason ?? '';
+  return reason
+    .split(',')
+    .map((token) => token.trim())
+    .filter(Boolean)
+    .map((token) => riskSignalText(token))
+    .join($t('page.risk.signalJoin'));
 }
 
 /** 查询风控判定事件（分页;username 模糊过滤走标准 query 参数） */

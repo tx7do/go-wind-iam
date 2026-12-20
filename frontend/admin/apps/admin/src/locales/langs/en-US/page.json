@@ -1334,7 +1334,15 @@
     "observed": "Observed",
     "denied": "Denied",
     "mfaRequired": "MFA required",
-    "allowed": "Allowed"
+    "allowed": "Allowed",
+    "signalJoin": ", ",
+    "signalFailedAttempts": "Repeated failed logins",
+    "signalFailedAttemptsCount": "{count} repeated failed logins",
+    "signalDistinctIps": "Logins from multiple IPs",
+    "signalDistinctIpsCount": "Logins from {count} distinct IPs",
+    "signalNewDevice": "New device login",
+    "signalNewIp": "Login from new IP",
+    "signalBlacklistedIp": "Blacklisted IP"
   },
   "hook": {
     "moduleName": "Event Hooks",

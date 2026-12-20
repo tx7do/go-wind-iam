@@ -26,6 +26,7 @@ import {
   getLoginAuditLogStatusColor,
   loginAuditLogRiskLevelToName,
   loginAuditLogStatusToName,
+  riskReasonToText,
 } from '#/api';
 
 import AnalyticsStatus from './analytics-status.vue';
@@ -846,7 +847,11 @@ onMounted(() => {
                 </span>
               </div>
               <div class="text-muted-foreground mt-2 text-xs">
-                {{ ev.reason || '-' }} · IP {{ ev.ip || '-' }} ·
+                <!-- 信号原文留 title 悬浮（审计对照原文） -->
+                <span :title="ev.reason">
+                  {{ riskReasonToText(ev.reason) || '-' }}
+                </span>
+                · IP {{ ev.ip || '-' }} ·
                 {{
                   $t('page.dashboard.overview.recentRisk.score', {
                     score: ev.score ?? 0,

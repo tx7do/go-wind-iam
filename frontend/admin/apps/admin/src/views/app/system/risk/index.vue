@@ -23,7 +23,12 @@ import {
 } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
-import { fetchRiskEvents, fetchRiskPolicy, updateRiskPolicy } from '#/api';
+import {
+  fetchRiskEvents,
+  fetchRiskPolicy,
+  riskReasonToText,
+  updateRiskPolicy,
+} from '#/api';
 import TableActions, { type TableAction } from '#/components/TableActions.vue';
 import { $t } from '#/locales';
 
@@ -252,7 +257,11 @@ const eventsGridOptions: VxeGridProps<RiskEvent> = {
       slots: { default: 'eventLevel' },
     },
     { title: $t('page.risk.colScore'), field: 'score', width: 80 },
-    { title: $t('page.risk.colReason'), field: 'reason' },
+    {
+      title: $t('page.risk.colReason'),
+      field: 'reason',
+      slots: { default: 'eventReason' },
+    },
     { title: $t('page.risk.colIp'), field: 'ip', width: 130 },
     {
       title: $t('page.risk.colResult'),
@@ -469,6 +478,12 @@ onMounted(() => {
           </template>
           <template #eventLevel="{ row }">
             <Tag :color="levelColor(row.level)">{{ row.level }}</Tag>
+          </template>
+          <template #eventReason="{ row }">
+            <!-- 原始信号串留 title 悬浮（审计对照原文） -->
+            <span :title="row.reason">
+              {{ riskReasonToText(row.reason) || '-' }}
+            </span>
           </template>
           <template #eventResult="{ row }">
             <Tag v-if="row.observeOnly" color="orange">

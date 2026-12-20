@@ -1337,7 +1337,15 @@
     "observed": "仅记录",
     "denied": "已拒绝",
     "mfaRequired": "要求 MFA",
-    "allowed": "放行"
+    "allowed": "放行",
+    "signalJoin": "、",
+    "signalFailedAttempts": "连续失败登录",
+    "signalFailedAttemptsCount": "连续失败登录 {count} 次",
+    "signalDistinctIps": "多 IP 登录",
+    "signalDistinctIpsCount": "多 IP 登录（{count} 个）",
+    "signalNewDevice": "新设备登录",
+    "signalNewIp": "新 IP 登录",
+    "signalBlacklistedIp": "命中黑名单 IP"
   },
   "hook": {
     "moduleName": "事件钩子（Hook）",

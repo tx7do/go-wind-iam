@@ -73,3 +73,12 @@ authenticator:
     require_special: false
     require_uppercase: false
     check_leaked: false
+
+  # OIDC 协议面（issuer / 签名密钥 / DCR 门限）。生产必须显式配置密钥文件。
+  # 密钥轮换过渡期配置示例（主密钥签发 + 上一代仅验证，JWKS 双条目；
+  # 过渡期结束删除 signing_key_prev_file 即完成收尾）：
+  # protocol:
+  #   issuer: "http://localhost:7790"
+  #   signing_key_file: "/etc/gowind/keys/signing-new.pem"
+  #   signing_key_prev_file: "/etc/gowind/keys/signing-old.pem"
+  #   signing_key_kid: "iam-signing-key-2"

@@ -122,10 +122,27 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		ctx.NewLoggerHelper("oidc/wiring").Warnf(
 			"⚠️ authenticator.protocol.signing_key_file not set: using built-in DEV signing key, MUST be replaced in production")
 	}
-	tokener, tokenerErr := oidcLib.NewTokenIssuer(signingKeyPEM, oidcLib.DefaultKeyID, issuer)
+	// 主密钥 kid：signing_key_kid（轮换时新密钥配新 kid）；缺省 iam-signing-key-1
+	signingKid := authenticatorOption.GetProtocol().GetSigningKeyKid()
+	tokener, tokenerErr := oidcLib.NewTokenIssuer(signingKeyPEM, signingKid, issuer)
 	if tokenerErr != nil {
 		rollback()
 		return nil, nil, tokenerErr
+	}
+	// 密钥轮换过渡期：signing_key_prev_file 指上一代密钥（签发走主 kid、
+	// 验证新旧双验、JWKS 双条目）；过渡期结束清空配置即可。
+	if prevFile := authenticatorOption.GetProtocol().GetSigningKeyPrevFile(); strings.TrimSpace(prevFile) != "" {
+		prevRaw, prevErr := os.ReadFile(strings.TrimSpace(prevFile))
+		if prevErr != nil {
+			rollback()
+			return nil, nil, prevErr
+		}
+		if prevErr := tokener.SetPreviousKey(prevRaw, oidcLib.DefaultKeyID); prevErr != nil {
+			rollback()
+			return nil, nil, prevErr
+		}
+		ctx.NewLoggerHelper("oidc/wiring").Infof(
+			"signing key rotation active: kid=%s (new) + %s (prev, verify-only)", tokener.KeyID(), oidcLib.DefaultKeyID)
 	}
 
 	// ═══════════════════════ 二、仓储层(internal/data) ═══════════════════════

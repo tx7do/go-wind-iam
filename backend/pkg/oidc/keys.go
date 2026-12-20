@@ -61,15 +61,31 @@ func BuildJWKS(key *rsa.PublicKey, kid string) ([]byte, error) {
 	if kid == "" {
 		kid = DefaultKeyID
 	}
-	doc := JWKS{
-		Keys: []JWKSKey{{
+	return BuildJWKSMulti([]*rsa.PublicKey{key}, []string{kid})
+}
+
+// BuildJWKSMulti 多密钥 JWKS（轮换过渡期：主 + 上一代并存，双条目输出）。
+func BuildJWKSMulti(keys []*rsa.PublicKey, kids []string) ([]byte, error) {
+	if len(keys) == 0 || len(keys) != len(kids) {
+		return nil, errors.New("oidc: invalid jwks key set")
+	}
+	doc := JWKS{Keys: make([]JWKSKey, 0, len(keys))}
+	for i, k := range keys {
+		if k == nil {
+			return nil, errors.New("oidc: nil public key")
+		}
+		kid := kids[i]
+		if kid == "" {
+			kid = DefaultKeyID
+		}
+		doc.Keys = append(doc.Keys, JWKSKey{
 			Kty: "RSA",
 			Use: "sig",
 			Kid: kid,
 			Alg: "RS256",
-			N:   base64.RawURLEncoding.EncodeToString(key.N.Bytes()),
-			E:   base64.RawURLEncoding.EncodeToString(big.NewInt(int64(key.E)).Bytes()),
-		}},
+			N:   base64.RawURLEncoding.EncodeToString(k.N.Bytes()),
+			E:   base64.RawURLEncoding.EncodeToString(big.NewInt(int64(k.E)).Bytes()),
+		})
 	}
 	return json.Marshal(doc)
 }

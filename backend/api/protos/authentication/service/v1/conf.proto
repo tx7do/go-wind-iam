@@ -115,6 +115,11 @@ message Protocol {
   // 动态客户端注册（RFC 7591）初始访问令牌；空=开放注册（任何人可注册），
   // 非空=POST /oauth2/v2/register 必须带 Bearer 且精确匹配。生产建议设置。
   string dcr_initial_access_token = 3;
+  // 上一代签名私钥文件路径（PEM；密钥轮换过渡期：主密钥签发、新旧双验、
+  // JWKS 双条目输出；过渡期结束清空此配置即可）
+  string signing_key_prev_file = 4;
+  // 主签名密钥 kid；空 = iam-signing-key-1。轮换时新密钥配新 kid。
+  string signing_key_kid = 5;
 }
 
 // 会话 Cookie 配置。

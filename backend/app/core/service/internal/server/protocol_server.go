@@ -342,7 +342,8 @@ func NewProtocolServer(
 		return ctx.JSON(nethttp.StatusOK, doc)
 	})
 	r.GET(strings.TrimPrefix(oidcLib.PathJWKS, "/"), func(ctx kratoshttp.Context) error {
-		jwks, err := oidcLib.BuildJWKS(oidcService.Tokener().PublicKey(), oidcService.Tokener().KeyID())
+		tk := oidcService.Tokener()
+		jwks, err := oidcLib.BuildJWKSMulti(tk.AllKeys(), tk.AllKids())
 		if err != nil {
 			return err
 		}

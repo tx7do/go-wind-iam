@@ -945,6 +945,10 @@ func (m *Protocol) validate(all bool) error {
 
 	// no validation rules for DcrInitialAccessToken
 
+	// no validation rules for SigningKeyPrevFile
+
+	// no validation rules for SigningKeyKid
+
 	if len(errors) > 0 {
 		return ProtocolMultiError(errors)
 	}

@@ -476,8 +476,13 @@ type Protocol struct {
 	// 动态客户端注册（RFC 7591）初始访问令牌；空=开放注册（任何人可注册），
 	// 非空=POST /oauth2/v2/register 必须带 Bearer 且精确匹配。生产建议设置。
 	DcrInitialAccessToken string `protobuf:"bytes,3,opt,name=dcr_initial_access_token,json=dcrInitialAccessToken,proto3" json:"dcr_initial_access_token,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	// 上一代签名私钥文件路径（PEM；密钥轮换过渡期：主密钥签发、新旧双验、
+	// JWKS 双条目输出；过渡期结束清空此配置即可）
+	SigningKeyPrevFile string `protobuf:"bytes,4,opt,name=signing_key_prev_file,json=signingKeyPrevFile,proto3" json:"signing_key_prev_file,omitempty"`
+	// 主签名密钥 kid；空 = iam-signing-key-1。轮换时新密钥配新 kid。
+	SigningKeyKid string `protobuf:"bytes,5,opt,name=signing_key_kid,json=signingKeyKid,proto3" json:"signing_key_kid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Protocol) Reset() {
@@ -527,6 +532,20 @@ func (x *Protocol) GetSigningKeyFile() string {
 func (x *Protocol) GetDcrInitialAccessToken() string {
 	if x != nil {
 		return x.DcrInitialAccessToken
+	}
+	return ""
+}
+
+func (x *Protocol) GetSigningKeyPrevFile() string {
+	if x != nil {
+		return x.SigningKeyPrevFile
+	}
+	return ""
+}
+
+func (x *Protocol) GetSigningKeyKid() string {
+	if x != nil {
+		return x.SigningKeyKid
 	}
 	return ""
 }
@@ -863,11 +882,13 @@ const file_authentication_service_v1_conf_proto_rawDesc = "" +
 	"\bWebAuthn\x12\x13\n" +
 	"\x05rp_id\x18\x01 \x01(\tR\x04rpId\x12&\n" +
 	"\x0frp_display_name\x18\x02 \x01(\tR\rrpDisplayName\x12\x18\n" +
-	"\aorigins\x18\x03 \x03(\tR\aorigins\"\x85\x01\n" +
+	"\aorigins\x18\x03 \x03(\tR\aorigins\"\xe0\x01\n" +
 	"\bProtocol\x12\x16\n" +
 	"\x06issuer\x18\x01 \x01(\tR\x06issuer\x12(\n" +
 	"\x10signing_key_file\x18\x02 \x01(\tR\x0esigningKeyFile\x127\n" +
-	"\x18dcr_initial_access_token\x18\x03 \x01(\tR\x15dcrInitialAccessToken\" \n" +
+	"\x18dcr_initial_access_token\x18\x03 \x01(\tR\x15dcrInitialAccessToken\x121\n" +
+	"\x15signing_key_prev_file\x18\x04 \x01(\tR\x12signingKeyPrevFile\x12&\n" +
+	"\x0fsigning_key_kid\x18\x05 \x01(\tR\rsigningKeyKid\" \n" +
 	"\x06Cookie\x12\x16\n" +
 	"\x06secure\x18\x01 \x01(\bR\x06secure\"_\n" +
 	"\n" +

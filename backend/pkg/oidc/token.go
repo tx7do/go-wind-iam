@@ -12,10 +12,13 @@ import (
 )
 
 // TokenIssuer OIDC 令牌签发器(RS256)。进程内单例,由 protocol_server 装配。
+// prevKey/prevKid 为密钥轮换过渡期的上一代密钥(新 kid 签发、新旧双验)。
 type TokenIssuer struct {
-	key    *rsa.PrivateKey
-	kid    string
-	issuer string
+	key     *rsa.PrivateKey
+	kid     string
+	issuer  string
+	prevKey *rsa.PrivateKey
+	prevKid string
 }
 
 // NewTokenIssuer 构造签发器。pemData 为 PEM 私钥;kid/issuer 见 Discovery。
@@ -30,11 +33,49 @@ func NewTokenIssuer(pemData []byte, kid, issuer string) (*TokenIssuer, error) {
 	return &TokenIssuer{key: key, kid: kid, issuer: issuer}, nil
 }
 
-// PublicKey 返回公钥(JWKS 构建/测试校验用)。
+// SetPreviousKey 注入上一代签名密钥（轮换过渡期：主 kid 签发、新旧双验）。
+// prevKid 为上一代密钥此前作为主密钥时的 kid；空回落 DefaultKeyID。
+func (t *TokenIssuer) SetPreviousKey(pemData []byte, prevKid string) error {
+	key, err := ParsePrivateKeyPEM(pemData)
+	if err != nil {
+		return err
+	}
+	if prevKid == "" {
+		prevKid = DefaultKeyID
+	}
+	t.prevKey, t.prevKid = key, prevKid
+	return nil
+}
+
+// PublicKey 返回主公钥(JWKS 构建/测试校验用)。
 func (t *TokenIssuer) PublicKey() *rsa.PublicKey { return &t.key.PublicKey }
 
 // KeyID 返回签名密钥 ID。
 func (t *TokenIssuer) KeyID() string { return t.kid }
+
+// PublicKeyFor 按kid 取验证公钥；空/未知 kid 回落主公钥。
+func (t *TokenIssuer) PublicKeyFor(kid string) *rsa.PublicKey {
+	if t.prevKey != nil && kid == t.prevKid {
+		return &t.prevKey.PublicKey
+	}
+	return &t.key.PublicKey
+}
+
+// AllKeys 轮换期全部公钥（JWKS 输出：主 + 上一代直至过渡期结束）。
+func (t *TokenIssuer) AllKeys() []*rsa.PublicKey {
+	if t.prevKey == nil {
+		return []*rsa.PublicKey{&t.key.PublicKey}
+	}
+	return []*rsa.PublicKey{&t.key.PublicKey, &t.prevKey.PublicKey}
+}
+
+// AllKids 与 AllKeys 一一对应的 kid 清单。
+func (t *TokenIssuer) AllKids() []string {
+	if t.prevKey == nil {
+		return []string{t.kid}
+	}
+	return []string{t.kid, t.prevKid}
+}
 
 // UserClaims 令牌中的主体信息(service 层从 user 行填充)。
 type UserClaims struct {
@@ -248,7 +289,9 @@ func (t *TokenIssuer) ParseAccessToken(tokenString string) (jwt.MapClaims, error
 		if _, ok := tk.Method.(*jwt.SigningMethodRSA); !ok {
 			return nil, fmt.Errorf("oidc: unexpected signing method %v", tk.Header["alg"])
 		}
-		return &t.key.PublicKey, nil
+		// 按 kid 选钥（轮换过渡期旧 kid 的存量令牌在过期前仍可验证）
+		kid, _ := tk.Header["kid"].(string)
+		return t.PublicKeyFor(kid), nil
 	})
 	if err != nil || !token.Valid {
 		return nil, errors.New("oidc: invalid access token")

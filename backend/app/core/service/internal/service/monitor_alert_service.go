@@ -10,11 +10,13 @@ import (
 	"github.com/tx7do/go-utils/trans"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 	"google.golang.org/protobuf/types/known/emptypb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 
 	internalMessageV1 "go-wind-iam/api/gen/go/internal_message/service/v1"
 	monitorV1 "go-wind-iam/api/gen/go/monitor/service/v1"
+	notificationV1 "go-wind-iam/api/gen/go/notification/service/v1"
 
 	"go-wind-iam/app/core/service/internal/data"
 	"go-wind-iam/app/core/service/internal/data/ent"
@@ -41,8 +43,10 @@ type MonitorAlertService struct {
 	entClient   *ent.Client
 	redisClient *redis.Client
 
-	// messages 站内信内容域（告警消息体落库 + 收件行 + SSE 推送），wiring 构造后注入。
+	// messages 站内信内容域（告警消息体落库），wiring 构造后注入。
 	messages *InternalMessageService
+	// notifier 投递出口（SendDirect 记台账 + INTERNAL 渠道挂收件人 + SSE 推送），同上注入。
+	notifier Notifier
 
 	periodicStore *task.PeriodicConfigStore
 }
@@ -66,9 +70,10 @@ func (s *MonitorAlertService) SetPeriodicStore(store *task.PeriodicConfigStore) 
 	s.periodicStore = store
 }
 
-// SetInternalMessages 注入站内信内容域（wiring 构造完成后调用）。
-func (s *MonitorAlertService) SetInternalMessages(messages *InternalMessageService) {
+// SetInternalMessages 注入站内信内容域与投递出口（wiring 构造完成后调用）。
+func (s *MonitorAlertService) SetInternalMessages(messages *InternalMessageService, notifier Notifier) {
 	s.messages = messages
+	s.notifier = notifier
 }
 
 // ────────────────────────── CRUD ──────────────────────────
@@ -298,10 +303,10 @@ func (s *MonitorAlertService) AsyncScan(taskType string, _ *task.MonitorAlertSca
 	return nil
 }
 
-// checkDeliveryWiring 告警投递依赖（站内信域）是否就绪。
+// checkDeliveryWiring 告警投递依赖（站内信域 + 投递出口）是否就绪。
 func (s *MonitorAlertService) checkDeliveryWiring() error {
-	if s.messages == nil {
-		return fmt.Errorf("internal message service not wired")
+	if s.messages == nil || s.notifier == nil {
+		return fmt.Errorf("internal message service / notifier not wired")
 	}
 	return nil
 }
@@ -359,12 +364,10 @@ func cooldownPassed(rule *monitorV1.MonitorAlertRule, now time.Time) bool {
 	return now.Sub(last.AsTime()) >= cooldown
 }
 
-// fireAlert 发一条 MONITOR_ALERT 站内信：SendMessage 落消息体 + 收件行 + SSE 推送。
-//
-// 刻意不走 SendDirect/投递台账：core 的渠道 Registry 在本部署未装配渠道实现
-// （wiring 未注册 INTERNAL 渠道），SendDirect 会在 Registry.Sender 处空指针
-// panic——站内信域自身的消息/收件台账已足够回溯这次告警。
-// 接收人缺省为 admin（user 1）。
+// fireAlert 发一条 MONITOR_ALERT 站内信：先落消息体（站内信域），再经 SendDirect
+// 以 INTERNAL 渠道挂收件人——台账 EventType=MONITOR_ALERT、related_id 指向
+// 站内信消息行（与 InternalMessageSender 的 related_id 契约一致），收件人一行
+// + SSE 尽力推送。接收人缺省为 admin（user 1）。
 func (s *MonitorAlertService) fireAlert(ctx context.Context, rule *monitorV1.MonitorAlertRule, current int64, now time.Time) error {
 	recipient := rule.GetRecipientUserId()
 	if recipient <= 0 {
@@ -377,12 +380,28 @@ func (s *MonitorAlertService) fireAlert(ctx context.Context, rule *monitorV1.Mon
 		rule.GetName(), current, comparatorSymbol(rule.GetComparator()), rule.GetThreshold(), rule.GetWindowMinutes(),
 	)
 
-	if _, err := s.messages.SendMessage(ctx, &internalMessageV1.SendMessageRequest{
-		Type:            internalMessageV1.InternalMessage_NOTIFICATION,
+	msg, err := s.messages.CreateMessage(ctx, &internalMessageV1.CreateInternalMessageRequest{
+		Data: &internalMessageV1.InternalMessage{
+			Title:     &title,
+			Content:   &content,
+			Status:    trans.Ptr(internalMessageV1.InternalMessage_PUBLISHED),
+			Type:      trans.Ptr(internalMessageV1.InternalMessage_NOTIFICATION),
+			CreatedBy: trans.Ptr(int64(0)),
+			CreatedAt: timestamppb.New(now),
+		},
+	})
+	if err != nil {
+		return err
+	}
+
+	if _, err = s.notifier.SendDirect(ctx, &notificationV1.SendDirectNotificationRequest{
+		EventType:       notificationV1.EventType_MONITOR_ALERT,
+		Channel:         notificationV1.Channel_INTERNAL.Enum(),
+		Target:          fmt.Sprintf("user:%d", recipient),
 		RecipientUserId: trans.Ptr(recipient),
-		Title:           &title,
+		RelatedId:       trans.Ptr(msg.GetId()),
+		Title:           title,
 		Content:         content,
-		SendUserId:      trans.Ptr(int64(0)),
 	}); err != nil {
 		return err
 	}

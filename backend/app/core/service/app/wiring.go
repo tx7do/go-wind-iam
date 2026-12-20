@@ -10,6 +10,7 @@ import (
 	appCrypto "github.com/tx7do/go-utils/crypto"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 	"go-wind-iam/app/core/service/internal/data"
+	"go-wind-iam/app/core/service/internal/data/channel"
 	"go-wind-iam/app/core/service/internal/data/client"
 	"go-wind-iam/app/core/service/internal/server"
 	"go-wind-iam/app/core/service/internal/service"
@@ -241,7 +242,16 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	internalMessageCategoryService := service.NewInternalMessageCategoryService(ctx, internalMessageCategoryRepo)
 	internalMessageRecipientService := service.NewInternalMessageRecipientService(ctx, internalMessageRepo, internalMessageRecipientRepo)
 
-	notificationService := service.NewNotificationService(ctx, notificationDeliveryRepo, notificationRuleRepo, notificationTemplateRepo, nil)
+	// 通知渠道注册表：邮件 / 短信 / Webhook / 站内信四渠道实现在此注册，
+	// SendDirect 才能真正派发（此前 registry 传 nil，任何渠道投递都空指针 panic——
+	// 通知规则测试发送 / MONITOR_ALERT 台账链路一直不可用）。见 docs/notification_domain_design.md §3.1。
+	notificationChannels := channel.NewRegistry()
+	notificationChannels.Register(channel.NewEmailSender(notificationChannelRepo))
+	notificationChannels.Register(channel.NewSmsSender(notificationChannelRepo))
+	notificationChannels.Register(channel.NewWebhookSender(notificationChannelRepo))
+	notificationChannels.Register(service.NewInternalMessageSender(internalMessageService))
+
+	notificationService := service.NewNotificationService(ctx, notificationDeliveryRepo, notificationRuleRepo, notificationTemplateRepo, notificationChannels)
 	notificationRuleService := service.NewNotificationRuleService(ctx, notificationRuleRepo, notificationChannelRepo, notificationService)
 	notificationTemplateService := service.NewNotificationTemplateService(ctx, notificationTemplateRepo)
 	notificationChannelService := service.NewNotificationChannelService(ctx, notificationChannelRepo, notificationService, nil)
@@ -251,7 +261,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	// 监控告警规则服务（规则 CRUD + 指标评估 + 周期扫描）：
 	// 周期配置与站内信出口随后注入（periodicStore 在 grpcServer 之后才建）。
 	monitorAlertService := service.NewMonitorAlertService(ctx, data.NewMonitorAlertRuleRepo(ctx, entClient), entClient.Client(), redisClient)
-	monitorAlertService.SetInternalMessages(internalMessageService)
+	monitorAlertService.SetInternalMessages(internalMessageService, notificationService)
 
 	oidcService := service.NewOidcService(ctx,
 		applicationRepo, authCodeRepo, oauthConsentRepo,

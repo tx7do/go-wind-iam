@@ -8,6 +8,10 @@
 ALTER TABLE iam_applications
     ADD COLUMN IF NOT EXISTS saml_config_json text NULL;
 
+-- Front-Channel Logout 地址（OIDC Front-Channel Logout 1.0；79abb4f 之后的 front-channel 批次）
+ALTER TABLE iam_applications
+    ADD COLUMN IF NOT EXISTS frontchannel_logout_uri text NULL;
+
 -- 动态客户端注册的 registration_access_token sha256 hash；
 -- 空 = 非动态注册（手工建应用不被 /oauth2/v2/register/{client_id} 管理端点操作）
 ALTER TABLE iam_applications

@@ -42,6 +42,8 @@ const (
 	FieldScopes = "scopes"
 	// FieldBackchannelLogoutURI holds the string denoting the backchannel_logout_uri field in the database.
 	FieldBackchannelLogoutURI = "backchannel_logout_uri"
+	// FieldFrontchannelLogoutURI holds the string denoting the frontchannel_logout_uri field in the database.
+	FieldFrontchannelLogoutURI = "frontchannel_logout_uri"
 	// FieldLogoURL holds the string denoting the logo_url field in the database.
 	FieldLogoURL = "logo_url"
 	// FieldDescription holds the string denoting the description field in the database.
@@ -76,6 +78,7 @@ var Columns = []string{
 	FieldGrantTypes,
 	FieldScopes,
 	FieldBackchannelLogoutURI,
+	FieldFrontchannelLogoutURI,
 	FieldLogoURL,
 	FieldDescription,
 	FieldStatus,
@@ -109,6 +112,8 @@ var (
 	ClientIDValidator func(string) error
 	// DefaultBackchannelLogoutURI holds the default value on creation for the "backchannel_logout_uri" field.
 	DefaultBackchannelLogoutURI string
+	// DefaultFrontchannelLogoutURI holds the default value on creation for the "frontchannel_logout_uri" field.
+	DefaultFrontchannelLogoutURI string
 	// DefaultStatus holds the default value on creation for the "status" field.
 	DefaultStatus string
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
@@ -181,6 +186,11 @@ func ByClientSecretHash(opts ...sql.OrderTermOption) OrderOption {
 // ByBackchannelLogoutURI orders the results by the backchannel_logout_uri field.
 func ByBackchannelLogoutURI(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldBackchannelLogoutURI, opts...).ToFunc()
+}
+
+// ByFrontchannelLogoutURI orders the results by the frontchannel_logout_uri field.
+func ByFrontchannelLogoutURI(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFrontchannelLogoutURI, opts...).ToFunc()
 }
 
 // ByLogoURL orders the results by the logo_url field.

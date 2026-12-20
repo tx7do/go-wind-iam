@@ -105,6 +105,10 @@ func (m *Application) validate(all bool) error {
 		// no validation rules for BackchannelLogoutUri
 	}
 
+	if m.FrontchannelLogoutUri != nil {
+		// no validation rules for FrontchannelLogoutUri
+	}
+
 	if m.Remark != nil {
 		// no validation rules for Remark
 	}

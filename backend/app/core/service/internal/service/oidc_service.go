@@ -97,6 +97,12 @@ func (s *OidcService) Issuer() string { return s.issuer }
 // Tokener 返回令牌签发器(JWKS 端点取公钥用)。
 func (s *OidcService) Tokener() *oidcLib.TokenIssuer { return s.tokener }
 
+// GetApplicationByClientID 协议面按 client_id 取应用行（front-channel
+// logout 渲染等用）。
+func (s *OidcService) GetApplicationByClientID(ctx context.Context, clientID string) (*entPkg.Application, error) {
+	return s.applicationRepo.GetByClientID(ctx, clientID)
+}
+
 // ────────────────────────── authorize 流程 ──────────────────────────
 
 // AuthorizeRequest 授权端点入参(query 参数已由 server 层归集)。

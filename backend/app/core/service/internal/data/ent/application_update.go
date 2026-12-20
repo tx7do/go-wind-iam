@@ -290,6 +290,20 @@ func (_u *ApplicationUpdate) SetNillableBackchannelLogoutURI(v *string) *Applica
 	return _u
 }
 
+// SetFrontchannelLogoutURI sets the "frontchannel_logout_uri" field.
+func (_u *ApplicationUpdate) SetFrontchannelLogoutURI(v string) *ApplicationUpdate {
+	_u.mutation.SetFrontchannelLogoutURI(v)
+	return _u
+}
+
+// SetNillableFrontchannelLogoutURI sets the "frontchannel_logout_uri" field if the given value is not nil.
+func (_u *ApplicationUpdate) SetNillableFrontchannelLogoutURI(v *string) *ApplicationUpdate {
+	if v != nil {
+		_u.SetFrontchannelLogoutURI(*v)
+	}
+	return _u
+}
+
 // SetLogoURL sets the "logo_url" field.
 func (_u *ApplicationUpdate) SetLogoURL(v string) *ApplicationUpdate {
 	_u.mutation.SetLogoURL(v)
@@ -561,6 +575,9 @@ func (_u *ApplicationUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if value, ok := _u.mutation.BackchannelLogoutURI(); ok {
 		_spec.SetField(application.FieldBackchannelLogoutURI, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.FrontchannelLogoutURI(); ok {
+		_spec.SetField(application.FieldFrontchannelLogoutURI, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.LogoURL(); ok {
 		_spec.SetField(application.FieldLogoURL, field.TypeString, value)
@@ -877,6 +894,20 @@ func (_u *ApplicationUpdateOne) SetNillableBackchannelLogoutURI(v *string) *Appl
 	return _u
 }
 
+// SetFrontchannelLogoutURI sets the "frontchannel_logout_uri" field.
+func (_u *ApplicationUpdateOne) SetFrontchannelLogoutURI(v string) *ApplicationUpdateOne {
+	_u.mutation.SetFrontchannelLogoutURI(v)
+	return _u
+}
+
+// SetNillableFrontchannelLogoutURI sets the "frontchannel_logout_uri" field if the given value is not nil.
+func (_u *ApplicationUpdateOne) SetNillableFrontchannelLogoutURI(v *string) *ApplicationUpdateOne {
+	if v != nil {
+		_u.SetFrontchannelLogoutURI(*v)
+	}
+	return _u
+}
+
 // SetLogoURL sets the "logo_url" field.
 func (_u *ApplicationUpdateOne) SetLogoURL(v string) *ApplicationUpdateOne {
 	_u.mutation.SetLogoURL(v)
@@ -1178,6 +1209,9 @@ func (_u *ApplicationUpdateOne) sqlSave(ctx context.Context) (_node *Application
 	}
 	if value, ok := _u.mutation.BackchannelLogoutURI(); ok {
 		_spec.SetField(application.FieldBackchannelLogoutURI, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.FrontchannelLogoutURI(); ok {
+		_spec.SetField(application.FieldFrontchannelLogoutURI, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.LogoURL(); ok {
 		_spec.SetField(application.FieldLogoURL, field.TypeString, value)

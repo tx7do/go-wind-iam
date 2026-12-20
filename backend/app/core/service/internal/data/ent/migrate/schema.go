@@ -179,6 +179,7 @@ var (
 		{Name: "grant_types", Type: field.TypeJSON, Comment: "授权类型白名单（authorization_code / refresh_token）"},
 		{Name: "scopes", Type: field.TypeJSON, Comment: "可申请的 scope 白名单（openid/profile/email）"},
 		{Name: "backchannel_logout_uri", Type: field.TypeString, Comment: "Back-Channel Logout 通知地址（OIDC Back-Channel Logout 1.0；空=不通知）", Default: ""},
+		{Name: "frontchannel_logout_uri", Type: field.TypeString, Comment: "Front-Channel Logout 地址（OIDC Front-Channel Logout 1.0；会话登出时经浏览器 iframe 通知；空=不通知）", Default: ""},
 		{Name: "logo_url", Type: field.TypeString, Nullable: true, Comment: "应用Logo地址"},
 		{Name: "description", Type: field.TypeString, Nullable: true, Comment: "应用描述"},
 		{Name: "status", Type: field.TypeString, Comment: "状态（ON/OFF；string 与 DTO 直通，非管理枚举域）", Default: "ON"},

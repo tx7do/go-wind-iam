@@ -35,24 +35,25 @@ type Application struct {
 	Name       *string                `protobuf:"bytes,4,opt,name=name,proto3,oneof" json:"name,omitempty"`                               // 应用名称
 	ClientId   *string                `protobuf:"bytes,5,opt,name=client_id,json=clientId,proto3,oneof" json:"client_id,omitempty"`       // client_id
 	// 注意：client_secret 哈希存储，不随 Get 返回；重置走 ResetClientSecret。
-	HasClientSecret      *bool                  `protobuf:"varint,6,opt,name=has_client_secret,json=hasClientSecret,proto3,oneof" json:"has_client_secret,omitempty"`                // 是否已配置密钥
-	RedirectUris         []string               `protobuf:"bytes,7,rep,name=redirect_uris,json=redirectUris,proto3" json:"redirect_uris,omitempty"`                                  // 回调地址白名单
-	GrantTypes           []string               `protobuf:"bytes,8,rep,name=grant_types,json=grantTypes,proto3" json:"grant_types,omitempty"`                                        // 授权类型白名单
-	Scopes               []string               `protobuf:"bytes,9,rep,name=scopes,proto3" json:"scopes,omitempty"`                                                                  // scope 白名单
-	LogoUrl              *string                `protobuf:"bytes,10,opt,name=logo_url,json=logoUrl,proto3,oneof" json:"logo_url,omitempty"`                                          // Logo
-	Description          *string                `protobuf:"bytes,11,opt,name=description,proto3,oneof" json:"description,omitempty"`                                                 // 描述
-	Status               *string                `protobuf:"bytes,12,opt,name=status,proto3,oneof" json:"status,omitempty"`                                                           // 状态
-	CustomClaimsJson     *string                `protobuf:"bytes,15,opt,name=custom_claims_json,json=customClaimsJson,proto3,oneof" json:"custom_claims_json,omitempty"`             // 自定义 claims
-	SamlConfigJson       *string                `protobuf:"bytes,16,opt,name=saml_config_json,json=samlConfigJson,proto3,oneof" json:"saml_config_json,omitempty"`                   // SAML SP 配置
-	BackchannelLogoutUri *string                `protobuf:"bytes,14,opt,name=backchannel_logout_uri,json=backchannelLogoutUri,proto3,oneof" json:"backchannel_logout_uri,omitempty"` // 登出通知地址
-	Remark               *string                `protobuf:"bytes,13,opt,name=remark,proto3,oneof" json:"remark,omitempty"`                                                           // 备注
-	CreatedBy            *int64                 `protobuf:"varint,100,opt,name=created_by,json=createdBy,proto3,oneof" json:"created_by,omitempty"`                                  // 创建者ID
-	UpdatedBy            *int64                 `protobuf:"varint,101,opt,name=updated_by,json=updatedBy,proto3,oneof" json:"updated_by,omitempty"`                                  // 更新者ID
-	CreatedAt            *timestamppb.Timestamp `protobuf:"bytes,200,opt,name=created_at,json=createdAt,proto3,oneof" json:"created_at,omitempty"`                                   // 创建时间
-	UpdatedAt            *timestamppb.Timestamp `protobuf:"bytes,201,opt,name=updated_at,json=updatedAt,proto3,oneof" json:"updated_at,omitempty"`                                   // 更新时间
-	DeletedAt            *timestamppb.Timestamp `protobuf:"bytes,202,opt,name=deleted_at,json=deletedAt,proto3,oneof" json:"deleted_at,omitempty"`                                   // 删除时间
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	HasClientSecret       *bool                  `protobuf:"varint,6,opt,name=has_client_secret,json=hasClientSecret,proto3,oneof" json:"has_client_secret,omitempty"`                   // 是否已配置密钥
+	RedirectUris          []string               `protobuf:"bytes,7,rep,name=redirect_uris,json=redirectUris,proto3" json:"redirect_uris,omitempty"`                                     // 回调地址白名单
+	GrantTypes            []string               `protobuf:"bytes,8,rep,name=grant_types,json=grantTypes,proto3" json:"grant_types,omitempty"`                                           // 授权类型白名单
+	Scopes                []string               `protobuf:"bytes,9,rep,name=scopes,proto3" json:"scopes,omitempty"`                                                                     // scope 白名单
+	LogoUrl               *string                `protobuf:"bytes,10,opt,name=logo_url,json=logoUrl,proto3,oneof" json:"logo_url,omitempty"`                                             // Logo
+	Description           *string                `protobuf:"bytes,11,opt,name=description,proto3,oneof" json:"description,omitempty"`                                                    // 描述
+	Status                *string                `protobuf:"bytes,12,opt,name=status,proto3,oneof" json:"status,omitempty"`                                                              // 状态
+	CustomClaimsJson      *string                `protobuf:"bytes,15,opt,name=custom_claims_json,json=customClaimsJson,proto3,oneof" json:"custom_claims_json,omitempty"`                // 自定义 claims
+	SamlConfigJson        *string                `protobuf:"bytes,16,opt,name=saml_config_json,json=samlConfigJson,proto3,oneof" json:"saml_config_json,omitempty"`                      // SAML SP 配置
+	BackchannelLogoutUri  *string                `protobuf:"bytes,14,opt,name=backchannel_logout_uri,json=backchannelLogoutUri,proto3,oneof" json:"backchannel_logout_uri,omitempty"`    // 登出通知地址
+	FrontchannelLogoutUri *string                `protobuf:"bytes,17,opt,name=frontchannel_logout_uri,json=frontchannelLogoutUri,proto3,oneof" json:"frontchannel_logout_uri,omitempty"` // 登出通知地址（front-channel）
+	Remark                *string                `protobuf:"bytes,13,opt,name=remark,proto3,oneof" json:"remark,omitempty"`                                                              // 备注
+	CreatedBy             *int64                 `protobuf:"varint,100,opt,name=created_by,json=createdBy,proto3,oneof" json:"created_by,omitempty"`                                     // 创建者ID
+	UpdatedBy             *int64                 `protobuf:"varint,101,opt,name=updated_by,json=updatedBy,proto3,oneof" json:"updated_by,omitempty"`                                     // 更新者ID
+	CreatedAt             *timestamppb.Timestamp `protobuf:"bytes,200,opt,name=created_at,json=createdAt,proto3,oneof" json:"created_at,omitempty"`                                      // 创建时间
+	UpdatedAt             *timestamppb.Timestamp `protobuf:"bytes,201,opt,name=updated_at,json=updatedAt,proto3,oneof" json:"updated_at,omitempty"`                                      // 更新时间
+	DeletedAt             *timestamppb.Timestamp `protobuf:"bytes,202,opt,name=deleted_at,json=deletedAt,proto3,oneof" json:"deleted_at,omitempty"`                                      // 删除时间
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *Application) Reset() {
@@ -186,6 +187,13 @@ func (x *Application) GetSamlConfigJson() string {
 func (x *Application) GetBackchannelLogoutUri() string {
 	if x != nil && x.BackchannelLogoutUri != nil {
 		return *x.BackchannelLogoutUri
+	}
+	return ""
+}
+
+func (x *Application) GetFrontchannelLogoutUri() string {
+	if x != nil && x.FrontchannelLogoutUri != nil {
+		return *x.FrontchannelLogoutUri
 	}
 	return ""
 }
@@ -950,7 +958,7 @@ var File_application_service_v1_application_proto protoreflect.FileDescriptor
 
 const file_application_service_v1_application_proto_rawDesc = "" +
 	"\n" +
-	"(application/service/v1/application.proto\x12\x16application.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1epagination/v1/pagination.proto\"\xa8\x0f\n" +
+	"(application/service/v1/application.proto\x12\x16application.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1epagination/v1/pagination.proto\"\xf7\x10\n" +
 	"\vApplication\x12#\n" +
 	"\x02id\x18\x01 \x01(\x03B\x0e\xbaG\v\x92\x02\b应用IDH\x00R\x02id\x88\x01\x01\x12G\n" +
 	"\ttenant_id\x18\x02 \x01(\x03B%\xbaG\"\x92\x02\x1f归属租户ID（0=平台级）H\x01R\btenantId\x88\x01\x01\x128\n" +
@@ -971,18 +979,19 @@ const file_application_service_v1_application_proto_rawDesc = "" +
 	"\x12custom_claims_json\x18\x0f \x01(\tB|\xbaGy\x92\x02v自定义 claims 注入(JSON object 文本;键值对并入该应用的 id_token/access_token,协议保留键不覆盖)H\tR\x10customClaimsJson\x88\x01\x01\x12\xa6\x01\n" +
 	"\x10saml_config_json\x18\x10 \x01(\tBw\xbaGt\x92\x02qSAML SP 配置(JSON object 文本;spEntityId/acsUrl/nameIdFormat;本系统作为 SAML IdP 对该 SP 签发断言)H\n" +
 	"R\x0esamlConfigJson\x88\x01\x01\x12\x9d\x01\n" +
-	"\x16backchannel_logout_uri\x18\x0e \x01(\tBb\xbaG_\x92\x02\\Back-Channel Logout 通知地址（用户登出时服务端向此地址 POST logout_token）H\vR\x14backchannelLogoutUri\x88\x01\x01\x12)\n" +
-	"\x06remark\x18\r \x01(\tB\f\xbaG\t\x92\x02\x06备注H\fR\x06remark\x88\x01\x01\x125\n" +
+	"\x16backchannel_logout_uri\x18\x0e \x01(\tBb\xbaG_\x92\x02\\Back-Channel Logout 通知地址（用户登出时服务端向此地址 POST logout_token）H\vR\x14backchannelLogoutUri\x88\x01\x01\x12\xb0\x01\n" +
+	"\x17frontchannel_logout_uri\x18\x11 \x01(\tBs\xbaGp\x92\x02mFront-Channel Logout 地址（会话登出时经浏览器 iframe 通知 RP；OIDC Front-Channel Logout 1.0）H\fR\x15frontchannelLogoutUri\x88\x01\x01\x12)\n" +
+	"\x06remark\x18\r \x01(\tB\f\xbaG\t\x92\x02\x06备注H\rR\x06remark\x88\x01\x01\x125\n" +
 	"\n" +
-	"created_by\x18d \x01(\x03B\x11\xbaG\x0e\x92\x02\v创建者IDH\rR\tcreatedBy\x88\x01\x01\x125\n" +
+	"created_by\x18d \x01(\x03B\x11\xbaG\x0e\x92\x02\v创建者IDH\x0eR\tcreatedBy\x88\x01\x01\x125\n" +
 	"\n" +
-	"updated_by\x18e \x01(\x03B\x11\xbaG\x0e\x92\x02\v更新者IDH\x0eR\tupdatedBy\x88\x01\x01\x12S\n" +
+	"updated_by\x18e \x01(\x03B\x11\xbaG\x0e\x92\x02\v更新者IDH\x0fR\tupdatedBy\x88\x01\x01\x12S\n" +
 	"\n" +
-	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\x0fR\tcreatedAt\x88\x01\x01\x12S\n" +
+	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\x10R\tcreatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\x10R\tupdatedAt\x88\x01\x01\x12S\n" +
+	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\x11R\tupdatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x11R\tdeletedAt\x88\x01\x01B\x05\n" +
+	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x12R\tdeletedAt\x88\x01\x01B\x05\n" +
 	"\x03_idB\f\n" +
 	"\n" +
 	"_tenant_idB\x0e\n" +
@@ -996,7 +1005,8 @@ const file_application_service_v1_application_proto_rawDesc = "" +
 	"\a_statusB\x15\n" +
 	"\x13_custom_claims_jsonB\x13\n" +
 	"\x11_saml_config_jsonB\x19\n" +
-	"\x17_backchannel_logout_uriB\t\n" +
+	"\x17_backchannel_logout_uriB\x1a\n" +
+	"\x18_frontchannel_logout_uriB\t\n" +
 	"\a_remarkB\r\n" +
 	"\v_created_byB\r\n" +
 	"\v_updated_byB\r\n" +

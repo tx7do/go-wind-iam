@@ -192,6 +192,20 @@ func (_c *ApplicationCreate) SetNillableBackchannelLogoutURI(v *string) *Applica
 	return _c
 }
 
+// SetFrontchannelLogoutURI sets the "frontchannel_logout_uri" field.
+func (_c *ApplicationCreate) SetFrontchannelLogoutURI(v string) *ApplicationCreate {
+	_c.mutation.SetFrontchannelLogoutURI(v)
+	return _c
+}
+
+// SetNillableFrontchannelLogoutURI sets the "frontchannel_logout_uri" field if the given value is not nil.
+func (_c *ApplicationCreate) SetNillableFrontchannelLogoutURI(v *string) *ApplicationCreate {
+	if v != nil {
+		_c.SetFrontchannelLogoutURI(*v)
+	}
+	return _c
+}
+
 // SetLogoURL sets the "logo_url" field.
 func (_c *ApplicationCreate) SetLogoURL(v string) *ApplicationCreate {
 	_c.mutation.SetLogoURL(v)
@@ -325,6 +339,10 @@ func (_c *ApplicationCreate) defaults() {
 		v := application.DefaultBackchannelLogoutURI
 		_c.mutation.SetBackchannelLogoutURI(v)
 	}
+	if _, ok := _c.mutation.FrontchannelLogoutURI(); !ok {
+		v := application.DefaultFrontchannelLogoutURI
+		_c.mutation.SetFrontchannelLogoutURI(v)
+	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := application.DefaultStatus
 		_c.mutation.SetStatus(v)
@@ -363,6 +381,9 @@ func (_c *ApplicationCreate) check() error {
 	}
 	if _, ok := _c.mutation.BackchannelLogoutURI(); !ok {
 		return &ValidationError{Name: "backchannel_logout_uri", err: errors.New(`ent: missing required field "Application.backchannel_logout_uri"`)}
+	}
+	if _, ok := _c.mutation.FrontchannelLogoutURI(); !ok {
+		return &ValidationError{Name: "frontchannel_logout_uri", err: errors.New(`ent: missing required field "Application.frontchannel_logout_uri"`)}
 	}
 	if _, ok := _c.mutation.Status(); !ok {
 		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "Application.status"`)}
@@ -464,6 +485,10 @@ func (_c *ApplicationCreate) createSpec() (*Application, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.BackchannelLogoutURI(); ok {
 		_spec.SetField(application.FieldBackchannelLogoutURI, field.TypeString, value)
 		_node.BackchannelLogoutURI = &value
+	}
+	if value, ok := _c.mutation.FrontchannelLogoutURI(); ok {
+		_spec.SetField(application.FieldFrontchannelLogoutURI, field.TypeString, value)
+		_node.FrontchannelLogoutURI = &value
 	}
 	if value, ok := _c.mutation.LogoURL(); ok {
 		_spec.SetField(application.FieldLogoURL, field.TypeString, value)
@@ -772,6 +797,18 @@ func (u *ApplicationUpsert) SetBackchannelLogoutURI(v string) *ApplicationUpsert
 // UpdateBackchannelLogoutURI sets the "backchannel_logout_uri" field to the value that was provided on create.
 func (u *ApplicationUpsert) UpdateBackchannelLogoutURI() *ApplicationUpsert {
 	u.SetExcluded(application.FieldBackchannelLogoutURI)
+	return u
+}
+
+// SetFrontchannelLogoutURI sets the "frontchannel_logout_uri" field.
+func (u *ApplicationUpsert) SetFrontchannelLogoutURI(v string) *ApplicationUpsert {
+	u.Set(application.FieldFrontchannelLogoutURI, v)
+	return u
+}
+
+// UpdateFrontchannelLogoutURI sets the "frontchannel_logout_uri" field to the value that was provided on create.
+func (u *ApplicationUpsert) UpdateFrontchannelLogoutURI() *ApplicationUpsert {
+	u.SetExcluded(application.FieldFrontchannelLogoutURI)
 	return u
 }
 
@@ -1198,6 +1235,20 @@ func (u *ApplicationUpsertOne) SetBackchannelLogoutURI(v string) *ApplicationUps
 func (u *ApplicationUpsertOne) UpdateBackchannelLogoutURI() *ApplicationUpsertOne {
 	return u.Update(func(s *ApplicationUpsert) {
 		s.UpdateBackchannelLogoutURI()
+	})
+}
+
+// SetFrontchannelLogoutURI sets the "frontchannel_logout_uri" field.
+func (u *ApplicationUpsertOne) SetFrontchannelLogoutURI(v string) *ApplicationUpsertOne {
+	return u.Update(func(s *ApplicationUpsert) {
+		s.SetFrontchannelLogoutURI(v)
+	})
+}
+
+// UpdateFrontchannelLogoutURI sets the "frontchannel_logout_uri" field to the value that was provided on create.
+func (u *ApplicationUpsertOne) UpdateFrontchannelLogoutURI() *ApplicationUpsertOne {
+	return u.Update(func(s *ApplicationUpsert) {
+		s.UpdateFrontchannelLogoutURI()
 	})
 }
 
@@ -1807,6 +1858,20 @@ func (u *ApplicationUpsertBulk) SetBackchannelLogoutURI(v string) *ApplicationUp
 func (u *ApplicationUpsertBulk) UpdateBackchannelLogoutURI() *ApplicationUpsertBulk {
 	return u.Update(func(s *ApplicationUpsert) {
 		s.UpdateBackchannelLogoutURI()
+	})
+}
+
+// SetFrontchannelLogoutURI sets the "frontchannel_logout_uri" field.
+func (u *ApplicationUpsertBulk) SetFrontchannelLogoutURI(v string) *ApplicationUpsertBulk {
+	return u.Update(func(s *ApplicationUpsert) {
+		s.SetFrontchannelLogoutURI(v)
+	})
+}
+
+// UpdateFrontchannelLogoutURI sets the "frontchannel_logout_uri" field to the value that was provided on create.
+func (u *ApplicationUpsertBulk) UpdateFrontchannelLogoutURI() *ApplicationUpsertBulk {
+	return u.Update(func(s *ApplicationUpsert) {
+		s.UpdateFrontchannelLogoutURI()
 	})
 }
 

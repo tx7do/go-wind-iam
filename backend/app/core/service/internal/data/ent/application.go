@@ -49,6 +49,8 @@ type Application struct {
 	Scopes []string `json:"scopes,omitempty"`
 	// Back-Channel Logout 通知地址（OIDC Back-Channel Logout 1.0；空=不通知）
 	BackchannelLogoutURI *string `json:"backchannel_logout_uri,omitempty"`
+	// Front-Channel Logout 地址（OIDC Front-Channel Logout 1.0；会话登出时经浏览器 iframe 通知；空=不通知）
+	FrontchannelLogoutURI *string `json:"frontchannel_logout_uri,omitempty"`
 	// 应用Logo地址
 	LogoURL *string `json:"logo_url,omitempty"`
 	// 应用描述
@@ -73,7 +75,7 @@ func (*Application) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case application.FieldID, application.FieldCreatedBy, application.FieldUpdatedBy, application.FieldDeletedBy, application.FieldTenantID:
 			values[i] = new(sql.NullInt64)
-		case application.FieldRemark, application.FieldName, application.FieldClientID, application.FieldClientSecretHash, application.FieldBackchannelLogoutURI, application.FieldLogoURL, application.FieldDescription, application.FieldStatus, application.FieldCustomClaimsJSON, application.FieldSamlConfigJSON, application.FieldRegistrationTokenHash:
+		case application.FieldRemark, application.FieldName, application.FieldClientID, application.FieldClientSecretHash, application.FieldBackchannelLogoutURI, application.FieldFrontchannelLogoutURI, application.FieldLogoURL, application.FieldDescription, application.FieldStatus, application.FieldCustomClaimsJSON, application.FieldSamlConfigJSON, application.FieldRegistrationTokenHash:
 			values[i] = new(sql.NullString)
 		case application.FieldCreatedAt, application.FieldUpdatedAt, application.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -203,6 +205,13 @@ func (_m *Application) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.BackchannelLogoutURI = new(string)
 				*_m.BackchannelLogoutURI = value.String
+			}
+		case application.FieldFrontchannelLogoutURI:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field frontchannel_logout_uri", values[i])
+			} else if value.Valid {
+				_m.FrontchannelLogoutURI = new(string)
+				*_m.FrontchannelLogoutURI = value.String
 			}
 		case application.FieldLogoURL:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -344,6 +353,11 @@ func (_m *Application) String() string {
 	builder.WriteString(", ")
 	if v := _m.BackchannelLogoutURI; v != nil {
 		builder.WriteString("backchannel_logout_uri=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.FrontchannelLogoutURI; v != nil {
+		builder.WriteString("frontchannel_logout_uri=")
 		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")

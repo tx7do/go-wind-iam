@@ -128,8 +128,12 @@ func init() {
 	applicationDescBackchannelLogoutURI := applicationFields[7].Descriptor()
 	// application.DefaultBackchannelLogoutURI holds the default value on creation for the backchannel_logout_uri field.
 	application.DefaultBackchannelLogoutURI = applicationDescBackchannelLogoutURI.Default.(string)
+	// applicationDescFrontchannelLogoutURI is the schema descriptor for frontchannel_logout_uri field.
+	applicationDescFrontchannelLogoutURI := applicationFields[8].Descriptor()
+	// application.DefaultFrontchannelLogoutURI holds the default value on creation for the frontchannel_logout_uri field.
+	application.DefaultFrontchannelLogoutURI = applicationDescFrontchannelLogoutURI.Default.(string)
 	// applicationDescStatus is the schema descriptor for status field.
-	applicationDescStatus := applicationFields[10].Descriptor()
+	applicationDescStatus := applicationFields[11].Descriptor()
 	// application.DefaultStatus holds the default value on creation for the status field.
 	application.DefaultStatus = applicationDescStatus.Default.(string)
 	// applicationDescID is the schema descriptor for id field.

@@ -170,6 +170,8 @@ func (x *Application) Redact() string {
 
 	// Safe field: BackchannelLogoutUri
 
+	// Safe field: FrontchannelLogoutUri
+
 	// Safe field: Remark
 
 	// Safe field: CreatedBy

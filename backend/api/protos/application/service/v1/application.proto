@@ -114,6 +114,11 @@ message Application {
     (gnostic.openapi.v3.property) = {description: "Back-Channel Logout 通知地址（用户登出时服务端向此地址 POST logout_token）"}
   ];  // 登出通知地址
 
+  optional string frontchannel_logout_uri = 17 [
+    json_name = "frontchannelLogoutUri",
+    (gnostic.openapi.v3.property) = {description: "Front-Channel Logout 地址（会话登出时经浏览器 iframe 通知 RP；OIDC Front-Channel Logout 1.0）"}
+  ];  // 登出通知地址（front-channel）
+
   optional string remark = 13 [
     json_name = "remark",
     (gnostic.openapi.v3.property) = {description: "备注"}

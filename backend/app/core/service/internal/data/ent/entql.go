@@ -162,6 +162,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			application.FieldGrantTypes:            {Type: field.TypeJSON, Column: application.FieldGrantTypes},
 			application.FieldScopes:                {Type: field.TypeJSON, Column: application.FieldScopes},
 			application.FieldBackchannelLogoutURI:  {Type: field.TypeString, Column: application.FieldBackchannelLogoutURI},
+			application.FieldFrontchannelLogoutURI: {Type: field.TypeString, Column: application.FieldFrontchannelLogoutURI},
 			application.FieldLogoURL:               {Type: field.TypeString, Column: application.FieldLogoURL},
 			application.FieldDescription:           {Type: field.TypeString, Column: application.FieldDescription},
 			application.FieldStatus:                {Type: field.TypeString, Column: application.FieldStatus},
@@ -2131,6 +2132,11 @@ func (f *ApplicationFilter) WhereScopes(p entql.BytesP) {
 // WhereBackchannelLogoutURI applies the entql string predicate on the backchannel_logout_uri field.
 func (f *ApplicationFilter) WhereBackchannelLogoutURI(p entql.StringP) {
 	f.Where(p.Field(application.FieldBackchannelLogoutURI))
+}
+
+// WhereFrontchannelLogoutURI applies the entql string predicate on the frontchannel_logout_uri field.
+func (f *ApplicationFilter) WhereFrontchannelLogoutURI(p entql.StringP) {
+	f.Where(p.Field(application.FieldFrontchannelLogoutURI))
 }
 
 // WhereLogoURL applies the entql string predicate on the logo_url field.

@@ -3947,6 +3947,7 @@ type ApplicationMutation struct {
 	scopes                  *[]string
 	appendscopes            []string
 	backchannel_logout_uri  *string
+	frontchannel_logout_uri *string
 	logo_url                *string
 	description             *string
 	status                  *string
@@ -4835,6 +4836,42 @@ func (m *ApplicationMutation) ResetBackchannelLogoutURI() {
 	m.backchannel_logout_uri = nil
 }
 
+// SetFrontchannelLogoutURI sets the "frontchannel_logout_uri" field.
+func (m *ApplicationMutation) SetFrontchannelLogoutURI(s string) {
+	m.frontchannel_logout_uri = &s
+}
+
+// FrontchannelLogoutURI returns the value of the "frontchannel_logout_uri" field in the mutation.
+func (m *ApplicationMutation) FrontchannelLogoutURI() (r string, exists bool) {
+	v := m.frontchannel_logout_uri
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFrontchannelLogoutURI returns the old "frontchannel_logout_uri" field's value of the Application entity.
+// If the Application object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApplicationMutation) OldFrontchannelLogoutURI(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFrontchannelLogoutURI is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFrontchannelLogoutURI requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFrontchannelLogoutURI: %w", err)
+	}
+	return oldValue.FrontchannelLogoutURI, nil
+}
+
+// ResetFrontchannelLogoutURI resets all changes to the "frontchannel_logout_uri" field.
+func (m *ApplicationMutation) ResetFrontchannelLogoutURI() {
+	m.frontchannel_logout_uri = nil
+}
+
 // SetLogoURL sets the "logo_url" field.
 func (m *ApplicationMutation) SetLogoURL(s string) {
 	m.logo_url = &s
@@ -5150,7 +5187,7 @@ func (m *ApplicationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ApplicationMutation) Fields() []string {
-	fields := make([]string, 0, 21)
+	fields := make([]string, 0, 22)
 	if m.created_at != nil {
 		fields = append(fields, application.FieldCreatedAt)
 	}
@@ -5195,6 +5232,9 @@ func (m *ApplicationMutation) Fields() []string {
 	}
 	if m.backchannel_logout_uri != nil {
 		fields = append(fields, application.FieldBackchannelLogoutURI)
+	}
+	if m.frontchannel_logout_uri != nil {
+		fields = append(fields, application.FieldFrontchannelLogoutURI)
 	}
 	if m.logo_url != nil {
 		fields = append(fields, application.FieldLogoURL)
@@ -5252,6 +5292,8 @@ func (m *ApplicationMutation) Field(name string) (ent.Value, bool) {
 		return m.Scopes()
 	case application.FieldBackchannelLogoutURI:
 		return m.BackchannelLogoutURI()
+	case application.FieldFrontchannelLogoutURI:
+		return m.FrontchannelLogoutURI()
 	case application.FieldLogoURL:
 		return m.LogoURL()
 	case application.FieldDescription:
@@ -5303,6 +5345,8 @@ func (m *ApplicationMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldScopes(ctx)
 	case application.FieldBackchannelLogoutURI:
 		return m.OldBackchannelLogoutURI(ctx)
+	case application.FieldFrontchannelLogoutURI:
+		return m.OldFrontchannelLogoutURI(ctx)
 	case application.FieldLogoURL:
 		return m.OldLogoURL(ctx)
 	case application.FieldDescription:
@@ -5428,6 +5472,13 @@ func (m *ApplicationMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetBackchannelLogoutURI(v)
+		return nil
+	case application.FieldFrontchannelLogoutURI:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFrontchannelLogoutURI(v)
 		return nil
 	case application.FieldLogoURL:
 		v, ok := value.(string)
@@ -5696,6 +5747,9 @@ func (m *ApplicationMutation) ResetField(name string) error {
 		return nil
 	case application.FieldBackchannelLogoutURI:
 		m.ResetBackchannelLogoutURI()
+		return nil
+	case application.FieldFrontchannelLogoutURI:
+		m.ResetFrontchannelLogoutURI()
 		return nil
 	case application.FieldLogoURL:
 		m.ResetLogoURL()

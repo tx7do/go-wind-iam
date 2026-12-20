@@ -194,6 +194,7 @@ func (r *ApplicationRepo) Create(ctx context.Context, data *applicationV1.Applic
 		SetNillableStatus(data.Status).
 		SetNillableRemark(data.Remark).
 		SetNillableBackchannelLogoutURI(data.BackchannelLogoutUri).
+		SetNillableFrontchannelLogoutURI(data.FrontchannelLogoutUri).
 		SetNillableCustomClaimsJSON(data.CustomClaimsJson).
 		SetNillableSamlConfigJSON(data.SamlConfigJson).
 		SetNillableCreatedBy(data.CreatedBy).
@@ -237,6 +238,9 @@ func (r *ApplicationRepo) Update(ctx context.Context, req *applicationV1.UpdateA
 			}
 			if req.Data.BackchannelLogoutUri != nil {
 				builder.SetBackchannelLogoutURI(*req.Data.BackchannelLogoutUri)
+			}
+			if req.Data.FrontchannelLogoutUri != nil {
+				builder.SetFrontchannelLogoutURI(*req.Data.FrontchannelLogoutUri)
 			}
 			if req.Data.CustomClaimsJson != nil {
 				builder.SetNillableCustomClaimsJSON(req.Data.CustomClaimsJson)

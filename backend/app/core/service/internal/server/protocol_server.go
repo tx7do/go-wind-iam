@@ -591,7 +591,14 @@ func NewProtocolServer(
 
 	// ── logout(RP 发起的单点登出,简化版:清 IAM 会话)──
 	r.GET(strings.TrimPrefix(oidcLib.PathLogout, "/"), func(ctx kratoshttp.Context) error {
-		if c, err := ctx.Request().Cookie(sessionCookieName); err == nil {
+		// Front-Channel Logout（OIDC Front-Channel Logout 1.0）：清会话前取会话
+		// 的已授权应用清单，逐个渲染 iframe 指向其 frontchannel_logout_uri
+		// （带 iss/sid 参数）；RP 页面收到消息即自行清理本地登录态。
+		sessID := ""
+		var sess *service.OidcSession
+		if c, err := ctx.Request().Cookie(sessionCookieName); err == nil && c.Value != "" {
+			sessID = c.Value
+			sess = oidcService.GetSession(ctx, c.Value)
 			oidcService.DeleteSession(ctx, c.Value)
 		}
 		nethttp.SetCookie(ctx.Response(), &nethttp.Cookie{
@@ -603,6 +610,41 @@ func NewProtocolServer(
 			Secure:   cookieSecure(),
 			SameSite: nethttp.SameSiteLaxMode,
 		})
+
+		frames := ""
+		if sess != nil && len(sess.ClientIDs) > 0 {
+			for _, clientID := range sess.ClientIDs {
+				app, aerr := oidcService.GetApplicationByClientID(ctx, clientID)
+				if aerr != nil || app == nil {
+					continue
+				}
+				uri := ""
+				if app.FrontchannelLogoutURI != nil {
+					uri = strings.TrimSpace(*app.FrontchannelLogoutURI)
+				}
+				if uri == "" {
+					continue
+				}
+				sep := "?"
+				if strings.Contains(uri, "?") {
+					sep = "&"
+				}
+				frames += fmt.Sprintf("<iframe style=\"display:none\" src=\"%s%siss=%s&sid=%s\"></iframe>\n",
+					html.EscapeString(uri), html.EscapeString(sep),
+					url.QueryEscape(oidcService.Issuer()),
+					url.QueryEscape(sessID))
+			}
+		}
+		if frames != "" {
+			page := fmt.Sprintf(`<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Signed out</title></head>
+<body><p>You have been signed out.</p>%s</body></html>`, frames)
+			ctx.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
+			ctx.Response().Header().Set("Cache-Control", "no-store")
+			ctx.Response().WriteHeader(nethttp.StatusOK)
+			_, _ = ctx.Response().Write([]byte(page))
+			return nil
+		}
 		ctx.Response().Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = ctx.Response().Write([]byte("signed out"))
 		return nil
@@ -726,6 +768,9 @@ func handleAuthorize(ctx kratoshttp.Context, oidcService *service.OidcService) e
 		oidcLib.WriteError(ctx.Response(), oidcLib.NewProtocolError(oidcLib.ErrServerError, "issue code failed", nethttp.StatusInternalServerError))
 		return nil
 	}
+	// 记录本会话授权过的 client（front/back-channel logout 与「我的授权应用」依赖；
+	// consent 重入路径此前漏记，导致登出通知清单为空）
+	oidcService.RecordClientAuthorized(ctx, sessID, req.ClientID)
 	return redirectWithCode(ctx, req, code)
 }
 

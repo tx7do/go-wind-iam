@@ -64,6 +64,11 @@ func (Application) Fields() []ent.Field {
 			Default("").
 			Nillable(),
 
+		field.String("frontchannel_logout_uri").
+			Comment("Front-Channel Logout 地址（OIDC Front-Channel Logout 1.0；会话登出时经浏览器 iframe 通知；空=不通知）").
+			Default("").
+			Nillable(),
+
 		field.String("logo_url").
 			Comment("应用Logo地址").
 			Optional().

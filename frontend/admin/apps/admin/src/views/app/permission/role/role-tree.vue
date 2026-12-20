@@ -22,7 +22,12 @@ import {
   Tag,
 } from 'ant-design-vue';
 
-import { fetchListRoles, useUpdateRole } from '#/api';
+import {
+  fetchListRoles,
+  statusToColor,
+  statusToName,
+  useUpdateRole,
+} from '#/api';
 import { TreeActionEnum } from '#/constants/tree';
 import { $t } from '#/locales';
 
@@ -363,12 +368,8 @@ onMounted(load);
             </Tag>
           </Descriptions.Item>
           <Descriptions.Item :label="$t('page.roleTree.colStatus')">
-            <Tag :color="selectedRole.status === 'ON' ? 'green' : 'red'">
-              {{
-                selectedRole.status === 'ON'
-                  ? $t('page.dynamicGroup.enabled')
-                  : $t('page.roleTree.disabled')
-              }}
+            <Tag :color="statusToColor(selectedRole.status)">
+              {{ statusToName(selectedRole.status) }}
             </Tag>
           </Descriptions.Item>
           <Descriptions.Item :label="$t('page.roleTree.colDesc')">

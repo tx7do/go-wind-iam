@@ -68,5 +68,11 @@
   "mfaSubmit": "验证并登录",
   "mfaBack": "返回密码登录",
   "rememberDevice": "记住本设备（30 天内免验证码）",
-  "mfaVerifyFailed": "动态码验证失败，请重试"
+  "mfaVerifyFailed": "动态码验证失败，请重试",
+  "mfaMethodTotp": "动态码",
+  "mfaMethodSms": "短信验证码",
+  "smsMfaSentTo": "验证码已发送至绑定手机号 {phone}",
+  "smsMfaSend": "发送短信验证码",
+  "smsMfaResendIn": "重新发送（{seconds}s）",
+  "smsMfaSendFailed": "短信验证码发送失败"
 }

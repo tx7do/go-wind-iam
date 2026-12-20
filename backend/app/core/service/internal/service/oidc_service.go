@@ -327,6 +327,8 @@ func (s *OidcService) VerifyLoginForm(ctx context.Context, username, password, m
 	// TOTP 二段式:已绑定则必须校验动态码。
 	// 因子唯一真相源是 sys_user_mfa_factors(MFA 管理面写的那张表);
 	// 早期实现读 sys_user_credentials 的 TOTP 行,控制台绑定后登录页不生效。
+	// SMS 因子同样开闸(SMS-only 用户登录挑战走验证码,码校验在
+	// MfaService.VerifyMFAChallenge 的 SMS 分派),内置登录页只负责 mfa=1 接力。
 	totpSecret, err := s.enabledTotpSecret(ctx, user.GetTenantId(), user.GetId())
 	if err != nil {
 		return 0, false, err
@@ -337,6 +339,10 @@ func (s *OidcService) VerifyLoginForm(ctx context.Context, username, password, m
 		}
 		if !totpValidate(totpSecret, mfaCode) {
 			return 0, true, errors.New("invalid mfa code")
+		}
+	} else if s.mfaFactorRepo != nil {
+		if hasSms, serr := s.mfaFactorRepo.HasEnabledSms(ctx, user.GetTenantId(), user.GetId()); serr == nil && hasSms && mfaCode == "" {
+			return 0, true, nil
 		}
 	}
 

@@ -435,7 +435,7 @@ func (s *AuthenticationService) isMfaPendingForDevice(ctx context.Context, user 
 	if s.mfaFactorRepo == nil || s.mfaChallengeCache == nil {
 		return false, nil
 	}
-	has, err := s.mfaFactorRepo.HasEnabledTotp(ctx, user.GetTenantId(), user.GetId())
+	has, err := s.mfaFactorRepo.HasEnabledMfa(ctx, user.GetTenantId(), user.GetId())
 	if err != nil {
 		return false, err
 	}

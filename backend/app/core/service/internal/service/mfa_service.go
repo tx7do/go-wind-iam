@@ -19,6 +19,7 @@ import (
 	ktransport "github.com/go-kratos/kratos/v2/transport"
 	khttp "github.com/go-kratos/kratos/v2/transport/http"
 	"go-wind-iam/app/core/service/internal/data"
+	"go-wind-iam/app/core/service/internal/data/channel"
 	"go-wind-iam/app/core/service/internal/data/ent/privacy"
 	"go-wind-iam/app/core/service/internal/data/ent/usermfafactor"
 
@@ -68,6 +69,12 @@ type MfaService struct {
 	webauthnService *WebauthnService
 	// webauthnCredRepo 凭据仓储:登录断言时校验凭据归属
 	webauthnCredRepo *data.UserWebauthnCredentialRepo
+	// notificationChannelRepo SMS 渠道直发（SMS MFA 绑定/登录挑战发码）
+	notificationChannelRepo *data.NotificationChannelRepo
+	// verificationCodeCache 短信验证码缓存（发码频控/失败计数/取即删）
+	verificationCodeCache *data.VerificationCodeCache
+	// userCredRepo 口令校验（DisableMFA 的 SMS-only 口令 step-up）
+	userCredRepo *data.UserCredentialRepo
 }
 
 // loginRateLimiter 登录限流器接口（MFA 挑战错码的在线爆破防线）。
@@ -127,18 +134,24 @@ func NewMfaService(
 	backupCodeRepo *data.UserBackupCodeRepo,
 	webauthnService *WebauthnService,
 	webauthnCredRepo *data.UserWebauthnCredentialRepo,
+	notificationChannelRepo *data.NotificationChannelRepo,
+	verificationCodeCache *data.VerificationCodeCache,
+	userCredRepo *data.UserCredentialRepo,
 ) *MfaService {
 	return &MfaService{
-		log:               ctx.NewLoggerHelper("mfa/service/admin-service"),
-		mfaFactorRepo:     mfaFactorRepo,
-		mfaChallengeCache: mfaChallengeCache,
-		authenticator:     authenticator,
-		rateLimiter:       rateLimiter,
-		userRepo:          userRepo,
-		oidcService:       oidcService,
-		backupCodeRepo:    backupCodeRepo,
-		webauthnService:   webauthnService,
-		webauthnCredRepo:  webauthnCredRepo,
+		log:                     ctx.NewLoggerHelper("mfa/service/admin-service"),
+		mfaFactorRepo:           mfaFactorRepo,
+		mfaChallengeCache:       mfaChallengeCache,
+		authenticator:           authenticator,
+		rateLimiter:             rateLimiter,
+		userRepo:                userRepo,
+		oidcService:             oidcService,
+		backupCodeRepo:          backupCodeRepo,
+		webauthnService:         webauthnService,
+		webauthnCredRepo:        webauthnCredRepo,
+		notificationChannelRepo: notificationChannelRepo,
+		verificationCodeCache:   verificationCodeCache,
+		userCredRepo:            userCredRepo,
 	}
 }
 
@@ -206,6 +219,8 @@ func (s *MfaService) StartEnrollMethod(ctx context.Context, req *authenticationV
 	switch req.GetMethod() {
 	case authenticationV1.MFAMethod_TOTP:
 		return s.startEnrollTotp(ctx, operator)
+	case authenticationV1.MFAMethod_SMS:
+		return s.startEnrollSms(ctx, operator, req.GetPhone(), req.GetDisplay())
 	case authenticationV1.MFAMethod_WEBAUTHN:
 		return s.startEnrollWebauthn(ctx, operator, req.GetDisplay())
 	default:
@@ -312,6 +327,155 @@ func displayNameOr(values ...string) string {
 	return ""
 }
 
+// ═══════════ SMS 因子（绑定=验证收码手机号；挑战=向绑定号发码） ═══════════
+// 绑定链：startEnrollSms 向待绑手机号发码并缓存手机号上下文 → confirmEnrollSms
+// 校验码通过落库（secret_hash 存加密手机号）。挑战链：StartMFAChallenge(SMS)
+// 向绑定号发码 → VerifyMFAChallenge 带 sms 校验（与 TOTP 分派并列）。
+
+// maskedPhone 手机号脱敏展示（保留前 3 与后 4 位）。
+func maskedPhone(phone string) string {
+	digits := strings.TrimSpace(phone)
+	if len(digits) < 8 {
+		return "***"
+	}
+	return digits[:3] + "****" + digits[len(digits)-4:]
+}
+
+// sendSmsMfaCode 走 SMS 渠道直发验证码（与 OTP 登录的 sendLoginOtpSms 同款：
+// ChannelID=0 自选启用渠道，服务商模板渲染仅透传 code，不入通知台账）。
+func (s *MfaService) sendSmsMfaCode(ctx context.Context, phone, code string) error {
+	if s.notificationChannelRepo == nil {
+		return fmt.Errorf("sms channel not configured")
+	}
+	sender := channel.NewSmsSender(s.notificationChannelRepo)
+	_, err := sender.Send(ctx, &channel.SendRequest{
+		Target: phone,
+		Params: map[string]string{"code": code},
+	})
+	return err
+}
+
+// enrollSmsPhone 归一绑定手机号（复用 OTP 登录的同款语义：剥空格/连字符 + 形态校验）。
+func enrollSmsPhone(raw string) (string, error) {
+	normalized := strings.ReplaceAll(strings.ReplaceAll(strings.TrimSpace(raw), " ", ""), "-", "")
+	if normalized == "" {
+		return "", authenticationV1.ErrorBadRequest("phone is required")
+	}
+	if !mobileLikeRe.MatchString(normalized) {
+		return "", authenticationV1.ErrorBadRequest("phone must be a mobile number")
+	}
+	return normalized, nil
+}
+
+// startEnrollSms SMS 绑定第一步：向待绑手机号发验证码，缓存绑定上下文。
+// 展示名默认取脱敏号；绑定成功后可在凭据列表改名。
+func (s *MfaService) startEnrollSms(ctx context.Context, operator *authenticationV1.UserTokenPayload, phone, display string) (*authenticationV1.StartEnrollMethodResponse, error) {
+	// 频控：与 TOTP/WebAuthn 共用冷却键，防来回切换方法绕过
+	if !s.mfaChallengeCache.TryAcquireEnrollCooldown(ctx, operator.GetTenantId(), operator.GetUserId()) {
+		return nil, authenticationV1.ErrorBadRequest("enroll request too frequent, retry later")
+	}
+
+	// 预检：已绑定 SMS 因子拒绝重复绑定（(tenant,user,method) 唯一约束兜底）
+	if has, herr := s.mfaFactorRepo.HasEnabledSms(ctx, operator.GetTenantId(), operator.GetUserId()); herr != nil {
+		return nil, authenticationV1.ErrorInternalServerError("check mfa status failed")
+	} else if has {
+		return nil, authenticationV1.ErrorBadRequest("sms mfa already enrolled, disable it first")
+	}
+
+	normalized, perr := enrollSmsPhone(phone)
+	if perr != nil {
+		return nil, perr
+	}
+
+	// 发码：绑定场景独立（与登录挑战/OTP 登录的码互不通用）；频控/失败计数由
+	// VerificationCodeCache 承担（重发间隔 60s + IP 小时上限）。
+	// 顺序：先 Issue + 建立绑定上下文，再投递——投递失败（如演示环境假凭据）
+	// 返回 503，但码与上下文仍在（客户端凭 operationId 换用可靠投递后重试提交）。
+	code, err := s.verificationCodeCache.Issue(ctx, data.VerificationSceneMfaSmsBind, normalized, clientIPFromContext(ctx))
+	if err != nil {
+		if err == data.ErrVerificationCodeTooFrequent {
+			return nil, authenticationV1.ErrorBadRequest("verification code sent too frequently, retry later")
+		}
+		s.log.Errorf("issue sms mfa bind code failed: %s", err.Error())
+		return nil, authenticationV1.ErrorInternalServerError("issue verification code failed")
+	}
+
+	opId, err := s.mfaChallengeCache.SetEnrollChallenge(ctx, normalized, operator.GetTenantId(), operator.GetUserId())
+	if err != nil {
+		s.log.Errorf("set sms enroll challenge failed: %s", err.Error())
+		return nil, authenticationV1.ErrorInternalServerError("start enroll failed")
+	}
+
+	if serr := s.sendSmsMfaCode(ctx, normalized, code); serr != nil {
+		s.log.Errorf("send sms mfa bind code to [%s] failed: %s", maskedPhone(normalized), serr.Error())
+		return nil, authenticationV1.ErrorServiceUnavailable("send verification sms failed")
+	}
+
+	if display == "" {
+		display = maskedPhone(normalized)
+	}
+	_ = display // 展示名落库在 Confirm 阶段（Confirm.display 可覆盖脱敏号默认值）
+
+	return &authenticationV1.StartEnrollMethodResponse{
+		Result: &authenticationV1.StartEnrollMethodResponse_Sms{
+			Sms: &authenticationV1.SMSResult{
+				VerificationId: opId,
+				SmsSent:        true,
+				MaskedPhone:    maskedPhone(normalized),
+			},
+		},
+		OperationId: opId,
+		ExpiresAt:   timestamppb.New(time.Now().Add(data.MfaChallengeTTL)),
+	}, nil
+}
+
+// confirmEnrollSms SMS 绑定第二步：校验验证码通过则落库因子。
+// 验证码校验失败计数/取即删由 VerificationCodeCache 承担（peek 语义 = Verify）。
+func (s *MfaService) confirmEnrollSms(ctx context.Context, operator *authenticationV1.UserTokenPayload, req *authenticationV1.ConfirmEnrollMethodRequest) (*authenticationV1.ConfirmEnrollMethodResponse, error) {
+	sms := req.GetSms()
+	if sms == nil || sms.GetCode() == "" {
+		return nil, authenticationV1.ErrorBadRequest("sms code is required")
+	}
+
+	// 取绑定上下文（peek 不消耗：允许输错重试，成功落库才删——与 TOTP 同语义）
+	enrollCtx, err := s.mfaChallengeCache.PeekEnrollChallenge(ctx, req.GetOperationId())
+	if err != nil {
+		return nil, authenticationV1.ErrorBadRequest("invalid or expired enroll operation")
+	}
+	// 防 operation_id 跨用户劫持：绑定上下文必须属于当前 operator
+	if enrollCtx.TenantID != operator.GetTenantId() || enrollCtx.UserID != operator.GetUserId() {
+		return nil, authenticationV1.ErrorForbidden("enroll operation user mismatch")
+	}
+	// verification_id 必须与 operation_id 一致（防跨场景串码）
+	if sms.GetVerificationId() != "" && sms.GetVerificationId() != req.GetOperationId() {
+		return nil, authenticationV1.ErrorBadRequest("verification id mismatch")
+	}
+
+	// 校验验证码（缓存键 target=绑定号，失败计数/取即删由缓存承担）
+	normalized, perr := enrollSmsPhone(enrollCtx.Secret)
+	if perr != nil {
+		return nil, perr
+	}
+	if verr := s.verificationCodeCache.Verify(ctx, data.VerificationSceneMfaSmsBind, normalized, sms.GetCode()); verr != nil {
+		// 错码/过期统一返回 Success=false（错误计数与作废由缓存承担）
+		return &authenticationV1.ConfirmEnrollMethodResponse{Success: false}, nil
+	}
+
+	display := req.GetDisplay()
+	if display == "" {
+		display = maskedPhone(normalized)
+	}
+	factorId, ferr := s.mfaFactorRepo.CreateSmsFactor(ctx, enrollCtx.TenantID, enrollCtx.UserID, normalized, display)
+	if ferr != nil {
+		return nil, authenticationV1.ErrorInternalServerError("create mfa factor failed")
+	}
+	s.mfaChallengeCache.DeleteEnrollChallenge(ctx, req.GetOperationId())
+	return &authenticationV1.ConfirmEnrollMethodResponse{
+		Success:      true,
+		CredentialId: fmt.Sprintf("%d", factorId),
+	}, nil
+}
+
 // ConfirmEnrollMethod 确认注册：校验首码通过则落库因子。
 func (s *MfaService) ConfirmEnrollMethod(ctx context.Context, req *authenticationV1.ConfirmEnrollMethodRequest) (*authenticationV1.ConfirmEnrollMethodResponse, error) {
 	operator, err := auth.FromContext(ctx)
@@ -322,6 +486,8 @@ func (s *MfaService) ConfirmEnrollMethod(ctx context.Context, req *authenticatio
 	switch req.GetMethod() {
 	case authenticationV1.MFAMethod_TOTP:
 		return s.confirmEnrollTotp(ctx, operator, req)
+	case authenticationV1.MFAMethod_SMS:
+		return s.confirmEnrollSms(ctx, operator, req)
 	case authenticationV1.MFAMethod_WEBAUTHN:
 		return s.confirmEnrollWebauthn(ctx, operator, req)
 	default:
@@ -399,6 +565,10 @@ func (s *MfaService) confirmEnrollWebauthn(ctx context.Context, operator *authen
 // StartMFAChallenge 发起登录阶段的 MFA 挑战。
 // 免鉴权：用户由 operation_id 指向的登录挑战确定，不信任请求体里的 user_id。
 func (s *MfaService) StartMFAChallenge(ctx context.Context, req *authenticationV1.StartMFAChallengeRequest) (*authenticationV1.StartMFAChallengeResponse, error) {
+	// SMS：向绑定号发码（verification_id 复用登录挑战 operation_id，验证时校验一致）
+	if req.GetMethod() == authenticationV1.MFAMethod_SMS {
+		return s.startSmsLoginChallenge(ctx, req.GetOperationId())
+	}
 	if req.GetMethod() != authenticationV1.MFAMethod_WEBAUTHN {
 		// TOTP/备份码都无需服务端下发挑战，前端直接展示输入框
 		return nil, authenticationV1.ErrorBadRequest("method requires no server challenge")
@@ -442,6 +612,70 @@ func (s *MfaService) StartMFAChallenge(ctx context.Context, req *authenticationV
 		OperationId: opId,
 		ExpiresAt:   timestamppb.New(time.Now().Add(data.MfaChallengeTTL)),
 	}, nil
+}
+
+// startSmsLoginChallenge SMS 登录挑战：向用户绑定的收码手机号发验证码。
+// 重发频控由 VerificationCodeCache（60s 重发间隔 + IP 小时上限）承担。
+func (s *MfaService) startSmsLoginChallenge(ctx context.Context, opId string) (*authenticationV1.StartMFAChallengeResponse, error) {
+	challengeCtx, err := s.mfaChallengeCache.PeekLoginChallenge(ctx, opId)
+	if err != nil || challengeCtx.Payload == nil {
+		return nil, authenticationV1.ErrorBadRequest("invalid or expired mfa operation")
+	}
+	payload := challengeCtx.Payload
+
+	// 读绑定手机号需要查因子表；本接口免鉴权无 viewer（同下方 WebAuthn 分支）
+	opCtx := viewer.WithContext(ctx, viewer.NewNoopContext())
+	opCtx = privacy.DecisionContext(opCtx, privacy.Allow)
+
+	_, phone, ferr := s.mfaFactorRepo.FindEnabledSmsForUser(opCtx, payload.GetTenantId(), payload.GetUserId())
+	if ferr != nil {
+		// 未绑定 SMS 因子：拒绝该方法的挑战（前端回退 TOTP 输码）
+		return nil, authenticationV1.ErrorBadRequest("sms mfa not enrolled")
+	}
+
+	code, ierr := s.verificationCodeCache.Issue(opCtx, data.VerificationSceneMfaSmsLogin, phone, clientIPFromContext(ctx))
+	if ierr != nil {
+		if ierr == data.ErrVerificationCodeTooFrequent {
+			return nil, authenticationV1.ErrorBadRequest("verification code sent too frequently, retry later")
+		}
+		s.log.Errorf("issue sms mfa login code failed: %s", ierr.Error())
+		return nil, authenticationV1.ErrorInternalServerError("issue verification code failed")
+	}
+	if serr := s.sendSmsMfaCode(opCtx, phone, code); serr != nil {
+		s.log.Errorf("send sms mfa login code to [%s] failed: %s", maskedPhone(phone), serr.Error())
+		return nil, authenticationV1.ErrorServiceUnavailable("send verification sms failed")
+	}
+
+	return &authenticationV1.StartMFAChallengeResponse{
+		Challenge: &authenticationV1.StartMFAChallengeResponse_Sms{
+			Sms: &authenticationV1.SMSResult{
+				VerificationId: opId,
+				SmsSent:        true,
+				MaskedPhone:    maskedPhone(phone),
+			},
+		},
+		OperationId: opId,
+		ExpiresAt:   timestamppb.New(time.Now().Add(data.MfaChallengeTTL)),
+	}, nil
+}
+
+// verifyLoginSmsCode 校验登录阶段的 SMS 验证码。verification_id 必须与登录挑战
+// operation_id 一致（防跨场景串码）；验证码取即删（错码计数/作废由缓存承担）。
+// 返回 (smsFactorId, 是否通过)。
+func (s *MfaService) verifyLoginSmsCode(ctx context.Context, tenantID, userID int64, opId string, sms *authenticationV1.SMSVerification) (int64, bool) {
+	if sms.GetVerificationId() != "" && sms.GetVerificationId() != opId {
+		return 0, false
+	}
+	factorId, phone, ferr := s.mfaFactorRepo.FindEnabledSmsForUser(ctx, tenantID, userID)
+	if ferr != nil {
+		// 绑定号因子缺失（验证期间被解绑）：按错码处理，挑战失败计数兜底
+		s.log.Warnf("find sms factor for login mfa failed uid=%d: %s", userID, ferr.Error())
+		return 0, false
+	}
+	if verr := s.verificationCodeCache.Verify(ctx, data.VerificationSceneMfaSmsLogin, phone, sms.GetCode()); verr != nil {
+		return 0, false
+	}
+	return factorId, true
 }
 
 // verifyLoginWebauthn 校验登录阶段的 WebAuthn 断言。
@@ -510,6 +744,29 @@ func (s *MfaService) VerifyMFAChallenge(ctx context.Context, req *authentication
 	uid := payload.GetUserId()
 	tid := payload.GetTenantId()
 
+	// ── SMS 分派：req 带 sms oneof 时走验证码校验链。用户可能只绑了 SMS（未绑
+	// TOTP），TOTP 因子读取必须跳过；验证码取即删，重放由缓存语义天然封死。
+	if req.GetSms() != nil {
+		smsFactorId, ok := s.verifyLoginSmsCode(ctx, tid, uid, req.GetOperationId(), req.GetSms())
+		if !ok {
+			// 错码：记失败计数，达上限作废挑战；同时计入登录限流（与 TOTP 同款防线）
+			exceeded := s.mfaChallengeCache.RecordLoginFailure(ctx, req.GetOperationId())
+			if s.rateLimiter != nil {
+				if _, _, _, cerr := s.rateLimiter.CheckAndIncr(ctx, netutil.ClientIPFromContext(ctx), payload.GetUsername()); cerr != nil {
+					s.log.Errorf("mfa rate limiter incr failed: %s", cerr.Error())
+				}
+			}
+			if exceeded {
+				return nil, authenticationV1.ErrorForbidden("too many invalid mfa attempts, please login again")
+			}
+			return nil, authenticationV1.ErrorForbidden("invalid mfa code")
+		}
+		if !s.mfaChallengeCache.TakeLoginChallengeAtomic(ctx, req.GetOperationId()) {
+			return nil, authenticationV1.ErrorForbidden("mfa challenge already consumed")
+		}
+		return s.finalizeMfaLogin(ctx, challengeCtx, payload, smsFactorId, "password+sms")
+	}
+
 	// 取该用户 ENABLED 的 TOTP 因子并解密 secret
 	factorId, plainSecret, err := s.mfaFactorRepo.FindEnabledTotpForUser(ctx, tid, uid)
 	if err != nil {
@@ -564,8 +821,7 @@ func (s *MfaService) VerifyMFAChallenge(ctx context.Context, req *authentication
 		return nil, authenticationV1.ErrorForbidden("invalid mfa code")
 	}
 
-	// 通过：原子消耗挑战做最终裁决（并发同 opId 仅先抢到者发 token，防双花），
-	// 更新 last_used_at（best-effort）、清零限流，签发真 token
+	// 通过：原子消耗挑战做最终裁决（并发同 opId 仅先抢到者发 token，防双花）
 	if !s.mfaChallengeCache.TakeLoginChallengeAtomic(ctx, req.GetOperationId()) {
 		return nil, authenticationV1.ErrorForbidden("mfa challenge already consumed")
 	}
@@ -573,13 +829,35 @@ func (s *MfaService) VerifyMFAChallenge(ctx context.Context, req *authentication
 	// P3 加固：同码重放防线——TOTP 在 ±skew 窗口内同一码值有效 ~90s，攻击者
 	// 截获一次提交可在窗口内对多个 operation_id 重放同码。SETNX 记录
 	// (uid, code)，已存在即拒绝。挑战消耗后码值不再可用，窗口期天然封死。
+	// （SMS 验证码取即删，重放由缓存语义天然封死，无需此防线。）
 	if s.mfaChallengeCache != nil {
 		if !s.mfaChallengeCache.TryAcquireUsedTotpCode(ctx, uid, req.GetTotpCode()) {
 			return nil, authenticationV1.ErrorForbidden("mfa code already used")
 		}
 	}
 
-	// P3 加固：挑战通过后复核用户状态——密码验证到 TOTP 通过存在时间窗，
+	authMethod := "password+totp"
+	if usedBackupCode {
+		authMethod = "password+backup_code"
+	} else if usedWebauthn {
+		authMethod = "password+webauthn"
+	}
+	return s.finalizeMfaLogin(ctx, challengeCtx, payload, factorId, authMethod)
+}
+
+// finalizeMfaLogin MFA 校验通过后的公共收敛段（TOTP/备份码/WebAuthn/SMS 共用）：
+// 复核用户状态 → last_used → 限流清零 → 签发真 token → 设备会话/审计/cookie。
+func (s *MfaService) finalizeMfaLogin(
+	ctx context.Context,
+	challengeCtx *data.MfaLoginChallengeContext,
+	payload *authenticationV1.UserTokenPayload,
+	factorId int64,
+	authMethod string,
+) (*authenticationV1.VerifyMFAChallengeResponse, error) {
+	uid := payload.GetUserId()
+	tid := payload.GetTenantId()
+
+	// P3 加固：挑战通过后复核用户状态——密码验证到 MFA 通过存在时间窗，
 	// 冻结/禁用发生在窗口内时此轮登录不应签发令牌。
 	if s.userRepo != nil {
 		if u, uerr := s.userRepo.Get(ctx, &identityV1.GetUserRequest{
@@ -608,13 +886,7 @@ func (s *MfaService) VerifyMFAChallenge(ctx context.Context, req *authentication
 	sessID := ""
 	if s.oidcService != nil {
 		// IP 优先取网关透传的元数据：本接口经 admin 的 gRPC 代理进来，无 HTTP 头
-		meta := SessionMeta{AuthMethod: "password+totp"}
-		switch {
-		case usedBackupCode:
-			meta.AuthMethod = "password+backup_code"
-		case usedWebauthn:
-			meta.AuthMethod = "password+webauthn"
-		}
+		meta := SessionMeta{AuthMethod: authMethod}
 		meta.UserAgent = clientUserAgentFromContext(ctx)
 		meta.IP = clientIPFromContext(ctx)
 		if id, err := s.oidcService.CreateSession(ctx, payload.GetUserId(), payload.GetTenantId(), payload.GetUsername(), meta); err == nil {
@@ -723,11 +995,29 @@ func (s *MfaService) DisableMFA(ctx context.Context, req *authenticationV1.Disab
 		if verr != nil || !ok {
 			return nil, authenticationV1.ErrorForbidden("invalid mfa code")
 		}
+	} else if req.GetPassword() != "" {
+		// 口令 step-up：仅限未绑定 TOTP 的用户（SMS-only 卡死豁免）——绑定 TOTP
+		// 的用户仍强制 TOTP 码（口令可能已随会话被劫持者掌握，TOTP 码才是劫持者
+		// 缺失的一环）；SMS-only 用户没有可校验的 TOTP，退而要求口令重验并留下审计。
+		hasTotp, herr := s.mfaFactorRepo.HasEnabledTotp(ctx, operator.GetTenantId(), operator.GetUserId())
+		if herr == nil && hasTotp {
+			return nil, authenticationV1.ErrorForbidden("totp enrolled: totp_code is required to disable mfa")
+		}
+		if s.userCredRepo == nil {
+			return nil, authenticationV1.ErrorInternalServerError("credential verifier unavailable")
+		}
+		if _, verr := s.userCredRepo.VerifyCredential(ctx, &authenticationV1.VerifyCredentialRequest{
+			IdentityType: authenticationV1.UserCredential_USERNAME,
+			Identifier:   operator.GetUsername(),
+			Credential:   req.GetPassword(),
+			NeedDecrypt:  false,
+		}); verr != nil {
+			return nil, authenticationV1.ErrorForbidden("invalid password")
+		}
 	} else {
-		// 刻意只接受 TOTP：口令可能已随会话被劫持者掌握，TOTP 码才是劫持者
-		// 缺失的一环（第二因子的本义）。
+		// 刻意只接受 TOTP 码（有 TOTP 时）或口令（SMS-only）。
 		return nil, authenticationV1.ErrorBadRequest(
-			"step-up verification required: current totp_code is required to disable mfa")
+			"step-up verification required: current totp_code (or password for sms-only users) is required to disable mfa")
 	}
 
 	// 本人路径：按 credential_id 精确解绑；未传 credential_id 时按 method 清空

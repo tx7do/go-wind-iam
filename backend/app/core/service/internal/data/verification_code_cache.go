@@ -22,6 +22,10 @@ const (
 	VerificationSceneEmailBind = "email_bind"
 	// VerificationSceneLoginOtp OTP 登录（邮箱或手机号收码）
 	VerificationSceneLoginOtp = "login_otp"
+	// VerificationSceneMfaSmsBind SMS MFA 绑定：验证待绑定的收码手机号
+	VerificationSceneMfaSmsBind = "mfa_sms_bind"
+	// VerificationSceneMfaSmsLogin SMS MFA 登录挑战：向已绑定的收码手机号发码
+	VerificationSceneMfaSmsLogin = "mfa_sms_login"
 )
 
 const (

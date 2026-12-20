@@ -52,6 +52,26 @@ const federationJumping = ref('');
 
 /** MFA 二段式:密码通过后服务端返回 mfa_operation_id,本页切到动态码步骤。 */
 const mfaOperationId = ref('');
+/** MFA 方法切换:动态码（TOTP/备份码）或短信验证码（SMS MFA 因子）。 */
+const mfaMethod = ref<'SMS' | 'TOTP'>('TOTP');
+const smsMaskedPhone = ref('');
+const smsSending = ref(false);
+const smsCooldown = ref(0);
+let smsCooldownTimer: null | ReturnType<typeof setInterval> = null;
+function startSmsCooldown(seconds: number) {
+  smsCooldown.value = seconds;
+  if (smsCooldownTimer) clearInterval(smsCooldownTimer);
+  smsCooldownTimer = setInterval(() => {
+    smsCooldown.value -= 1;
+    if (smsCooldown.value <= 0) {
+      smsCooldown.value = 0;
+      if (smsCooldownTimer) {
+        clearInterval(smsCooldownTimer);
+        smsCooldownTimer = null;
+      }
+    }
+  }, 1000);
+}
 /** Passkey 可用性与请求中状态（仅支持的环境展示按钮） */
 const passkeySupported = isWebAuthnSupported();
 const passkeyLoading = ref(false);
@@ -59,6 +79,22 @@ const mfaCode = ref('');
 const mfaError = ref('');
 /** 记住本设备（信任设备）：勾选后登录成功拿到的 device_token 存本地，30 天内免验证码。 */
 const rememberDevice = ref(false);
+
+/** 发送 SMS MFA 验证码:向绑定号发码,展示脱敏号。 */
+async function onSendSmsMfa() {
+  if (smsSending.value || smsCooldown.value > 0) return;
+  smsSending.value = true;
+  mfaError.value = '';
+  try {
+    const resp = await startMfaChallenge(mfaOperationId.value, 'SMS');
+    smsMaskedPhone.value = resp?.sms?.maskedPhone ?? '';
+    startSmsCooldown(60);
+  } catch (error: any) {
+    mfaError.value = error?.message || $t('authentication.smsMfaSendFailed');
+  } finally {
+    smsSending.value = false;
+  }
+}
 
 /** 登录页白标品牌（展示名 / Logo / 主色；空则回退默认主题）。 */
 const brand = ref<{
@@ -174,6 +210,7 @@ async function onLogin(params: Recordable<any>) {
   const opId = (resp as any)?.mfaOperationId;
   if (opId) {
     mfaOperationId.value = opId;
+    resetMfaMethodState();
     mfaCode.value = '';
     mfaError.value = '';
   }
@@ -181,15 +218,23 @@ async function onLogin(params: Recordable<any>) {
 
 /** 提交动态码兑换真令牌。 */
 async function onVerifyMfa() {
-  // 6 位动态码，或 8 位（可带一个连字符）的备份码
+  // SMS 模式:6 位短信验证码;TOTP 模式:6 位动态码，或 8 位（可带一个连字符）的备份码
   const len = mfaCode.value.replace('-', '').length;
-  if (len !== 6 && len !== 8) {
+  const expected = mfaMethod.value === 'SMS' ? [6] : [6, 8];
+  if (!expected.includes(len)) {
     mfaError.value = $t('authentication.mfaCodeTip');
     return;
   }
   mfaError.value = '';
   try {
-    await authStore.mfaLogin(mfaOperationId.value, mfaCode.value);
+    await (mfaMethod.value === 'SMS'
+      ? authStore.mfaLogin(
+          mfaOperationId.value,
+          mfaCode.value,
+          undefined,
+          'sms',
+        )
+      : authStore.mfaLogin(mfaOperationId.value, mfaCode.value));
   } catch (error: any) {
     mfaError.value = error?.message || $t('authentication.mfaVerifyFailed');
   }
@@ -226,8 +271,28 @@ async function onPasskeyLogin() {
 /** 返回密码步骤（挑战过期/换账号）。 */
 function backToPassword() {
   mfaOperationId.value = '';
+  resetMfaMethodState();
   mfaCode.value = '';
   mfaError.value = '';
+}
+
+/** 切换 MFA 方法：清码与错误提示（发码状态保留倒计时）。 */
+function switchMfaMethod(method: 'SMS' | 'TOTP') {
+  if (mfaMethod.value === method) return;
+  mfaMethod.value = method;
+  mfaCode.value = '';
+  mfaError.value = '';
+}
+
+/** 重置 MFA 方法状态（回密码步骤/换登录会话）。 */
+function resetMfaMethodState() {
+  mfaMethod.value = 'TOTP';
+  smsMaskedPhone.value = '';
+  if (smsCooldownTimer) {
+    clearInterval(smsCooldownTimer);
+    smsCooldownTimer = null;
+  }
+  smsCooldown.value = 0;
 }
 
 /**
@@ -345,7 +410,7 @@ const formSchema = computed((): VbenFormSchema[] => {
 
 <template>
   <div class="w-full">
-    <!-- MFA 第二段:动态码 -->
+    <!-- MFA 第二段:动态码 / 短信验证码 -->
     <div v-if="mfaOperationId">
       <h3 class="mb-2 text-lg font-medium">
         {{ $t('authentication.mfaTitle') }}
@@ -353,18 +418,63 @@ const formSchema = computed((): VbenFormSchema[] => {
       <p class="text-muted-foreground mb-4 text-sm">
         {{ $t('authentication.mfaDesc') }}
       </p>
+      <!-- 方法切换:动态码（TOTP/备份码）或短信验证码 -->
+      <div class="mb-3 flex items-center gap-3 text-sm">
+        <button
+          :class="
+            mfaMethod === 'TOTP'
+              ? 'text-primary font-medium'
+              : 'text-muted-foreground'
+          "
+          type="button"
+          @click="mfaMethod = 'TOTP'"
+        >
+          {{ $t('authentication.mfaMethodTotp') }}
+        </button>
+        <button
+          :class="
+            mfaMethod === 'SMS'
+              ? 'text-primary font-medium'
+              : 'text-muted-foreground'
+          "
+          type="button"
+          @click="switchMfaMethod('SMS')"
+        >
+          {{ $t('authentication.mfaMethodSms') }}
+        </button>
+      </div>
+      <p
+        v-if="mfaMethod === 'SMS' && smsMaskedPhone"
+        class="text-muted-foreground mb-2 text-sm"
+      >
+        {{ $t('authentication.smsMfaSentTo', { phone: smsMaskedPhone }) }}
+      </p>
       <!-- 放宽到 9 位并允许字母：除 6 位动态码外还要能填 "XXXX-XXXX" 备份码 -->
       <Input
         v-model:value="mfaCode"
         :maxlength="9"
         autofocus
         class="w-full tracking-[2px]"
-        placeholder="000000 或备份码"
+        :placeholder="mfaMethod === 'SMS' ? '000000' : '000000 或备份码'"
         @press-enter="onVerifyMfa"
       />
       <p v-if="mfaError" class="text-destructive mt-2 text-sm">
         {{ mfaError }}
       </p>
+      <VbenButton
+        v-if="mfaMethod === 'SMS'"
+        :disabled="smsCooldown > 0"
+        :loading="smsSending"
+        class="mt-3 w-full"
+        variant="outline"
+        @click="onSendSmsMfa"
+      >
+        {{
+          smsCooldown > 0
+            ? $t('authentication.smsMfaResendIn', { seconds: smsCooldown })
+            : $t('authentication.smsMfaSend')
+        }}
+      </VbenButton>
       <VbenButton
         :loading="authStore.loginLoading"
         class="mt-3 w-full"
@@ -374,7 +484,7 @@ const formSchema = computed((): VbenFormSchema[] => {
         {{ $t('authentication.mfaSubmit') }}
       </VbenButton>
       <VbenButton
-        v-if="passkeySupported"
+        v-if="mfaMethod === 'TOTP' && passkeySupported"
         :loading="passkeyLoading"
         class="mt-2 w-full"
         variant="outline"

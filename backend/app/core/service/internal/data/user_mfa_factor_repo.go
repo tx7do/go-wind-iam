@@ -266,3 +266,85 @@ func derefInt64(v *int64) int64 {
 	}
 	return *v
 }
+
+// ═══════════ SMS 因子（method=SMS；secret_hash 复用为加密手机号密文） ═══════════
+// 绑定即验证：ConfirmEnroll 校验短信码通过后落库，secret_hash 存 AES-GCM 加密的
+// 收码手机号（TOTP 的「校验需还原明文」语义同样成立——登录挑战发码要还原手机号）。
+
+// HasEnabledMfa 某用户是否绑定任一需要服务端挑战/输码的 ENABLED 因子
+// （TOTP 或 SMS；WebAuthn 由前端主动发起，此处不参与闸门判定）。
+func (r *UserMfaFactorRepo) HasEnabledMfa(ctx context.Context, tenantID, userID int64) (bool, error) {
+	hasTotp, err := r.HasEnabledTotp(ctx, tenantID, userID)
+	if err == nil && hasTotp {
+		return true, nil
+	}
+	return r.HasEnabledSms(ctx, tenantID, userID)
+}
+
+// HasEnabledSms 某用户是否已绑定 ENABLED 的 SMS 因子。
+func (r *UserMfaFactorRepo) HasEnabledSms(ctx context.Context, tenantID, userID int64) (bool, error) {
+	count, err := r.entClient.Client().UserMfaFactor.Query().
+		Where(
+			usermfafactor.TenantIDEQ(tenantID),
+			usermfafactor.UserIDEQ(userID),
+			usermfafactor.MethodEQ(usermfafactor.MethodSms),
+			usermfafactor.StatusEQ(usermfafactor.StatusEnabled),
+		).
+		Count(ctx)
+	if err != nil {
+		r.log.Errorf("query has enabled sms mfa failed: %s", err.Error())
+		return false, fmt.Errorf("query mfa factor failed")
+	}
+	return count > 0, nil
+}
+
+// FindEnabledSmsForUser 取出某用户 ENABLED 的 SMS 因子并解密收码手机号。
+// 供登录挑战发码用。
+func (r *UserMfaFactorRepo) FindEnabledSmsForUser(ctx context.Context, tenantID, userID int64) (factorID int64, plainPhone string, err error) {
+	entity, qerr := r.entClient.Client().UserMfaFactor.Query().
+		Where(
+			usermfafactor.TenantIDEQ(tenantID),
+			usermfafactor.UserIDEQ(userID),
+			usermfafactor.MethodEQ(usermfafactor.MethodSms),
+			usermfafactor.StatusEQ(usermfafactor.StatusEnabled),
+		).
+		Only(ctx)
+	if qerr != nil {
+		if ent.IsNotFound(qerr) {
+			return 0, "", fmt.Errorf("mfa factor not found")
+		}
+		r.log.Errorf("query enabled sms mfa failed: %s", qerr.Error())
+		return 0, "", fmt.Errorf("query mfa factor failed")
+	}
+	if entity.SecretHash == nil {
+		return 0, "", fmt.Errorf("mfa phone missing")
+	}
+	plain, derr := crypto.DecryptIfNeeded(*entity.SecretHash)
+	if derr != nil {
+		r.log.Errorf("decrypt sms mfa phone failed: %s", derr.Error())
+		return 0, "", fmt.Errorf("decrypt mfa phone failed")
+	}
+	return entity.ID, plain, nil
+}
+
+// CreateSmsFactor 创建一条 ENABLED 的 SMS 因子（绑定手机号加密落库）。返回新因子 ID。
+func (r *UserMfaFactorRepo) CreateSmsFactor(ctx context.Context, tenantID, userID int64, plainPhone, displayName string) (int64, error) {
+	encPhone, err := crypto.EncryptIfNeeded(plainPhone)
+	if err != nil {
+		r.log.Errorf("encrypt sms mfa phone failed: %s", err.Error())
+		return 0, fmt.Errorf("encrypt mfa phone failed")
+	}
+	created, cerr := r.entClient.Client().UserMfaFactor.Create().
+		SetTenantID(tenantID).
+		SetUserID(userID).
+		SetMethod(usermfafactor.MethodSms).
+		SetSecretHash(encPhone).
+		SetDisplayName(displayName).
+		SetStatus(usermfafactor.StatusEnabled).
+		Save(ctx)
+	if cerr != nil {
+		r.log.Errorf("create sms mfa factor failed: %s", cerr.Error())
+		return 0, fmt.Errorf("create mfa factor failed")
+	}
+	return created.ID, nil
+}

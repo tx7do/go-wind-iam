@@ -68,5 +68,11 @@
   "mfaSubmit": "Verify and sign in",
   "mfaBack": "Back to password",
   "rememberDevice": "Remember this device (skip verification for 30 days)",
-  "mfaVerifyFailed": "Invalid code, please try again"
+  "mfaVerifyFailed": "Invalid code, please try again",
+  "mfaMethodTotp": "Authenticator code",
+  "mfaMethodSms": "SMS code",
+  "smsMfaSentTo": "Code sent to your bound phone {phone}",
+  "smsMfaSend": "Send SMS code",
+  "smsMfaResendIn": "Resend ({seconds}s)",
+  "smsMfaSendFailed": "Failed to send the SMS code"
 }

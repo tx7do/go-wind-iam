@@ -344,15 +344,22 @@ export const useAuthStore = defineStore('auth', () => {
     operationId: string,
     totpCode: string,
     onSuccess?: () => Promise<void> | void,
+    /** 'sms' 时以 SMSVerification 形态提交（SMS MFA 因子的登录挑战） */
+    mode?: 'sms',
   ): Promise<{ userInfo: null | UserInfo }> {
     let userInfo: null | UserInfo = null;
     try {
       loginLoading.value = true;
 
-      const resp = await verifyMfaChallenge({
-        operationId,
-        totpCode,
-      });
+      const resp = mode
+        ? await verifyMfaChallenge({
+            operationId,
+            sms: { code: totpCode, verificationId: operationId },
+          })
+        : await verifyMfaChallenge({
+            operationId,
+            totpCode,
+          });
       if (!resp?.success || !resp.sessionToken) {
         throw new Error($t('authentication.mfaVerifyFailed'));
       }

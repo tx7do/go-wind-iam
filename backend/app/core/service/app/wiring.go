@@ -314,7 +314,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		Cache:  loginLockoutCache,
 		Policy: authenticator.LockoutPolicy,
 	}
-	mfaService := service.NewMfaService(ctx, mfaFactorRepo, mfaChallengeCache, authenticator, mfaRateLimiter, userRepo, oidcService, backupCodeRepo, webauthnService, webauthnCredRepo)
+	mfaService := service.NewMfaService(ctx, mfaFactorRepo, mfaChallengeCache, authenticator, mfaRateLimiter, userRepo, oidcService, backupCodeRepo, webauthnService, webauthnCredRepo, notificationChannelRepo, verificationCodeCache, userCredentialRepo)
 	federationService := service.NewFederationService(identityProviderRepo, userIdentityRepo, federationStateCache, userRepo, roleRepo, authenticationService, authenticatorOption.GetFederation(), ctx.NewLoggerHelper("federation/service").Logger())
 	scimProvisionTargetRepo := data.NewScimProvisionTargetRepo(ctx, entClient)
 	scimService := service.NewScimService(scimTokenRepo, scimExternalIDRepo, userRepo, orgUnitRepo, userOrgUnitRepo, scimProvisionTargetRepo, ctx.NewLoggerHelper("scim/service").Logger())

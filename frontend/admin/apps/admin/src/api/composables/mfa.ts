@@ -34,10 +34,19 @@ export function listMfaMethods() {
   return apiClient.mfaService.ListEnrolledMethods({});
 }
 
-export function startMfaEnroll(method: MfaMethod = 'TOTP') {
-  return apiClient.mfaService.StartEnrollMethod({ method }) as Promise<{
+export function startMfaEnroll(
+  method: MfaMethod = 'TOTP',
+  phone?: string,
+  display?: string,
+) {
+  return apiClient.mfaService.StartEnrollMethod({
+    display,
+    method,
+    phone,
+  }) as Promise<{
     expiresAt?: string;
     operationId: string;
+    sms?: { maskedPhone?: string; smsSent?: boolean; verificationId?: string };
     totp: { otpAuthUrl: string; qrCodeDataUri: string; secret: string };
   }>;
 }
@@ -46,10 +55,14 @@ export function confirmMfaEnroll(
   operationId: string,
   method: MfaMethod,
   totpCode: string,
+  sms?: { code: string; verificationId: string },
 ) {
   return apiClient.mfaService.ConfirmEnrollMethod({
-    operationId,
     method,
+    operationId,
+    sms: sms
+      ? { code: sms.code, verificationId: sms.verificationId }
+      : undefined,
     totpCode,
   }) as Promise<{ credentialId: string; success: boolean }>;
 }
@@ -75,14 +88,18 @@ export function revokeMfaDevice(params: {
 
 // ── Passkey / WebAuthn ──
 
-/** 发起登录阶段的 Passkey 断言挑战，返回浏览器可直接用的 options */
-export function startMfaChallenge(operationId: string) {
+/** 发起登录阶段挑战:Passkey 断言(默认)或 SMS 短信验证码发码 */
+export function startMfaChallenge(
+  operationId: string,
+  method: MfaMethod = 'WEBAUTHN',
+) {
   return apiClient.mfaService.StartMFAChallenge({
-    method: 'WEBAUTHN',
+    method,
     operationId,
   }) as Promise<{
     loginOperationId?: string;
     operationId: string;
+    sms?: { maskedPhone?: string; smsSent?: boolean; verificationId?: string };
     webauthn?: { optionsJson: string };
   }>;
 }
@@ -147,7 +164,8 @@ export function listBackupCodes() {
 
 export function verifyMfaChallenge(params: {
   operationId: string;
-  totpCode: string;
+  sms?: { code: string; verificationId: string };
+  totpCode?: string;
 }) {
   return apiClient.mfaService.VerifyMFAChallenge(params) as Promise<{
     // 本次登录的设备会话标识（设备列表标记当前设备用）

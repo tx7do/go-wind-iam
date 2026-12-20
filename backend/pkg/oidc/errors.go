@@ -8,14 +8,17 @@ import (
 // OAuth2 协议错误码(RFC 6749 §5.2 / OIDC Core §3.1.2.6)。
 // 枚举值即 error 参数,响应体 {"error": "...", "error_description": "..."}。
 const (
-	ErrInvalidRequest      = "invalid_request"
-	ErrInvalidClient       = "invalid_client"
-	ErrInvalidGrant        = "invalid_grant"
-	ErrUnauthorizedClient  = "unauthorized_client"
-	ErrUnsupportedGrant    = "unsupported_grant_type"
-	ErrUnsupportedRespType = "unsupported_response_type"
-	ErrAccessDenied        = "access_denied"
-	ErrServerError         = "server_error"
+	ErrInvalidRequest       = "invalid_request"
+	ErrInvalidClient        = "invalid_client"
+	ErrInvalidGrant         = "invalid_grant"
+	ErrUnauthorizedClient   = "unauthorized_client"
+	ErrUnsupportedGrant     = "unsupported_grant_type"
+	ErrUnsupportedRespType  = "unsupported_response_type"
+	ErrAccessDenied         = "access_denied"
+	ErrExpiredToken         = "expired_token"
+	ErrAuthorizationPending = "authorization_pending"
+	ErrSlowDown             = "slow_down"
+	ErrServerError          = "server_error"
 	// ErrInteractionRequired prompt=none 但需要用户交互（如同意授权）时返回
 	ErrInteractionRequired = "interaction_required"
 	// ErrInvalidToken RFC 6750 资源端点错误码：令牌无效或持有者绑定不满足

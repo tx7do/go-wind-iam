@@ -729,6 +729,8 @@ type TokenRequest struct {
 	RefreshToken string
 	// AccessToken RFC 7662 introspection 查询参数（token 参数按形态分派）。
 	AccessToken string
+	// DeviceCode RFC 8628 设备授权码（token 端点轮询用）。
+	DeviceCode string
 
 	// RFC 8693 Token Exchange 字段。
 	SubjectToken       string
@@ -814,7 +816,6 @@ func (s *OidcService) TokenExchange(ctx context.Context, req *TokenRequest) (*oi
 		Scope:       resp.Scope,
 	}, nil
 }
-
 
 // ClientCredentialsGrant M2M 机器对机器授权(RFC 6749 §4.4)：
 // 客户端以自身密钥认证，签发 sub=client_id 的访问令牌（无用户语义）。
@@ -929,7 +930,6 @@ func containsStringOIDC(list []string, want string) bool {
 	}
 	return false
 }
-
 
 // ExchangeAuthorizationCode 授权码兑换令牌(RFC 6749 §4.1.3 + PKCE §4.6)。
 // 返回令牌响应或协议错误;授权码一次性语义(重复消费即判失败)。
@@ -1066,7 +1066,7 @@ func (s *OidcService) RefreshGrant(ctx context.Context, req *TokenRequest) (*oid
 	}
 
 	resp, err := s.tokener.IssueTokens(req.ClientID, rec.Scope, "", &oidcLib.UserClaims{
-		Extra: s.extraClaimsForClient(ctx, req.ClientID),
+		Extra:     s.extraClaimsForClient(ctx, req.ClientID),
 		UserID:    user.GetId(),
 		TenantID:  user.GetTenantId(),
 		Username:  user.GetUsername(),
@@ -1197,6 +1197,11 @@ func (s *OidcService) CleanupExpiredCodes(ctx context.Context) {
 }
 
 // ────────────────────────── 小工具 ──────────────────────────
+
+// ListRoleCodesFor 导出版（Device Flow 批准页取角色码）。
+func (s *OidcService) ListRoleCodesFor(ctx context.Context, userID int64) []string {
+	return s.listRoleCodes(ctx, userID)
+}
 
 func (s *OidcService) listRoleCodes(ctx context.Context, userID int64) []string {
 	roleIDs, err := s.userRepo.ListRoleIDsByUserID(ctx, userID)

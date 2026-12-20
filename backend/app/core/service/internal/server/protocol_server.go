@@ -132,6 +132,7 @@ func NewProtocolServer(
 			ClientSecret: clientSecret,
 			CodeVerifier: form.Get("code_verifier"),
 			RefreshToken: form.Get("refresh_token"),
+			DeviceCode:   form.Get("device_code"),
 
 			// RFC 8693 Token Exchange
 			SubjectToken:       form.Get("subject_token"),
@@ -142,12 +143,96 @@ func NewProtocolServer(
 			Resource:           form.Get("resource"),
 		}
 
+		if req.GrantType == oidcLib.GrantTypeDeviceCode {
+			resp, derr := oidcService.PollDeviceFlow(ctx, req.DeviceCode)
+			if derr != nil {
+				oidcLib.WriteError(ctx.Response(), derr)
+				return nil
+			}
+			oidcLib.WriteTokenResponse(ctx.Response(), resp)
+			return nil
+		}
+
 		resp, perr := oidcService.ExchangeAuthorizationCode(ctx, req)
 		if perr != nil {
 			oidcLib.WriteError(ctx.Response(), perr)
 			return nil
 		}
 		oidcLib.WriteTokenResponse(ctx.Response(), resp)
+		return nil
+	})
+
+	// ── device authorization(RFC 8628 §3.1:设备端发起)──
+	r.POST(strings.TrimPrefix(oidcLib.PathDevice+"/authorize", "/"), func(ctx kratoshttp.Context) error {
+		form := ctx.Form()
+		clientID, scope := form.Get("client_id"), form.Get("scope")
+		if clientID == "" {
+			oidcLib.WriteError(ctx.Response(), oidcLib.NewProtocolError(oidcLib.ErrInvalidRequest, "client_id is required", 400))
+			return nil
+		}
+		start, err := oidcService.StartDeviceFlow(ctx, clientID, scope)
+		if err != nil {
+			oidcLib.WriteError(ctx.Response(), oidcLib.NewProtocolError(oidcLib.ErrInvalidClient, "unknown client", 401))
+			return nil
+		}
+		ctx.Response().Header().Set("Content-Type", "application/json")
+		return ctx.JSON(nethttp.StatusOK, start)
+	})
+
+	// ── device 验证/批准页(RFC 8628 §3.3;需会话)──
+	r.GET(strings.TrimPrefix(oidcLib.PathDevice, "/"), func(ctx kratoshttp.Context) error {
+		userCode := ctx.Request().URL.Query().Get("user_code")
+		// 会话检查
+		var sess *service.OidcSession
+		if c, err := ctx.Request().Cookie(sessionCookieName); err == nil {
+			sess = oidcService.GetSession(ctx, c.Value)
+		}
+		if sess == nil {
+			// 无会话:跳到登录页并带回 user_code（登录后重进本页）
+			ctx.Response().Header().Set("Location", oidcLib.PathLogin+"?user_code="+userCode)
+			ctx.Response().WriteHeader(nethttp.StatusFound)
+			return nil
+		}
+		html := renderDeviceApprovePage(sess.Username, userCode)
+		ctx.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
+		ctx.Response().Header().Set("Cache-Control", "no-store")
+		ctx.Response().WriteHeader(nethttp.StatusOK)
+		_, _ = ctx.Response().Write([]byte(html))
+		return nil
+	})
+
+	r.POST(strings.TrimPrefix(oidcLib.PathDevice+"/approve", "/"), func(ctx kratoshttp.Context) error {
+		form := ctx.Form()
+		userCode, action := form.Get("user_code"), form.Get("action")
+		var sess *service.OidcSession
+		if c, err := ctx.Request().Cookie(sessionCookieName); err == nil {
+			sess = oidcService.GetSession(ctx, c.Value)
+		}
+		if sess == nil {
+			ctx.Response().Header().Set("Location", oidcLib.PathDevice+"?user_code="+userCode)
+			ctx.Response().WriteHeader(nethttp.StatusFound)
+			return nil
+		}
+		userID, tenantID := sess.UserID, sess.TenantID
+		roleCodes := oidcService.ListRoleCodesFor(ctx, userID)
+
+		if action == "deny" {
+			_ = oidcService.DenyDeviceCode(ctx, userCode)
+		} else {
+			if err := oidcService.ApproveDeviceCode(ctx, userCode, userID, tenantID, roleCodes); err != nil {
+				oidcLib.WriteError(ctx.Response(), oidcLib.NewProtocolError(oidcLib.ErrInvalidRequest, err.Error(), 400))
+				return nil
+			}
+		}
+		// 回一个简短结果页
+		msg := "Device approved. You may close this window."
+		if action == "deny" {
+			msg = "Device denied. You may close this window."
+		}
+		html := renderDeviceResultPage(msg)
+		ctx.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
+		ctx.Response().WriteHeader(nethttp.StatusOK)
+		_, _ = ctx.Response().Write([]byte(html))
 		return nil
 	})
 

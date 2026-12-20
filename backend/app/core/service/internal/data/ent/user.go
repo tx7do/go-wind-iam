@@ -63,8 +63,10 @@ type User struct {
 	// 锁定截止时间
 	LockedUntil *time.Time `json:"locked_until,omitempty"`
 	// 状态
-	Status       *user.Status `json:"status,omitempty"`
-	selectValues sql.SelectValues
+	Status *user.Status `json:"status,omitempty"`
+	// 用户自定义属性(JSON object 文本;管理台+API 可读写)
+	ExtraAttributes *string `json:"extra_attributes,omitempty"`
+	selectValues    sql.SelectValues
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -74,7 +76,7 @@ func (*User) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case user.FieldID, user.FieldCreatedBy, user.FieldUpdatedBy, user.FieldDeletedBy, user.FieldTenantID:
 			values[i] = new(sql.NullInt64)
-		case user.FieldRemark, user.FieldUsername, user.FieldNickname, user.FieldRealname, user.FieldEmail, user.FieldMobile, user.FieldTelephone, user.FieldAvatar, user.FieldAddress, user.FieldRegion, user.FieldDescription, user.FieldGender, user.FieldLastLoginIP, user.FieldStatus:
+		case user.FieldRemark, user.FieldUsername, user.FieldNickname, user.FieldRealname, user.FieldEmail, user.FieldMobile, user.FieldTelephone, user.FieldAvatar, user.FieldAddress, user.FieldRegion, user.FieldDescription, user.FieldGender, user.FieldLastLoginIP, user.FieldStatus, user.FieldExtraAttributes:
 			values[i] = new(sql.NullString)
 		case user.FieldCreatedAt, user.FieldUpdatedAt, user.FieldDeletedAt, user.FieldLastLoginAt, user.FieldLockedUntil:
 			values[i] = new(sql.NullTime)
@@ -260,6 +262,13 @@ func (_m *User) assignValues(columns []string, values []any) error {
 				_m.Status = new(user.Status)
 				*_m.Status = user.Status(value.String)
 			}
+		case user.FieldExtraAttributes:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field extra_attributes", values[i])
+			} else if value.Valid {
+				_m.ExtraAttributes = new(string)
+				*_m.ExtraAttributes = value.String
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -409,6 +418,11 @@ func (_m *User) String() string {
 	if v := _m.Status; v != nil {
 		builder.WriteString("status=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.ExtraAttributes; v != nil {
+		builder.WriteString("extra_attributes=")
+		builder.WriteString(*v)
 	}
 	builder.WriteByte(')')
 	return builder.String()

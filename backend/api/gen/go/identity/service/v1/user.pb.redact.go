@@ -260,6 +260,8 @@ func (x *User) Redact() string {
 
 	// Safe field: Status
 
+	// Safe field: ExtraAttributes
+
 	// Safe field: LockedUntil
 
 	// Safe field: CreatedBy

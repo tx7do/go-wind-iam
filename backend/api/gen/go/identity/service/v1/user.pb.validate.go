@@ -177,6 +177,10 @@ func (m *User) validate(all bool) error {
 		// no validation rules for Status
 	}
 
+	if m.ExtraAttributes != nil {
+		// no validation rules for ExtraAttributes
+	}
+
 	if m.LockedUntil != nil {
 
 		if all {

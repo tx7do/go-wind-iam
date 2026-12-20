@@ -344,6 +344,20 @@ func (_c *UserCreate) SetNillableStatus(v *user.Status) *UserCreate {
 	return _c
 }
 
+// SetExtraAttributes sets the "extra_attributes" field.
+func (_c *UserCreate) SetExtraAttributes(v string) *UserCreate {
+	_c.mutation.SetExtraAttributes(v)
+	return _c
+}
+
+// SetNillableExtraAttributes sets the "extra_attributes" field if the given value is not nil.
+func (_c *UserCreate) SetNillableExtraAttributes(v *string) *UserCreate {
+	if v != nil {
+		_c.SetExtraAttributes(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *UserCreate) SetID(v int64) *UserCreate {
 	_c.mutation.SetID(v)
@@ -584,6 +598,10 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(user.FieldStatus, field.TypeEnum, value)
 		_node.Status = &value
+	}
+	if value, ok := _c.mutation.ExtraAttributes(); ok {
+		_spec.SetField(user.FieldExtraAttributes, field.TypeString, value)
+		_node.ExtraAttributes = &value
 	}
 	return _node, _spec
 }
@@ -1012,6 +1030,24 @@ func (u *UserUpsert) UpdateStatus() *UserUpsert {
 // ClearStatus clears the value of the "status" field.
 func (u *UserUpsert) ClearStatus() *UserUpsert {
 	u.SetNull(user.FieldStatus)
+	return u
+}
+
+// SetExtraAttributes sets the "extra_attributes" field.
+func (u *UserUpsert) SetExtraAttributes(v string) *UserUpsert {
+	u.Set(user.FieldExtraAttributes, v)
+	return u
+}
+
+// UpdateExtraAttributes sets the "extra_attributes" field to the value that was provided on create.
+func (u *UserUpsert) UpdateExtraAttributes() *UserUpsert {
+	u.SetExcluded(user.FieldExtraAttributes)
+	return u
+}
+
+// ClearExtraAttributes clears the value of the "extra_attributes" field.
+func (u *UserUpsert) ClearExtraAttributes() *UserUpsert {
+	u.SetNull(user.FieldExtraAttributes)
 	return u
 }
 
@@ -1510,6 +1546,27 @@ func (u *UserUpsertOne) UpdateStatus() *UserUpsertOne {
 func (u *UserUpsertOne) ClearStatus() *UserUpsertOne {
 	return u.Update(func(s *UserUpsert) {
 		s.ClearStatus()
+	})
+}
+
+// SetExtraAttributes sets the "extra_attributes" field.
+func (u *UserUpsertOne) SetExtraAttributes(v string) *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.SetExtraAttributes(v)
+	})
+}
+
+// UpdateExtraAttributes sets the "extra_attributes" field to the value that was provided on create.
+func (u *UserUpsertOne) UpdateExtraAttributes() *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateExtraAttributes()
+	})
+}
+
+// ClearExtraAttributes clears the value of the "extra_attributes" field.
+func (u *UserUpsertOne) ClearExtraAttributes() *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.ClearExtraAttributes()
 	})
 }
 
@@ -2174,6 +2231,27 @@ func (u *UserUpsertBulk) UpdateStatus() *UserUpsertBulk {
 func (u *UserUpsertBulk) ClearStatus() *UserUpsertBulk {
 	return u.Update(func(s *UserUpsert) {
 		s.ClearStatus()
+	})
+}
+
+// SetExtraAttributes sets the "extra_attributes" field.
+func (u *UserUpsertBulk) SetExtraAttributes(v string) *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.SetExtraAttributes(v)
+	})
+}
+
+// UpdateExtraAttributes sets the "extra_attributes" field to the value that was provided on create.
+func (u *UserUpsertBulk) UpdateExtraAttributes() *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateExtraAttributes()
+	})
+}
+
+// ClearExtraAttributes clears the value of the "extra_attributes" field.
+func (u *UserUpsertBulk) ClearExtraAttributes() *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.ClearExtraAttributes()
 	})
 }
 

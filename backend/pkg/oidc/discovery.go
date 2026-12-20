@@ -18,7 +18,8 @@ type DiscoveryDocument struct {
 
 	ClaimsSupported []string `json:"claims_supported"`
 
-	IntrospectionEndpoint string `json:"introspection_endpoint,omitempty"`
+	IntrospectionEndpoint       string `json:"introspection_endpoint,omitempty"`
+	DeviceAuthorizationEndpoint string `json:"device_authorization_endpoint,omitempty"`
 
 	// TokenExchange / RFC 8693 扩展声明。
 	TokenEndpointAuthMethodsSupported []string `json:"token_endpoint_auth_methods_supported,omitempty"`
@@ -33,11 +34,13 @@ const (
 	PathAuthorize = "/oauth2/v2/authorize"
 	PathToken     = "/oauth2/v2/token"
 	PathUserinfo  = "/userinfo"
-	PathLogin     = "/oauth2/v2/login"   // 内置登录页表单提交端点(非协议端点)
+	PathLogin     = "/oauth2/v2/login" // 内置登录页表单提交端点(非协议端点)
 	// PathIntrospection 令牌自检端点(RFC 7662 §2;client 认证后查询令牌状态)。
 	PathIntrospection = "/oauth2/v2/token/introspection"
-	PathLogout    = "/oauth2/v2/logout"  // RP 发起的单点登出(front-channel 简化版)
-	PathConsent   = "/oauth2/v2/consent" // 授权同意页(非协议端点)
+	// PathDevice 设备授权码验证/批准页(RFC 8628 §3.3)。
+	PathDevice  = "/oauth2/v2/device"
+	PathLogout  = "/oauth2/v2/logout"  // RP 发起的单点登出(front-channel 简化版)
+	PathConsent = "/oauth2/v2/consent" // 授权同意页(非协议端点)
 
 	// PathBranding 公开品牌查询端点(登录前匿名可读):按 ?tenant=<code> 返回白标主题
 	// (展示名/Logo/主色/登录域名),供前端登录页在渲染前拉取品牌。
@@ -66,6 +69,7 @@ func NewDiscoveryDocument(issuer string) *DiscoveryDocument {
 		CodeChallengeMethodsSupported:    SupportedCodeChallengeMethods(),
 
 		IntrospectionEndpoint:             issuer + PathIntrospection,
+		DeviceAuthorizationEndpoint:       issuer + PathDevice,
 		TokenEndpointAuthMethodsSupported: []string{"client_secret_post", "client_secret_basic"},
 		TokenExchangeSupported:            true,
 		TokenTypesSupported:               []string{TokenTypeAccessToken},

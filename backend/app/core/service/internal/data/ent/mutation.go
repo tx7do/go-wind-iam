@@ -68886,40 +68886,41 @@ func (m *TenantMutation) ResetEdge(name string) error {
 // UserMutation represents an operation that mutates the User nodes in the graph.
 type UserMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *int64
-	created_by    *int64
-	addcreated_by *int64
-	updated_by    *int64
-	addupdated_by *int64
-	deleted_by    *int64
-	adddeleted_by *int64
-	created_at    *time.Time
-	updated_at    *time.Time
-	deleted_at    *time.Time
-	remark        *string
-	tenant_id     *int64
-	addtenant_id  *int64
-	username      *string
-	nickname      *string
-	realname      *string
-	email         *string
-	mobile        *string
-	telephone     *string
-	avatar        *string
-	address       *string
-	region        *string
-	description   *string
-	gender        *user.Gender
-	last_login_at *time.Time
-	last_login_ip *string
-	locked_until  *time.Time
-	status        *user.Status
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*User, error)
-	predicates    []predicate.User
+	op               Op
+	typ              string
+	id               *int64
+	created_by       *int64
+	addcreated_by    *int64
+	updated_by       *int64
+	addupdated_by    *int64
+	deleted_by       *int64
+	adddeleted_by    *int64
+	created_at       *time.Time
+	updated_at       *time.Time
+	deleted_at       *time.Time
+	remark           *string
+	tenant_id        *int64
+	addtenant_id     *int64
+	username         *string
+	nickname         *string
+	realname         *string
+	email            *string
+	mobile           *string
+	telephone        *string
+	avatar           *string
+	address          *string
+	region           *string
+	description      *string
+	gender           *user.Gender
+	last_login_at    *time.Time
+	last_login_ip    *string
+	locked_until     *time.Time
+	status           *user.Status
+	extra_attributes *string
+	clearedFields    map[string]struct{}
+	done             bool
+	oldValue         func(context.Context) (*User, error)
+	predicates       []predicate.User
 }
 
 var _ ent.Mutation = (*UserMutation)(nil)
@@ -70237,6 +70238,55 @@ func (m *UserMutation) ResetStatus() {
 	delete(m.clearedFields, user.FieldStatus)
 }
 
+// SetExtraAttributes sets the "extra_attributes" field.
+func (m *UserMutation) SetExtraAttributes(s string) {
+	m.extra_attributes = &s
+}
+
+// ExtraAttributes returns the value of the "extra_attributes" field in the mutation.
+func (m *UserMutation) ExtraAttributes() (r string, exists bool) {
+	v := m.extra_attributes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExtraAttributes returns the old "extra_attributes" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldExtraAttributes(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExtraAttributes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExtraAttributes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExtraAttributes: %w", err)
+	}
+	return oldValue.ExtraAttributes, nil
+}
+
+// ClearExtraAttributes clears the value of the "extra_attributes" field.
+func (m *UserMutation) ClearExtraAttributes() {
+	m.extra_attributes = nil
+	m.clearedFields[user.FieldExtraAttributes] = struct{}{}
+}
+
+// ExtraAttributesCleared returns if the "extra_attributes" field was cleared in this mutation.
+func (m *UserMutation) ExtraAttributesCleared() bool {
+	_, ok := m.clearedFields[user.FieldExtraAttributes]
+	return ok
+}
+
+// ResetExtraAttributes resets all changes to the "extra_attributes" field.
+func (m *UserMutation) ResetExtraAttributes() {
+	m.extra_attributes = nil
+	delete(m.clearedFields, user.FieldExtraAttributes)
+}
+
 // Where appends a list predicates to the UserMutation builder.
 func (m *UserMutation) Where(ps ...predicate.User) {
 	m.predicates = append(m.predicates, ps...)
@@ -70271,7 +70321,7 @@ func (m *UserMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserMutation) Fields() []string {
-	fields := make([]string, 0, 23)
+	fields := make([]string, 0, 24)
 	if m.created_by != nil {
 		fields = append(fields, user.FieldCreatedBy)
 	}
@@ -70341,6 +70391,9 @@ func (m *UserMutation) Fields() []string {
 	if m.status != nil {
 		fields = append(fields, user.FieldStatus)
 	}
+	if m.extra_attributes != nil {
+		fields = append(fields, user.FieldExtraAttributes)
+	}
 	return fields
 }
 
@@ -70395,6 +70448,8 @@ func (m *UserMutation) Field(name string) (ent.Value, bool) {
 		return m.LockedUntil()
 	case user.FieldStatus:
 		return m.Status()
+	case user.FieldExtraAttributes:
+		return m.ExtraAttributes()
 	}
 	return nil, false
 }
@@ -70450,6 +70505,8 @@ func (m *UserMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldLockedUntil(ctx)
 	case user.FieldStatus:
 		return m.OldStatus(ctx)
+	case user.FieldExtraAttributes:
+		return m.OldExtraAttributes(ctx)
 	}
 	return nil, fmt.Errorf("unknown User field %s", name)
 }
@@ -70620,6 +70677,13 @@ func (m *UserMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetStatus(v)
 		return nil
+	case user.FieldExtraAttributes:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExtraAttributes(v)
+		return nil
 	}
 	return fmt.Errorf("unknown User field %s", name)
 }
@@ -70770,6 +70834,9 @@ func (m *UserMutation) ClearedFields() []string {
 	if m.FieldCleared(user.FieldStatus) {
 		fields = append(fields, user.FieldStatus)
 	}
+	if m.FieldCleared(user.FieldExtraAttributes) {
+		fields = append(fields, user.FieldExtraAttributes)
+	}
 	return fields
 }
 
@@ -70853,6 +70920,9 @@ func (m *UserMutation) ClearField(name string) error {
 	case user.FieldStatus:
 		m.ClearStatus()
 		return nil
+	case user.FieldExtraAttributes:
+		m.ClearExtraAttributes()
+		return nil
 	}
 	return fmt.Errorf("unknown User nullable field %s", name)
 }
@@ -70929,6 +70999,9 @@ func (m *UserMutation) ResetField(name string) error {
 		return nil
 	case user.FieldStatus:
 		m.ResetStatus()
+		return nil
+	case user.FieldExtraAttributes:
+		m.ResetExtraAttributes()
 		return nil
 	}
 	return fmt.Errorf("unknown User field %s", name)

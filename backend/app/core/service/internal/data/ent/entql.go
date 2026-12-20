@@ -1357,29 +1357,30 @@ var schemaGraph = func() *sqlgraph.Schema {
 		},
 		Type: "User",
 		Fields: map[string]*sqlgraph.FieldSpec{
-			user.FieldCreatedBy:   {Type: field.TypeInt64, Column: user.FieldCreatedBy},
-			user.FieldUpdatedBy:   {Type: field.TypeInt64, Column: user.FieldUpdatedBy},
-			user.FieldDeletedBy:   {Type: field.TypeInt64, Column: user.FieldDeletedBy},
-			user.FieldCreatedAt:   {Type: field.TypeTime, Column: user.FieldCreatedAt},
-			user.FieldUpdatedAt:   {Type: field.TypeTime, Column: user.FieldUpdatedAt},
-			user.FieldDeletedAt:   {Type: field.TypeTime, Column: user.FieldDeletedAt},
-			user.FieldRemark:      {Type: field.TypeString, Column: user.FieldRemark},
-			user.FieldTenantID:    {Type: field.TypeInt64, Column: user.FieldTenantID},
-			user.FieldUsername:    {Type: field.TypeString, Column: user.FieldUsername},
-			user.FieldNickname:    {Type: field.TypeString, Column: user.FieldNickname},
-			user.FieldRealname:    {Type: field.TypeString, Column: user.FieldRealname},
-			user.FieldEmail:       {Type: field.TypeString, Column: user.FieldEmail},
-			user.FieldMobile:      {Type: field.TypeString, Column: user.FieldMobile},
-			user.FieldTelephone:   {Type: field.TypeString, Column: user.FieldTelephone},
-			user.FieldAvatar:      {Type: field.TypeString, Column: user.FieldAvatar},
-			user.FieldAddress:     {Type: field.TypeString, Column: user.FieldAddress},
-			user.FieldRegion:      {Type: field.TypeString, Column: user.FieldRegion},
-			user.FieldDescription: {Type: field.TypeString, Column: user.FieldDescription},
-			user.FieldGender:      {Type: field.TypeEnum, Column: user.FieldGender},
-			user.FieldLastLoginAt: {Type: field.TypeTime, Column: user.FieldLastLoginAt},
-			user.FieldLastLoginIP: {Type: field.TypeString, Column: user.FieldLastLoginIP},
-			user.FieldLockedUntil: {Type: field.TypeTime, Column: user.FieldLockedUntil},
-			user.FieldStatus:      {Type: field.TypeEnum, Column: user.FieldStatus},
+			user.FieldCreatedBy:       {Type: field.TypeInt64, Column: user.FieldCreatedBy},
+			user.FieldUpdatedBy:       {Type: field.TypeInt64, Column: user.FieldUpdatedBy},
+			user.FieldDeletedBy:       {Type: field.TypeInt64, Column: user.FieldDeletedBy},
+			user.FieldCreatedAt:       {Type: field.TypeTime, Column: user.FieldCreatedAt},
+			user.FieldUpdatedAt:       {Type: field.TypeTime, Column: user.FieldUpdatedAt},
+			user.FieldDeletedAt:       {Type: field.TypeTime, Column: user.FieldDeletedAt},
+			user.FieldRemark:          {Type: field.TypeString, Column: user.FieldRemark},
+			user.FieldTenantID:        {Type: field.TypeInt64, Column: user.FieldTenantID},
+			user.FieldUsername:        {Type: field.TypeString, Column: user.FieldUsername},
+			user.FieldNickname:        {Type: field.TypeString, Column: user.FieldNickname},
+			user.FieldRealname:        {Type: field.TypeString, Column: user.FieldRealname},
+			user.FieldEmail:           {Type: field.TypeString, Column: user.FieldEmail},
+			user.FieldMobile:          {Type: field.TypeString, Column: user.FieldMobile},
+			user.FieldTelephone:       {Type: field.TypeString, Column: user.FieldTelephone},
+			user.FieldAvatar:          {Type: field.TypeString, Column: user.FieldAvatar},
+			user.FieldAddress:         {Type: field.TypeString, Column: user.FieldAddress},
+			user.FieldRegion:          {Type: field.TypeString, Column: user.FieldRegion},
+			user.FieldDescription:     {Type: field.TypeString, Column: user.FieldDescription},
+			user.FieldGender:          {Type: field.TypeEnum, Column: user.FieldGender},
+			user.FieldLastLoginAt:     {Type: field.TypeTime, Column: user.FieldLastLoginAt},
+			user.FieldLastLoginIP:     {Type: field.TypeString, Column: user.FieldLastLoginIP},
+			user.FieldLockedUntil:     {Type: field.TypeTime, Column: user.FieldLockedUntil},
+			user.FieldStatus:          {Type: field.TypeEnum, Column: user.FieldStatus},
+			user.FieldExtraAttributes: {Type: field.TypeString, Column: user.FieldExtraAttributes},
 		},
 	}
 	graph.Nodes[47] = &sqlgraph.Node{
@@ -7258,6 +7259,11 @@ func (f *UserFilter) WhereLockedUntil(p entql.TimeP) {
 // WhereStatus applies the entql string predicate on the status field.
 func (f *UserFilter) WhereStatus(p entql.StringP) {
 	f.Where(p.Field(user.FieldStatus))
+}
+
+// WhereExtraAttributes applies the entql string predicate on the extra_attributes field.
+func (f *UserFilter) WhereExtraAttributes(p entql.StringP) {
+	f.Where(p.Field(user.FieldExtraAttributes))
 }
 
 // addPredicate implements the predicateAdder interface.

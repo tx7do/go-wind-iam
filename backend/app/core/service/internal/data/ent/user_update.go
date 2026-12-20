@@ -450,6 +450,26 @@ func (_u *UserUpdate) ClearStatus() *UserUpdate {
 	return _u
 }
 
+// SetExtraAttributes sets the "extra_attributes" field.
+func (_u *UserUpdate) SetExtraAttributes(v string) *UserUpdate {
+	_u.mutation.SetExtraAttributes(v)
+	return _u
+}
+
+// SetNillableExtraAttributes sets the "extra_attributes" field if the given value is not nil.
+func (_u *UserUpdate) SetNillableExtraAttributes(v *string) *UserUpdate {
+	if v != nil {
+		_u.SetExtraAttributes(*v)
+	}
+	return _u
+}
+
+// ClearExtraAttributes clears the value of the "extra_attributes" field.
+func (_u *UserUpdate) ClearExtraAttributes() *UserUpdate {
+	_u.mutation.ClearExtraAttributes()
+	return _u
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (_u *UserUpdate) Mutation() *UserMutation {
 	return _u.mutation
@@ -672,6 +692,12 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.StatusCleared() {
 		_spec.ClearField(user.FieldStatus, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.ExtraAttributes(); ok {
+		_spec.SetField(user.FieldExtraAttributes, field.TypeString, value)
+	}
+	if _u.mutation.ExtraAttributesCleared() {
+		_spec.ClearField(user.FieldExtraAttributes, field.TypeString)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -1116,6 +1142,26 @@ func (_u *UserUpdateOne) ClearStatus() *UserUpdateOne {
 	return _u
 }
 
+// SetExtraAttributes sets the "extra_attributes" field.
+func (_u *UserUpdateOne) SetExtraAttributes(v string) *UserUpdateOne {
+	_u.mutation.SetExtraAttributes(v)
+	return _u
+}
+
+// SetNillableExtraAttributes sets the "extra_attributes" field if the given value is not nil.
+func (_u *UserUpdateOne) SetNillableExtraAttributes(v *string) *UserUpdateOne {
+	if v != nil {
+		_u.SetExtraAttributes(*v)
+	}
+	return _u
+}
+
+// ClearExtraAttributes clears the value of the "extra_attributes" field.
+func (_u *UserUpdateOne) ClearExtraAttributes() *UserUpdateOne {
+	_u.mutation.ClearExtraAttributes()
+	return _u
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (_u *UserUpdateOne) Mutation() *UserMutation {
 	return _u.mutation
@@ -1368,6 +1414,12 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 	}
 	if _u.mutation.StatusCleared() {
 		_spec.ClearField(user.FieldStatus, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.ExtraAttributes(); ok {
+		_spec.SetField(user.FieldExtraAttributes, field.TypeString, value)
+	}
+	if _u.mutation.ExtraAttributesCleared() {
+		_spec.ClearField(user.FieldExtraAttributes, field.TypeString)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &User{config: _u.config}

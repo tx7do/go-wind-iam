@@ -10583,6 +10583,7 @@ export type identityservicev1_User = {
   deletedBy?: string;
   description?: string;
   email?: string;
+  extraAttributes?: string;
   gender?: identityservicev1_User_Gender;
   id?: string;
   lastLoginAt?: wellKnownTimestamp;

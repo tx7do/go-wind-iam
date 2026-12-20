@@ -159,6 +159,11 @@ func LockedUntil(v time.Time) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldLockedUntil, v))
 }
 
+// ExtraAttributes applies equality check predicate on the "extra_attributes" field. It's identical to ExtraAttributesEQ.
+func ExtraAttributes(v string) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldExtraAttributes, v))
+}
+
 // CreatedByEQ applies the EQ predicate on the "created_by" field.
 func CreatedByEQ(v int64) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldCreatedBy, v))
@@ -1567,6 +1572,81 @@ func StatusIsNil() predicate.User {
 // StatusNotNil applies the NotNil predicate on the "status" field.
 func StatusNotNil() predicate.User {
 	return predicate.User(sql.FieldNotNull(FieldStatus))
+}
+
+// ExtraAttributesEQ applies the EQ predicate on the "extra_attributes" field.
+func ExtraAttributesEQ(v string) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldExtraAttributes, v))
+}
+
+// ExtraAttributesNEQ applies the NEQ predicate on the "extra_attributes" field.
+func ExtraAttributesNEQ(v string) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldExtraAttributes, v))
+}
+
+// ExtraAttributesIn applies the In predicate on the "extra_attributes" field.
+func ExtraAttributesIn(vs ...string) predicate.User {
+	return predicate.User(sql.FieldIn(FieldExtraAttributes, vs...))
+}
+
+// ExtraAttributesNotIn applies the NotIn predicate on the "extra_attributes" field.
+func ExtraAttributesNotIn(vs ...string) predicate.User {
+	return predicate.User(sql.FieldNotIn(FieldExtraAttributes, vs...))
+}
+
+// ExtraAttributesGT applies the GT predicate on the "extra_attributes" field.
+func ExtraAttributesGT(v string) predicate.User {
+	return predicate.User(sql.FieldGT(FieldExtraAttributes, v))
+}
+
+// ExtraAttributesGTE applies the GTE predicate on the "extra_attributes" field.
+func ExtraAttributesGTE(v string) predicate.User {
+	return predicate.User(sql.FieldGTE(FieldExtraAttributes, v))
+}
+
+// ExtraAttributesLT applies the LT predicate on the "extra_attributes" field.
+func ExtraAttributesLT(v string) predicate.User {
+	return predicate.User(sql.FieldLT(FieldExtraAttributes, v))
+}
+
+// ExtraAttributesLTE applies the LTE predicate on the "extra_attributes" field.
+func ExtraAttributesLTE(v string) predicate.User {
+	return predicate.User(sql.FieldLTE(FieldExtraAttributes, v))
+}
+
+// ExtraAttributesContains applies the Contains predicate on the "extra_attributes" field.
+func ExtraAttributesContains(v string) predicate.User {
+	return predicate.User(sql.FieldContains(FieldExtraAttributes, v))
+}
+
+// ExtraAttributesHasPrefix applies the HasPrefix predicate on the "extra_attributes" field.
+func ExtraAttributesHasPrefix(v string) predicate.User {
+	return predicate.User(sql.FieldHasPrefix(FieldExtraAttributes, v))
+}
+
+// ExtraAttributesHasSuffix applies the HasSuffix predicate on the "extra_attributes" field.
+func ExtraAttributesHasSuffix(v string) predicate.User {
+	return predicate.User(sql.FieldHasSuffix(FieldExtraAttributes, v))
+}
+
+// ExtraAttributesIsNil applies the IsNil predicate on the "extra_attributes" field.
+func ExtraAttributesIsNil() predicate.User {
+	return predicate.User(sql.FieldIsNull(FieldExtraAttributes))
+}
+
+// ExtraAttributesNotNil applies the NotNil predicate on the "extra_attributes" field.
+func ExtraAttributesNotNil() predicate.User {
+	return predicate.User(sql.FieldNotNull(FieldExtraAttributes))
+}
+
+// ExtraAttributesEqualFold applies the EqualFold predicate on the "extra_attributes" field.
+func ExtraAttributesEqualFold(v string) predicate.User {
+	return predicate.User(sql.FieldEqualFold(FieldExtraAttributes, v))
+}
+
+// ExtraAttributesContainsFold applies the ContainsFold predicate on the "extra_attributes" field.
+func ExtraAttributesContainsFold(v string) predicate.User {
+	return predicate.User(sql.FieldContainsFold(FieldExtraAttributes, v))
 }
 
 // And groups predicates with the AND operator between them.

@@ -60,6 +60,8 @@ const (
 	FieldLockedUntil = "locked_until"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// FieldExtraAttributes holds the string denoting the extra_attributes field in the database.
+	FieldExtraAttributes = "extra_attributes"
 	// Table holds the table name of the user in the database.
 	Table = "sys_users"
 )
@@ -90,6 +92,7 @@ var Columns = []string{
 	FieldLastLoginIP,
 	FieldLockedUntil,
 	FieldStatus,
+	FieldExtraAttributes,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -313,4 +316,9 @@ func ByLockedUntil(opts ...sql.OrderTermOption) OrderOption {
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+}
+
+// ByExtraAttributes orders the results by the extra_attributes field.
+func ByExtraAttributes(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldExtraAttributes, opts...).ToFunc()
 }

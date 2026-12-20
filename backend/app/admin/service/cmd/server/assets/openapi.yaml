@@ -13292,6 +13292,9 @@ components:
                     type: string
                     description: 状态
                     format: enum
+                extraAttributes:
+                    type: string
+                    description: 用户自定义属性(JSON object 文本;管理台+API 可读写)
                 lockedUntil:
                     type: string
                     description: 锁定截止时间

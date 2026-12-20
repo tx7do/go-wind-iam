@@ -139,46 +139,47 @@ func (User_Status) EnumDescriptor() ([]byte, []int) {
 
 // 用户
 type User struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            *int64                 `protobuf:"varint,1,opt,name=id,proto3,oneof" json:"id,omitempty"`                                               // 用户ID
-	TenantId      *int64                 `protobuf:"varint,2,opt,name=tenant_id,json=tenantId,proto3,oneof" json:"tenant_id,omitempty"`                   // 租户ID
-	TenantName    *string                `protobuf:"bytes,3,opt,name=tenant_name,json=tenantName,proto3,oneof" json:"tenant_name,omitempty"`              // 租户名称
-	OrgUnitId     *int64                 `protobuf:"varint,4,opt,name=org_unit_id,json=orgUnitId,proto3,oneof" json:"org_unit_id,omitempty"`              // 组织ID
-	OrgUnitIds    []int64                `protobuf:"varint,5,rep,packed,name=org_unit_ids,json=orgUnitIds,proto3" json:"org_unit_ids,omitempty"`          // 归属组织ID列表
-	OrgUnitName   *string                `protobuf:"bytes,6,opt,name=org_unit_name,json=orgUnitName,proto3,oneof" json:"org_unit_name,omitempty"`         // 组织名称
-	OrgUnitNames  []string               `protobuf:"bytes,7,rep,name=org_unit_names,json=orgUnitNames,proto3" json:"org_unit_names,omitempty"`            // 组织名称列表
-	PositionId    *int64                 `protobuf:"varint,8,opt,name=position_id,json=positionId,proto3,oneof" json:"position_id,omitempty"`             // 职位ID
-	PositionIds   []int64                `protobuf:"varint,9,rep,packed,name=position_ids,json=positionIds,proto3" json:"position_ids,omitempty"`         // 职位列表
-	PositionName  *string                `protobuf:"bytes,10,opt,name=position_name,json=positionName,proto3,oneof" json:"position_name,omitempty"`       // 职位名称
-	PositionNames []string               `protobuf:"bytes,11,rep,name=position_names,json=positionNames,proto3" json:"position_names,omitempty"`          // 职位名称列表
-	RoleId        *int64                 `protobuf:"varint,12,opt,name=role_id,json=roleId,proto3,oneof" json:"role_id,omitempty"`                        // 角色ID
-	RoleIds       []int64                `protobuf:"varint,13,rep,packed,name=role_ids,json=roleIds,proto3" json:"role_ids,omitempty"`                    // 角色ID列表
-	Roles         []string               `protobuf:"bytes,14,rep,name=roles,proto3" json:"roles,omitempty"`                                               // 角色码列表
-	RoleNames     []string               `protobuf:"bytes,15,rep,name=role_names,json=roleNames,proto3" json:"role_names,omitempty"`                      // 角色名称列表
-	Username      *string                `protobuf:"bytes,20,opt,name=username,proto3,oneof" json:"username,omitempty"`                                   // 用户名
-	Nickname      *string                `protobuf:"bytes,21,opt,name=nickname,proto3,oneof" json:"nickname,omitempty"`                                   // 昵称
-	Realname      *string                `protobuf:"bytes,22,opt,name=realname,proto3,oneof" json:"realname,omitempty"`                                   // 真实姓名
-	Avatar        *string                `protobuf:"bytes,23,opt,name=avatar,proto3,oneof" json:"avatar,omitempty"`                                       // 头像
-	Email         *string                `protobuf:"bytes,24,opt,name=email,proto3,oneof" json:"email,omitempty"`                                         // 邮箱
-	Mobile        *string                `protobuf:"bytes,25,opt,name=mobile,proto3,oneof" json:"mobile,omitempty"`                                       // 手机号
-	Telephone     *string                `protobuf:"bytes,26,opt,name=telephone,proto3,oneof" json:"telephone,omitempty"`                                 // 座机号
-	Gender        *User_Gender           `protobuf:"varint,27,opt,name=gender,proto3,enum=identity.service.v1.User_Gender,oneof" json:"gender,omitempty"` // 性别
-	Address       *string                `protobuf:"bytes,28,opt,name=address,proto3,oneof" json:"address,omitempty"`                                     // 住址
-	Region        *string                `protobuf:"bytes,29,opt,name=region,proto3,oneof" json:"region,omitempty"`                                       // 国家地区
-	Description   *string                `protobuf:"bytes,30,opt,name=description,proto3,oneof" json:"description,omitempty"`                             // 个人描述
-	Remark        *string                `protobuf:"bytes,31,opt,name=remark,proto3,oneof" json:"remark,omitempty"`                                       // 备注
-	LastLoginAt   *timestamppb.Timestamp `protobuf:"bytes,50,opt,name=last_login_at,json=lastLoginAt,proto3,oneof" json:"last_login_at,omitempty"`        // 最后登录时间
-	LastLoginIp   *string                `protobuf:"bytes,51,opt,name=last_login_ip,json=lastLoginIp,proto3,oneof" json:"last_login_ip,omitempty"`        // 最后登录IP
-	Status        *User_Status           `protobuf:"varint,52,opt,name=status,proto3,enum=identity.service.v1.User_Status,oneof" json:"status,omitempty"` // 状态
-	LockedUntil   *timestamppb.Timestamp `protobuf:"bytes,53,opt,name=locked_until,json=lockedUntil,proto3,oneof" json:"locked_until,omitempty"`          // 锁定截止时间
-	CreatedBy     *int64                 `protobuf:"varint,100,opt,name=created_by,json=createdBy,proto3,oneof" json:"created_by,omitempty"`              // 创建者用户ID
-	UpdatedBy     *int64                 `protobuf:"varint,101,opt,name=updated_by,json=updatedBy,proto3,oneof" json:"updated_by,omitempty"`              // 更新者用户ID
-	DeletedBy     *int64                 `protobuf:"varint,102,opt,name=deleted_by,json=deletedBy,proto3,oneof" json:"deleted_by,omitempty"`              // 删除者用户ID
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,200,opt,name=created_at,json=createdAt,proto3,oneof" json:"created_at,omitempty"`               // 创建时间
-	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,201,opt,name=updated_at,json=updatedAt,proto3,oneof" json:"updated_at,omitempty"`               // 更新时间
-	DeletedAt     *timestamppb.Timestamp `protobuf:"bytes,202,opt,name=deleted_at,json=deletedAt,proto3,oneof" json:"deleted_at,omitempty"`               // 删除时间
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              *int64                 `protobuf:"varint,1,opt,name=id,proto3,oneof" json:"id,omitempty"`                                                  // 用户ID
+	TenantId        *int64                 `protobuf:"varint,2,opt,name=tenant_id,json=tenantId,proto3,oneof" json:"tenant_id,omitempty"`                      // 租户ID
+	TenantName      *string                `protobuf:"bytes,3,opt,name=tenant_name,json=tenantName,proto3,oneof" json:"tenant_name,omitempty"`                 // 租户名称
+	OrgUnitId       *int64                 `protobuf:"varint,4,opt,name=org_unit_id,json=orgUnitId,proto3,oneof" json:"org_unit_id,omitempty"`                 // 组织ID
+	OrgUnitIds      []int64                `protobuf:"varint,5,rep,packed,name=org_unit_ids,json=orgUnitIds,proto3" json:"org_unit_ids,omitempty"`             // 归属组织ID列表
+	OrgUnitName     *string                `protobuf:"bytes,6,opt,name=org_unit_name,json=orgUnitName,proto3,oneof" json:"org_unit_name,omitempty"`            // 组织名称
+	OrgUnitNames    []string               `protobuf:"bytes,7,rep,name=org_unit_names,json=orgUnitNames,proto3" json:"org_unit_names,omitempty"`               // 组织名称列表
+	PositionId      *int64                 `protobuf:"varint,8,opt,name=position_id,json=positionId,proto3,oneof" json:"position_id,omitempty"`                // 职位ID
+	PositionIds     []int64                `protobuf:"varint,9,rep,packed,name=position_ids,json=positionIds,proto3" json:"position_ids,omitempty"`            // 职位列表
+	PositionName    *string                `protobuf:"bytes,10,opt,name=position_name,json=positionName,proto3,oneof" json:"position_name,omitempty"`          // 职位名称
+	PositionNames   []string               `protobuf:"bytes,11,rep,name=position_names,json=positionNames,proto3" json:"position_names,omitempty"`             // 职位名称列表
+	RoleId          *int64                 `protobuf:"varint,12,opt,name=role_id,json=roleId,proto3,oneof" json:"role_id,omitempty"`                           // 角色ID
+	RoleIds         []int64                `protobuf:"varint,13,rep,packed,name=role_ids,json=roleIds,proto3" json:"role_ids,omitempty"`                       // 角色ID列表
+	Roles           []string               `protobuf:"bytes,14,rep,name=roles,proto3" json:"roles,omitempty"`                                                  // 角色码列表
+	RoleNames       []string               `protobuf:"bytes,15,rep,name=role_names,json=roleNames,proto3" json:"role_names,omitempty"`                         // 角色名称列表
+	Username        *string                `protobuf:"bytes,20,opt,name=username,proto3,oneof" json:"username,omitempty"`                                      // 用户名
+	Nickname        *string                `protobuf:"bytes,21,opt,name=nickname,proto3,oneof" json:"nickname,omitempty"`                                      // 昵称
+	Realname        *string                `protobuf:"bytes,22,opt,name=realname,proto3,oneof" json:"realname,omitempty"`                                      // 真实姓名
+	Avatar          *string                `protobuf:"bytes,23,opt,name=avatar,proto3,oneof" json:"avatar,omitempty"`                                          // 头像
+	Email           *string                `protobuf:"bytes,24,opt,name=email,proto3,oneof" json:"email,omitempty"`                                            // 邮箱
+	Mobile          *string                `protobuf:"bytes,25,opt,name=mobile,proto3,oneof" json:"mobile,omitempty"`                                          // 手机号
+	Telephone       *string                `protobuf:"bytes,26,opt,name=telephone,proto3,oneof" json:"telephone,omitempty"`                                    // 座机号
+	Gender          *User_Gender           `protobuf:"varint,27,opt,name=gender,proto3,enum=identity.service.v1.User_Gender,oneof" json:"gender,omitempty"`    // 性别
+	Address         *string                `protobuf:"bytes,28,opt,name=address,proto3,oneof" json:"address,omitempty"`                                        // 住址
+	Region          *string                `protobuf:"bytes,29,opt,name=region,proto3,oneof" json:"region,omitempty"`                                          // 国家地区
+	Description     *string                `protobuf:"bytes,30,opt,name=description,proto3,oneof" json:"description,omitempty"`                                // 个人描述
+	Remark          *string                `protobuf:"bytes,31,opt,name=remark,proto3,oneof" json:"remark,omitempty"`                                          // 备注
+	LastLoginAt     *timestamppb.Timestamp `protobuf:"bytes,50,opt,name=last_login_at,json=lastLoginAt,proto3,oneof" json:"last_login_at,omitempty"`           // 最后登录时间
+	LastLoginIp     *string                `protobuf:"bytes,51,opt,name=last_login_ip,json=lastLoginIp,proto3,oneof" json:"last_login_ip,omitempty"`           // 最后登录IP
+	Status          *User_Status           `protobuf:"varint,52,opt,name=status,proto3,enum=identity.service.v1.User_Status,oneof" json:"status,omitempty"`    // 状态
+	ExtraAttributes *string                `protobuf:"bytes,54,opt,name=extra_attributes,json=extraAttributes,proto3,oneof" json:"extra_attributes,omitempty"` // 自定义属性
+	LockedUntil     *timestamppb.Timestamp `protobuf:"bytes,53,opt,name=locked_until,json=lockedUntil,proto3,oneof" json:"locked_until,omitempty"`             // 锁定截止时间
+	CreatedBy       *int64                 `protobuf:"varint,100,opt,name=created_by,json=createdBy,proto3,oneof" json:"created_by,omitempty"`                 // 创建者用户ID
+	UpdatedBy       *int64                 `protobuf:"varint,101,opt,name=updated_by,json=updatedBy,proto3,oneof" json:"updated_by,omitempty"`                 // 更新者用户ID
+	DeletedBy       *int64                 `protobuf:"varint,102,opt,name=deleted_by,json=deletedBy,proto3,oneof" json:"deleted_by,omitempty"`                 // 删除者用户ID
+	CreatedAt       *timestamppb.Timestamp `protobuf:"bytes,200,opt,name=created_at,json=createdAt,proto3,oneof" json:"created_at,omitempty"`                  // 创建时间
+	UpdatedAt       *timestamppb.Timestamp `protobuf:"bytes,201,opt,name=updated_at,json=updatedAt,proto3,oneof" json:"updated_at,omitempty"`                  // 更新时间
+	DeletedAt       *timestamppb.Timestamp `protobuf:"bytes,202,opt,name=deleted_at,json=deletedAt,proto3,oneof" json:"deleted_at,omitempty"`                  // 删除时间
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *User) Reset() {
@@ -419,6 +420,13 @@ func (x *User) GetStatus() User_Status {
 		return *x.Status
 	}
 	return User_DISABLED
+}
+
+func (x *User) GetExtraAttributes() string {
+	if x != nil && x.ExtraAttributes != nil {
+		return *x.ExtraAttributes
+	}
+	return ""
 }
 
 func (x *User) GetLockedUntil() *timestamppb.Timestamp {
@@ -2527,7 +2535,7 @@ var File_identity_service_v1_user_proto protoreflect.FileDescriptor
 
 const file_identity_service_v1_user_proto_rawDesc = "" +
 	"\n" +
-	"\x1eidentity/service/v1/user.proto\x12\x13identity.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x16redact/v3/redact.proto\x1a\x1epagination/v1/pagination.proto\"\xc5\x15\n" +
+	"\x1eidentity/service/v1/user.proto\x12\x13identity.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x16redact/v3/redact.proto\x1a\x1epagination/v1/pagination.proto\"\xd3\x16\n" +
 	"\x04User\x12#\n" +
 	"\x02id\x18\x01 \x01(\x03B\x0e\xbaG\v\x92\x02\b用户IDH\x00R\x02id\x88\x01\x01\x120\n" +
 	"\ttenant_id\x18\x02 \x01(\x03B\x0e\xbaG\v\x92\x02\b租户IDH\x01R\btenantId\x88\x01\x01\x128\n" +
@@ -2565,20 +2573,21 @@ const file_identity_service_v1_user_proto_rawDesc = "" +
 	"\x06remark\x18\x1f \x01(\tB\f\xbaG\t\x92\x02\x06备注H\x13R\x06remark\x88\x01\x01\x12]\n" +
 	"\rlast_login_at\x182 \x01(\v2\x1a.google.protobuf.TimestampB\x18\xbaG\x15\x92\x02\x12最后登录时间H\x14R\vlastLoginAt\x88\x01\x01\x12=\n" +
 	"\rlast_login_ip\x183 \x01(\tB\x14\xbaG\x11\x92\x02\x0e最后登录IPH\x15R\vlastLoginIp\x88\x01\x01\x12K\n" +
-	"\x06status\x184 \x01(\x0e2 .identity.service.v1.User.StatusB\f\xbaG\t\x92\x02\x06状态H\x16R\x06status\x88\x01\x01\x12\\\n" +
-	"\flocked_until\x185 \x01(\v2\x1a.google.protobuf.TimestampB\x18\xbaG\x15\x92\x02\x12锁定截止时间H\x17R\vlockedUntil\x88\x01\x01\x12;\n" +
+	"\x06status\x184 \x01(\x0e2 .identity.service.v1.User.StatusB\f\xbaG\t\x92\x02\x06状态H\x16R\x06status\x88\x01\x01\x12w\n" +
+	"\x10extra_attributes\x186 \x01(\tBG\xbaGD\x92\x02A用户自定义属性(JSON object 文本;管理台+API 可读写)H\x17R\x0fextraAttributes\x88\x01\x01\x12\\\n" +
+	"\flocked_until\x185 \x01(\v2\x1a.google.protobuf.TimestampB\x18\xbaG\x15\x92\x02\x12锁定截止时间H\x18R\vlockedUntil\x88\x01\x01\x12;\n" +
 	"\n" +
-	"created_by\x18d \x01(\x03B\x17\xbaG\x14\x92\x02\x11创建者用户IDH\x18R\tcreatedBy\x88\x01\x01\x12;\n" +
+	"created_by\x18d \x01(\x03B\x17\xbaG\x14\x92\x02\x11创建者用户IDH\x19R\tcreatedBy\x88\x01\x01\x12;\n" +
 	"\n" +
-	"updated_by\x18e \x01(\x03B\x17\xbaG\x14\x92\x02\x11更新者用户IDH\x19R\tupdatedBy\x88\x01\x01\x12;\n" +
+	"updated_by\x18e \x01(\x03B\x17\xbaG\x14\x92\x02\x11更新者用户IDH\x1aR\tupdatedBy\x88\x01\x01\x12;\n" +
 	"\n" +
-	"deleted_by\x18f \x01(\x03B\x17\xbaG\x14\x92\x02\x11删除者用户IDH\x1aR\tdeletedBy\x88\x01\x01\x12S\n" +
+	"deleted_by\x18f \x01(\x03B\x17\xbaG\x14\x92\x02\x11删除者用户IDH\x1bR\tdeletedBy\x88\x01\x01\x12S\n" +
 	"\n" +
-	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\x1bR\tcreatedAt\x88\x01\x01\x12S\n" +
+	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\x1cR\tcreatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\x1cR\tupdatedAt\x88\x01\x01\x12S\n" +
+	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\x1dR\tupdatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x1dR\tdeletedAt\x88\x01\x01\"*\n" +
+	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x1eR\tdeletedAt\x88\x01\x01\"*\n" +
 	"\x06Gender\x12\n" +
 	"\n" +
 	"\x06SECRET\x10\x00\x12\b\n" +
@@ -2621,7 +2630,8 @@ const file_identity_service_v1_user_proto_rawDesc = "" +
 	"\a_remarkB\x10\n" +
 	"\x0e_last_login_atB\x10\n" +
 	"\x0e_last_login_ipB\t\n" +
-	"\a_statusB\x0f\n" +
+	"\a_statusB\x13\n" +
+	"\x11_extra_attributesB\x0f\n" +
 	"\r_locked_untilB\r\n" +
 	"\v_created_byB\r\n" +
 	"\v_updated_byB\r\n" +

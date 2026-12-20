@@ -27,6 +27,8 @@ const (
 	GrantTypeRefreshToken      = "refresh_token"
 	// GrantTypeClientCredentials M2M 机器对机器授权(RFC 6749 §4.4)。
 	GrantTypeClientCredentials = "client_credentials"
+	// GrantTypeDeviceCode 设备授权码轮询(RFC 8628 §3.4)。
+	GrantTypeDeviceCode = "urn:ietf:params:oauth:grant-type:device_code"
 )
 
 // ResponseType / CodeChallengeMethod 常量
@@ -61,6 +63,7 @@ func SupportedGrantTypes() []string {
 		GrantTypeAuthorizationCode,
 		GrantTypeRefreshToken,
 		GrantTypeClientCredentials,
+		GrantTypeDeviceCode,
 		GrantTypeTokenExchange,
 	}
 }

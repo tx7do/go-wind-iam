@@ -2644,6 +2644,7 @@ var (
 		{Name: "last_login_ip", Type: field.TypeString, Nullable: true, Comment: "最后一次登录的IP"},
 		{Name: "locked_until", Type: field.TypeTime, Nullable: true, Comment: "锁定截止时间"},
 		{Name: "status", Type: field.TypeEnum, Nullable: true, Comment: "状态", Enums: []string{"NORMAL", "DISABLED", "PENDING", "LOCKED", "EXPIRED", "CLOSED"}, Default: "NORMAL"},
+		{Name: "extra_attributes", Type: field.TypeString, Nullable: true, Size: 2147483647, Comment: "用户自定义属性(JSON object 文本;管理台+API 可读写)"},
 	}
 	// SysUsersTable holds the schema information for the "sys_users" table.
 	SysUsersTable = &schema.Table{

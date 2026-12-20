@@ -131,6 +131,11 @@ func (User) Fields() []ent.Field {
 				"Expired", "EXPIRED",
 				"Closed", "CLOSED",
 			),
+
+		field.Text("extra_attributes").
+			Comment("用户自定义属性(JSON object 文本;管理台+API 可读写)").
+			Optional().
+			Nillable(),
 	}
 }
 

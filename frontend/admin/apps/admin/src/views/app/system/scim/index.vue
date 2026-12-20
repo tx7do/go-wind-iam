@@ -6,6 +6,7 @@ import { computed, h, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
 import { LucideTrash2 } from '@vben/icons';
+import { $t } from '@vben/locales';
 
 import {
   Alert,
@@ -61,9 +62,9 @@ function isExpired(t: Record<string, any>) {
 
 /** 令牌状态：启用/禁用/已过期 */
 function statusTag(t: Record<string, any>): { color: string; text: string } {
-  if (!t.enabled) return { color: 'default', text: '已禁用' };
-  if (isExpired(t)) return { color: 'orange', text: '已过期' };
-  return { color: 'green', text: '启用中' };
+  if (!t.enabled) return { color: 'default', text: $t('page.scim.statusDisabled') };
+  if (isExpired(t)) return { color: 'orange', text: $t('page.scim.statusExpired') };
+  return { color: 'green', text: $t('page.scim.statusActive') };
 }
 
 const gridOptions: VxeGridProps<ScimToken> = {
@@ -81,39 +82,39 @@ const gridOptions: VxeGridProps<ScimToken> = {
     },
   },
   columns: [
-    { title: '名称', field: 'name', width: 180 },
+    { title: $t('page.scim.name'), field: 'name', width: 180 },
     {
-      title: '令牌前缀',
+      title: $t('page.scim.tokenPrefix'),
       field: 'tokenPrefix',
       width: 160,
       slots: { default: 'tokenPrefix' },
     },
     {
-      title: '状态',
+      title: $t('page.scim.status'),
       field: 'enabled',
       width: 100,
       slots: { default: 'enabled' },
     },
     {
-      title: '最后使用',
+      title: $t('page.scim.lastUsed'),
       field: 'lastUsedAt',
       width: 170,
       slots: { default: 'lastUsedAt' },
     },
     {
-      title: '过期时间',
+      title: $t('page.scim.expiresAt'),
       field: 'expiresAt',
       width: 170,
       slots: { default: 'expiresAt' },
     },
     {
-      title: '创建时间',
+      title: $t('page.scim.createdAt'),
       field: 'createdAt',
       width: 170,
       slots: { default: 'createdAt' },
     },
     {
-      title: '操作',
+      title: $t('ui.table.action'),
       field: 'action',
       width: 110,
       slots: { default: 'action' },
@@ -125,7 +126,7 @@ const [Grid, gridApi] = useVbenVxeGrid({ gridOptions });
 
 async function onDelete(row: Record<string, any>) {
   await deleteScimTokenApi(row.id ?? '');
-  message.success('令牌已删除，使用该令牌的 SCIM 客户端将无法继续同步');
+  message.success($t('page.scim.deleted'));
   await gridApi.reload();
 }
 
@@ -133,10 +134,10 @@ function buildRowActions(): TableAction[] {
   return [
     {
       key: 'delete',
-      label: '删除',
+      label: $t('common.delete'),
       icon: h(LucideTrash2),
       danger: true,
-      confirm: { title: '删除令牌后使用它的 SCIM 客户端将无法同步，确定吗？' },
+      confirm: { title: $t('page.scim.deleteConfirm') },
       onClick: onDelete,
     },
   ];
@@ -151,7 +152,7 @@ function openCreate() {
 async function onCreate() {
   const name = createForm.value.name.trim();
   if (!name) {
-    message.warning('请输入令牌名称');
+    message.warning($t('page.scim.nameRequired'));
     return;
   }
   creating.value = true;
@@ -163,7 +164,7 @@ async function onCreate() {
     plainToken.value = resp.plainToken ?? '';
     plainTokenVisible.value = true;
     drawerOpen.value = false;
-    message.success('SCIM 令牌已创建');
+    message.success($t('page.scim.created'));
     await gridApi.reload();
   } finally {
     creating.value = false;
@@ -173,9 +174,9 @@ async function onCreate() {
 async function onCopyPlainToken() {
   try {
     await navigator.clipboard.writeText(plainToken.value);
-    message.success('已复制到剪贴板');
+    message.success($t('page.scim.copied'));
   } catch {
-    message.warning('复制失败，请手动选择文本复制');
+    message.warning($t('page.scim.copyFailed'));
   }
 }
 
@@ -186,19 +187,20 @@ const plainTokenHint = computed(
 </script>
 
 <template>
-  <Page title="SCIM 令牌">
+  <Page :title="$t('page.scim.moduleName')">
     <Card>
       <p class="text-muted-foreground mb-3 text-sm">
-        企业目录同步（Okta / Azure AD / Entra ID）客户端凭证。SCIM
-        客户端带上令牌访问 <code>/scim/v2/Users</code>、
-        <code>/scim/v2/Groups</code>；明文令牌只在创建时返回一次。
+        {{
+          $t('page.scim.description', {
+            groups: '/scim/v2/Groups',
+            users: '/scim/v2/Users',
+          })
+        }}
       </p>
 
       <Alert v-if="plainTokenHint" class="mb-3" show-icon type="success">
         <template #message>
-          <span class="font-medium">
-            令牌已创建，请立即复制保存（仅展示一次）
-          </span>
+          <span class="font-medium">{{ $t('page.scim.tokenCreatedTitle') }}</span>
         </template>
         <template #description>
           <div class="flex flex-wrap items-center gap-2">
@@ -208,10 +210,10 @@ const plainTokenHint = computed(
               {{ plainToken }}
             </code>
             <Button size="small" type="primary" @click="onCopyPlainToken">
-              复制
+              {{ $t('page.scim.copy') }}
             </Button>
             <Button size="small" @click="plainTokenVisible = false">
-              我已保存
+              {{ $t('page.scim.saved') }}
             </Button>
           </div>
         </template>
@@ -219,7 +221,7 @@ const plainTokenHint = computed(
 
       <Grid>
         <template #toolbar-tools>
-          <TableAddButton text="新建令牌" @click="openCreate" />
+          <TableAddButton :text="$t('page.scim.add')" @click="openCreate" />
         </template>
         <template #tokenPrefix="{ row }">
           <code class="font-mono text-sm">{{ row.tokenPrefix }}…</code>
@@ -231,7 +233,9 @@ const plainTokenHint = computed(
           {{ fmtTime(row.lastUsedAt) }}
         </template>
         <template #expiresAt="{ row }">
-          {{ row.expiresAt ? fmtTime(row.expiresAt) : '永不过期' }}
+          {{
+            row.expiresAt ? fmtTime(row.expiresAt) : $t('page.scim.neverExpires')
+          }}
         </template>
         <template #createdAt="{ row }">{{ fmtTime(row.createdAt) }}</template>
         <template #action="{ row }">
@@ -242,36 +246,36 @@ const plainTokenHint = computed(
 
     <Drawer
       :open="drawerOpen"
-      title="新建 SCIM 令牌"
+      :title="$t('page.scim.createTitle')"
       width="480"
       @close="drawerOpen = false"
     >
       <Form layout="vertical">
-        <FormItem label="令牌名称（用于辨识客户端，如 Okta 生产）" required>
+        <FormItem :label="$t('page.scim.nameLabel')" required>
           <Input
             v-model:value="createForm.name"
-            placeholder="如 Okta / Azure AD"
+            :placeholder="$t('page.scim.namePlaceholder')"
           />
         </FormItem>
-        <FormItem label="过期时间（留空表示永不过期）">
+        <FormItem :label="$t('page.scim.expiresLabel')">
           <DatePicker
             v-model:value="createForm.expiresAt"
             class="w-full"
-            placeholder="选择过期时间"
+            :placeholder="$t('page.scim.expiresPlaceholder')"
             show-time
             value-format="YYYY-MM-DDTHH:mm:ssZ"
           />
         </FormItem>
       </Form>
       <template #footer>
-        <Button @click="drawerOpen = false">取消</Button>
+        <Button @click="drawerOpen = false">{{ $t('common.cancel') }}</Button>
         <Button
           :loading="creating"
           class="ml-2"
           type="primary"
           @click="onCreate"
         >
-          创建
+          {{ $t('common.confirm') }}
         </Button>
       </template>
     </Drawer>

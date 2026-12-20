@@ -9,6 +9,7 @@ import { h, onMounted, reactive, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
 import { LucideSend, LucideTrash2 } from '@vben/icons';
+import { $t } from '@vben/locales';
 
 import {
   Alert,
@@ -70,7 +71,7 @@ function fmtTime(v: unknown) {
 
 /** 组织单元 id → 名称（推送范围为空表示全租户） */
 function orgUnitName(id: string | undefined) {
-  if (!id || id === '0') return '全部';
+  if (!id || id === '0') return $t('page.provisionTargets.all');
   const found = orgUnits.value.find((ou) => ou.id === id);
   return found?.name ?? `#${id}`;
 }
@@ -90,38 +91,38 @@ const gridOptions: VxeGridProps<ProvisionTarget> = {
     },
   },
   columns: [
-    { title: '名称', field: 'name', width: 150 },
+    { title: $t('page.provisionTargets.name'), field: 'name', width: 150 },
     {
-      title: '下游 SCIM 地址',
+      title: $t('page.provisionTargets.baseUrl'),
       field: 'baseUrl',
       slots: { default: 'baseUrl' },
     },
     {
-      title: '推送范围',
+      title: $t('page.provisionTargets.scope'),
       field: 'orgUnitId',
       width: 160,
       slots: { default: 'orgUnitId' },
     },
     {
-      title: '启用',
+      title: $t('page.provisionTargets.enabled'),
       field: 'enabled',
       width: 90,
       slots: { default: 'enabled' },
     },
     {
-      title: '最后同步',
+      title: $t('page.provisionTargets.lastSynced'),
       field: 'lastSyncedAt',
       width: 170,
       slots: { default: 'lastSyncedAt' },
     },
     {
-      title: '最近错误',
+      title: $t('page.provisionTargets.lastError'),
       field: 'lastError',
       width: 200,
       slots: { default: 'lastError' },
     },
     {
-      title: '操作',
+      title: $t('ui.table.action'),
       field: 'action',
       width: 190,
       slots: { default: 'action' },
@@ -161,11 +162,11 @@ async function onCreate() {
   const name = form.name.trim();
   const baseUrl = form.baseUrl.trim();
   if (!name || !baseUrl) {
-    message.warning('请填写名称与下游 SCIM 地址');
+    message.warning($t('page.provisionTargets.nameRequired'));
     return;
   }
   if (!/^https?:\/\//i.test(baseUrl)) {
-    message.warning('下游 SCIM 地址需以 http:// 或 https:// 开头');
+    message.warning($t('page.provisionTargets.urlInvalid'));
     return;
   }
   creating.value = true;
@@ -177,7 +178,7 @@ async function onCreate() {
       orgUnitId: form.orgUnitId ? String(form.orgUnitId) : '0',
       token: form.token.trim(),
     });
-    message.success('出向推送目标已创建');
+    message.success($t('page.provisionTargets.created'));
     drawerOpen.value = false;
     await gridApi.reload();
   } finally {
@@ -187,13 +188,17 @@ async function onCreate() {
 
 async function onToggleEnabled(row: Record<string, any>, checked: boolean) {
   await setProvisionTargetEnabledApi(row.id ?? '', checked);
-  message.success(checked ? '已启用' : '已停用');
+  message.success(
+    checked
+      ? $t('page.provisionTargets.enabledMsg')
+      : $t('page.provisionTargets.disabledMsg'),
+  );
   await gridApi.reload();
 }
 
 async function onDelete(row: Record<string, any>) {
   await deleteProvisionTargetApi(row.id ?? '');
-  message.success('推送目标已删除');
+  message.success($t('page.provisionTargets.deleted'));
   await gridApi.reload();
 }
 
@@ -205,12 +210,22 @@ async function onPushAll(row: Record<string, any>) {
   try {
     const resp = await pushAllToTargetApi(id);
     const ok = Number(resp.failed ?? 0) === 0;
-    const text = formatPushResult(resp);
-    lastPush.value = { message: `${row.name}：${text}`, ok };
+    const text = formatPushResult(
+      resp,
+      (key: string, params?: Record<string, any>) =>
+        $t(key, params as never) as string,
+    );
+    lastPush.value = {
+      message: $t('page.provisionTargets.pushTargetPrefix', {
+        name: row.name,
+        text,
+      }),
+      ok,
+    };
     if (ok) {
-      message.success(`全量推送完成：${text}`);
+      message.success(`${$t('page.provisionTargets.pushDone')}：${text}`);
     } else {
-      message.warning(`全量推送完成，部分失败：${text}`);
+      message.warning(`${$t('page.provisionTargets.pushPartial')}：${text}`);
     }
     await gridApi.reload();
   } finally {
@@ -223,20 +238,20 @@ function buildRowActions(row: Record<string, any>): TableAction[] {
   return [
     {
       key: 'pushAll',
-      label: '全量推送',
+      label: $t('page.provisionTargets.pushAll'),
       icon: h(LucideSend),
       confirm: {
-        title: '将把当前租户下全部用户与组织单元推送到该目标，确定吗？',
+        title: $t('page.provisionTargets.pushConfirm'),
         okLoading: pushingId.value === row.id,
       },
       onClick: onPushAll,
     },
     {
       key: 'delete',
-      label: '删除',
+      label: $t('common.delete'),
       icon: h(LucideTrash2),
       danger: true,
-      confirm: { title: '删除推送目标后，将不再向该下游推送，确定吗？' },
+      confirm: { title: $t('page.provisionTargets.deleteConfirm') },
       onClick: onDelete,
     },
   ];
@@ -244,12 +259,10 @@ function buildRowActions(row: Record<string, any>): TableAction[] {
 </script>
 
 <template>
-  <Page title="出向推送目标">
+  <Page :title="$t('page.provisionTargets.moduleName')">
     <Card>
       <p class="text-muted-foreground mb-3 text-sm">
-        出向推送（Outbound Provisioning）：把本平台用户与组织单元按 SCIM 2.0
-        对账推送到下游 SCIM 服务端。下游按 userName / displayName
-        对账，存在则更新、不存在则创建（幂等）。
+        {{ $t('page.provisionTargets.description') }}
       </p>
 
       <Alert
@@ -264,7 +277,10 @@ function buildRowActions(row: Record<string, any>): TableAction[] {
 
       <Grid>
         <template #toolbar-tools>
-          <TableAddButton text="新建推送目标" @click="openCreate" />
+          <TableAddButton
+            :text="$t('page.provisionTargets.add')"
+            @click="openCreate"
+          />
         </template>
         <template #baseUrl="{ row }">
           <code class="font-mono text-xs">{{ row.baseUrl }}</code>
@@ -297,27 +313,30 @@ function buildRowActions(row: Record<string, any>): TableAction[] {
 
     <Drawer
       :open="drawerOpen"
-      title="新建出向推送目标"
+      :title="$t('page.provisionTargets.createTitle')"
       width="520"
       @close="drawerOpen = false"
     >
       <Form layout="vertical">
-        <FormItem label="名称（租户内唯一）" required>
-          <Input v-model:value="form.name" placeholder="如 下游 OA 系统" />
+        <FormItem :label="$t('page.provisionTargets.nameLabel')" required>
+          <Input
+            v-model:value="form.name"
+            :placeholder="$t('page.provisionTargets.namePlaceholder')"
+          />
         </FormItem>
-        <FormItem label="下游 SCIM 地址" required>
+        <FormItem :label="$t('page.provisionTargets.baseUrl')" required>
           <Input
             v-model:value="form.baseUrl"
             placeholder="https://downstream.example.com/scim/v2"
           />
         </FormItem>
-        <FormItem label="下游 SCIM Bearer Token">
+        <FormItem :label="$t('page.provisionTargets.tokenLabel')">
           <Input
             v-model:value="form.token"
-            placeholder="下游 SCIM 服务端颁发的令牌"
+            :placeholder="$t('page.provisionTargets.tokenPlaceholder')"
           />
         </FormItem>
-        <FormItem label="推送范围（组织单元，留空表示全租户）">
+        <FormItem :label="$t('page.provisionTargets.scopeLabel')">
           <Select
             v-model:value="form.orgUnitId"
             :options="
@@ -327,24 +346,24 @@ function buildRowActions(row: Record<string, any>): TableAction[] {
               }))
             "
             allow-clear
-            placeholder="全部"
+            :placeholder="$t('page.provisionTargets.all')"
             show-search
             option-filter-prop="label"
           />
         </FormItem>
-        <FormItem label="启用">
+        <FormItem :label="$t('page.provisionTargets.enabled')">
           <Switch v-model:checked="form.enabled" />
         </FormItem>
       </Form>
       <template #footer>
-        <Button @click="drawerOpen = false">取消</Button>
+        <Button @click="drawerOpen = false">{{ $t('common.cancel') }}</Button>
         <Button
           :loading="creating"
           class="ml-2"
           type="primary"
           @click="onCreate"
         >
-          创建
+          {{ $t('common.confirm') }}
         </Button>
       </template>
     </Drawer>

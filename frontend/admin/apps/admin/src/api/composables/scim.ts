@@ -90,18 +90,25 @@ export function pushAllToTargetApi(id: string): Promise<PushProvisionResponse> {
   return apiClient.scimTokenService.PushAllToTarget({ id });
 }
 
-/** 格式化推送结果摘要（pushed / failed / 首条错误） */
-export function formatPushResult(resp: PushProvisionResponse): string {
+/** 格式化推送结果摘要（pushed / failed / 首条错误；文案键由调用方注入以便 i18n） */
+export function formatPushResult(
+  resp: PushProvisionResponse,
+  t: (key: string, params?: Record<string, any>) => string,
+): string {
   const pushed = Number(resp.pushed ?? 0);
   const failed = Number(resp.failed ?? 0);
   const firstError = resp.errors?.[0];
   if (failed > 0 && firstError) {
-    return `成功 ${pushed} 条，失败 ${failed} 条：${firstError}`;
+    return t('page.provisionTargets.pushSummaryError', {
+      error: firstError,
+      failed,
+      pushed,
+    });
   }
   if (failed > 0) {
-    return `成功 ${pushed} 条，失败 ${failed} 条`;
+    return t('page.provisionTargets.pushSummary', { failed, pushed });
   }
-  return `成功 ${pushed} 条`;
+  return t('page.provisionTargets.pushSummaryOk', { pushed });
 }
 
 /** 创建结果类型（便于调用方拿到明文令牌） */

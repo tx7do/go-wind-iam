@@ -1,4 +1,4 @@
-<script lang="ts" setup>const { mutateAsync: deleteInternalMessageCategory } = useDeleteInternalMessageCategory();
+<script lang="ts" setup>
 import type { VxeGridProps } from '#/adapter/vxe-table';
 
 import { h } from 'vue';
@@ -105,6 +105,9 @@ const gridOptions: VxeGridProps<InternalMessageCategory> = {
 
 const exportFetcher = (page: number, pageSize: number) =>
   fetchListInternalMessageCategories(new PaginationQuery({ paging: { page, pageSize } }));
+
+const { mutateAsync: deleteInternalMessageCategory } =
+  useDeleteInternalMessageCategory();
 
 const [Grid, gridApi] = useVbenVxeGrid({ gridOptions, formOptions });
 

@@ -1,0 +1,238 @@
+<script lang="ts" setup>
+import type { applicationservicev1_Application as Application } from '#/generated/api/admin/service/v1';
+
+import { computed, reactive, ref } from 'vue';
+
+import { useVbenDrawer } from '@vben/common-ui';
+
+import { message, notification } from 'ant-design-vue';
+
+import {
+  APPLICATION_GRANT_TYPES,
+  APPLICATION_SCOPES,
+  useCreateApplication,
+  useUpdateApplication,
+} from '#/api';
+import { $t } from '#/locales';
+import { makeUpdateMask } from '#/transport/rest';
+
+/**
+ * 注册/编辑接入应用：
+ * - client_id 由服务端按应用名派生签发（创建表单不收 clientId，编辑态只读展示）；
+ * - client_secret 明文仅创建响应返回一次——弹窗放父级（本组件随抽屉卸载会连带销毁
+ *   弹窗），通过 secretIssued 事件把明文交给父级展示；
+ * - 更新按表单变化字段生成 updateMask（clientId 契约上签发后不可改，不进掩码）。
+ * 关闭后由父级 onOpenChange 统一 reload 列表。
+ */
+const emit = defineEmits<{
+  secretIssued: [secret: string];
+}>();
+
+const { mutateAsync: createApplication } = useCreateApplication();
+const { mutateAsync: updateApplication } = useUpdateApplication();
+
+const createMode = ref(true);
+const editingId = ref<string>();
+const editingRow = ref<Application>();
+
+const form = reactive({
+  name: '',
+  description: '',
+  redirectUris: [] as string[],
+  grantTypes: ['authorization_code', 'refresh_token'] as string[],
+  scopes: ['openid'] as string[],
+  backchannelLogoutUri: '',
+  status: 'ON',
+  remark: '',
+});
+
+const title = computed(() =>
+  createMode.value
+    ? $t('page.application.create')
+    : $t('page.application.edit'),
+);
+
+const [Drawer, drawerApi] = useVbenDrawer({
+  onConfirm: () => handleSave(),
+  onOpenChange(isOpen: boolean) {
+    if (isOpen) {
+      const data = drawerApi.getData<{ create: boolean; row?: Application }>();
+      createMode.value = data?.create ?? true;
+      editingRow.value = data?.row;
+      editingId.value = data?.row?.id;
+      const r = data?.row;
+      Object.assign(form, {
+        name: r?.name ?? '',
+        description: r?.description ?? '',
+        redirectUris: [...(r?.redirectUris ?? [])],
+        grantTypes:
+          r && data?.create === false
+            ? [...(r.grantTypes ?? [])]
+            : ['authorization_code', 'refresh_token'],
+        scopes:
+          r && data?.create === false ? [...(r.scopes ?? [])] : ['openid'],
+        backchannelLogoutUri: r?.backchannelLogoutUri ?? '',
+        status: r?.status ?? 'ON',
+        remark: r?.remark ?? '',
+      });
+    }
+  },
+});
+
+function validate(): boolean {
+  if (!form.name.trim()) {
+    message.error($t('page.application.requiredName'));
+    return false;
+  }
+  if (form.redirectUris.filter((u) => u.trim()).length === 0) {
+    message.error($t('page.application.requiredRedirect'));
+    return false;
+  }
+  if (form.grantTypes.length === 0) {
+    message.error($t('page.application.requiredGrantTypes'));
+    return false;
+  }
+  return true;
+}
+
+async function handleSave() {
+  if (!validate()) return;
+
+  const data: Application = {
+    name: form.name.trim(),
+    description: form.description,
+    redirectUris: form.redirectUris.filter((u) => u.trim()),
+    grantTypes: form.grantTypes,
+    scopes: form.scopes,
+    backchannelLogoutUri: form.backchannelLogoutUri,
+    status: form.status,
+    remark: form.remark,
+  };
+
+  try {
+    if (createMode.value) {
+      const resp = await createApplication({ data });
+      notification.success({ message: $t('page.application.createSuccess') });
+      drawerApi.close();
+      if (resp.clientSecret) {
+        // 明文交给父级的 SecretOnceModal 展示（本组件随抽屉卸载）
+        emit('secretIssued', resp.clientSecret);
+      }
+    } else if (editingId.value) {
+      // clientId 契约上签发后不可改：不进 updateMask
+      await updateApplication({
+        id: editingId.value,
+        data,
+        updateMask: makeUpdateMask([
+          'name',
+          'description',
+          'redirectUris',
+          'grantTypes',
+          'scopes',
+          'backchannelLogoutUri',
+          'status',
+          'remark',
+        ]),
+      });
+      notification.success({ message: $t('page.application.updateSuccess') });
+      drawerApi.close();
+    }
+  } catch (error: any) {
+    console.error('[application] save failed', error);
+    message.error(error?.message || $t('page.application.saveFailed'));
+  }
+}
+</script>
+
+<template>
+  <Drawer :title="title" class="w-[560px]">
+    <div class="flex flex-col gap-2 p-2">
+      <a-form layout="vertical">
+        <a-form-item :label="$t('page.application.name')" required>
+          <a-input
+            v-model:value="form.name"
+            :maxlength="100"
+            :placeholder="$t('ui.placeholder.input')"
+          />
+        </a-form-item>
+
+        <a-form-item
+          v-if="!createMode"
+          :label="$t('page.application.clientId')"
+        >
+          <code
+            class="border-border bg-background-deep block select-all rounded border px-2 py-1 font-mono text-xs"
+          >
+            {{ editingRow?.clientId || '-' }}
+          </code>
+          <div class="text-muted-foreground mt-1 text-xs">
+            {{ $t('page.application.clientIdImmutable') }}
+          </div>
+        </a-form-item>
+
+        <a-form-item
+          :help="$t('page.application.redirectUrisHint')"
+          :label="$t('page.application.redirectUris')"
+          required
+        >
+          <a-select
+            v-model:value="form.redirectUris"
+            :open="false"
+            mode="tags"
+            :token-separators="[',', ' ', '\n']"
+          />
+        </a-form-item>
+
+        <a-form-item
+          :help="$t('page.application.grantTypesHint')"
+          :label="$t('page.application.grantTypes')"
+          required
+        >
+          <a-select
+            v-model:value="form.grantTypes"
+            mode="multiple"
+            :options="
+              APPLICATION_GRANT_TYPES.map((v) => ({ label: v, value: v }))
+            "
+            :placeholder="$t('ui.placeholder.select')"
+          />
+        </a-form-item>
+
+        <a-form-item
+          :help="$t('page.application.scopesHint')"
+          :label="$t('page.application.scopes')"
+        >
+          <a-select
+            v-model:value="form.scopes"
+            mode="tags"
+            :options="APPLICATION_SCOPES.map((v) => ({ label: v, value: v }))"
+            :placeholder="$t('ui.placeholder.select')"
+          />
+        </a-form-item>
+
+        <a-form-item
+          :help="$t('page.application.backchannelLogoutUriHint')"
+          :label="$t('page.application.backchannelLogoutUri')"
+        >
+          <a-input
+            v-model:value="form.backchannelLogoutUri"
+            :placeholder="$t('ui.placeholder.input')"
+          />
+        </a-form-item>
+
+        <a-form-item :label="$t('ui.table.status')">
+          <a-switch
+            checked-children="ON"
+            un-checked-children="OFF"
+            :checked="form.status === 'ON'"
+            @change="(v: any) => (form.status = v ? 'ON' : 'OFF')"
+          />
+        </a-form-item>
+
+        <a-form-item :label="$t('page.application.remark')">
+          <a-textarea v-model:value="form.remark" :rows="2" />
+        </a-form-item>
+      </a-form>
+    </div>
+  </Drawer>
+</template>

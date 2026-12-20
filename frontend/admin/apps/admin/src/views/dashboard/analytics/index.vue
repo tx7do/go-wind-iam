@@ -265,11 +265,10 @@ const resourceItems = computed<ResourceItem[]>(() => {
         value: counts.tenants,
       },
       {
-        // 暂无接入应用管理页，仅展示计数
         icon: LuAppWindow,
         key: 'applications',
         label: $t('page.dashboard.overview.resource.applications'),
-        path: '',
+        path: '/application/applications',
         tone: 'success',
         value: counts.applications,
       },

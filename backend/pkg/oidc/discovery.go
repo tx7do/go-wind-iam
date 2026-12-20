@@ -23,6 +23,8 @@ type DiscoveryDocument struct {
 
 	// 动态客户端注册（RFC 7591/7592）。
 	RegistrationEndpoint string `json:"registration_endpoint,omitempty"`
+	// 推送授权请求（RFC 9126）。
+	PushedAuthorizationRequestEndpoint string `json:"pushed_authorization_request_endpoint,omitempty"`
 
 	// TokenExchange / RFC 8693 扩展声明。
 	TokenEndpointAuthMethodsSupported []string `json:"token_endpoint_auth_methods_supported,omitempty"`
@@ -42,6 +44,8 @@ const (
 	PathIntrospection = "/oauth2/v2/token/introspection"
 	// PathRegister 动态客户端注册端点(RFC 7591;管理子端点为 /{client_id})。
 	PathRegister = "/oauth2/v2/register"
+	// PathPAR 推送授权请求端点(RFC 9126)。
+	PathPAR = "/oauth2/v2/par"
 	// PathDevice 设备授权码验证/批准页(RFC 8628 §3.3)。
 	PathDevice  = "/oauth2/v2/device"
 	PathLogout  = "/oauth2/v2/logout"  // RP 发起的单点登出(front-channel 简化版)
@@ -76,6 +80,7 @@ func NewDiscoveryDocument(issuer string) *DiscoveryDocument {
 		IntrospectionEndpoint:             issuer + PathIntrospection,
 		DeviceAuthorizationEndpoint:       issuer + PathDevice,
 		RegistrationEndpoint:              issuer + PathRegister,
+		PushedAuthorizationRequestEndpoint: issuer + PathPAR,
 		TokenEndpointAuthMethodsSupported: []string{"client_secret_post", "client_secret_basic"},
 		TokenExchangeSupported:            true,
 		TokenTypesSupported:               []string{TokenTypeAccessToken},

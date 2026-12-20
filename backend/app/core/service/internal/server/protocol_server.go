@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"html"
@@ -25,6 +26,23 @@ import (
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	oidcLib "go-wind-iam/pkg/oidc"
 )
+
+
+// basicClientCredentials 从 Authorization: Basic 头解 client_id/client_secret。
+func basicClientCredentials(header string) (clientID, clientSecret string, ok bool) {
+	if !strings.HasPrefix(header, "Basic ") {
+		return "", "", false
+	}
+	decoded, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(header, "Basic "))
+	if err != nil {
+		return "", "", false
+	}
+	idx := strings.Index(string(decoded), ":")
+	if idx <= 0 {
+		return "", "", false
+	}
+	return string(decoded[:idx]), string(decoded[idx+1:]), true
+}
 
 // bearerOf 提取 Authorization: Bearer <token> 的 token 部分。
 func bearerOf(r *nethttp.Request) string {
@@ -418,6 +436,34 @@ func NewProtocolServer(
 		return nil
 	})
 
+	// ── 推送授权请求(RFC 9126;客户端认证后先行 POST 授权参数,发放一次性
+	// request_uri,浏览器随后以 /authorize?request_uri= 续走原链路)──
+	r.POST(strings.TrimPrefix(oidcLib.PathPAR, "/"), func(ctx kratoshttp.Context) error {
+		form := ctx.Form()
+		clientID, clientSecret := form.Get("client_id"), form.Get("client_secret")
+		// RFC 9126 §2.1：client_secret_basic 同样支持
+		if clientID == "" || form.Get("client_secret") == "" {
+			if id, sec, ok := basicClientCredentials(ctx.Request().Header.Get("Authorization")); ok {
+				if clientID == "" {
+					clientID = id
+				}
+				if form.Get("client_secret") == "" {
+					clientSecret = sec
+				}
+			}
+		}
+		uri, expiresIn, perr := oidcService.PushedAuthorize(ctx, clientID, clientSecret, form)
+		if perr != nil {
+			oidcLib.WriteError(ctx.Response(), perr)
+			return nil
+		}
+		ctx.Response().Header().Set("Content-Type", "application/json")
+		ctx.Response().Header().Set("Cache-Control", "no-store")
+		return ctx.JSON(nethttp.StatusCreated, map[string]any{
+			"request_uri": uri,
+			"expires_in":  expiresIn,
+		})
+	})
 	// ── device authorization(RFC 8628 §3.1:设备端发起)──
 	r.POST(strings.TrimPrefix(oidcLib.PathDevice+"/authorize", "/"), func(ctx kratoshttp.Context) error {
 		form := ctx.Form()
@@ -610,15 +656,26 @@ func cookieSecure() bool {
 
 // handleAuthorize 授权端点:校验 → 无会话跳登录页(参数透传) → 有会话发码回调。
 func handleAuthorize(ctx kratoshttp.Context, oidcService *service.OidcService) error {
+	// RFC 9126：request_uri 模式——换出 PAR 存储的授权参数作为本次授权的全部入参
+	// （带 request_uri 时忽略 query 上的其他参数，防参数走私）。
+	params := ctx.Query()
+	if ru := params.Get("request_uri"); ru != "" {
+		stored, perr := oidcService.ConsumePushedAuthorize(ctx, ru)
+		if perr != nil {
+			oidcLib.WriteError(ctx.Response(), oidcLib.NewProtocolError(oidcLib.ErrInvalidRequest, "invalid or expired request_uri", 400))
+			return nil
+		}
+		params = stored
+	}
 	req := &service.AuthorizeRequest{
-		ClientID:            ctx.Query().Get("client_id"),
-		RedirectURI:         ctx.Query().Get("redirect_uri"),
-		ResponseType:        ctx.Query().Get("response_type"),
-		Scope:               ctx.Query().Get("scope"),
-		State:               ctx.Query().Get("state"),
-		Nonce:               ctx.Query().Get("nonce"),
-		CodeChallenge:       ctx.Query().Get("code_challenge"),
-		CodeChallengeMethod: ctx.Query().Get("code_challenge_method"),
+		ClientID:            params.Get("client_id"),
+		RedirectURI:         params.Get("redirect_uri"),
+		ResponseType:        params.Get("response_type"),
+		Scope:               params.Get("scope"),
+		State:               params.Get("state"),
+		Nonce:               params.Get("nonce"),
+		CodeChallenge:       params.Get("code_challenge"),
+		CodeChallengeMethod: params.Get("code_challenge_method"),
 	}
 
 	// 错误回跳策略:回调已过白名单(redirectTrusted)才允许把 error 带回回调;

@@ -15,6 +15,8 @@ import {
   Textarea,
 } from 'ant-design-vue';
 
+import { $t } from '#/locales';
+
 const props = defineProps<{
   editing: IdentityProvider | null;
   open: boolean;
@@ -138,44 +140,51 @@ function onOk() {
 <template>
   <Drawer
     :open="open"
-    :title="isEdit ? '编辑身份源' : '新建身份源'"
+    :title="
+      isEdit
+        ? $t('page.identityProvider.edit')
+        : $t('page.identityProvider.create')
+    "
     width="620"
     @close="onClose"
   >
     <Form layout="vertical">
-      <FormItem label="标识名（登录入口唯一标识，创建后不可改）" required>
+      <FormItem :label="$t('page.identityProvider.nameHelp')" required>
         <Input
           v-model:value="formState.name"
           :disabled="isEdit"
-          placeholder="如 github / keycloak"
+          :placeholder="$t('page.identityProvider.namePlaceholder')"
         />
       </FormItem>
-      <FormItem label="类型" required>
+      <FormItem :label="$t('page.identityProvider.type')" required>
         <Select
           v-model:value="formState.type"
           :disabled="isEdit"
           :options="[
-            { label: 'OAuth2（社交登录）', value: 'oauth2' },
-            { label: 'OIDC', value: 'oidc' },
-            { label: 'SAML 2.0', value: 'saml' },
-            { label: 'LDAP / AD（目录同步）', value: 'ldap' },
+            { label: $t('page.identityProvider.typeOauth2'), value: 'oauth2' },
+            { label: $t('page.identityProvider.typeOidc'), value: 'oidc' },
+            { label: $t('page.identityProvider.typeSaml'), value: 'saml' },
+            { label: $t('page.identityProvider.typeLdap'), value: 'ldap' },
           ]"
           @change="onTypeChange"
         />
       </FormItem>
-      <FormItem label="展示名" required>
-        <Input v-model:value="formState.displayName" placeholder="如 GitHub" />
+      <FormItem :label="$t('page.identityProvider.displayName')" required>
+        <Input
+          v-model:value="formState.displayName"
+          :placeholder="$t('page.identityProvider.displayNamePlaceholder')"
+        />
       </FormItem>
-      <FormItem label="图标 URL">
+      <FormItem :label="$t('page.identityProvider.iconUrl')">
         <Input v-model:value="formState.iconUrl" placeholder="https://..." />
       </FormItem>
-      <FormItem label="排序">
+      <FormItem :label="$t('page.identityProvider.sortOrder')">
         <InputNumber v-model:value="formState.sortOrder" class="w-full" />
       </FormItem>
-      <FormItem label="启用">
+      <FormItem :label="$t('page.identityProvider.enabled')">
         <Switch v-model:checked="formState.enabled" />
       </FormItem>
-      <FormItem label="类型配置（JSON）" required>
+      <FormItem :label="$t('page.identityProvider.config')" required>
         <Textarea
           v-model:value="formState.config"
           :auto-size="{ maxRows: 20, minRows: 8 }"
@@ -184,8 +193,10 @@ function onOk() {
       </FormItem>
     </Form>
     <template #footer>
-      <Button @click="onClose">取消</Button>
-      <Button class="ml-2" type="primary" @click="onOk">确定</Button>
+      <Button @click="onClose">{{ $t('ui.button.cancel') }}</Button>
+      <Button class="ml-2" type="primary" @click="onOk">
+        {{ $t('ui.button.ok') }}
+      </Button>
     </template>
   </Drawer>
 </template>

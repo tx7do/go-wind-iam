@@ -22,6 +22,7 @@ import {
   listProvidersApi,
   updateProviderApi,
 } from '#/api/composables';
+import { $t } from '#/locales';
 
 import ProviderDrawer from './provider-drawer.vue';
 
@@ -33,12 +34,37 @@ const drawerOpen = ref(false);
 const editing = ref<IdentityProvider | null>(null);
 
 const columns = [
-  { title: '名称', dataIndex: 'name', key: 'name', width: 160 },
-  { title: '展示名', dataIndex: 'displayName', key: 'displayName', width: 160 },
-  { title: '类型', dataIndex: 'type', key: 'type', width: 110 },
-  { title: '启用', dataIndex: 'enabled', key: 'enabled', width: 90 },
-  { title: '排序', dataIndex: 'sortOrder', key: 'sortOrder', width: 80 },
-  { title: '操作', key: 'action', width: 180 },
+  {
+    title: $t('page.identityProvider.name'),
+    dataIndex: 'name',
+    key: 'name',
+    width: 160,
+  },
+  {
+    title: $t('page.identityProvider.displayName'),
+    dataIndex: 'displayName',
+    key: 'displayName',
+    width: 160,
+  },
+  {
+    title: $t('page.identityProvider.type'),
+    dataIndex: 'type',
+    key: 'type',
+    width: 110,
+  },
+  {
+    title: $t('page.identityProvider.enabled'),
+    dataIndex: 'enabled',
+    key: 'enabled',
+    width: 90,
+  },
+  {
+    title: $t('page.identityProvider.sortOrder'),
+    dataIndex: 'sortOrder',
+    key: 'sortOrder',
+    width: 80,
+  },
+  { title: $t('ui.table.action'), key: 'action', width: 180 },
 ];
 
 const typeColor: Record<string, string> = {
@@ -99,10 +125,10 @@ async function onSubmitted(payload: {
       id: editing.value.id,
       sortOrder: payload.sortOrder,
     });
-    message.success('身份源已更新');
+    message.success($t('page.identityProvider.updated'));
   } else {
     await createProviderApi(payload);
-    message.success('身份源已创建');
+    message.success($t('page.identityProvider.created'));
   }
   drawerOpen.value = false;
   await loadProviders();
@@ -117,13 +143,17 @@ async function onToggleEnabled(record: any, checked: boolean) {
     id: record.id,
     sortOrder: record.sortOrder ?? 0,
   });
-  message.success(checked ? '已启用' : '已停用');
+  message.success(
+    checked
+      ? $t('page.identityProvider.enabledOn')
+      : $t('page.identityProvider.enabledOff'),
+  );
   await loadProviders();
 }
 
 async function onDelete(record: any) {
   await deleteProviderApi(record.id ?? '');
-  message.success('身份源已删除');
+  message.success($t('page.identityProvider.deleted'));
   await loadProviders();
 }
 
@@ -131,14 +161,15 @@ onMounted(loadProviders);
 </script>
 
 <template>
-  <Page title="身份源管理">
+  <Page :title="$t('page.identityProvider.moduleName')">
     <Card>
       <div class="mb-4 flex items-center justify-between">
         <span class="text-muted-foreground text-sm">
-          外部身份源（OIDC / OAuth2 社交 / SAML
-          2.0），登录页会展示已启用的身份源按钮
+          {{ $t('page.identityProvider.description') }}
         </span>
-        <Button type="primary" @click="openCreate">新建身份源</Button>
+        <Button type="primary" @click="openCreate">
+          {{ $t('page.identityProvider.create') }}
+        </Button>
       </div>
 
       <Table
@@ -163,13 +194,15 @@ onMounted(loadProviders);
           <template v-else-if="column.key === 'action'">
             <Space>
               <Button size="small" type="link" @click="openEdit(record)">
-                编辑
+                {{ $t('common.edit') }}
               </Button>
               <Popconfirm
-                title="删除身份源会级联清理该身份源的全部账号链接，确定吗？"
+                :title="$t('page.identityProvider.deleteConfirm')"
                 @confirm="onDelete(record)"
               >
-                <Button danger size="small" type="link">删除</Button>
+                <Button danger size="small" type="link">
+                  {{ $t('common.delete') }}
+                </Button>
               </Popconfirm>
             </Space>
           </template>

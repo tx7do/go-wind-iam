@@ -858,13 +858,14 @@
     "resourceType": "Resource Type",
     "resourceId": "Resource ID",
     "action": "Action",
-    "beforeData": "Before Data",
-    "afterData": "After Data",
+    "beforeData": "Before",
+    "afterData": "After",
     "sensitiveLevel": "Sensitivity Level",
     "requestId": "Request ID",
     "success": "Status",
     "ipAddress": "IP Address",
-    "geoLocation": "Geolocation"
+    "geoLocation": "Geolocation",
+    "dataDiff": "Data Change Diff"
   },
   "permissionAuditLog": {
     "moduleName": "Permission Logs",
@@ -952,7 +953,18 @@
     "secretCopied": "Copied",
     "secretDone": "I've saved it",
     "clientSecretLabel": "client_secret",
-    "clientIdCopy": "Copy client_id"
+    "clientIdCopy": "Copy client_id",
+    "integration": {
+      "title": "Integration Info",
+      "issuer": "Deployment Issuer",
+      "issuerHint": "The public base URL of this IAM (the OIDC issuer); endpoints below are derived from it",
+      "issuerPlaceholder": "e.g. https://auth.example.com",
+      "discovery": "Discovery",
+      "jwks": "JWKS",
+      "authorize": "Authorize Endpoint",
+      "token": "Token Endpoint",
+      "userinfo": "Userinfo Endpoint"
+    }
   },
   "session": {
     "moduleName": "Session Management",
@@ -1217,17 +1229,17 @@
     "expireResult": "{expired} elevation(s) expired",
     "expireFailed": "Scan failed"
   },
-    "permissionPolicy": {
-      "moduleName": "Condition Policy",
-      "permissionId": "Permission ID",
-      "policyEngine": "Policy Engine",
-      "engine": {
-        "CASBIN": "Casbin Engine",
-        "OPA": "OPA Engine",
-        "CEL": "CEL Expression",
-        "SQL": "SQL Rule"
-      },
-      "definition": "Definition",
+  "permissionPolicy": {
+    "moduleName": "Condition Policy",
+    "permissionId": "Permission ID",
+    "policyEngine": "Policy Engine",
+    "engine": {
+      "CASBIN": "Casbin Engine",
+      "OPA": "OPA Engine",
+      "CEL": "CEL Expression",
+      "SQL": "SQL Rule"
+    },
+    "definition": "Definition",
     "definitionPlaceholder": "ABAC condition expression or rego policy",
     "evalOrder": "Eval Order",
     "version": "Version",
@@ -1398,5 +1410,40 @@
     "topLevel": "Top-level role",
     "pickHint": "Role Details",
     "pickEmpty": "Pick a role in the tree to view details and re-parent"
+  },
+  "diff": {
+    "field": "Field",
+    "oldValue": "Old",
+    "newValue": "New",
+    "added": "Added",
+    "changed": "Changed",
+    "removed": "Removed",
+    "same": "Unchanged"
+  },
+  "identityProvider": {
+    "moduleName": "Identity Providers",
+    "description": "External identity providers (OIDC / OAuth2 social / SAML 2.0). Enabled providers appear as login buttons.",
+    "name": "Name",
+    "displayName": "Display Name",
+    "type": "Type",
+    "enabled": "Enabled",
+    "sortOrder": "Sort",
+    "create": "New Provider",
+    "edit": "Edit Provider",
+    "created": "Provider created",
+    "updated": "Provider updated",
+    "deleted": "Provider deleted",
+    "enabledOn": "Enabled",
+    "enabledOff": "Disabled",
+    "deleteConfirm": "Deleting a provider cascades to all its linked accounts. Continue?",
+    "nameHelp": "Unique login entry identifier (immutable after creation)",
+    "namePlaceholder": "e.g. github / keycloak",
+    "typeOauth2": "OAuth2 (social login)",
+    "typeOidc": "OIDC",
+    "typeSaml": "SAML 2.0",
+    "typeLdap": "LDAP / AD (directory sync)",
+    "displayNamePlaceholder": "e.g. GitHub",
+    "iconUrl": "Icon URL",
+    "config": "Type Config (JSON)"
   }
 }

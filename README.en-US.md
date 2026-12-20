@@ -240,6 +240,27 @@ Entry point: [docs/README.md](./docs/README.md)
 | [backend/AGENTS.md](./backend/AGENTS.md) | Backend conventions: layering, contract pipeline, CRUD workflow and pre-commit checklist |
 | [sdk/README.md](./sdk/README.md) | SDK conventions: per-language choices, shared contract, integration overview |
 
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/login.png" alt="Login" /><br/><sub>Built-in login: password + federated login entries + trusted device (30 days)</sub></td>
+    <td width="50%"><img src="docs/screenshots/mfa-challenge.png" alt="Two-Factor" /><br/><sub>TOTP two-factor: dynamic code / backup code / Passkey</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/dashboard.png" alt="Console Overview" /><br/><sub>Console overview: resources / 7-day login trend & result distribution / recent logins & risk events</sub></td>
+    <td><img src="docs/screenshots/users.png" alt="User Management" /><br/><sub>Users: multi-tenant org tree + create / batch import / invitations</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/roles.png" alt="Role Management" /><br/><sub>Roles & permissions: RBAC roles with ABAC condition policies / ReBAC tuples / dynamic groups / JIT elevation</sub></td>
+    <td><img src="docs/screenshots/login-audit.png" alt="Login Audit" /><br/><sub>Login audit: risk level / geo & device fingerprint / full export</sub></td>
+  </tr>
+</table>
+
+> More console pages (condition policies / relation tuples / dynamic groups / JIT elevation /
+> event hooks / risk policy / periodic tasks / SCIM provisioning, etc.) live in
+> [docs/screenshots/](./docs/screenshots/) and [docs/gap_analysis.md](./docs/gap_analysis.md).
+
 ## Roadmap
 
 P0–P8 have shipped (dual-service skeleton, RBAC + OPA, OIDC provider, refresh rotation + TOTP,

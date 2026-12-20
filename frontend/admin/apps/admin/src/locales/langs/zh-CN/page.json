@@ -862,13 +862,14 @@
     "resourceType": "资源类型",
     "resourceId": "资源ID",
     "action": "动作",
-    "beforeData": "动作",
-    "afterData": "动作",
+    "beforeData": "变更前数据",
+    "afterData": "变更后数据",
     "sensitiveLevel": "敏感等级",
     "requestId": "请求ID",
     "success": "操作状态",
     "ipAddress": "IP地址",
-    "geoLocation": "地理位置"
+    "geoLocation": "地理位置",
+    "dataDiff": "数据变更对比"
   },
   "permissionAuditLog": {
     "moduleName": "权限变更日志",
@@ -968,7 +969,18 @@
     "secretCopied": "已复制",
     "secretDone": "我已保存",
     "clientSecretLabel": "client_secret",
-    "clientIdCopy": "复制 client_id"
+    "clientIdCopy": "复制 client_id",
+    "integration": {
+      "title": "集成信息",
+      "issuer": "部署 Issuer",
+      "issuerHint": "认证中心对外暴露的根地址（OIDC issuer）；填写后自动推导下方端点",
+      "issuerPlaceholder": "如 https://auth.example.com",
+      "discovery": "Discovery",
+      "jwks": "JWKS",
+      "authorize": "授权端点",
+      "token": "令牌端点",
+      "userinfo": "用户信息端点"
+    }
   },
   "session": {
     "moduleName": "会话管理",
@@ -1220,17 +1232,17 @@
     "expireResult": "回收了 {expired} 条到期激活",
     "expireFailed": "扫描失败"
   },
-    "permissionPolicy": {
-      "moduleName": "条件策略",
-      "permissionId": "权限点 ID",
-      "policyEngine": "策略引擎",
-      "engine": {
-        "CASBIN": "Casbin 策略引擎",
-        "OPA": "OPA 策略引擎",
-        "CEL": "CEL 表达式",
-        "SQL": "SQL 规则"
-      },
-      "definition": "策略定义",
+  "permissionPolicy": {
+    "moduleName": "条件策略",
+    "permissionId": "权限点 ID",
+    "policyEngine": "策略引擎",
+    "engine": {
+      "CASBIN": "Casbin 策略引擎",
+      "OPA": "OPA 策略引擎",
+      "CEL": "CEL 表达式",
+      "SQL": "SQL 规则"
+    },
+    "definition": "策略定义",
     "definitionPlaceholder": "ABAC 条件表达式或 rego 策略",
     "evalOrder": "求值顺序",
     "version": "版本",
@@ -1401,5 +1413,40 @@
     "topLevel": "顶级角色",
     "pickHint": "角色详情",
     "pickEmpty": "在左侧树中选择一个角色查看详情与挂靠调整"
+  },
+  "diff": {
+    "field": "字段",
+    "oldValue": "旧值",
+    "newValue": "新值",
+    "added": "新增",
+    "changed": "变更",
+    "removed": "删除",
+    "same": "未变"
+  },
+  "identityProvider": {
+    "moduleName": "身份源管理",
+    "description": "外部身份源（OIDC / OAuth2 社交 / SAML 2.0），登录页会展示已启用的身份源按钮",
+    "name": "名称",
+    "displayName": "展示名",
+    "type": "类型",
+    "enabled": "启用",
+    "sortOrder": "排序",
+    "create": "新建身份源",
+    "edit": "编辑身份源",
+    "created": "身份源已创建",
+    "updated": "身份源已更新",
+    "deleted": "身份源已删除",
+    "enabledOn": "已启用",
+    "enabledOff": "已停用",
+    "deleteConfirm": "删除身份源会级联清理该身份源的全部账号链接，确定吗？",
+    "nameHelp": "标识名（登录入口唯一标识，创建后不可改）",
+    "namePlaceholder": "如 github / keycloak",
+    "typeOauth2": "OAuth2（社交登录）",
+    "typeOidc": "OIDC",
+    "typeSaml": "SAML 2.0",
+    "typeLdap": "LDAP / AD（目录同步）",
+    "displayNamePlaceholder": "如 GitHub",
+    "iconUrl": "图标 URL",
+    "config": "类型配置（JSON）"
   }
 }

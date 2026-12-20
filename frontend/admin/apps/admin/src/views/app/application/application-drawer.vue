@@ -63,6 +63,43 @@ function scopeDesc(value: string): string {
   return $t(key) === key ? '' : $t(key);
 }
 
+// ============ 集成信息（编辑态）：按部署 Issuer 推导 OIDC 端点，方便复制到对端配置 ============
+const ISSUER_STORE_KEY = 'application-issuer-base';
+
+const issuerBase = ref(localStorage.getItem(ISSUER_STORE_KEY) ?? '');
+
+const issuerEndpoints = computed(() => {
+  const base = issuerBase.value.trim().replace(/\/+$/, '');
+  return [
+    {
+      key: 'discovery',
+      path: '/.well-known/openid-configuration',
+    },
+    { key: 'jwks', path: '/jwks.json' },
+    { key: 'authorize', path: '/oauth2/v2/authorize' },
+    { key: 'token', path: '/oauth2/v2/token' },
+    { key: 'userinfo', path: '/userinfo' },
+  ].map(({ key, path }) => ({
+    key,
+    path,
+    url: base ? `${base}${path}` : path,
+  }));
+});
+
+function onIssuerInput(value: any) {
+  issuerBase.value = String(value ?? '');
+  localStorage.setItem(ISSUER_STORE_KEY, issuerBase.value);
+}
+
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    message.success($t('page.application.secretCopied'));
+  } catch {
+    message.error($t('ui.notification.operation_failed'));
+  }
+}
+
 const [Drawer, drawerApi] = useVbenDrawer({
   onConfirm: () => handleSave(),
   onOpenChange(isOpen: boolean) {
@@ -264,6 +301,42 @@ async function handleSave() {
           <a-textarea v-model:value="form.remark" :rows="2" />
         </a-form-item>
       </a-form>
+
+      <!-- 集成信息（编辑态）：按部署 Issuer 推导 OIDC 端点，复制进对端系统配置 -->
+      <a-card v-if="!createMode" class="border-border mt-2" size="small">
+        <template #title>
+          {{ $t('page.application.integration.title') }}
+        </template>
+        <div class="flex flex-col gap-2">
+          <a-form layout="vertical" class="mb-1">
+            <a-form-item
+              :help="$t('page.application.integration.issuerHint')"
+              :label="$t('page.application.integration.issuer')"
+            >
+              <a-input
+                :value="issuerBase"
+                :placeholder="$t('page.application.integration.issuerPlaceholder')"
+                @change="(e: any) => onIssuerInput(e.target.value)"
+              />
+            </a-form-item>
+          </a-form>
+          <div
+            v-for="ep in issuerEndpoints"
+            :key="ep.key"
+            class="border-border bg-background-deep flex items-center gap-2 rounded border px-2 py-1.5"
+          >
+            <span class="text-muted-foreground w-24 shrink-0 text-xs">
+              {{ $t(`page.application.integration.${ep.key}`) }}
+            </span>
+            <code class="min-w-0 flex-1 truncate font-mono text-xs">
+              {{ ep.url }}
+            </code>
+            <a-button size="small" type="text" @click="copyText(ep.url)">
+              {{ $t('page.application.secretCopy') }}
+            </a-button>
+          </div>
+        </div>
+      </a-card>
     </div>
   </Drawer>
 </template>

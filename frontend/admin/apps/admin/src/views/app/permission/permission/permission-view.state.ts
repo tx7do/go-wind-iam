@@ -1,6 +1,10 @@
 import { defineStore } from 'pinia';
 
-import { fetchListPermissionGroups, fetchListPermissions, PaginationQuery } from '#/api';
+import {
+  fetchListPermissionGroups,
+  fetchListPermissions,
+  PaginationQuery,
+} from '#/api';
 import {
   type permissionservicev1_ListPermissionGroupResponse as ListPermissionGroupResponse,
   type permissionservicev1_ListPermissionResponse as ListPermissionResponse,
@@ -42,7 +46,12 @@ export const usePermissionViewStore = defineStore('permission-view', {
     ) {
       this.loading = true;
       try {
-        this.groupList = await fetchListPermissionGroups(new PaginationQuery({ paging: { page: currentPage, pageSize }, formValues: formValues, }));
+        this.groupList = await fetchListPermissionGroups(
+          new PaginationQuery({
+            paging: { page: currentPage, pageSize },
+            formValues,
+          }),
+        );
         return this.groupList;
       } catch (error) {
         console.error('获取权限分组失败:', error);
@@ -55,7 +64,8 @@ export const usePermissionViewStore = defineStore('permission-view', {
     },
 
     /**
-     * 根据分组ID获取权限列表
+     * 根据分组ID获取权限列表（含子分组：点目录型根分组也能带出整棵子树的权限点，
+     * 走 group_id__in（go-crud In 支持数组值）而不是 group_id 精确匹配）
      * @param groupId 分组ID
      * @param currentPage
      * @param pageSize
@@ -77,7 +87,10 @@ export const usePermissionViewStore = defineStore('permission-view', {
         this.permList = await fetchListPermissions(
           new PaginationQuery({
             paging: { page: currentPage, pageSize },
-            formValues: { ...formValues, group_id: groupId.toString() },
+            formValues: {
+              ...formValues,
+              group_id__in: this.collectGroupSubtreeIds(groupId),
+            },
           }),
         );
       } catch (error) {
@@ -88,6 +101,28 @@ export const usePermissionViewStore = defineStore('permission-view', {
       }
 
       return this.permList;
+    },
+
+    /**
+     * 收集分组及其全部后代分组 ID（BFS 展开已加载的分组树；leaf 分组返回自身）
+     */
+    collectGroupSubtreeIds(rootId: number): number[] {
+      const ids: number[] = [];
+      const queue: number[] = [rootId];
+      const items = this.groupList.items ?? [];
+      while (queue.length > 0) {
+        const current = queue.shift();
+        if (current === undefined || ids.includes(current)) continue;
+        ids.push(current);
+        for (const g of items) {
+          const pid = Number(g.parentId ?? 0);
+          const gid = Number(g.id ?? 0);
+          if (pid === current && gid > 0 && !ids.includes(gid)) {
+            queue.push(gid);
+          }
+        }
+      }
+      return ids;
     },
 
     /**

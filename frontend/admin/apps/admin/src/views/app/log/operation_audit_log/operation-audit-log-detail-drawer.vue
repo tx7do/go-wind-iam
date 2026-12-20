@@ -15,6 +15,8 @@ import {
 } from '#/api';
 import { $t } from '#/locales';
 
+import AuditDataDiff from './audit-data-diff.vue';
+
 const row = ref<auditservicev1_OperationAuditLog>();
 
 const [Drawer, drawerApi] = useVbenDrawer({
@@ -107,19 +109,10 @@ const [Drawer, drawerApi] = useVbenDrawer({
       <Card class="mb-4">
         <template #title>
           <span class="card-title">{{
-            $t('page.operationAuditLog.beforeData')
+            $t('page.operationAuditLog.dataDiff')
           }}</span>
         </template>
-        <pre class="detail-pre">{{ row?.beforeData || '-' }}</pre>
-      </Card>
-
-      <Card class="mb-4">
-        <template #title>
-          <span class="card-title">{{
-            $t('page.operationAuditLog.afterData')
-          }}</span>
-        </template>
-        <pre class="detail-pre">{{ row?.afterData || '-' }}</pre>
+        <AuditDataDiff :after="row?.afterData" :before="row?.beforeData" />
       </Card>
 
       <Card class="mb-4">

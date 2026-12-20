@@ -237,6 +237,27 @@ SPA は `@go-wind-iam/iam-sdk`（認可コード + PKCE、サイレント更新�
 | [backend/AGENTS.md](./backend/AGENTS.md) | バックエンド規約：レイヤリング、契約パイプライン、CRUD 手順、コミット前チェック |
 | [sdk/README.md](./sdk/README.md) | SDK 規約：各言語の選定、共通契約、接続の概観 |
 
+## スクリーンショット
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/login.png" alt="ログイン" /><br/><sub>内蔵ログイン：パスワード + 連携ログイン + 信頼デバイス（30 日間）</sub></td>
+    <td width="50%"><img src="docs/screenshots/mfa-challenge.png" alt="二段階認証" /><br/><sub>TOTP 二段階認証：動的コード / バックアップコード / Passkey</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/dashboard.png" alt="コンソール概覧" /><br/><sub>コンソール概覧：リソース / 直近 7 日のログイントレンドと結果分布 / 最近のログインとリスクイベント</sub></td>
+    <td><img src="docs/screenshots/users.png" alt="ユーザー管理" /><br/><sub>ユーザー管理：マルチテナント組織ツリー + 作成 / 一括インポート / 招待</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/roles.png" alt="ロール管理" /><br/><sub>ロールと権限：RBAC ロール、ABAC 条件ポリシー / ReBAC タプル / 動的グループ / JIT 特権昇格</sub></td>
+    <td><img src="docs/screenshots/login-audit.png" alt="ログイン監査" /><br/><sub>ログイン監査：リスクレベル / 地理・デバイス指紋 / 全量エクスポート</sub></td>
+  </tr>
+</table>
+
+> その他のコンソール画面（条件ポリシー / 関係タプル / 動的グループ / JIT 特権昇格 /
+> イベントフック / リスクポリシー / 定期タスク / SCIM プロビジョニング等）は
+> [docs/screenshots/](./docs/screenshots/) と [docs/gap_analysis.md](./docs/gap_analysis.md) を参照。
+
 ## ロードマップ
 
 P0–P8 は提供済み（2 サービス骨格、RBAC + OPA、OIDC プロバイダー、リフレッシュ

@@ -40,8 +40,8 @@ type TenantServiceHTTPServer interface {
 	Delete(context.Context, *v11.DeleteTenantRequest) (*emptypb.Empty, error)
 	// Get 获取租户数据
 	Get(context.Context, *v11.GetTenantRequest) (*v11.Tenant, error)
-	// GetBranding 查询登录页品牌（白标主题；登录前公开可读）
-	GetBranding(context.Context, *GetBrandingRequest) (*v11.Tenant, error)
+	// GetBranding 查询登录页品牌（白标主题 + 登录页配置；登录前公开可读）
+	GetBranding(context.Context, *GetBrandingRequest) (*BrandingResponse, error)
 	// List 获取租户列表
 	List(context.Context, *v1.PagingRequest) (*v11.ListTenantResponse, error)
 	// TenantExists 租户是否存在
@@ -227,7 +227,7 @@ func _TenantService_GetBranding0_HTTP_Handler(srv TenantServiceHTTPServer) func(
 		if err != nil {
 			return err
 		}
-		reply := out.(*v11.Tenant)
+		reply := out.(*BrandingResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -241,8 +241,8 @@ type TenantServiceHTTPClient interface {
 	Delete(ctx context.Context, req *v11.DeleteTenantRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// Get 获取租户数据
 	Get(ctx context.Context, req *v11.GetTenantRequest, opts ...http.CallOption) (rsp *v11.Tenant, err error)
-	// GetBranding 查询登录页品牌（白标主题；登录前公开可读）
-	GetBranding(ctx context.Context, req *GetBrandingRequest, opts ...http.CallOption) (rsp *v11.Tenant, err error)
+	// GetBranding 查询登录页品牌（白标主题 + 登录页配置；登录前公开可读）
+	GetBranding(ctx context.Context, req *GetBrandingRequest, opts ...http.CallOption) (rsp *BrandingResponse, err error)
 	// List 获取租户列表
 	List(ctx context.Context, req *v1.PagingRequest, opts ...http.CallOption) (rsp *v11.ListTenantResponse, err error)
 	// TenantExists 租户是否存在
@@ -315,9 +315,9 @@ func (c *TenantServiceHTTPClientImpl) Get(ctx context.Context, in *v11.GetTenant
 	return &out, nil
 }
 
-// GetBranding 查询登录页品牌（白标主题；登录前公开可读）
-func (c *TenantServiceHTTPClientImpl) GetBranding(ctx context.Context, in *GetBrandingRequest, opts ...http.CallOption) (*v11.Tenant, error) {
-	var out v11.Tenant
+// GetBranding 查询登录页品牌（白标主题 + 登录页配置；登录前公开可读）
+func (c *TenantServiceHTTPClientImpl) GetBranding(ctx context.Context, in *GetBrandingRequest, opts ...http.CallOption) (*BrandingResponse, error) {
+	var out BrandingResponse
 	pattern := "/admin/v1/branding"
 	path := binding.EncodeURL(pattern, in, true)
 	opts = append(opts, http.Operation(OperationTenantServiceGetBranding))

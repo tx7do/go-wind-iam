@@ -307,6 +307,7 @@ export const useAuthStore = defineStore('auth', () => {
         remember_device: Boolean(params.rememberDevice),
         device_token: deviceToken,
         device_id: getDeviceFingerprint(),
+        captcha_token: params.captchaToken || undefined,
       });
 
       // 服务端要求二次验证时不签发令牌，只回 operation_id；

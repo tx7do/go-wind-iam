@@ -3257,6 +3257,10 @@ func (m *LoginRequest) validate(all bool) error {
 		// no validation rules for DeviceToken
 	}
 
+	if m.CaptchaToken != nil {
+		// no validation rules for CaptchaToken
+	}
+
 	if len(errors) > 0 {
 		return LoginRequestMultiError(errors)
 	}

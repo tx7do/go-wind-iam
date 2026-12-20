@@ -2,7 +2,7 @@
 import type { VbenFormSchema } from '@vben/common-ui';
 import type { Recordable } from '@vben/types';
 
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 
 import { AuthenticationLogin, VbenButton, z } from '@vben/common-ui';
@@ -80,6 +80,56 @@ const mfaError = ref('');
 /** 记住本设备（信任设备）：勾选后登录成功拿到的 device_token 存本地，30 天内免验证码。 */
 const rememberDevice = ref(false);
 
+/** 登录页人机校验（CAPTCHA）：branding 下发的配置 + widget 产出的 token。 */
+const captchaConfig = ref<{ provider: string; siteKey: string } | null>(null);
+const captchaToken = ref('');
+const captchaWidgetId = ref('');
+const captchaError = ref('');
+let captchaWidgetMounted = false;
+
+/** 动态注入 turnstile/hcaptcha 校验脚本（幂等），渲染完成后回调填 token。 */
+function loadCaptchaScript() {
+  if (captchaWidgetMounted) return;
+  captchaWidgetMounted = true;
+  (window as any).onGoWindCaptchaToken = (token: string) => {
+    captchaToken.value = token || '';
+  };
+  const src =
+    captchaConfig.value?.provider === 'hcaptcha'
+      ? 'https://js.hcaptcha.com/1/api.js'
+      : 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+  const s = document.createElement('script');
+  s.src = src;
+  s.async = true;
+  s.defer = true;
+  document.head.appendChild(s);
+  // widget 容器在 onMounted 后已渲染，这里直接显式渲染
+  s.onload = () => {
+    nextTick(() => renderCaptchaWidget());
+  };
+}
+
+/** 显式渲染 widget（避免依赖 DOM 扫描时序）。 */
+function renderCaptchaWidget() {
+  const el = document.getElementById('gowind-captcha-box');
+  if (!el || captchaWidgetId.value) return;
+  const cfg = captchaConfig.value;
+  if (!cfg) return;
+  const w = (window as any).turnstile || (window as any).hcaptcha;
+  if (!w?.render) return;
+  captchaWidgetId.value = String(
+    w.render(el, {
+      sitekey: cfg.siteKey,
+      callback: (token: string) => {
+        captchaToken.value = token || '';
+      },
+      'expired-callback': () => {
+        captchaToken.value = '';
+      },
+    }),
+  );
+}
+
 /** 发送 SMS MFA 验证码:向绑定号发码,展示脱敏号。 */
 async function onSendSmsMfa() {
   if (smsSending.value || smsCooldown.value > 0) return;
@@ -110,15 +160,23 @@ onMounted(async () => {
     const resp = await fetchBranding(tenantCode);
     if (resp) {
       brand.value = {
-        displayName: resp.brandDisplayName || resp.name || '',
+        displayName: resp.displayName || '',
         logoUrl: resp.logoUrl || '',
-        primaryColor: resp.brandPrimaryColor || '',
+        primaryColor: resp.primaryColor || '',
       };
       if (brand.value.primaryColor) {
         document.documentElement.style.setProperty(
           '--brand-primary-color',
           brand.value.primaryColor,
         );
+      }
+      // 登录页人机校验配置（enabled=false/无配置时不渲染 widget）
+      if (resp.captcha?.enabled && resp.captcha.siteKey) {
+        captchaConfig.value = {
+          provider: resp.captcha.provider || 'turnstile',
+          siteKey: resp.captcha.siteKey,
+        };
+        loadCaptchaScript();
       }
     }
   } catch {
@@ -203,9 +261,16 @@ async function onLogin(params: Recordable<any>) {
     }
   }
 
+  // 人机校验开启时必须先完成 widget 挑战
+  if (captchaConfig.value && !captchaToken.value) {
+    captchaError.value = $t('authentication.captchaRequired');
+    return;
+  }
+
   const resp = await authStore.authLogin({
     ...params,
     rememberDevice: rememberDevice.value,
+    captchaToken: captchaToken.value,
   });
   const opId = (resp as any)?.mfaOperationId;
   if (opId) {
@@ -584,6 +649,16 @@ const formSchema = computed((): VbenFormSchema[] => {
           </div>
         </div>
       </template>
+      <!-- 登录页人机校验（branding 下发配置；enabled 时渲染 turnstile/hcaptcha widget） -->
+      <div
+        v-if="captchaConfig && loginTab === 'password'"
+        class="mt-3 flex flex-col items-center"
+      >
+        <div id="gowind-captcha-box"></div>
+        <p v-if="captchaError" class="text-destructive mt-1 text-sm">
+          {{ captchaError }}
+        </p>
+      </div>
       <div class="mb-1 mt-2">
         <Checkbox v-model:checked="rememberDevice">
           {{ $t('authentication.rememberDevice') }}

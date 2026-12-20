@@ -63,8 +63,8 @@ service TenantService {
     };
   }
 
-  // 查询登录页品牌（白标主题；登录前公开可读）
-  rpc GetBranding (GetBrandingRequest) returns (identity.service.v1.Tenant) {
+  // 查询登录页品牌（白标主题 + 登录页配置；登录前公开可读）
+  rpc GetBranding (GetBrandingRequest) returns (BrandingResponse) {
     option (google.api.http) = {
       get: "/admin/v1/branding"
     };
@@ -81,4 +81,50 @@ message GetBrandingRequest {
     (gnostic.openapi.v3.property) = {description: "租户编码"},
     json_name = "code"
   ]; // 租户编码
+}
+
+// 查询登录页品牌 - 回应（白标展示字段 + 登录页配置；不含 secret 类敏感配置）
+message BrandingResponse {
+  string tenant_code = 1 [
+    json_name = "tenantCode",
+    (gnostic.openapi.v3.property) = {description: "租户编码"}
+  ]; // 租户编码
+  string display_name = 2 [
+    json_name = "displayName",
+    (gnostic.openapi.v3.property) = {description: "展示名"}
+  ]; // 展示名
+  string logo_url = 3 [
+    json_name = "logoUrl",
+    (gnostic.openapi.v3.property) = {description: "Logo 地址"}
+  ]; // Logo 地址
+  string primary_color = 4 [
+    json_name = "primaryColor",
+    (gnostic.openapi.v3.property) = {description: "主题主色"}
+  ]; // 主题主色
+  string login_domain = 5 [
+    json_name = "loginDomain",
+    (gnostic.openapi.v3.property) = {description: "登录域名"}
+  ]; // 登录域名
+  // 登录页人机校验配置（enabled=false 时前端不渲染 widget）
+  CaptchaChallengeConfig captcha = 6 [
+    json_name = "captcha",
+    (gnostic.openapi.v3.property) = {description: "登录页人机校验配置"}
+  ]; // 登录页人机校验配置
+}
+
+// 登录页人机校验（CAPTCHA）配置：provider 为 turnstile / hcaptcha；
+// site_key 是前端渲染 widget 的公开键（secret 只留服务端 siteverify）。
+message CaptchaChallengeConfig {
+  bool enabled = 1 [
+    json_name = "enabled",
+    (gnostic.openapi.v3.property) = {description: "是否启用"}
+  ]; // 是否启用
+  string provider = 2 [
+    json_name = "provider",
+    (gnostic.openapi.v3.property) = {description: "校验服务提供方（turnstile/hcaptcha）"}
+  ]; // 校验服务提供方
+  string site_key = 3 [
+    json_name = "siteKey",
+    (gnostic.openapi.v3.property) = {description: "前端渲染用公开站点键"}
+  ]; // 前端渲染用公开站点键
 }

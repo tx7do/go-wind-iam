@@ -52,8 +52,8 @@ type TenantServiceClient interface {
 	CreateTenantWithAdminUser(ctx context.Context, in *v11.CreateTenantWithAdminUserRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 租户是否存在
 	TenantExists(ctx context.Context, in *v11.TenantExistsRequest, opts ...grpc.CallOption) (*v11.TenantExistsResponse, error)
-	// 查询登录页品牌（白标主题；登录前公开可读）
-	GetBranding(ctx context.Context, in *GetBrandingRequest, opts ...grpc.CallOption) (*v11.Tenant, error)
+	// 查询登录页品牌（白标主题 + 登录页配置；登录前公开可读）
+	GetBranding(ctx context.Context, in *GetBrandingRequest, opts ...grpc.CallOption) (*BrandingResponse, error)
 }
 
 type tenantServiceClient struct {
@@ -134,9 +134,9 @@ func (c *tenantServiceClient) TenantExists(ctx context.Context, in *v11.TenantEx
 	return out, nil
 }
 
-func (c *tenantServiceClient) GetBranding(ctx context.Context, in *GetBrandingRequest, opts ...grpc.CallOption) (*v11.Tenant, error) {
+func (c *tenantServiceClient) GetBranding(ctx context.Context, in *GetBrandingRequest, opts ...grpc.CallOption) (*BrandingResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(v11.Tenant)
+	out := new(BrandingResponse)
 	err := c.cc.Invoke(ctx, TenantService_GetBranding_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -164,8 +164,8 @@ type TenantServiceServer interface {
 	CreateTenantWithAdminUser(context.Context, *v11.CreateTenantWithAdminUserRequest) (*emptypb.Empty, error)
 	// 租户是否存在
 	TenantExists(context.Context, *v11.TenantExistsRequest) (*v11.TenantExistsResponse, error)
-	// 查询登录页品牌（白标主题；登录前公开可读）
-	GetBranding(context.Context, *GetBrandingRequest) (*v11.Tenant, error)
+	// 查询登录页品牌（白标主题 + 登录页配置；登录前公开可读）
+	GetBranding(context.Context, *GetBrandingRequest) (*BrandingResponse, error)
 	mustEmbedUnimplementedTenantServiceServer()
 }
 
@@ -197,7 +197,7 @@ func (UnimplementedTenantServiceServer) CreateTenantWithAdminUser(context.Contex
 func (UnimplementedTenantServiceServer) TenantExists(context.Context, *v11.TenantExistsRequest) (*v11.TenantExistsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method TenantExists not implemented")
 }
-func (UnimplementedTenantServiceServer) GetBranding(context.Context, *GetBrandingRequest) (*v11.Tenant, error) {
+func (UnimplementedTenantServiceServer) GetBranding(context.Context, *GetBrandingRequest) (*BrandingResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetBranding not implemented")
 }
 func (UnimplementedTenantServiceServer) mustEmbedUnimplementedTenantServiceServer() {}

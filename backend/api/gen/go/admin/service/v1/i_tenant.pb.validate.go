@@ -138,3 +138,250 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = GetBrandingRequestValidationError{}
+
+// Validate checks the field values on BrandingResponse with the rules defined
+// in the proto definition for this message. If any rules are violated, the
+// first error encountered is returned, or nil if there are no violations.
+func (m *BrandingResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on BrandingResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// BrandingResponseMultiError, or nil if none found.
+func (m *BrandingResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *BrandingResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for TenantCode
+
+	// no validation rules for DisplayName
+
+	// no validation rules for LogoUrl
+
+	// no validation rules for PrimaryColor
+
+	// no validation rules for LoginDomain
+
+	if all {
+		switch v := interface{}(m.GetCaptcha()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, BrandingResponseValidationError{
+					field:  "Captcha",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, BrandingResponseValidationError{
+					field:  "Captcha",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetCaptcha()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return BrandingResponseValidationError{
+				field:  "Captcha",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return BrandingResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// BrandingResponseMultiError is an error wrapping multiple validation errors
+// returned by BrandingResponse.ValidateAll() if the designated constraints
+// aren't met.
+type BrandingResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m BrandingResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m BrandingResponseMultiError) AllErrors() []error { return m }
+
+// BrandingResponseValidationError is the validation error returned by
+// BrandingResponse.Validate if the designated constraints aren't met.
+type BrandingResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e BrandingResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e BrandingResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e BrandingResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e BrandingResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e BrandingResponseValidationError) ErrorName() string { return "BrandingResponseValidationError" }
+
+// Error satisfies the builtin error interface
+func (e BrandingResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sBrandingResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = BrandingResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = BrandingResponseValidationError{}
+
+// Validate checks the field values on CaptchaChallengeConfig with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *CaptchaChallengeConfig) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on CaptchaChallengeConfig with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// CaptchaChallengeConfigMultiError, or nil if none found.
+func (m *CaptchaChallengeConfig) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *CaptchaChallengeConfig) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Enabled
+
+	// no validation rules for Provider
+
+	// no validation rules for SiteKey
+
+	if len(errors) > 0 {
+		return CaptchaChallengeConfigMultiError(errors)
+	}
+
+	return nil
+}
+
+// CaptchaChallengeConfigMultiError is an error wrapping multiple validation
+// errors returned by CaptchaChallengeConfig.ValidateAll() if the designated
+// constraints aren't met.
+type CaptchaChallengeConfigMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m CaptchaChallengeConfigMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m CaptchaChallengeConfigMultiError) AllErrors() []error { return m }
+
+// CaptchaChallengeConfigValidationError is the validation error returned by
+// CaptchaChallengeConfig.Validate if the designated constraints aren't met.
+type CaptchaChallengeConfigValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CaptchaChallengeConfigValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CaptchaChallengeConfigValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CaptchaChallengeConfigValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CaptchaChallengeConfigValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CaptchaChallengeConfigValidationError) ErrorName() string {
+	return "CaptchaChallengeConfigValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e CaptchaChallengeConfigValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCaptchaChallengeConfig.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CaptchaChallengeConfigValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CaptchaChallengeConfigValidationError{}

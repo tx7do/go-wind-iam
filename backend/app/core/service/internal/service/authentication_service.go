@@ -25,6 +25,7 @@ import (
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
 	notificationV1 "go-wind-iam/api/gen/go/notification/service/v1"
+	"go-wind-iam/pkg/captcha"
 	"go-wind-iam/pkg/constants"
 	appViewer "go-wind-iam/pkg/entgo/viewer"
 	"go-wind-iam/pkg/hook"
@@ -60,6 +61,9 @@ type AuthenticationService struct {
 	// loginRiskCache 自适应风控信号（来源 IP 集合 / 最近登录画像）。
 	// 为 nil 时不采集信号（兼容单测）。
 	loginRiskCache *data.LoginRiskCache
+	// captchaVerifier 登录人机校验（authenticator.captcha 段；nil/未启用时零开销）。
+	// wiring 构造后注入（SetCaptchaVerifier）。
+	captchaVerifier *captcha.Verifier
 	// riskEventRepo 风控判定事件落表（管理面回溯）。为 nil 时跳过落表（兼容单测）。
 	riskEventRepo *data.RiskEventRepo
 	// hookDeliveryRepo 钩子派发记录查询（管理面回溯）。为 nil 时返回空列表。
@@ -487,6 +491,11 @@ func (s *AuthenticationService) SetWebauthnService(w *WebauthnService) {
 	s.webauthnService = w
 }
 
+// SetCaptchaVerifier 注入登录人机校验器（wiring 构造完成后调用；nil=关闭）。
+func (s *AuthenticationService) SetCaptchaVerifier(v *captcha.Verifier) {
+	s.captchaVerifier = v
+}
+
 // StartPasskeyLogin Passkey 优先登录第一步：无用户名断言挑战（公开）。
 func (s *AuthenticationService) StartPasskeyLogin(ctx context.Context, _ *emptypb.Empty) (*authenticationV1.StartPasskeyLoginResponse, error) {
 	if s.webauthnService == nil {
@@ -563,6 +572,14 @@ func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *au
 		s.log.Warnf("login blocked by network policy: ip=%s username=%s", clientIP, req.GetUsername())
 		return nil, authenticationV1.ErrorForbidden("login from this network is not allowed")
 	}
+
+	// 人机校验（authenticator.yaml captcha 段；enabled=true 时强制校验 token）。
+	// 校验器 nil/未启用零开销；siteverify 网络失败由校验器 fail-open。
+	if cerr := s.captchaVerifier.Verify(clientIP, req.GetCaptchaToken()); cerr != nil {
+		s.log.Warnf("login blocked by captcha: ip=%s username=%s err=%s", clientIP, username, cerr.Error())
+		return nil, authenticationV1.ErrorForbidden("captcha verification failed")
+	}
+
 	policy := s.authenticator.LockoutPolicy()
 
 	// 账号维度按用户名计数，登录名不区分租户（登录请求不带租户），故用 tenantID=0。

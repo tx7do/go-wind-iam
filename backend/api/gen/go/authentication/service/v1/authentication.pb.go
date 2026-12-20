@@ -1883,7 +1883,10 @@ type LoginRequest struct {
 	// 后续同一设备登录可凭设备令牌跳过 MFA 挑战。
 	RememberDevice *bool `protobuf:"varint,63,opt,name=remember_device,proto3,oneof" json:"remember_device,omitempty"`
 	// 设备令牌：已信任设备再次登录时携带，命中且未过期则跳过 MFA 挑战。
-	DeviceToken   *string `protobuf:"bytes,64,opt,name=device_token,proto3,oneof" json:"device_token,omitempty"`
+	DeviceToken *string `protobuf:"bytes,64,opt,name=device_token,proto3,oneof" json:"device_token,omitempty"`
+	// 人机校验令牌（登录页 CAPTCHA widget 产出）：authenticator.captcha.enabled=true
+	// 时密码登录强制校验（provider=turnstile/hcaptcha 的 siteverify 协议）。
+	CaptchaToken  *string `protobuf:"bytes,65,opt,name=captcha_token,proto3,oneof" json:"captcha_token,omitempty"` // 人机校验令牌（CAPTCHA）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2060,6 +2063,13 @@ func (x *LoginRequest) GetRememberDevice() bool {
 func (x *LoginRequest) GetDeviceToken() string {
 	if x != nil && x.DeviceToken != nil {
 		return *x.DeviceToken
+	}
+	return ""
+}
+
+func (x *LoginRequest) GetCaptchaToken() string {
+	if x != nil && x.CaptchaToken != nil {
+		return *x.CaptchaToken
 	}
 	return ""
 }
@@ -3937,7 +3947,7 @@ const file_authentication_service_v1_authentication_proto_rawDesc = "" +
 	"\bdpop_jkt\x18\a \x01(\tB'\xbaG$\x92\x02!DPoP 公钥指纹(JWK thumbprint)H\x00R\bdpop_jkt\x88\x01\x01\x12U\n" +
 	"\rmtls_x5t_s256\x18\b \x01(\tB*\xbaG'\x92\x02$mTLS 客户端证书指纹(x5t#S256)H\x01R\rmtls_x5t_s256\x88\x01\x01B\v\n" +
 	"\t_dpop_jktB\x10\n" +
-	"\x0e_mtls_x5t_s256\"\xa6\x10\n" +
+	"\x0e_mtls_x5t_s256\"\x8a\x11\n" +
 	"\fLoginRequest\x12\x99\x01\n" +
 	"\n" +
 	"grant_type\x18\x01 \x01(\x0e2$.authentication.service.v1.GrantTypeBS\xe0A\x02\xbaGM\x8a\x02\n" +
@@ -3962,7 +3972,8 @@ const file_authentication_service_v1_authentication_proto_rawDesc = "" +
 	"\bdpop_jkt\x18= \x01(\tB'\xbaG$\x92\x02!DPoP 公钥指纹(JWK thumbprint)H\fR\bdpop_jkt\x88\x01\x01\x12U\n" +
 	"\rmtls_x5t_s256\x18> \x01(\tB*\xbaG'\x92\x02$mTLS 客户端证书指纹(x5t#S256)H\rR\rmtls_x5t_s256\x88\x01\x01\x12V\n" +
 	"\x0fremember_device\x18? \x01(\bB'\xbaG$\x92\x02!记住本设备（信任设备）H\x0eR\x0fremember_device\x88\x01\x01\x12A\n" +
-	"\fdevice_token\x18@ \x01(\tB\x18\xbaG\x15\x92\x02\x12信任设备令牌H\x0fR\fdevice_token\x88\x01\x01B\f\n" +
+	"\fdevice_token\x18@ \x01(\tB\x18\xbaG\x15\x92\x02\x12信任设备令牌H\x0fR\fdevice_token\x88\x01\x01\x12P\n" +
+	"\rcaptcha_token\x18A \x01(\tB%\xbaG\"\x92\x02\x1f人机校验令牌（CAPTCHA）H\x10R\rcaptcha_token\x88\x01\x01B\f\n" +
 	"\n" +
 	"identifierB\f\n" +
 	"\n" +
@@ -3982,7 +3993,8 @@ const file_authentication_service_v1_authentication_proto_rawDesc = "" +
 	"\t_dpop_jktB\x10\n" +
 	"\x0e_mtls_x5t_s256B\x12\n" +
 	"\x10_remember_deviceB\x0f\n" +
-	"\r_device_token\"\xc9\r\n" +
+	"\r_device_tokenB\x10\n" +
+	"\x0e_captcha_token\"\xc9\r\n" +
 	"\rLoginResponse\x12\xdb\x01\n" +
 	"\n" +
 	"token_type\x18\x01 \x01(\x0e2$.authentication.service.v1.TokenTypeB\x94\x01\xbaG\x90\x01\x8a\x02\b\x1a\x06Bearer\x92\x02\x81\x01令牌的类型，该值大小写不敏感，必选项，可以是bearer类型或mac类型，通常只是字符串“Bearer”。R\n" +

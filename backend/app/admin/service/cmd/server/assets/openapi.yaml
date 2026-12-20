@@ -633,7 +633,7 @@ paths:
         get:
             tags:
                 - TenantService
-            description: 查询登录页品牌（白标主题；登录前公开可读）
+            description: 查询登录页品牌（白标主题 + 登录页配置；登录前公开可读）
             operationId: TenantService_GetBranding
             parameters:
                 - name: code
@@ -646,7 +646,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Tenant'
+                                $ref: '#/components/schemas/BrandingResponse'
             security:
                 - {}
     /admin/v1/capabilities:
@@ -7849,6 +7849,29 @@ components:
                 code:
                     type: string
                     description: 验证码
+        BrandingResponse:
+            type: object
+            properties:
+                tenantCode:
+                    type: string
+                    description: 租户编码
+                displayName:
+                    type: string
+                    description: 展示名
+                logoUrl:
+                    type: string
+                    description: Logo 地址
+                primaryColor:
+                    type: string
+                    description: 主题主色
+                loginDomain:
+                    type: string
+                    description: 登录域名
+                captcha:
+                    allOf:
+                        - $ref: '#/components/schemas/CaptchaChallengeConfig'
+                    description: 登录页人机校验配置
+            description: 查询登录页品牌 - 回应（白标展示字段 + 登录页配置；不含 secret 类敏感配置）
         BulkWriteRelationTuplesRequest:
             type: object
             properties:
@@ -7878,6 +7901,21 @@ components:
                         type: string
                     description: 已授权的企业能力名,如 sso / field_permission / retention_policy
             description: 能力清单 - 回应
+        CaptchaChallengeConfig:
+            type: object
+            properties:
+                enabled:
+                    type: boolean
+                    description: 是否启用
+                provider:
+                    type: string
+                    description: 校验服务提供方（turnstile/hcaptcha）
+                siteKey:
+                    type: string
+                    description: 前端渲染用公开站点键
+            description: |-
+                登录页人机校验（CAPTCHA）配置：provider 为 turnstile / hcaptcha；
+                 site_key 是前端渲染 widget 的公开键（secret 只留服务端 siteverify）。
         ChangePasswordRequest:
             type: object
             properties:
@@ -10246,6 +10284,9 @@ components:
                 device_token:
                     type: string
                     description: 信任设备令牌
+                captcha_token:
+                    type: string
+                    description: 人机校验令牌（CAPTCHA）
             description: 用户登录 - 请求
         LoginResponse:
             type: object

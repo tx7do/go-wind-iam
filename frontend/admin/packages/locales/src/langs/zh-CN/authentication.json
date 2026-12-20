@@ -74,5 +74,6 @@
   "smsMfaSentTo": "验证码已发送至绑定手机号 {phone}",
   "smsMfaSend": "发送短信验证码",
   "smsMfaResendIn": "重新发送（{seconds}s）",
-  "smsMfaSendFailed": "短信验证码发送失败"
+  "smsMfaSendFailed": "短信验证码发送失败",
+  "captchaRequired": "请先完成人机校验"
 }

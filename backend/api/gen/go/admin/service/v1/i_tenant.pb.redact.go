@@ -123,7 +123,7 @@ func (s *redactedTenantServiceServer) TenantExists(ctx context.Context, in *iden
 
 // GetBranding is the redacted wrapper for the actual TenantServiceServer.GetBranding method
 // Unary RPC
-func (s *redactedTenantServiceServer) GetBranding(ctx context.Context, in *GetBrandingRequest) (*identitypb.Tenant, error) {
+func (s *redactedTenantServiceServer) GetBranding(ctx context.Context, in *GetBrandingRequest) (*BrandingResponse, error) {
 	res, err := s.srv.GetBranding(ctx, in)
 	if !s.bypass.CheckInternal(ctx) {
 		// Apply redaction to the response
@@ -139,5 +139,39 @@ func (x *GetBrandingRequest) Redact() string {
 	}
 
 	// Safe field: Code
+	return x.String()
+}
+
+// Redact method implementation for BrandingResponse
+func (x *BrandingResponse) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: TenantCode
+
+	// Safe field: DisplayName
+
+	// Safe field: LogoUrl
+
+	// Safe field: PrimaryColor
+
+	// Safe field: LoginDomain
+
+	// Safe field: Captcha
+	return x.String()
+}
+
+// Redact method implementation for CaptchaChallengeConfig
+func (x *CaptchaChallengeConfig) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Enabled
+
+	// Safe field: Provider
+
+	// Safe field: SiteKey
 	return x.String()
 }

@@ -847,6 +847,8 @@ func (x *LoginRequest) Redact() string {
 	// Safe field: RememberDevice
 
 	// Safe field: DeviceToken
+
+	// Safe field: CaptchaToken
 	return x.String()
 }
 

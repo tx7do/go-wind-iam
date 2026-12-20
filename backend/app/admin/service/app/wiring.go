@@ -17,6 +17,7 @@ import (
 	"go-wind-iam/app/admin/service/internal/server"
 	"go-wind-iam/app/admin/service/internal/service"
 	"go-wind-iam/pkg/authorizer"
+	"go-wind-iam/pkg/captcha"
 	"go-wind-iam/pkg/hook"
 	"go-wind-iam/pkg/middleware/auth"
 	"go-wind-iam/pkg/passwordpolicy"
@@ -259,6 +260,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	userProfileService := service.NewUserProfileService(ctx, userServiceClient, tenantServiceClient, orgUnitServiceClient, positionServiceClient, roleServiceClient, userCredentialServiceClient, authenticationServiceClient, data.NewConsentServiceClient(ctx, discovery))
 	roleService := service.NewRoleService(ctx, authorizerEngine, roleServiceClient, tenantServiceClient)
 	tenantService := service.NewTenantService(ctx, userServiceClient, userCredentialServiceClient, tenantServiceClient, roleServiceClient)
+	tenantService.SetCaptchaCfgFn(captcha.NewConfigStore(authenticatorConfigPath(ctx)).Load) // 登录页 captcha 配置下发
 	orgUnitService := service.NewOrgUnitService(ctx, orgUnitServiceClient, userServiceClient)
 	positionService := service.NewPositionService(ctx, positionServiceClient, orgUnitServiceClient)
 	menuService := service.NewMenuService(ctx, menuServiceClient)

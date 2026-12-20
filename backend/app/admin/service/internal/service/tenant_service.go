@@ -16,6 +16,7 @@ import (
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
 	permissionV1 "go-wind-iam/api/gen/go/permission/service/v1"
 
+	"go-wind-iam/pkg/captcha"
 	"go-wind-iam/pkg/middleware/auth"
 )
 
@@ -28,6 +29,9 @@ type TenantService struct {
 	userCredentialServiceClient authenticationV1.UserCredentialServiceClient
 	tenantServiceClient         identityV1.TenantServiceClient
 	roleServiceClient           permissionV1.RoleServiceClient
+	// captchaCfgFn 登录页人机校验配置现读（authenticator.yaml captcha 段；
+	// nil 视为未启用）。wiring 构造后注入。
+	captchaCfgFn func() captcha.Config
 }
 
 func NewTenantService(
@@ -139,31 +143,46 @@ func (s *TenantService) TenantExists(ctx context.Context, req *identityV1.Tenant
 	return s.tenantServiceClient.TenantExists(ctx, req)
 }
 
-// GetBranding 查询登录页品牌（公开接口；按 ?code=<租户编码> 返回租户的白标主题字段）。
+// GetBranding 查询登录页品牌（公开接口；按 ?code=<租户编码> 返回租户的白标
+// 主题字段 + 登录页人机校验配置）。
 //
-// 只暴露展示类字段（展示名/Logo/主色/登录域名），不含任何敏感配置；
+// 只暴露展示类字段与 site_key（公开键），不含任何 secret 类敏感配置；
 // 租户不存在时返回空对象，前端回退默认主题（不报错，避免登录页白屏）。
-func (s *TenantService) GetBranding(ctx context.Context, req *adminV1.GetBrandingRequest) (*identityV1.Tenant, error) {
+func (s *TenantService) GetBranding(ctx context.Context, req *adminV1.GetBrandingRequest) (*adminV1.BrandingResponse, error) {
+	resp := &adminV1.BrandingResponse{}
+
+	// 登录页人机校验配置（enabled=false/无段=不渲染 widget；secret 永不外发）。
+	// 独立于租户查询——无租户编码（平台默认登录页）同样需要配置。
+	if s.captchaCfgFn != nil {
+		cfg := s.captchaCfgFn()
+		resp.Captcha = &adminV1.CaptchaChallengeConfig{
+			Enabled:  cfg.Enabled,
+			Provider: cfg.Provider,
+			SiteKey:  cfg.SiteKey,
+		}
+	}
+
 	if req == nil || req.GetCode() == "" {
-		return &identityV1.Tenant{}, nil
+		return resp, nil
 	}
 
 	tenant, err := s.tenantServiceClient.Get(ctx, &identityV1.GetTenantRequest{
 		QueryBy: &identityV1.GetTenantRequest_Code{Code: req.GetCode()},
 	})
-	if err != nil || tenant == nil {
-		return &identityV1.Tenant{}, nil
+	if err == nil && tenant != nil {
+		resp.TenantCode = tenantDeref(tenant.Code)
+		resp.DisplayName = tenantDeref(tenant.BrandDisplayName)
+		resp.LogoUrl = tenantDeref(tenant.LogoUrl)
+		resp.PrimaryColor = tenantDeref(tenant.BrandPrimaryColor)
+		resp.LoginDomain = tenantDeref(tenant.BrandLoginDomain)
 	}
 
-	return &identityV1.Tenant{
-		Id:                tenant.Id,
-		Name:              tenant.Name,
-		Code:              tenant.Code,
-		LogoUrl:           tenant.LogoUrl,
-		BrandDisplayName:  tenant.BrandDisplayName,
-		BrandPrimaryColor: tenant.BrandPrimaryColor,
-		BrandLoginDomain:  tenant.BrandLoginDomain,
-	}, nil
+	return resp, nil
+}
+
+// SetCaptchaCfgFn 注入 captcha 配置加载函数（wiring 构造完成后调用）。
+func (s *TenantService) SetCaptchaCfgFn(fn func() captcha.Config) {
+	s.captchaCfgFn = fn
 }
 
 func (s *TenantService) CreateTenantWithAdminUser(ctx context.Context, req *identityV1.CreateTenantWithAdminUserRequest) (*emptypb.Empty, error) {
@@ -188,4 +207,12 @@ func (s *TenantService) CreateTenantWithAdminUser(ctx context.Context, req *iden
 	req.OperatorUserId = trans.Ptr(operator.GetUserId())
 
 	return s.tenantServiceClient.CreateTenantWithAdminUser(ctx, req)
+}
+
+// tenantDeref 空指针安全解引用（identity Tenant 的白标字段为 optional string）。
+func tenantDeref(p *string) string {
+	if p == nil {
+		return ""
+	}
+	return *p
 }

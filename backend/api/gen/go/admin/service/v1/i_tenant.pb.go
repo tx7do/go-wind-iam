@@ -71,13 +71,173 @@ func (x *GetBrandingRequest) GetCode() string {
 	return ""
 }
 
+// 查询登录页品牌 - 回应（白标展示字段 + 登录页配置；不含 secret 类敏感配置）
+type BrandingResponse struct {
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	TenantCode   string                 `protobuf:"bytes,1,opt,name=tenant_code,json=tenantCode,proto3" json:"tenant_code,omitempty"`       // 租户编码
+	DisplayName  string                 `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`    // 展示名
+	LogoUrl      string                 `protobuf:"bytes,3,opt,name=logo_url,json=logoUrl,proto3" json:"logo_url,omitempty"`                // Logo 地址
+	PrimaryColor string                 `protobuf:"bytes,4,opt,name=primary_color,json=primaryColor,proto3" json:"primary_color,omitempty"` // 主题主色
+	LoginDomain  string                 `protobuf:"bytes,5,opt,name=login_domain,json=loginDomain,proto3" json:"login_domain,omitempty"`    // 登录域名
+	// 登录页人机校验配置（enabled=false 时前端不渲染 widget）
+	Captcha       *CaptchaChallengeConfig `protobuf:"bytes,6,opt,name=captcha,proto3" json:"captcha,omitempty"` // 登录页人机校验配置
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BrandingResponse) Reset() {
+	*x = BrandingResponse{}
+	mi := &file_admin_service_v1_i_tenant_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BrandingResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BrandingResponse) ProtoMessage() {}
+
+func (x *BrandingResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_service_v1_i_tenant_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BrandingResponse.ProtoReflect.Descriptor instead.
+func (*BrandingResponse) Descriptor() ([]byte, []int) {
+	return file_admin_service_v1_i_tenant_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *BrandingResponse) GetTenantCode() string {
+	if x != nil {
+		return x.TenantCode
+	}
+	return ""
+}
+
+func (x *BrandingResponse) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *BrandingResponse) GetLogoUrl() string {
+	if x != nil {
+		return x.LogoUrl
+	}
+	return ""
+}
+
+func (x *BrandingResponse) GetPrimaryColor() string {
+	if x != nil {
+		return x.PrimaryColor
+	}
+	return ""
+}
+
+func (x *BrandingResponse) GetLoginDomain() string {
+	if x != nil {
+		return x.LoginDomain
+	}
+	return ""
+}
+
+func (x *BrandingResponse) GetCaptcha() *CaptchaChallengeConfig {
+	if x != nil {
+		return x.Captcha
+	}
+	return nil
+}
+
+// 登录页人机校验（CAPTCHA）配置：provider 为 turnstile / hcaptcha；
+// site_key 是前端渲染 widget 的公开键（secret 只留服务端 siteverify）。
+type CaptchaChallengeConfig struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Enabled       bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`               // 是否启用
+	Provider      string                 `protobuf:"bytes,2,opt,name=provider,proto3" json:"provider,omitempty"`              // 校验服务提供方
+	SiteKey       string                 `protobuf:"bytes,3,opt,name=site_key,json=siteKey,proto3" json:"site_key,omitempty"` // 前端渲染用公开站点键
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CaptchaChallengeConfig) Reset() {
+	*x = CaptchaChallengeConfig{}
+	mi := &file_admin_service_v1_i_tenant_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CaptchaChallengeConfig) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CaptchaChallengeConfig) ProtoMessage() {}
+
+func (x *CaptchaChallengeConfig) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_service_v1_i_tenant_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CaptchaChallengeConfig.ProtoReflect.Descriptor instead.
+func (*CaptchaChallengeConfig) Descriptor() ([]byte, []int) {
+	return file_admin_service_v1_i_tenant_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *CaptchaChallengeConfig) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *CaptchaChallengeConfig) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+func (x *CaptchaChallengeConfig) GetSiteKey() string {
+	if x != nil {
+		return x.SiteKey
+	}
+	return ""
+}
+
 var File_admin_service_v1_i_tenant_proto protoreflect.FileDescriptor
 
 const file_admin_service_v1_i_tenant_proto_rawDesc = "" +
 	"\n" +
 	"\x1fadmin/service/v1/i_tenant.proto\x12\x10admin.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1epagination/v1/pagination.proto\x1a identity/service/v1/tenant.proto\"<\n" +
 	"\x12GetBrandingRequest\x12&\n" +
-	"\x04code\x18\x01 \x01(\tB\x12\xbaG\x0f\x92\x02\f租户编码R\x04code2\xb7\a\n" +
+	"\x04code\x18\x01 \x01(\tB\x12\xbaG\x0f\x92\x02\f租户编码R\x04code\"\x80\x03\n" +
+	"\x10BrandingResponse\x123\n" +
+	"\vtenant_code\x18\x01 \x01(\tB\x12\xbaG\x0f\x92\x02\f租户编码R\n" +
+	"tenantCode\x122\n" +
+	"\fdisplay_name\x18\x02 \x01(\tB\x0f\xbaG\f\x92\x02\t展示名R\vdisplayName\x12,\n" +
+	"\blogo_url\x18\x03 \x01(\tB\x11\xbaG\x0e\x92\x02\vLogo 地址R\alogoUrl\x127\n" +
+	"\rprimary_color\x18\x04 \x01(\tB\x12\xbaG\x0f\x92\x02\f主题主色R\fprimaryColor\x125\n" +
+	"\flogin_domain\x18\x05 \x01(\tB\x12\xbaG\x0f\x92\x02\f登录域名R\vloginDomain\x12e\n" +
+	"\acaptcha\x18\x06 \x01(\v2(.admin.service.v1.CaptchaChallengeConfigB!\xbaG\x1e\x92\x02\x1b登录页人机校验配置R\acaptcha\"\xd8\x01\n" +
+	"\x16CaptchaChallengeConfig\x12,\n" +
+	"\aenabled\x18\x01 \x01(\bB\x12\xbaG\x0f\x92\x02\f是否启用R\aenabled\x12O\n" +
+	"\bprovider\x18\x02 \x01(\tB3\xbaG0\x92\x02-校验服务提供方（turnstile/hcaptcha）R\bprovider\x12?\n" +
+	"\bsite_key\x18\x03 \x01(\tB$\xbaG!\x92\x02\x1e前端渲染用公开站点键R\asiteKey2\xbe\a\n" +
 	"\rTenantService\x12e\n" +
 	"\x04List\x12\x19.pagination.PagingRequest\x1a'.identity.service.v1.ListTenantResponse\"\x19\x82\xd3\xe4\x93\x02\x13\x12\x11/admin/v1/tenants\x12i\n" +
 	"\x03Get\x12%.identity.service.v1.GetTenantRequest\x1a\x1b.identity.service.v1.Tenant\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/admin/v1/tenants/{id}\x12h\n" +
@@ -85,8 +245,8 @@ const file_admin_service_v1_i_tenant_proto_rawDesc = "" +
 	"\x06Update\x12(.identity.service.v1.UpdateTenantRequest\x1a\x16.google.protobuf.Empty\"!\x82\xd3\xe4\x93\x02\x1b:\x01*\x1a\x16/admin/v1/tenants/{id}\x12j\n" +
 	"\x06Delete\x12(.identity.service.v1.DeleteTenantRequest\x1a\x16.google.protobuf.Empty\"\x1e\x82\xd3\xe4\x93\x02\x18*\x16/admin/v1/tenants/{id}\x12\x93\x01\n" +
 	"\x19CreateTenantWithAdminUser\x125.identity.service.v1.CreateTenantWithAdminUserRequest\x1a\x16.google.protobuf.Empty\"'\x82\xd3\xe4\x93\x02!:\x01*\"\x1c/admin/v1/tenants:with-admin\x12\x85\x01\n" +
-	"\fTenantExists\x12(.identity.service.v1.TenantExistsRequest\x1a).identity.service.v1.TenantExistsResponse\" \x82\xd3\xe4\x93\x02\x1a\x12\x18/admin/v1/tenants:exists\x12q\n" +
-	"\vGetBranding\x12$.admin.service.v1.GetBrandingRequest\x1a\x1b.identity.service.v1.Tenant\"\x1f\xbaG\x02Z\x00\x82\xd3\xe4\x93\x02\x14\x12\x12/admin/v1/brandingB\xb7\x01\n" +
+	"\fTenantExists\x12(.identity.service.v1.TenantExistsRequest\x1a).identity.service.v1.TenantExistsResponse\" \x82\xd3\xe4\x93\x02\x1a\x12\x18/admin/v1/tenants:exists\x12x\n" +
+	"\vGetBranding\x12$.admin.service.v1.GetBrandingRequest\x1a\".admin.service.v1.BrandingResponse\"\x1f\xbaG\x02Z\x00\x82\xd3\xe4\x93\x02\x14\x12\x12/admin/v1/brandingB\xb7\x01\n" +
 	"\x14com.admin.service.v1B\fITenantProtoP\x01Z/go-wind-iam/api/gen/go/admin/service/v1;adminpb\xa2\x02\x03ASX\xaa\x02\x10Admin.Service.V1\xca\x02\x10Admin\\Service\\V1\xe2\x02\x1cAdmin\\Service\\V1\\GPBMetadata\xea\x02\x12Admin::Service::V1b\x06proto3"
 
 var (
@@ -101,43 +261,46 @@ func file_admin_service_v1_i_tenant_proto_rawDescGZIP() []byte {
 	return file_admin_service_v1_i_tenant_proto_rawDescData
 }
 
-var file_admin_service_v1_i_tenant_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_admin_service_v1_i_tenant_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_admin_service_v1_i_tenant_proto_goTypes = []any{
 	(*GetBrandingRequest)(nil),                   // 0: admin.service.v1.GetBrandingRequest
-	(*v1.PagingRequest)(nil),                     // 1: pagination.PagingRequest
-	(*v11.GetTenantRequest)(nil),                 // 2: identity.service.v1.GetTenantRequest
-	(*v11.CreateTenantRequest)(nil),              // 3: identity.service.v1.CreateTenantRequest
-	(*v11.UpdateTenantRequest)(nil),              // 4: identity.service.v1.UpdateTenantRequest
-	(*v11.DeleteTenantRequest)(nil),              // 5: identity.service.v1.DeleteTenantRequest
-	(*v11.CreateTenantWithAdminUserRequest)(nil), // 6: identity.service.v1.CreateTenantWithAdminUserRequest
-	(*v11.TenantExistsRequest)(nil),              // 7: identity.service.v1.TenantExistsRequest
-	(*v11.ListTenantResponse)(nil),               // 8: identity.service.v1.ListTenantResponse
-	(*v11.Tenant)(nil),                           // 9: identity.service.v1.Tenant
-	(*emptypb.Empty)(nil),                        // 10: google.protobuf.Empty
-	(*v11.TenantExistsResponse)(nil),             // 11: identity.service.v1.TenantExistsResponse
+	(*BrandingResponse)(nil),                     // 1: admin.service.v1.BrandingResponse
+	(*CaptchaChallengeConfig)(nil),               // 2: admin.service.v1.CaptchaChallengeConfig
+	(*v1.PagingRequest)(nil),                     // 3: pagination.PagingRequest
+	(*v11.GetTenantRequest)(nil),                 // 4: identity.service.v1.GetTenantRequest
+	(*v11.CreateTenantRequest)(nil),              // 5: identity.service.v1.CreateTenantRequest
+	(*v11.UpdateTenantRequest)(nil),              // 6: identity.service.v1.UpdateTenantRequest
+	(*v11.DeleteTenantRequest)(nil),              // 7: identity.service.v1.DeleteTenantRequest
+	(*v11.CreateTenantWithAdminUserRequest)(nil), // 8: identity.service.v1.CreateTenantWithAdminUserRequest
+	(*v11.TenantExistsRequest)(nil),              // 9: identity.service.v1.TenantExistsRequest
+	(*v11.ListTenantResponse)(nil),               // 10: identity.service.v1.ListTenantResponse
+	(*v11.Tenant)(nil),                           // 11: identity.service.v1.Tenant
+	(*emptypb.Empty)(nil),                        // 12: google.protobuf.Empty
+	(*v11.TenantExistsResponse)(nil),             // 13: identity.service.v1.TenantExistsResponse
 }
 var file_admin_service_v1_i_tenant_proto_depIdxs = []int32{
-	1,  // 0: admin.service.v1.TenantService.List:input_type -> pagination.PagingRequest
-	2,  // 1: admin.service.v1.TenantService.Get:input_type -> identity.service.v1.GetTenantRequest
-	3,  // 2: admin.service.v1.TenantService.Create:input_type -> identity.service.v1.CreateTenantRequest
-	4,  // 3: admin.service.v1.TenantService.Update:input_type -> identity.service.v1.UpdateTenantRequest
-	5,  // 4: admin.service.v1.TenantService.Delete:input_type -> identity.service.v1.DeleteTenantRequest
-	6,  // 5: admin.service.v1.TenantService.CreateTenantWithAdminUser:input_type -> identity.service.v1.CreateTenantWithAdminUserRequest
-	7,  // 6: admin.service.v1.TenantService.TenantExists:input_type -> identity.service.v1.TenantExistsRequest
-	0,  // 7: admin.service.v1.TenantService.GetBranding:input_type -> admin.service.v1.GetBrandingRequest
-	8,  // 8: admin.service.v1.TenantService.List:output_type -> identity.service.v1.ListTenantResponse
-	9,  // 9: admin.service.v1.TenantService.Get:output_type -> identity.service.v1.Tenant
-	10, // 10: admin.service.v1.TenantService.Create:output_type -> google.protobuf.Empty
-	10, // 11: admin.service.v1.TenantService.Update:output_type -> google.protobuf.Empty
-	10, // 12: admin.service.v1.TenantService.Delete:output_type -> google.protobuf.Empty
-	10, // 13: admin.service.v1.TenantService.CreateTenantWithAdminUser:output_type -> google.protobuf.Empty
-	11, // 14: admin.service.v1.TenantService.TenantExists:output_type -> identity.service.v1.TenantExistsResponse
-	9,  // 15: admin.service.v1.TenantService.GetBranding:output_type -> identity.service.v1.Tenant
-	8,  // [8:16] is the sub-list for method output_type
-	0,  // [0:8] is the sub-list for method input_type
-	0,  // [0:0] is the sub-list for extension type_name
-	0,  // [0:0] is the sub-list for extension extendee
-	0,  // [0:0] is the sub-list for field type_name
+	2,  // 0: admin.service.v1.BrandingResponse.captcha:type_name -> admin.service.v1.CaptchaChallengeConfig
+	3,  // 1: admin.service.v1.TenantService.List:input_type -> pagination.PagingRequest
+	4,  // 2: admin.service.v1.TenantService.Get:input_type -> identity.service.v1.GetTenantRequest
+	5,  // 3: admin.service.v1.TenantService.Create:input_type -> identity.service.v1.CreateTenantRequest
+	6,  // 4: admin.service.v1.TenantService.Update:input_type -> identity.service.v1.UpdateTenantRequest
+	7,  // 5: admin.service.v1.TenantService.Delete:input_type -> identity.service.v1.DeleteTenantRequest
+	8,  // 6: admin.service.v1.TenantService.CreateTenantWithAdminUser:input_type -> identity.service.v1.CreateTenantWithAdminUserRequest
+	9,  // 7: admin.service.v1.TenantService.TenantExists:input_type -> identity.service.v1.TenantExistsRequest
+	0,  // 8: admin.service.v1.TenantService.GetBranding:input_type -> admin.service.v1.GetBrandingRequest
+	10, // 9: admin.service.v1.TenantService.List:output_type -> identity.service.v1.ListTenantResponse
+	11, // 10: admin.service.v1.TenantService.Get:output_type -> identity.service.v1.Tenant
+	12, // 11: admin.service.v1.TenantService.Create:output_type -> google.protobuf.Empty
+	12, // 12: admin.service.v1.TenantService.Update:output_type -> google.protobuf.Empty
+	12, // 13: admin.service.v1.TenantService.Delete:output_type -> google.protobuf.Empty
+	12, // 14: admin.service.v1.TenantService.CreateTenantWithAdminUser:output_type -> google.protobuf.Empty
+	13, // 15: admin.service.v1.TenantService.TenantExists:output_type -> identity.service.v1.TenantExistsResponse
+	1,  // 16: admin.service.v1.TenantService.GetBranding:output_type -> admin.service.v1.BrandingResponse
+	9,  // [9:17] is the sub-list for method output_type
+	1,  // [1:9] is the sub-list for method input_type
+	1,  // [1:1] is the sub-list for extension type_name
+	1,  // [1:1] is the sub-list for extension extendee
+	0,  // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_admin_service_v1_i_tenant_proto_init() }
@@ -151,7 +314,7 @@ func file_admin_service_v1_i_tenant_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_admin_service_v1_i_tenant_proto_rawDesc), len(file_admin_service_v1_i_tenant_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   1,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

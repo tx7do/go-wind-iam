@@ -74,5 +74,6 @@
   "smsMfaSentTo": "Code sent to your bound phone {phone}",
   "smsMfaSend": "Send SMS code",
   "smsMfaResendIn": "Resend ({seconds}s)",
-  "smsMfaSendFailed": "Failed to send the SMS code"
+  "smsMfaSendFailed": "Failed to send the SMS code",
+  "captchaRequired": "Please complete the CAPTCHA challenge first"
 }

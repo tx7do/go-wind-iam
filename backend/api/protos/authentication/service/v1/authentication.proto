@@ -532,6 +532,14 @@ message LoginRequest {
       description: "信任设备令牌"
     }
   ];
+  // 人机校验令牌（登录页 CAPTCHA widget 产出）：authenticator.captcha.enabled=true
+  // 时密码登录强制校验（provider=turnstile/hcaptcha 的 siteverify 协议）。
+  optional string captcha_token = 65 [
+    json_name = "captcha_token",
+    (gnostic.openapi.v3.property) = {
+      description: "人机校验令牌（CAPTCHA）"
+    }
+  ]; // 人机校验令牌（CAPTCHA）
 }
 
 // 用户登录 - 回应

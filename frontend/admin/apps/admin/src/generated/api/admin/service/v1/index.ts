@@ -1497,6 +1497,9 @@ export function createAuthenticationServiceClient(
 }
 // 用户登录 - 请求
 export type authenticationservicev1_LoginRequest = {
+  // 人机校验令牌（登录页 CAPTCHA widget 产出）：authenticator.captcha.enabled=true
+  // 时密码登录强制校验（provider=turnstile/hcaptcha 的 siteverify 协议）。
+  captcha_token?: string;
   client_id?: string;
   client_secret?: string;
   client_type?: authenticationservicev1_ClientType;
@@ -10273,6 +10276,25 @@ export type GetBrandingRequest = {
   code: string | undefined;
 };
 
+// 查询登录页品牌 - 回应（白标展示字段 + 登录页配置；不含 secret 类敏感配置）
+export type BrandingResponse = {
+  // 登录页人机校验配置（enabled=false 时前端不渲染 widget）
+  captcha: CaptchaChallengeConfig | undefined;
+  displayName: string | undefined;
+  loginDomain: string | undefined;
+  logoUrl: string | undefined;
+  primaryColor: string | undefined;
+  tenantCode: string | undefined;
+};
+
+// 登录页人机校验（CAPTCHA）配置：provider 为 turnstile / hcaptcha；
+// site_key 是前端渲染 widget 的公开键（secret 只留服务端 siteverify）。
+export type CaptchaChallengeConfig = {
+  enabled: boolean | undefined;
+  provider: string | undefined;
+  siteKey: string | undefined;
+};
+
 // 租户管理服务
 export interface TenantService {
   // 获取租户列表
@@ -10303,10 +10325,10 @@ export interface TenantService {
   TenantExists(
     request: identityservicev1_TenantExistsRequest,
   ): Promise<identityservicev1_TenantExistsResponse>;
-  // 查询登录页品牌（白标主题；登录前公开可读）
+  // 查询登录页品牌（白标主题 + 登录页配置；登录前公开可读）
   GetBranding(
     request: GetBrandingRequest,
-  ): Promise<identityservicev1_Tenant>;
+  ): Promise<BrandingResponse>;
 }
 
 export function createTenantServiceClient(
@@ -10501,7 +10523,7 @@ export function createTenantServiceClient(
       return transport.unary(uri, 'GET', body, {
         service: 'TenantService',
         method: 'GetBranding',
-      }) as Promise<identityservicev1_Tenant>;
+      }) as Promise<BrandingResponse>;
     },
   };
 }

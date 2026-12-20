@@ -8,6 +8,7 @@ import (
 	"entgo.io/ent/schema/index"
 
 	"github.com/tx7do/go-crud/entgo/mixin"
+	recyclable "go-wind-iam/pkg/entgo/interceptor"
 )
 
 // Tenant holds the schema definition for the Tenant entity.
@@ -137,6 +138,16 @@ func (Tenant) Fields() []ent.Field {
 }
 
 // Mixin of the Tenant.
+
+// Interceptors 软删除查询过滤：deleted_at IS NULL（回收站可带 ctx 开关绕行，
+// 见 pkg/entgo/interceptor.RecyclableInterceptor）。删除语义在仓储层软删
+// （SetDeletedAt），ent 的 Delete() 仍作硬删（回收站「彻底删除」用）。
+func (Tenant) Interceptors() []ent.Interceptor {
+	return []ent.Interceptor{
+		recyclable.RecyclableInterceptor(),
+	}
+}
+
 func (Tenant) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		mixin.AutoIncrementId64{},
@@ -152,12 +163,14 @@ func (Tenant) Indexes() []ent.Index {
 		// 保持 name 唯一
 		index.Fields("name").
 			Unique().
-			StorageKey("idx_sys_tenant_name"),
+			StorageKey("idx_sys_tenant_name").
+			Annotations(entsql.IndexWhere("deleted_at IS NULL")),
 
 		// 保持 code 唯一
 		index.Fields("code").
 			Unique().
-			StorageKey("idx_sys_tenant_code"),
+			StorageKey("idx_sys_tenant_code").
+			Annotations(entsql.IndexWhere("deleted_at IS NULL")),
 
 		// 按域名快速定位租户
 		index.Fields("domain").StorageKey("idx_sys_tenant_domain"),

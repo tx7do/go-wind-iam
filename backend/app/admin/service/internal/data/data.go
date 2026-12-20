@@ -51,6 +51,16 @@ func NewAuthenticationServiceClient(ctx *bootstrap.Context, r registry.Discovery
 	return authenticationV1.NewAuthenticationServiceClient(cli)
 }
 
+// NewRecycleBinServiceClient 回收站的 core gRPC 客户端（BFF 代理用）。
+func NewRecycleBinServiceClient(ctx *bootstrap.Context, r registry.Discovery) monitorV1.RecycleBinServiceClient {
+	cli, err := rpc.CreateGrpcClient(ctx.Context(), r, serviceid.NewDiscoveryName(serviceid.CoreService), ctx.GetConfig())
+	if err != nil {
+		return nil
+	}
+
+	return monitorV1.NewRecycleBinServiceClient(cli)
+}
+
 // NewMonitorAlertServiceClient 监控告警规则的 core gRPC 客户端（BFF 代理用）。
 func NewMonitorAlertServiceClient(ctx *bootstrap.Context, r registry.Discovery) monitorV1.MonitorAlertRuleServiceClient {
 	cli, err := rpc.CreateGrpcClient(ctx.Context(), r, serviceid.NewDiscoveryName(serviceid.CoreService), ctx.GetConfig())

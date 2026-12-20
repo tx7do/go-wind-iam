@@ -182,6 +182,8 @@ func NewRestServer(
 	passwordPolicyService *service.PasswordPolicyService,
 	// monitorAlertRuleService 监控告警规则管理 BFF（契约 i_monitor_alert.proto）。
 	monitorAlertRuleService *service.MonitorAlertRuleService,
+	// recycleBinService 回收站管理 BFF（契约 i_recycle_bin.proto）。
+	recycleBinService *service.RecycleBinService,
 
 	// register:rest-param ── 新模块服务形参在此行后追加(make register 工具锚点,勿删)
 ) *http.Server {
@@ -271,6 +273,7 @@ func NewRestServer(
 	adminV1.RegisterPeriodicTaskServiceHTTPServer(srv, periodicTaskService)
 	adminV1.RegisterPasswordPolicyServiceHTTPServer(srv, passwordPolicyService)
 	adminV1.RegisterMonitorAlertRuleServiceHTTPServer(srv, monitorAlertRuleService)
+	adminV1.RegisterRecycleBinServiceHTTPServer(srv, recycleBinService)
 
 	// register:rest-route ── 新模块服务路由在此行后注册(make register 工具锚点,勿删)
 

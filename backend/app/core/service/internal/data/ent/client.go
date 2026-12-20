@@ -1044,7 +1044,8 @@ func (c *ApplicationClient) Hooks() []Hook {
 
 // Interceptors returns the client interceptors.
 func (c *ApplicationClient) Interceptors() []Interceptor {
-	return c.inters.Application
+	inters := c.inters.Application
+	return append(inters[:len(inters):len(inters)], application.Interceptors[:]...)
 }
 
 func (c *ApplicationClient) mutate(ctx context.Context, m *ApplicationMutation) (Value, error) {
@@ -6011,7 +6012,8 @@ func (c *RoleClient) Hooks() []Hook {
 
 // Interceptors returns the client interceptors.
 func (c *RoleClient) Interceptors() []Interceptor {
-	return c.inters.Role
+	inters := c.inters.Role
+	return append(inters[:len(inters):len(inters)], role.Interceptors[:]...)
 }
 
 func (c *RoleClient) mutate(ctx context.Context, m *RoleMutation) (Value, error) {
@@ -6948,7 +6950,8 @@ func (c *TenantClient) Hooks() []Hook {
 
 // Interceptors returns the client interceptors.
 func (c *TenantClient) Interceptors() []Interceptor {
-	return c.inters.Tenant
+	inters := c.inters.Tenant
+	return append(inters[:len(inters):len(inters)], tenant.Interceptors[:]...)
 }
 
 func (c *TenantClient) mutate(ctx context.Context, m *TenantMutation) (Value, error) {
@@ -7082,7 +7085,8 @@ func (c *UserClient) Hooks() []Hook {
 
 // Interceptors returns the client interceptors.
 func (c *UserClient) Interceptors() []Interceptor {
-	return c.inters.User
+	inters := c.inters.User
+	return append(inters[:len(inters):len(inters)], user.Interceptors[:]...)
 }
 
 func (c *UserClient) mutate(ctx context.Context, m *UserMutation) (Value, error) {
@@ -7350,7 +7354,8 @@ func (c *UserCredentialClient) Hooks() []Hook {
 
 // Interceptors returns the client interceptors.
 func (c *UserCredentialClient) Interceptors() []Interceptor {
-	return c.inters.UserCredential
+	inters := c.inters.UserCredential
+	return append(inters[:len(inters):len(inters)], usercredential.Interceptors[:]...)
 }
 
 func (c *UserCredentialClient) mutate(ctx context.Context, m *UserCredentialMutation) (Value, error) {

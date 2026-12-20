@@ -26,11 +26,13 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent"
 	"go-wind-iam/app/core/service/internal/data/ent/predicate"
 	"go-wind-iam/app/core/service/internal/data/ent/user"
+	"go-wind-iam/app/core/service/internal/data/ent/usercredential"
 
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
 	permissionV1 "go-wind-iam/api/gen/go/permission/service/v1"
 
 	"go-wind-iam/pkg/constants"
+	auth "go-wind-iam/pkg/middleware/auth"
 	"go-wind-iam/pkg/utils"
 )
 
@@ -674,24 +676,49 @@ func (r *userRepo) Delete(ctx context.Context, req *identityV1.DeleteUserRequest
 		}
 	}()
 
-	builder := tx.User.Delete()
+	// 软删：置 deleted_at/deleted_by（回收站可恢复；查询被 RecyclableInterceptor
+	// 自动过滤）。ent 的 Delete() 保留给回收站「彻底删除」。
+	now := time.Now()
+	deleter := int64(0)
+	if op, opErr := auth.FromContext(ctx); opErr == nil && op != nil {
+		deleter = op.UserId
+	}
+
+	softBuilder := tx.User.Update()
 
 	switch req.QueryBy.(type) {
 	case *identityV1.DeleteUserRequest_Id:
-		builder.Where(user.IDEQ(req.GetId()))
+		softBuilder.Where(user.IDEQ(req.GetId()))
 	case *identityV1.DeleteUserRequest_Username:
-		builder.Where(user.UsernameEQ(req.GetUsername()))
+		softBuilder.Where(user.UsernameEQ(req.GetUsername()))
 	default:
-		builder.Where(user.IDEQ(req.GetId()))
+		softBuilder.Where(user.IDEQ(req.GetId()))
+	}
+	softBuilder.Where(user.DeletedAtIsNil()) // 已软删的行对业务不可见，幂等拒绝
+
+	affected, err := softBuilder.
+		SetDeletedAt(now).
+		SetDeletedBy(deleter).
+		SetUpdatedAt(now).
+		Save(ctx)
+	if err != nil {
+		r.log.Errorf("soft delete user failed: %s", err.Error())
+		return identityV1.ErrorInternalServerError("delete failed")
+	}
+	if affected == 0 {
+		return identityV1.ErrorNotFound("user not found")
 	}
 
-	if _, err = builder.Exec(ctx); err != nil {
-		if ent.IsNotFound(err) {
-			return identityV1.ErrorNotFound("user not found")
-		}
-
-		r.log.Errorf("delete one data failed: %s", err.Error())
-
+	// 凭据行随用户一并软删：同 username 重建后 identifier 不再出现多行，
+	// 登录按 identifier 的 Only 查询才不会撞行（凭据表已接软删过滤）。
+	if _, err = r.entClient.Client().UserCredential.Update().
+		Where(
+			usercredential.UserIDEQ(req.GetId()),
+			usercredential.DeletedAtIsNil(),
+		).
+		SetDeletedAt(now).
+		Save(ctx); err != nil {
+		r.log.Errorf("soft delete user credentials failed: %s", err.Error())
 		return identityV1.ErrorInternalServerError("delete failed")
 	}
 

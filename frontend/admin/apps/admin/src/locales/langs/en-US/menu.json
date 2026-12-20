@@ -56,7 +56,8 @@
     "riskPolicy": "Risk Policy",
     "sessions": "Online Sessions",
     "passwordPolicy": "Password Policy",
-    "monitorAlert": "Monitor Alerts"
+    "monitorAlert": "Monitor Alerts",
+    "recycleBin": "Recycle Bin"
   },
   "log": {
     "moduleName": "Audit Logs",

@@ -2192,6 +2192,9 @@ var (
 				Name:    "uix_sys_roles_tenant_code",
 				Unique:  true,
 				Columns: []*schema.Column{SysRolesColumns[10], SysRolesColumns[13]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 			{
 				Name:    "idx_sys_roles_tenant_name",
@@ -2556,11 +2559,17 @@ var (
 				Name:    "idx_sys_tenant_name",
 				Unique:  true,
 				Columns: []*schema.Column{SysTenantsColumns[8]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 			{
 				Name:    "idx_sys_tenant_code",
 				Unique:  true,
 				Columns: []*schema.Column{SysTenantsColumns[9]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 			{
 				Name:    "idx_sys_tenant_domain",
@@ -2642,11 +2651,17 @@ var (
 				Name:    "idx_sys_user_tenant_username",
 				Unique:  true,
 				Columns: []*schema.Column{SysUsersColumns[8], SysUsersColumns[9]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 			{
 				Name:    "idx_sys_user_tenant_email",
 				Unique:  true,
 				Columns: []*schema.Column{SysUsersColumns[8], SysUsersColumns[12]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 			{
 				Name:    "idx_sys_user_tenant_mobile",
@@ -2741,6 +2756,9 @@ var (
 				Name:    "idx_sys_user_cred_tenant_uid_identity_identifier",
 				Unique:  true,
 				Columns: []*schema.Column{SysUserCredentialsColumns[4], SysUserCredentialsColumns[5], SysUserCredentialsColumns[6], SysUserCredentialsColumns[7]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 			{
 				Name:    "idx_sys_user_cred_tenant_identifier",

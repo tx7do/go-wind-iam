@@ -3,6 +3,7 @@
 package application
 
 import (
+	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 )
 
@@ -84,7 +85,13 @@ func ValidColumn(column string) bool {
 	return false
 }
 
+// Note that the variables below are initialized by the runtime
+// package on the initialization of the application. Therefore,
+// it should be imported in the main as follows:
+//
+//	import _ "go-wind-iam/app/core/service/internal/data/ent/runtime"
 var (
+	Interceptors [1]ent.Interceptor
 	// DefaultTenantID holds the default value on creation for the "tenant_id" field.
 	DefaultTenantID int64
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.

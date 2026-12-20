@@ -8,6 +8,7 @@ import (
 	"entgo.io/ent/schema/index"
 
 	"github.com/tx7do/go-crud/entgo/mixin"
+	recyclable "go-wind-iam/pkg/entgo/interceptor"
 )
 
 // User holds the schema definition for the User entity.
@@ -134,6 +135,16 @@ func (User) Fields() []ent.Field {
 }
 
 // Mixin of the User.
+
+// Interceptors 软删除查询过滤：deleted_at IS NULL（回收站可带 ctx 开关绕行，
+// 见 pkg/entgo/interceptor.RecyclableInterceptor）。删除语义在仓储层软删
+// （SetDeletedAt），ent 的 Delete() 仍作硬删（回收站「彻底删除」用）。
+func (User) Interceptors() []ent.Interceptor {
+	return []ent.Interceptor{
+		recyclable.RecyclableInterceptor(),
+	}
+}
+
 func (User) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		mixin.AutoIncrementId64{},
@@ -148,10 +159,12 @@ func (User) Mixin() []ent.Mixin {
 func (User) Indexes() []ent.Index {
 	return []ent.Index{
 		// 在租户范围内保证 username 唯一
-		index.Fields("tenant_id", "username").Unique().StorageKey("idx_sys_user_tenant_username"),
+		index.Fields("tenant_id", "username").Unique().StorageKey("idx_sys_user_tenant_username").
+			Annotations(entsql.IndexWhere("deleted_at IS NULL")),
 
 		// 在租户范围内保证 email 唯一（email 可为空，DB 上允许多个 NULL）
-		index.Fields("tenant_id", "email").Unique().StorageKey("idx_sys_user_tenant_email"),
+		index.Fields("tenant_id", "email").Unique().StorageKey("idx_sys_user_tenant_email").
+			Annotations(entsql.IndexWhere("deleted_at IS NULL")),
 
 		// 按租户 + 手机号，用于按手机号查询（非唯一，号码可能为空/默认值）
 		index.Fields("tenant_id", "mobile").StorageKey("idx_sys_user_tenant_mobile"),

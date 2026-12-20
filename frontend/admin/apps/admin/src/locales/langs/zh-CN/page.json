@@ -1597,5 +1597,27 @@
     "pushSummaryError": "成功 {pushed} 条，失败 {failed} 条：{error}",
     "pushSummaryOk": "成功 {pushed} 条",
     "pushTargetPrefix": "{name}：{text}"
+  },
+  "recycleBin": {
+    "moduleName": "回收站",
+    "entityType": "类型",
+    "name": "名称",
+    "extra": "次要标识",
+    "tenantId": "租户 ID",
+    "deletedAt": "删除时间",
+    "deletedBy": "删除人",
+    "allTypes": "全部类型",
+    "keywordPlaceholder": "搜索名称 / 次要标识",
+    "restore": "恢复",
+    "restoreConfirm": "恢复「{name}」？恢复后立即在对应列表可见",
+    "restoreSuccess": "「{name}」已恢复",
+    "purge": "彻底删除",
+    "purgeConfirm": "彻底删除「{name}」？此操作不可恢复",
+    "purgeSuccess": "「{name}」已彻底删除",
+    "typeUser": "用户",
+    "typeRole": "角色",
+    "typeTenant": "租户",
+    "typeApplication": "接入应用",
+    "hint": "删除用户 / 角色 / 租户 / 接入应用均为软删（保留可恢复）；恢复清删除标记，彻底删除为真实硬删、存在从属数据时会被拒绝。"
   }
 }

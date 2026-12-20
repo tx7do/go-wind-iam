@@ -56,7 +56,8 @@
     "riskPolicy": "风控策略",
     "sessions": "在线会话",
     "passwordPolicy": "密码策略",
-    "monitorAlert": "监控告警"
+    "monitorAlert": "监控告警",
+    "recycleBin": "回收站"
   },
   "log": {
     "moduleName": "日志审计",

@@ -176,6 +176,18 @@ const system: RouteRecordRaw[] = [
         },
         component: () => import('#/views/app/system/monitor_alert/index.vue'),
       },
+      {
+        // 回收站：软删行集中查询 / 恢复 / 彻底删除
+        path: '/system/recycle-bin',
+        name: 'RecycleBinManagement',
+        meta: {
+          order: 11,
+          icon: 'lucide:trash-2',
+          title: $t('menu.system.recycleBin'),
+          authority: ['sys:platform_admin'],
+        },
+        component: () => import('#/views/app/system/recycle_bin/index.vue'),
+      },
     ],
   },
 ];

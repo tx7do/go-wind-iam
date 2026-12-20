@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package monitor.service.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "gnostic/openapi/v3/annotations.proto";
+
+option (gnostic.openapi.v3.document) = {
+  info: {
+    title: "回收站服务";
+    description: "软删除实体的集中查询 / 恢复 / 彻底删除（core 内部 gRPC，管理台经 BFF 代理访问）";
+    version: "1.0.0";
+  };
+};
+
+// 回收站条目类型
+enum RecycleEntityType {
+  RECYCLE_ENTITY_UNSPECIFIED = 0;
+  RECYCLE_ENTITY_USER = 1;
+  RECYCLE_ENTITY_ROLE = 2;
+  RECYCLE_ENTITY_TENANT = 3;
+  RECYCLE_ENTITY_APPLICATION = 4;
+}
+
+// 回收站条目（一条软删行）
+message RecycleBinItem {
+  RecycleEntityType entity_type = 1 [json_name = "entityType"];
+  int64 id = 2 [json_name = "id"];
+  // 展示名（username / 角色 code / 租户名 / 应用名）
+  string name = 3 [json_name = "name"];
+  int64 tenant_id = 4 [json_name = "tenantId"];
+  // 次要标识（email / 角色名 / 租户 code / client_id）
+  string extra = 5 [json_name = "extra"];
+  google.protobuf.Timestamp deleted_at = 100 [json_name = "deletedAt"];
+  int64 deleted_by = 101 [json_name = "deletedBy"];
+}
+
+service RecycleBinService {
+  // 查询回收站（跨实体类型；keyword 匹配展示名/次要标识）
+  rpc ListRecycleBin (ListRecycleBinRequest) returns (ListRecycleBinResponse) {}
+  // 恢复条目（清 deleted_at/deleted_by）
+  rpc RestoreRecycleBinItem (RestoreRecycleBinItemRequest) returns (google.protobuf.Empty) {}
+  // 彻底删除（真实硬删；存在从属数据时按约束失败）
+  rpc PurgeRecycleBinItem (PurgeRecycleBinItemRequest) returns (google.protobuf.Empty) {}
+}
+
+message ListRecycleBinRequest {
+  // 为空 = 全部类型
+  optional RecycleEntityType entity_type = 1 [json_name = "entityType"];
+  // 匹配展示名 / 次要标识
+  optional string keyword = 2 [json_name = "keyword"];
+  // 上限（默认 200）
+  int32 limit = 3 [json_name = "limit"];
+}
+
+message ListRecycleBinResponse {
+  int64 total = 1 [json_name = "total"];
+  repeated RecycleBinItem items = 2 [json_name = "items"];
+}
+
+message RestoreRecycleBinItemRequest {
+  RecycleEntityType entity_type = 1 [json_name = "entityType"];
+  int64 id = 2 [json_name = "id"];
+}
+
+message PurgeRecycleBinItemRequest {
+  RecycleEntityType entity_type = 1 [json_name = "entityType"];
+  int64 id = 2 [json_name = "id"];
+}

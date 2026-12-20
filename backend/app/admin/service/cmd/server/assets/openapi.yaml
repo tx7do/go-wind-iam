@@ -5505,6 +5505,72 @@ paths:
                 "200":
                     description: OK
                     content: {}
+    /admin/v1/recycle-bin:
+        get:
+            tags:
+                - RecycleBinService
+            description: 查询回收站（跨实体类型；keyword 匹配展示名/次要标识）
+            operationId: RecycleBinService_List
+            parameters:
+                - name: entityType
+                  in: query
+                  schema:
+                    enum:
+                        - RECYCLE_ENTITY_UNSPECIFIED
+                        - RECYCLE_ENTITY_USER
+                        - RECYCLE_ENTITY_ROLE
+                        - RECYCLE_ENTITY_TENANT
+                        - RECYCLE_ENTITY_APPLICATION
+                    type: string
+                    format: enum
+                - name: keyword
+                  in: query
+                  schema:
+                    type: string
+                - name: limit
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListRecycleBinResponse'
+    /admin/v1/recycle-bin/purge:
+        post:
+            tags:
+                - RecycleBinService
+            description: 彻底删除（真实硬删；存在从属数据时按约束失败）
+            operationId: RecycleBinService_Purge
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/PurgeRecycleBinItemRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /admin/v1/recycle-bin/restore:
+        post:
+            tags:
+                - RecycleBinService
+            description: 恢复条目（清 deleted_at/deleted_by）
+            operationId: RecycleBinService_Restore
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RestoreRecycleBinItemRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
     /admin/v1/refresh-token:
         post:
             tags:
@@ -9561,6 +9627,15 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/ProvisionTarget'
+        ListRecycleBinResponse:
+            type: object
+            properties:
+                total:
+                    type: string
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/RecycleBinItem'
         ListRelationTupleResponse:
             type: object
             properties:
@@ -11367,6 +11442,20 @@ components:
                 createdAt:
                     type: string
                     format: date-time
+        PurgeRecycleBinItemRequest:
+            type: object
+            properties:
+                entityType:
+                    enum:
+                        - RECYCLE_ENTITY_UNSPECIFIED
+                        - RECYCLE_ENTITY_USER
+                        - RECYCLE_ENTITY_ROLE
+                        - RECYCLE_ENTITY_TENANT
+                        - RECYCLE_ENTITY_APPLICATION
+                    type: string
+                    format: enum
+                id:
+                    type: string
         PushAllToTargetRequest:
             type: object
             properties:
@@ -11465,6 +11554,34 @@ components:
                     type: array
                     items:
                         type: string
+        RecycleBinItem:
+            type: object
+            properties:
+                entityType:
+                    enum:
+                        - RECYCLE_ENTITY_UNSPECIFIED
+                        - RECYCLE_ENTITY_USER
+                        - RECYCLE_ENTITY_ROLE
+                        - RECYCLE_ENTITY_TENANT
+                        - RECYCLE_ENTITY_APPLICATION
+                    type: string
+                    format: enum
+                id:
+                    type: string
+                name:
+                    type: string
+                    description: 展示名（username / 角色 code / 租户名 / 应用名）
+                tenantId:
+                    type: string
+                extra:
+                    type: string
+                    description: 次要标识（email / 角色名 / 租户 code / client_id）
+                deletedAt:
+                    type: string
+                    format: date-time
+                deletedBy:
+                    type: string
+            description: 回收站条目（一条软删行）
         RegisterByCodeRequest:
             type: object
             properties:
@@ -11578,6 +11695,20 @@ components:
                     type: integer
                     format: int32
             description: 重启调度任务 - 回应
+        RestoreRecycleBinItemRequest:
+            type: object
+            properties:
+                entityType:
+                    enum:
+                        - RECYCLE_ENTITY_UNSPECIFIED
+                        - RECYCLE_ENTITY_USER
+                        - RECYCLE_ENTITY_ROLE
+                        - RECYCLE_ENTITY_TENANT
+                        - RECYCLE_ENTITY_APPLICATION
+                    type: string
+                    format: enum
+                id:
+                    type: string
         RevokeAnySessionRequest:
             type: object
             properties:
@@ -13183,6 +13314,8 @@ tags:
       description: 职位管理服务
     - name: PrivilegeElevationService
       description: 特权激活服务（JIT / PIM 式）
+    - name: RecycleBinService
+      description: 回收站管理 BFF（平台管理员）：软删实体的集中查询 / 恢复 / 彻底删除。
     - name: RelationTupleService
       description: 关系元组服务（ReBAC / Zanzibar 子集）
     - name: RiskEventService

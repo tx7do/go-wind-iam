@@ -20,6 +20,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/tenant"
 
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
+	auth "go-wind-iam/pkg/middleware/auth"
 )
 
 type TenantRepo struct {
@@ -338,14 +339,29 @@ func (r *TenantRepo) Delete(ctx context.Context, req *identityV1.DeleteTenantReq
 		return identityV1.ErrorBadRequest("invalid parameter")
 	}
 
-	if err := r.entClient.Client().Tenant.DeleteOneID(req.GetId()).Exec(ctx); err != nil {
-		if ent.IsNotFound(err) {
-			return identityV1.ErrorNotFound("tenant not found")
-		}
+	// 软删：置 deleted_at/deleted_by（回收站可恢复；查询被 RecyclableInterceptor
+	// 自动过滤）。ent 的 Delete() 保留给回收站「彻底删除」。
+	now := time.Now()
+	deleter := int64(0)
+	if op, opErr := auth.FromContext(ctx); opErr == nil && op != nil {
+		deleter = op.UserId
+	}
 
-		r.log.Errorf("delete one data failed: %s", err.Error())
-
+	affected, err := r.entClient.Client().Tenant.Update().
+		Where(
+			tenant.IDEQ(req.GetId()),
+			tenant.DeletedAtIsNil(), // 已软删的行幂等拒绝
+		).
+		SetDeletedAt(now).
+		SetDeletedBy(deleter).
+		SetUpdatedAt(now).
+		Save(ctx)
+	if err != nil {
+		r.log.Errorf("soft delete tenant failed: %s", err.Error())
 		return identityV1.ErrorInternalServerError("delete failed")
+	}
+	if affected == 0 {
+		return identityV1.ErrorNotFound("tenant not found")
 	}
 
 	return nil

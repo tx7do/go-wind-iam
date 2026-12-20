@@ -106,6 +106,8 @@ func init() {
 	// apiauditlog.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	apiauditlog.IDValidator = apiauditlogDescID.Validators[0].(func(int64) error)
 	applicationMixin := schema.Application{}.Mixin()
+	applicationInters := schema.Application{}.Interceptors()
+	application.Interceptors[0] = applicationInters[0]
 	applicationMixinFields0 := applicationMixin[0].Fields()
 	_ = applicationMixinFields0
 	applicationFields := schema.Application{}.Fields()
@@ -1277,6 +1279,8 @@ func init() {
 			return next.Mutate(ctx, m)
 		})
 	}
+	roleInters := schema.Role{}.Interceptors()
+	role.Interceptors[0] = roleInters[0]
 	roleMixinFields0 := roleMixin[0].Fields()
 	_ = roleMixinFields0
 	roleMixinFields5 := roleMixin[5].Fields()
@@ -1614,6 +1618,8 @@ func init() {
 	// task.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	task.IDValidator = taskDescID.Validators[0].(func(int64) error)
 	tenantMixin := schema.Tenant{}.Mixin()
+	tenantInters := schema.Tenant{}.Interceptors()
+	tenant.Interceptors[0] = tenantInters[0]
 	tenantMixinFields0 := tenantMixin[0].Fields()
 	_ = tenantMixinFields0
 	tenantFields := schema.Tenant{}.Fields()
@@ -1640,6 +1646,8 @@ func init() {
 			return next.Mutate(ctx, m)
 		})
 	}
+	userInters := schema.User{}.Interceptors()
+	user.Interceptors[0] = userInters[0]
 	userMixinFields0 := userMixin[0].Fields()
 	_ = userMixinFields0
 	userMixinFields4 := userMixin[4].Fields()
@@ -1756,6 +1764,8 @@ func init() {
 			return next.Mutate(ctx, m)
 		})
 	}
+	usercredentialInters := schema.UserCredential{}.Interceptors()
+	usercredential.Interceptors[0] = usercredentialInters[0]
 	usercredentialMixinFields1 := usercredentialMixin[1].Fields()
 	_ = usercredentialMixinFields1
 	usercredentialMixinFields2 := usercredentialMixin[2].Fields()

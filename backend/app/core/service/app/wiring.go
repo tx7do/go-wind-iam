@@ -263,6 +263,9 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	monitorAlertService := service.NewMonitorAlertService(ctx, data.NewMonitorAlertRuleRepo(ctx, entClient), entClient.Client(), redisClient)
 	monitorAlertService.SetInternalMessages(internalMessageService, notificationService)
 
+	// 回收站（软删行集中查询 / 恢复 / 彻底删除）
+	recycleBinService := service.NewRecycleBinService(ctx, entClient.Client())
+
 	oidcService := service.NewOidcService(ctx,
 		applicationRepo, authCodeRepo, oauthConsentRepo,
 		userRepo, userCredentialRepo, roleRepo, permissionRepo, mfaFactorRepo,
@@ -357,6 +360,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		operationAuditLogService,
 		dataAccessAuditLogService,
 		monitorAlertService,
+		recycleBinService,
 		// register:grpc-arg ── 新模块服务实参在此行后追加(make register 工具锚点,勿删)
 	)
 	if err != nil {

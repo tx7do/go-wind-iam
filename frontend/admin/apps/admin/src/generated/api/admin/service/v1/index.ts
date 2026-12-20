@@ -8376,6 +8376,113 @@ export type permissionservicev1_ExpirePrivilegeElevationsResponse = {
   expired: number | undefined;
 };
 
+export type ListRecycleBinRequest = {
+  entityType?: monitorservicev1_RecycleEntityType;
+  keyword?: string;
+  limit: number | undefined;
+};
+
+// 回收站条目类型
+export type monitorservicev1_RecycleEntityType =
+  | 'RECYCLE_ENTITY_APPLICATION'
+  | 'RECYCLE_ENTITY_ROLE'
+  | 'RECYCLE_ENTITY_TENANT'
+  | 'RECYCLE_ENTITY_UNSPECIFIED'
+  | 'RECYCLE_ENTITY_USER';
+export type ListRecycleBinResponse = {
+  items: monitorservicev1_RecycleBinItem[] | undefined;
+  total: string | undefined;
+};
+
+// 回收站条目（一条软删行）
+export type monitorservicev1_RecycleBinItem = {
+  deletedAt: undefined | wellKnownTimestamp;
+  deletedBy: string | undefined;
+  entityType: monitorservicev1_RecycleEntityType | undefined;
+  // 次要标识（email / 角色名 / 租户 code / client_id）
+  extra: string | undefined;
+  id: string | undefined;
+  // 展示名（username / 角色 code / 租户名 / 应用名）
+  name: string | undefined;
+  tenantId: string | undefined;
+};
+
+export type RestoreRecycleBinItemRequest = {
+  entityType: monitorservicev1_RecycleEntityType | undefined;
+  id: string | undefined;
+};
+
+export type PurgeRecycleBinItemRequest = {
+  entityType: monitorservicev1_RecycleEntityType | undefined;
+  id: string | undefined;
+};
+
+// 回收站管理 BFF（平台管理员）：软删实体的集中查询 / 恢复 / 彻底删除。
+export interface RecycleBinService {
+  // 查询回收站（跨实体类型；keyword 匹配展示名/次要标识）
+  List(
+    request: ListRecycleBinRequest,
+  ): Promise<ListRecycleBinResponse>;
+  // 恢复条目（清 deleted_at/deleted_by）
+  Restore(
+    request: RestoreRecycleBinItemRequest,
+  ): Promise<wellKnownEmpty>;
+  // 彻底删除（真实硬删；存在从属数据时按约束失败）
+  Purge(
+    request: PurgeRecycleBinItemRequest,
+  ): Promise<wellKnownEmpty>;
+}
+
+export function createRecycleBinServiceClient(
+  transport: ClientTransport,
+): RecycleBinService {
+  return {
+    List(request) {
+      const path = `/admin/v1/recycle-bin`;
+      const body = null;
+      const queryParams: string[] = [];
+      if (request.entityType) {
+        queryParams.push(
+          `entityType=${encodeURIComponent(request.entityType.toString())}`,
+        );
+      }
+      if (request.keyword) {
+        queryParams.push(
+          `keyword=${encodeURIComponent(request.keyword.toString())}`,
+        );
+      }
+      if (request.limit) {
+        queryParams.push(
+          `limit=${encodeURIComponent(request.limit.toString())}`,
+        );
+      }
+      let uri = path;
+      if (queryParams.length > 0) {
+        uri += `?${queryParams.join('&')}`;
+      }
+      return transport.unary(uri, 'GET', body, {
+        service: 'RecycleBinService',
+        method: 'List',
+      }) as Promise<ListRecycleBinResponse>;
+    },
+    Restore(request) {
+      const path = `/admin/v1/recycle-bin/restore`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'RecycleBinService',
+        method: 'Restore',
+      }) as Promise<wellKnownEmpty>;
+    },
+    Purge(request) {
+      const path = `/admin/v1/recycle-bin/purge`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'RecycleBinService',
+        method: 'Purge',
+      }) as Promise<wellKnownEmpty>;
+    },
+  };
+}
 // 关系元组服务（ReBAC / Zanzibar 子集）
 export interface RelationTupleService {
   // 查询关系元组列表
@@ -11004,6 +11111,7 @@ export class ApiClient {
   private _policyEvaluationLogService?: PolicyEvaluationLogService;
   private _positionService?: PositionService;
   private _privilegeElevationService?: PrivilegeElevationService;
+  private _recycleBinService?: RecycleBinService;
   private _relationTupleService?: RelationTupleService;
   private _riskEventService?: RiskEventService;
   private _riskPolicyService?: RiskPolicyService;
@@ -11170,6 +11278,10 @@ export class ApiClient {
 
   get privilegeElevationService(): PrivilegeElevationService {
     return this._privilegeElevationService ??= createPrivilegeElevationServiceClient(this._transport);
+  }
+
+  get recycleBinService(): RecycleBinService {
+    return this._recycleBinService ??= createRecycleBinServiceClient(this._transport);
   }
 
   get relationTupleService(): RelationTupleService {

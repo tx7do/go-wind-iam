@@ -9,6 +9,7 @@ import (
 	"entgo.io/ent/schema/index"
 
 	"github.com/tx7do/go-crud/entgo/mixin"
+	recyclable "go-wind-iam/pkg/entgo/interceptor"
 )
 
 // UserCredential holds the schema definition for the UserCredential entity.
@@ -191,6 +192,14 @@ func (UserCredential) Mixin() []ent.Mixin {
 	}
 }
 
+// Interceptors 软删除查询过滤：随用户软删/恢复联动（用户软删时同步软删其
+// 凭据行，避免同 username 重建后 identifier 出现多行导致登录 Only 失败）。
+func (UserCredential) Interceptors() []ent.Interceptor {
+	return []ent.Interceptor{
+		recyclable.RecyclableInterceptor(),
+	}
+}
+
 // Indexes of the UserCredential.
 func (UserCredential) Indexes() []ent.Index {
 	return []ent.Index{
@@ -198,7 +207,8 @@ func (UserCredential) Indexes() []ent.Index {
 		// 注意：若 identifier 允许 NULL，Postgres 需要在迁移中使用 partial unique index 来严格约束
 		index.Fields("tenant_id", "user_id", "identity_type", "identifier").
 			Unique().
-			StorageKey("idx_sys_user_cred_tenant_uid_identity_identifier"),
+			StorageKey("idx_sys_user_cred_tenant_uid_identity_identifier").
+			Annotations(entsql.IndexWhere("deleted_at IS NULL")),
 
 		// 按租户 + identifier 快速查找（例如登录时按 identifier 查询）
 		index.Fields("tenant_id", "identifier").

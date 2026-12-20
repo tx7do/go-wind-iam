@@ -271,6 +271,8 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	riskEventService := service.NewRiskEventService(ctx, authenticationServiceClient)
 	// 监控告警规则 BFF（平台管理员）：代理 core 的 MonitorAlertRuleService。
 	monitorAlertRuleService := service.NewMonitorAlertRuleService(ctx, data.NewMonitorAlertServiceClient(ctx, discovery))
+	// 回收站 BFF（平台管理员）：代理 core 的 RecycleBinService。
+	recycleBinService := service.NewRecycleBinService(ctx, data.NewRecycleBinServiceClient(ctx, discovery))
 	loginPolicyService := service.NewLoginPolicyService(ctx, loginPolicyServiceClient)
 	dictTypeService := service.NewDictTypeService(ctx, dictTypeServiceClient)
 	dictEntryService := service.NewDictEntryService(ctx, dictEntryServiceClient)
@@ -380,6 +382,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		periodicTaskService,
 		passwordPolicyService,
 		monitorAlertRuleService,
+		recycleBinService,
 		// register:rest-arg ── 新模块服务实参在此行后追加(make register 工具锚点,勿删)
 	)
 

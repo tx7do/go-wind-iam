@@ -8,6 +8,7 @@ import (
 	"entgo.io/ent/schema/index"
 
 	"github.com/tx7do/go-crud/entgo/mixin"
+	recyclable "go-wind-iam/pkg/entgo/interceptor"
 )
 
 // Role holds the schema definition for the Role entity.
@@ -67,6 +68,16 @@ func (Role) Fields() []ent.Field {
 }
 
 // Mixin of the Role.
+
+// Interceptors 软删除查询过滤：deleted_at IS NULL（回收站可带 ctx 开关绕行，
+// 见 pkg/entgo/interceptor.RecyclableInterceptor）。删除语义在仓储层软删
+// （SetDeletedAt），ent 的 Delete() 仍作硬删（回收站「彻底删除」用）。
+func (Role) Interceptors() []ent.Interceptor {
+	return []ent.Interceptor{
+		recyclable.RecyclableInterceptor(),
+	}
+}
+
 func (Role) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		mixin.AutoIncrementId64{},
@@ -86,7 +97,8 @@ func (Role) Indexes() []ent.Index {
 		// 租户维度唯一：同一租户下 code 唯一
 		index.Fields("tenant_id", "code").
 			Unique().
-			StorageKey("uix_sys_roles_tenant_code"),
+			StorageKey("uix_sys_roles_tenant_code").
+			Annotations(entsql.IndexWhere("deleted_at IS NULL")),
 
 		// 租户范围内按 name 快速查询
 		index.Fields("tenant_id", "name").

@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package admin.service.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "gnostic/openapi/v3/annotations.proto";
+import "monitor/service/v1/recycle_bin.proto";
+
+// 回收站管理 BFF（平台管理员）：软删实体的集中查询 / 恢复 / 彻底删除。
+service RecycleBinService {
+  // 查询回收站（跨实体类型；keyword 匹配展示名/次要标识）
+  rpc List (ListRecycleBinRequest) returns (ListRecycleBinResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/recycle-bin"
+    };
+  }
+
+  // 恢复条目（清 deleted_at/deleted_by）
+  rpc Restore (RestoreRecycleBinItemRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/admin/v1/recycle-bin/restore"
+      body: "*"
+    };
+  }
+
+  // 彻底删除（真实硬删；存在从属数据时按约束失败）
+  rpc Purge (PurgeRecycleBinItemRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/admin/v1/recycle-bin/purge"
+      body: "*"
+    };
+  }
+}
+
+// 类型与条目消息直接复用 monitor.service.v1 契约（两侧同构）。
+
+message ListRecycleBinRequest {
+  optional monitor.service.v1.RecycleEntityType entity_type = 1 [json_name = "entityType"];
+  optional string keyword = 2 [json_name = "keyword"];
+  int32 limit = 3 [json_name = "limit"];
+}
+
+message ListRecycleBinResponse {
+  int64 total = 1 [json_name = "total"];
+  repeated monitor.service.v1.RecycleBinItem items = 2 [json_name = "items"];
+}
+
+message RestoreRecycleBinItemRequest {
+  monitor.service.v1.RecycleEntityType entity_type = 1 [json_name = "entityType"];
+  int64 id = 2 [json_name = "id"];
+}
+
+message PurgeRecycleBinItemRequest {
+  monitor.service.v1.RecycleEntityType entity_type = 1 [json_name = "entityType"];
+  int64 id = 2 [json_name = "id"];
+}

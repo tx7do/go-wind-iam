@@ -1594,5 +1594,27 @@
     "pushSummaryError": "{pushed} pushed, {failed} failed: {error}",
     "pushSummaryOk": "{pushed} pushed",
     "pushTargetPrefix": "{name}: {text}"
+  },
+  "recycleBin": {
+    "moduleName": "Recycle Bin",
+    "entityType": "Type",
+    "name": "Name",
+    "extra": "Secondary ID",
+    "tenantId": "Tenant ID",
+    "deletedAt": "Deleted At",
+    "deletedBy": "Deleted By",
+    "allTypes": "All types",
+    "keywordPlaceholder": "Search name / secondary ID",
+    "restore": "Restore",
+    "restoreConfirm": "Restore \"{name}\"? It will reappear in its list immediately",
+    "restoreSuccess": "\"{name}\" restored",
+    "purge": "Delete Forever",
+    "purgeConfirm": "Permanently delete \"{name}\"? This cannot be undone",
+    "purgeSuccess": "\"{name}\" permanently deleted",
+    "typeUser": "User",
+    "typeRole": "Role",
+    "typeTenant": "Tenant",
+    "typeApplication": "Application",
+    "hint": "Deleting users / roles / tenants / applications is a soft delete (recoverable); restore clears the deletion marks, while Delete Forever performs a real hard delete and is rejected when dependent data exists."
   }
 }

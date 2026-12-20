@@ -23,6 +23,7 @@ import (
 	permissionV1 "go-wind-iam/api/gen/go/permission/service/v1"
 
 	"go-wind-iam/pkg/constants"
+	auth "go-wind-iam/pkg/middleware/auth"
 	"go-wind-iam/pkg/utils"
 )
 
@@ -714,11 +715,22 @@ func (r *RoleRepo) Delete(ctx context.Context, req *permissionV1.DeleteRoleReque
 		return permissionV1.ErrorForbidden("protected role cannot be deleted")
 	}
 
-	// 删除角色记录
-	if _, err = tx.Role.Delete().
-		Where(role.IDEQ(req.GetId())).
-		Exec(ctx); err != nil {
-		r.log.Errorf("delete role failed: %s", err.Error())
+	// 软删角色记录（回收站可恢复；查询被 RecyclableInterceptor 自动过滤）
+	now := time.Now()
+	deleter := int64(0)
+	if op, opErr := auth.FromContext(ctx); opErr == nil && op != nil {
+		deleter = op.UserId
+	}
+	if _, err = tx.Role.Update().
+		Where(
+			role.IDEQ(req.GetId()),
+			role.DeletedAtIsNil(), // 已软删的行幂等拒绝
+		).
+		SetDeletedAt(now).
+		SetDeletedBy(deleter).
+		SetUpdatedAt(now).
+		Save(ctx); err != nil {
+		r.log.Errorf("soft delete role failed: %s", err.Error())
 		return permissionV1.ErrorInternalServerError("delete role failed")
 	}
 

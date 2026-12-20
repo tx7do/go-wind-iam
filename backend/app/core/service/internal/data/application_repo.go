@@ -22,6 +22,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/predicate"
 
 	applicationV1 "go-wind-iam/api/gen/go/application/service/v1"
+	auth "go-wind-iam/pkg/middleware/auth"
 )
 
 type ApplicationRepo struct {
@@ -248,10 +249,29 @@ func (r *ApplicationRepo) Delete(ctx context.Context, req *applicationV1.DeleteA
 		return applicationV1.ErrorBadRequest("invalid parameter")
 	}
 
-	err := r.entClient.Client().Application.DeleteOneID(req.GetId()).Exec(ctx)
+	// 软删：置 deleted_at/deleted_by（回收站可恢复；查询被 RecyclableInterceptor
+	// 自动过滤——协议运行时按 client_id 取应用同样看不到已删应用，令牌流程即拒）。
+	now := time.Now()
+	deleter := int64(0)
+	if op, opErr := auth.FromContext(ctx); opErr == nil && op != nil {
+		deleter = op.UserId
+	}
+
+	affected, err := r.entClient.Client().Application.Update().
+		Where(
+			application.IDEQ(req.GetId()),
+			application.DeletedAtIsNil(), // 已软删的行幂等拒绝
+		).
+		SetDeletedAt(now).
+		SetDeletedBy(deleter).
+		SetUpdatedAt(now).
+		Save(ctx)
 	if err != nil {
-		r.log.Errorf("delete application failed: %s", err.Error())
+		r.log.Errorf("soft delete application failed: %s", err.Error())
 		return applicationV1.ErrorInternalServerError("delete application failed")
+	}
+	if affected == 0 {
+		return applicationV1.ErrorNotFound("application not found")
 	}
 
 	return nil

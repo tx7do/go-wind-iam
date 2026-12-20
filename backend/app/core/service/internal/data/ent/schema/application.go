@@ -7,6 +7,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 	"github.com/tx7do/go-crud/entgo/mixin"
+	recyclable "go-wind-iam/pkg/entgo/interceptor"
 )
 
 // Application holds the schema definition for the Application entity.
@@ -81,6 +82,16 @@ func (Application) Fields() []ent.Field {
 }
 
 // Mixin of the Application.
+
+// Interceptors 软删除查询过滤：deleted_at IS NULL（回收站可带 ctx 开关绕行，
+// 见 pkg/entgo/interceptor.RecyclableInterceptor）。删除语义在仓储层软删
+// （SetDeletedAt），ent 的 Delete() 仍作硬删（回收站「彻底删除」用）。
+func (Application) Interceptors() []ent.Interceptor {
+	return []ent.Interceptor{
+		recyclable.RecyclableInterceptor(),
+	}
+}
+
 func (Application) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		mixin.AutoIncrementId64{},

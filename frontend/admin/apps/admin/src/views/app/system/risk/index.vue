@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { VxeGridProps } from '#/adapter/vxe-table';
 import type {
   RiskEvent,
   RiskEventQuery,
@@ -6,10 +7,10 @@ import type {
   RiskTenantOverride,
 } from '#/api';
 
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
-import { LucideRefreshCw } from '@vben/icons';
+import { LucideRefreshCw, LucideTrash2 } from '@vben/icons';
 
 import {
   Input as AInput,
@@ -17,14 +18,13 @@ import {
   Button,
   Card,
   notification,
-  Popconfirm,
-  Spin,
   Switch,
-  Table,
   Tag,
 } from 'ant-design-vue';
 
+import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { fetchRiskEvents, fetchRiskPolicy, updateRiskPolicy } from '#/api';
+import TableActions, { type TableAction } from '#/components/TableActions.vue';
 import { $t } from '#/locales';
 
 // 自适应风控策略（configs/authenticator.yaml 的 risk 段）。
@@ -97,6 +97,54 @@ const overrideRows = ref<
   Array<{ enabled?: boolean; observeOnly?: boolean; tenantId: string }>
 >([]);
 
+const overrideGridOptions: VxeGridProps<{
+  enabled?: boolean;
+  observeOnly?: boolean;
+  tenantId: string;
+}> = {
+  toolbarConfig: {
+    custom: false,
+    export: false,
+    import: false,
+    refresh: false,
+    zoom: false,
+  },
+  pagerConfig: { enabled: false },
+  rowConfig: { isHover: true },
+  stripe: true,
+  data: [],
+  columns: [
+    {
+      title: $t('page.risk.colTenantId'),
+      field: 'tenantId',
+      width: 160,
+      slots: { default: 'tenantId' },
+    },
+    {
+      title: $t('page.risk.colEnabled'),
+      field: 'enabled',
+      width: 130,
+      slots: { default: 'overrideEnabled' },
+    },
+    {
+      title: $t('page.risk.colObserveOnly'),
+      field: 'observeOnly',
+      width: 130,
+      slots: { default: 'observeOnly' },
+    },
+    {
+      title: $t('page.risk.colAction'),
+      field: 'action',
+      width: 90,
+      slots: { default: 'overrideAction' },
+    },
+  ],
+};
+
+const [OverrideGrid, overrideGridApi] = useVbenVxeGrid({
+  gridOptions: overrideGridOptions,
+});
+
 function syncOverrideRows() {
   overrideRows.value = Object.entries(form.tenantOverrides ?? {}).map(
     ([tenantId, ov]: [string, RiskTenantOverride]) => ({
@@ -105,6 +153,7 @@ function syncOverrideRows() {
       observeOnly: ov.observeOnly,
     }),
   );
+  overrideGridApi.setGridOptions({ data: overrideRows.value });
 }
 
 function writeOverridesBack() {
@@ -121,59 +170,102 @@ function writeOverridesBack() {
 
 function addOverrideRow() {
   overrideRows.value.push({ tenantId: '', enabled: true, observeOnly: false });
+  overrideGridApi.setGridOptions({ data: overrideRows.value });
 }
 
-function removeOverrideRow(index: number) {
+function removeOverrideRow(row: {
+  enabled?: boolean;
+  observeOnly?: boolean;
+  tenantId: string;
+}) {
+  const index = overrideRows.value.indexOf(row);
+  if (index === -1) return;
   overrideRows.value.splice(index, 1);
   writeOverridesBack();
+  overrideGridApi.setGridOptions({ data: overrideRows.value });
 }
 
-const overrideColumns = [
-  { title: $t('page.risk.colTenantId'), key: 'tenantId', width: 160 },
-  { title: $t('page.risk.colEnabled'), key: 'enabled', width: 130 },
-  { title: $t('page.risk.colObserveOnly'), key: 'observeOnly', width: 130 },
-  { title: $t('page.risk.colAction'), key: 'action', width: 90 },
-];
+function buildOverrideActions(row: {
+  enabled?: boolean;
+  observeOnly?: boolean;
+  tenantId: string;
+}): TableAction[] {
+  return [
+    {
+      key: 'remove',
+      label: $t('page.risk.remove'),
+      icon: h(LucideTrash2),
+      danger: true,
+      confirm: { title: $t('page.risk.removeOverrideConfirm') },
+      onClick: () => removeOverrideRow(row),
+    },
+  ];
+}
 
 // ── 风控事件 ──
-const eventsLoading = ref(false);
-const events = ref<RiskEvent[]>([]);
-const eventsTotal = ref(0);
 const eventQuery = reactive<RiskEventQuery>({
   page: 1,
   pageSize: 10,
   username: '',
 });
 
-const eventColumns = [
-  {
-    title: $t('page.risk.colTime'),
-    dataIndex: 'createdAt',
-    key: 'createdAt',
-    width: 160,
+const eventsGridOptions: VxeGridProps<RiskEvent> = {
+  toolbarConfig: {
+    custom: false,
+    export: false,
+    import: false,
+    refresh: false,
+    zoom: false,
   },
-  {
-    title: $t('page.risk.colUsername'),
-    dataIndex: 'username',
-    key: 'username',
-    width: 140,
+  pagerConfig: { pageSize: 10 },
+  rowConfig: { isHover: true, keyField: 'id' },
+  stripe: true,
+  proxyConfig: {
+    ajax: {
+      query: async ({ page }) => {
+        try {
+          const resp = await fetchRiskEvents({
+            ...eventQuery,
+            page: page.currentPage,
+            pageSize: page.pageSize,
+          });
+          return { items: resp.items ?? [], total: Number(resp.total ?? 0) };
+        } catch {
+          notification.error({ message: $t('page.risk.loadEventsFailed') });
+          return { items: [], total: 0 };
+        }
+      },
+    },
   },
-  { title: $t('page.risk.colLevel'), key: 'level', width: 110 },
-  {
-    title: $t('page.risk.colScore'),
-    dataIndex: 'score',
-    key: 'score',
-    width: 80,
-  },
-  {
-    title: $t('page.risk.colReason'),
-    dataIndex: 'reason',
-    key: 'reason',
-    ellipsis: true,
-  },
-  { title: $t('page.risk.colIp'), dataIndex: 'ip', key: 'ip', width: 130 },
-  { title: $t('page.risk.colResult'), key: 'result', width: 140 },
-];
+  columns: [
+    {
+      title: $t('page.risk.colTime'),
+      field: 'createdAt',
+      width: 160,
+      slots: { default: 'eventCreatedAt' },
+    },
+    { title: $t('page.risk.colUsername'), field: 'username', width: 140 },
+    {
+      title: $t('page.risk.colLevel'),
+      field: 'level',
+      width: 110,
+      slots: { default: 'eventLevel' },
+    },
+    { title: $t('page.risk.colScore'), field: 'score', width: 80 },
+    { title: $t('page.risk.colReason'), field: 'reason' },
+    { title: $t('page.risk.colIp'), field: 'ip', width: 130 },
+    {
+      title: $t('page.risk.colResult'),
+      field: 'result',
+      width: 140,
+      slots: { default: 'eventResult' },
+    },
+  ],
+};
+
+const [EventsGrid, eventsGridApi] = useVbenVxeGrid({
+  gridOptions: eventsGridOptions,
+});
 
 function fmtTime(v?: string): string {
   if (!v) return '-';
@@ -189,27 +281,18 @@ const LEVEL_COLORS: Record<string, string> = {
 
 const levelColor = (level?: string) => LEVEL_COLORS[level ?? ''] ?? 'default';
 
-async function loadEvents() {
-  eventsLoading.value = true;
-  try {
-    const resp = await fetchRiskEvents({ ...eventQuery });
-    events.value = resp.items ?? [];
-    eventsTotal.value = resp.total ?? 0;
-  } catch {
-    notification.error({ message: $t('page.risk.loadEventsFailed') });
-  } finally {
-    eventsLoading.value = false;
-  }
+function searchEvents() {
+  // 回第一页查
+  void eventsGridApi.query();
 }
 
-function searchEvents() {
-  eventQuery.page = 1;
-  loadEvents();
+function refreshEvents() {
+  // 保持当前页刷新
+  void eventsGridApi.reload();
 }
 
 onMounted(() => {
   loadPolicy().then(syncOverrideRows);
-  loadEvents();
 });
 </script>
 
@@ -267,44 +350,42 @@ onMounted(() => {
           </span>
         </div>
 
-        <Spin :spinning="loading">
-          <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div>
-              <div class="mb-1 text-sm text-gray-600">
-                {{ $t('page.risk.thresholdMfa') }}
-              </div>
-              <a-input-number
-                v-model:value="form.thresholdMfa"
-                :disabled="!editable"
-                :min="0"
-                :precision="0"
-                class="w-full"
-              />
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div>
+            <div class="mb-1 text-sm text-gray-600">
+              {{ $t('page.risk.thresholdMfa') }}
             </div>
-            <div>
-              <div class="mb-1 text-sm text-gray-600">
-                {{ $t('page.risk.thresholdDeny') }}
-              </div>
-              <a-input-number
-                v-model:value="form.thresholdDeny"
-                :disabled="!editable"
-                :min="0"
-                :precision="0"
-                class="w-full"
-              />
-            </div>
-            <div v-for="f in weightFields" :key="f.field">
-              <div class="mb-1 text-sm text-gray-600">{{ f.label }}</div>
-              <a-input-number
-                v-model:value="form[f.field]"
-                :disabled="!editable"
-                :min="0"
-                :precision="0"
-                class="w-full"
-              />
-            </div>
+            <a-input-number
+              v-model:value="form.thresholdMfa"
+              :disabled="!editable"
+              :min="0"
+              :precision="0"
+              class="w-full"
+            />
           </div>
-        </Spin>
+          <div>
+            <div class="mb-1 text-sm text-gray-600">
+              {{ $t('page.risk.thresholdDeny') }}
+            </div>
+            <a-input-number
+              v-model:value="form.thresholdDeny"
+              :disabled="!editable"
+              :min="0"
+              :precision="0"
+              class="w-full"
+            />
+          </div>
+          <div v-for="f in weightFields" :key="f.field">
+            <div class="mb-1 text-sm text-gray-600">{{ f.label }}</div>
+            <a-input-number
+              v-model:value="form[f.field]"
+              :disabled="!editable"
+              :min="0"
+              :precision="0"
+              class="w-full"
+            />
+          </div>
+        </div>
       </Card>
 
       <Card :title="$t('page.risk.overridesTitle')" :bordered="false">
@@ -319,62 +400,48 @@ onMounted(() => {
             {{ $t('page.risk.addOverride') }}
           </Button>
         </div>
-        <Table
-          v-if="overrideRows.length > 0"
-          :columns="overrideColumns"
-          :data-source="overrideRows"
-          :pagination="false"
-          row-key="__idx"
-          size="middle"
-        >
-          <template #bodyCell="{ column, record, index }">
-            <template v-if="column.key === 'tenantId'">
+        <template v-if="overrideRows.length > 0">
+          <OverrideGrid>
+            <template #tenantId="{ row }">
               <AInput
-                v-model:value="(record as any).tenantId"
+                v-model:value="row.tenantId"
                 :disabled="!editable"
                 :placeholder="$t('page.risk.tenantIdPlaceholder')"
                 style="width: 120px"
                 @blur="writeOverridesBack"
               />
             </template>
-            <template v-else-if="column.key === 'enabled'">
+            <template #overrideEnabled="{ row }">
               <Switch
-                :checked="(record as any).enabled"
+                :checked="row.enabled"
                 :disabled="!editable"
                 size="small"
                 @change="
                   (v: any) => {
-                    (record as any).enabled = Boolean(v);
+                    row.enabled = Boolean(v);
                     writeOverridesBack();
                   }
                 "
               />
             </template>
-            <template v-else-if="column.key === 'observeOnly'">
+            <template #observeOnly="{ row }">
               <Switch
-                :checked="(record as any).observeOnly"
+                :checked="row.observeOnly"
                 :disabled="!editable"
                 size="small"
                 @change="
                   (v: any) => {
-                    (record as any).observeOnly = Boolean(v);
+                    row.observeOnly = Boolean(v);
                     writeOverridesBack();
                   }
                 "
               />
             </template>
-            <template v-else-if="column.key === 'action'">
-              <Popconfirm
-                :title="$t('page.risk.removeOverrideConfirm')"
-                @confirm="removeOverrideRow(index)"
-              >
-                <Button danger size="small" type="link">
-                  {{ $t('page.risk.remove') }}
-                </Button>
-              </Popconfirm>
+            <template #overrideAction="{ row }">
+              <TableActions :row="row" :actions="buildOverrideActions(row)" />
             </template>
-          </template>
-        </Table>
+          </OverrideGrid>
+        </template>
         <p v-else class="text-sm text-gray-500">
           {{ $t('page.risk.noOverrides') }}
         </p>
@@ -391,51 +458,31 @@ onMounted(() => {
           <Button size="small" type="primary" @click="searchEvents">
             {{ $t('page.risk.search') }}
           </Button>
-          <Button size="small" @click="loadEvents">
+          <Button size="small" @click="refreshEvents">
             <LucideRefreshCw class="mr-1" />
             {{ $t('page.risk.refresh') }}
           </Button>
         </div>
-        <Table
-          :columns="eventColumns"
-          :data-source="events"
-          :loading="eventsLoading"
-          :pagination="{
-            current: eventQuery.page,
-            pageSize: eventQuery.pageSize,
-            total: eventsTotal,
-            showSizeChanger: false,
-            onChange: (p: number) => {
-              eventQuery.page = p;
-              loadEvents();
-            },
-          }"
-          row-key="id"
-          size="middle"
-        >
-          <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'createdAt'">
-              {{ fmtTime((record as RiskEvent).createdAt) }}
-            </template>
-            <template v-else-if="column.key === 'level'">
-              <Tag :color="levelColor((record as RiskEvent).level)">
-                {{ (record as RiskEvent).level }}
-              </Tag>
-            </template>
-            <template v-else-if="column.key === 'result'">
-              <Tag v-if="(record as RiskEvent).observeOnly" color="orange">
-                {{ $t('page.risk.observed') }}
-              </Tag>
-              <Tag v-else-if="(record as RiskEvent).deny" color="red">
-                {{ $t('page.risk.denied') }}
-              </Tag>
-              <Tag v-else-if="(record as RiskEvent).requireMfa" color="blue">
-                {{ $t('page.risk.mfaRequired') }}
-              </Tag>
-              <Tag v-else color="green">{{ $t('page.risk.allowed') }}</Tag>
-            </template>
+        <EventsGrid>
+          <template #eventCreatedAt="{ row }">
+            {{ fmtTime(row.createdAt) }}
           </template>
-        </Table>
+          <template #eventLevel="{ row }">
+            <Tag :color="levelColor(row.level)">{{ row.level }}</Tag>
+          </template>
+          <template #eventResult="{ row }">
+            <Tag v-if="row.observeOnly" color="orange">
+              {{ $t('page.risk.observed') }}
+            </Tag>
+            <Tag v-else-if="row.deny" color="red">
+              {{ $t('page.risk.denied') }}
+            </Tag>
+            <Tag v-else-if="row.requireMfa" color="blue">
+              {{ $t('page.risk.mfaRequired') }}
+            </Tag>
+            <Tag v-else color="green">{{ $t('page.risk.allowed') }}</Tag>
+          </template>
+        </EventsGrid>
       </Card>
     </div>
   </Page>

@@ -1,12 +1,14 @@
 <script lang="ts" setup>
+import type { VxeGridProps } from '#/adapter/vxe-table';
 import type {
   identityservicev1_OrgUnit as OrgUnit,
   ProvisionTarget,
 } from '#/generated/api/admin/service/v1';
 
-import { onMounted, reactive, ref } from 'vue';
+import { h, onMounted, reactive, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
+import { LucideSend, LucideTrash2 } from '@vben/icons';
 
 import {
   Alert,
@@ -17,15 +19,13 @@ import {
   FormItem,
   Input,
   message,
-  Popconfirm,
   Select,
-  Space,
   Switch,
-  Table,
   Tag,
   Tooltip,
 } from 'ant-design-vue';
 
+import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
   createProvisionTargetApi,
   deleteProvisionTargetApi,
@@ -36,11 +36,11 @@ import {
   pushAllToTargetApi,
   setProvisionTargetEnabledApi,
 } from '#/api';
+import TableActions, { type TableAction } from '#/components/TableActions.vue';
+import TableAddButton from '#/components/TableAddButton.vue';
 
 defineOptions({ name: 'ScimProvisionTargetManagement' });
 
-const loading = ref(false);
-const targets = ref<ProvisionTarget[]>([]);
 const orgUnits = ref<OrgUnit[]>([]);
 
 // ── 新建目标抽屉 ──
@@ -56,22 +56,8 @@ const form = reactive({
 
 // ── 推送结果展示（全量推送后显示）──
 const lastPush = ref<{ message: string; ok: boolean } | null>(null);
+/** 全量推送进行中的目标 id（确认键 loading） */
 const pushingId = ref<string>('');
-
-const columns = [
-  { title: '名称', dataIndex: 'name', key: 'name', width: 150 },
-  { title: '下游 SCIM 地址', dataIndex: 'baseUrl', key: 'baseUrl' },
-  { title: '推送范围', dataIndex: 'orgUnitId', key: 'orgUnitId', width: 160 },
-  { title: '启用', dataIndex: 'enabled', key: 'enabled', width: 90 },
-  {
-    title: '最后同步',
-    dataIndex: 'lastSyncedAt',
-    key: 'lastSyncedAt',
-    width: 170,
-  },
-  { title: '最近错误', dataIndex: 'lastError', key: 'lastError', width: 200 },
-  { title: '操作', key: 'action', width: 190 },
-];
 
 /** 展示用时间：proto 时间戳经 protojson 是字符串，空值显示 - */
 function fmtTime(v: unknown) {
@@ -89,14 +75,61 @@ function orgUnitName(id: string | undefined) {
   return found?.name ?? `#${id}`;
 }
 
-async function loadTargets() {
-  loading.value = true;
-  try {
-    targets.value = await listProvisionTargetsApi();
-  } finally {
-    loading.value = false;
-  }
-}
+const gridOptions: VxeGridProps<ProvisionTarget> = {
+  toolbarConfig: { custom: true, refresh: true, zoom: true },
+  pagerConfig: { enabled: false },
+  rowConfig: { isHover: true, keyField: 'id' },
+  stripe: true,
+  // 全量小列表：整表取回后走 proxy 返回形状，开关/推送/删除后 reload 复用同一链路
+  proxyConfig: {
+    ajax: {
+      query: async () => {
+        const items = await listProvisionTargetsApi();
+        return { items: items ?? [], total: items?.length ?? 0 };
+      },
+    },
+  },
+  columns: [
+    { title: '名称', field: 'name', width: 150 },
+    {
+      title: '下游 SCIM 地址',
+      field: 'baseUrl',
+      slots: { default: 'baseUrl' },
+    },
+    {
+      title: '推送范围',
+      field: 'orgUnitId',
+      width: 160,
+      slots: { default: 'orgUnitId' },
+    },
+    {
+      title: '启用',
+      field: 'enabled',
+      width: 90,
+      slots: { default: 'enabled' },
+    },
+    {
+      title: '最后同步',
+      field: 'lastSyncedAt',
+      width: 170,
+      slots: { default: 'lastSyncedAt' },
+    },
+    {
+      title: '最近错误',
+      field: 'lastError',
+      width: 200,
+      slots: { default: 'lastError' },
+    },
+    {
+      title: '操作',
+      field: 'action',
+      width: 190,
+      slots: { default: 'action' },
+    },
+  ],
+};
+
+const [Grid, gridApi] = useVbenVxeGrid({ gridOptions });
 
 async function loadOrgUnits() {
   try {
@@ -112,6 +145,8 @@ async function loadOrgUnits() {
     orgUnits.value = [];
   }
 }
+
+onMounted(loadOrgUnits);
 
 function openCreate() {
   form.name = '';
@@ -144,65 +179,82 @@ async function onCreate() {
     });
     message.success('出向推送目标已创建');
     drawerOpen.value = false;
-    await loadTargets();
+    await gridApi.reload();
   } finally {
     creating.value = false;
   }
 }
 
-async function onToggleEnabled(record: Record<string, any>, checked: boolean) {
-  await setProvisionTargetEnabledApi(record.id ?? '', checked);
+async function onToggleEnabled(row: Record<string, any>, checked: boolean) {
+  await setProvisionTargetEnabledApi(row.id ?? '', checked);
   message.success(checked ? '已启用' : '已停用');
-  await loadTargets();
+  await gridApi.reload();
 }
 
-async function onDelete(record: Record<string, any>) {
-  await deleteProvisionTargetApi(record.id ?? '');
+async function onDelete(row: Record<string, any>) {
+  await deleteProvisionTargetApi(row.id ?? '');
   message.success('推送目标已删除');
-  await loadTargets();
+  await gridApi.reload();
 }
 
 /** 全量对账推送：把租户下全部用户与组织单元推给该目标 */
-async function onPushAll(record: Record<string, any>) {
-  const id = record.id ?? '';
+async function onPushAll(row: Record<string, any>) {
+  const id = row.id ?? '';
   pushingId.value = id;
   lastPush.value = null;
   try {
     const resp = await pushAllToTargetApi(id);
     const ok = Number(resp.failed ?? 0) === 0;
     const text = formatPushResult(resp);
-    lastPush.value = { message: `${record.name}：${text}`, ok };
+    lastPush.value = { message: `${row.name}：${text}`, ok };
     if (ok) {
       message.success(`全量推送完成：${text}`);
     } else {
       message.warning(`全量推送完成，部分失败：${text}`);
     }
-    await loadTargets();
+    await gridApi.reload();
   } finally {
     pushingId.value = '';
   }
 }
 
-onMounted(async () => {
-  await Promise.all([loadTargets(), loadOrgUnits()]);
-});
+/* 操作列描述符：全量推送确认键带请求 loading（pushingId 驱动重渲染）、删除 Popconfirm 确认 */
+function buildRowActions(row: Record<string, any>): TableAction[] {
+  return [
+    {
+      key: 'pushAll',
+      label: '全量推送',
+      icon: h(LucideSend),
+      confirm: {
+        title: '将把当前租户下全部用户与组织单元推送到该目标，确定吗？',
+        okLoading: pushingId.value === row.id,
+      },
+      onClick: onPushAll,
+    },
+    {
+      key: 'delete',
+      label: '删除',
+      icon: h(LucideTrash2),
+      danger: true,
+      confirm: { title: '删除推送目标后，将不再向该下游推送，确定吗？' },
+      onClick: onDelete,
+    },
+  ];
+}
 </script>
 
 <template>
   <Page title="出向推送目标">
     <Card>
-      <div class="mb-4 flex items-center justify-between">
-        <span class="text-muted-foreground text-sm">
-          出向推送（Outbound Provisioning）：把本平台用户与组织单元按 SCIM 2.0
-          对账推送到下游 SCIM 服务端。下游按 userName / displayName
-          对账，存在则更新、不存在则创建（幂等）。
-        </span>
-        <Button type="primary" @click="openCreate">新建推送目标</Button>
-      </div>
+      <p class="text-muted-foreground mb-3 text-sm">
+        出向推送（Outbound Provisioning）：把本平台用户与组织单元按 SCIM 2.0
+        对账推送到下游 SCIM 服务端。下游按 userName / displayName
+        对账，存在则更新、不存在则创建（幂等）。
+      </p>
 
       <Alert
         v-if="lastPush"
-        class="mb-4"
+        class="mb-3"
         :show-icon="true"
         :type="lastPush.ok ? 'success' : 'warning'"
         closable
@@ -210,61 +262,37 @@ onMounted(async () => {
         @close="lastPush = null"
       />
 
-      <Table
-        :columns="columns"
-        :data-source="targets"
-        :loading="loading"
-        :pagination="false"
-        row-key="id"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'baseUrl'">
-            <code class="font-mono text-xs">{{ record.baseUrl }}</code>
-          </template>
-          <template v-else-if="column.key === 'orgUnitId'">
-            {{ orgUnitName(record.orgUnitId) }}
-          </template>
-          <template v-else-if="column.key === 'enabled'">
-            <Switch
-              :checked="record.enabled"
-              @change="(v: any) => onToggleEnabled(record, Boolean(v))"
-            />
-          </template>
-          <template v-else-if="column.key === 'lastSyncedAt'">
-            {{ fmtTime(record.lastSyncedAt) }}
-          </template>
-          <template v-else-if="column.key === 'lastError'">
-            <Tooltip v-if="record.lastError" :title="record.lastError">
-              <Tag color="red" class="max-w-full truncate">
-                {{ record.lastError }}
-              </Tag>
-            </Tooltip>
-            <span v-else class="text-muted-foreground">-</span>
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <Space>
-              <Popconfirm
-                title="将把当前租户下全部用户与组织单元推送到该目标，确定吗？"
-                @confirm="onPushAll(record)"
-              >
-                <Button
-                  :loading="pushingId === record.id"
-                  size="small"
-                  type="link"
-                >
-                  全量推送
-                </Button>
-              </Popconfirm>
-              <Popconfirm
-                title="删除推送目标后，将不再向该下游推送，确定吗？"
-                @confirm="onDelete(record)"
-              >
-                <Button danger size="small" type="link">删除</Button>
-              </Popconfirm>
-            </Space>
-          </template>
+      <Grid>
+        <template #toolbar-tools>
+          <TableAddButton text="新建推送目标" @click="openCreate" />
         </template>
-      </Table>
+        <template #baseUrl="{ row }">
+          <code class="font-mono text-xs">{{ row.baseUrl }}</code>
+        </template>
+        <template #orgUnitId="{ row }">
+          {{ orgUnitName(row.orgUnitId) }}
+        </template>
+        <template #enabled="{ row }">
+          <Switch
+            :checked="row.enabled"
+            @change="(v: any) => onToggleEnabled(row, Boolean(v))"
+          />
+        </template>
+        <template #lastSyncedAt="{ row }">
+          {{ fmtTime(row.lastSyncedAt) }}
+        </template>
+        <template #lastError="{ row }">
+          <Tooltip v-if="row.lastError" :title="row.lastError">
+            <Tag color="red" class="max-w-full truncate">
+              {{ row.lastError }}
+            </Tag>
+          </Tooltip>
+          <span v-else class="text-muted-foreground">-</span>
+        </template>
+        <template #action="{ row }">
+          <TableActions :row="row" :actions="buildRowActions(row)" />
+        </template>
+      </Grid>
     </Card>
 
     <Drawer

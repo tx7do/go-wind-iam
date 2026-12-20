@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { VxeGridProps } from '#/adapter/vxe-table';
 import type { PeriodicTask } from '#/api';
 
 import { onMounted, ref } from 'vue';
@@ -12,12 +13,11 @@ import {
   Card,
   notification,
   Popconfirm,
-  Spin,
   Switch,
-  Table,
   Tag,
 } from 'ant-design-vue';
 
+import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { fetchPeriodicTasks, setPeriodicTaskEnabled } from '#/api';
 import { $t } from '#/locales';
 
@@ -27,35 +27,43 @@ import { $t } from '#/locales';
 const loading = ref(false);
 const toggling = ref<string>('');
 const editable = ref(true);
-const items = ref<PeriodicTask[]>([]);
 
-const columns = [
-  {
-    title: $t('page.periodicTask.colName'),
-    dataIndex: 'name',
-    key: 'name',
-    width: 220,
-  },
-  {
-    title: $t('page.periodicTask.colCron'),
-    dataIndex: 'cron',
-    key: 'cron',
-    width: 140,
-  },
-  {
-    title: $t('page.periodicTask.colDescription'),
-    dataIndex: 'description',
-    key: 'description',
-    ellipsis: true,
-  },
-  { title: $t('page.periodicTask.colEnabled'), key: 'enabled', width: 90 },
-];
+const gridOptions: VxeGridProps<PeriodicTask> = {
+  toolbarConfig: { custom: true, zoom: true },
+  pagerConfig: { enabled: false },
+  rowConfig: { isHover: true, keyField: 'name' },
+  stripe: true,
+  data: [],
+  columns: [
+    {
+      title: $t('page.periodicTask.colName'),
+      field: 'name',
+      width: 220,
+      slots: { default: 'name' },
+    },
+    {
+      title: $t('page.periodicTask.colCron'),
+      field: 'cron',
+      width: 140,
+      slots: { default: 'cron' },
+    },
+    { title: $t('page.periodicTask.colDescription'), field: 'description' },
+    {
+      title: $t('page.periodicTask.colEnabled'),
+      field: 'enabled',
+      width: 90,
+      slots: { default: 'enabled' },
+    },
+  ],
+};
+
+const [Grid, gridApi] = useVbenVxeGrid({ gridOptions });
 
 async function load() {
   loading.value = true;
   try {
     const resp = await fetchPeriodicTasks();
-    items.value = resp.items ?? [];
+    gridApi.setGridOptions({ data: resp.items ?? [] });
     editable.value = resp.editable !== false;
   } catch {
     notification.error({ message: $t('page.periodicTask.loadFailed') });
@@ -69,7 +77,7 @@ async function handleToggle(row: PeriodicTask, checked: boolean) {
   toggling.value = name;
   try {
     const resp = await setPeriodicTaskEnabled(name, checked);
-    items.value = resp.items ?? [];
+    gridApi.setGridOptions({ data: resp.items ?? [] });
     notification.success({
       message: checked
         ? $t('page.periodicTask.enableSuccess')
@@ -103,58 +111,35 @@ onMounted(load);
           type="info"
         />
 
-        <Spin :spinning="loading">
-          <Table
-            v-if="items.length > 0"
-            :columns="columns"
-            :data-source="items"
-            :pagination="false"
-            row-key="name"
-            size="middle"
-          >
-            <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'name'">
-                <div class="flex items-center gap-2">
-                  <span class="font-medium">{{
-                    (record as PeriodicTask).name
-                  }}</span>
-                  <Tag color="default">{{ (record as PeriodicTask).type }}</Tag>
-                </div>
-              </template>
-              <template v-else-if="column.key === 'cron'">
-                <code>{{ (record as PeriodicTask).cron }}</code>
-              </template>
-              <template v-else-if="column.key === 'enabled'">
-                <Popconfirm
-                  v-if="editable"
-                  :title="
-                    (record as PeriodicTask).enabled
-                      ? $t('page.periodicTask.disableConfirm')
-                      : $t('page.periodicTask.enableConfirm')
-                  "
-                  @confirm="
-                    handleToggle(
-                      record as PeriodicTask,
-                      !(record as PeriodicTask).enabled,
-                    )
-                  "
-                >
-                  <Switch
-                    :checked="(record as PeriodicTask).enabled"
-                    :disabled="toggling === (record as PeriodicTask).name"
-                    size="small"
-                  />
-                </Popconfirm>
-                <Switch
-                  v-else
-                  :checked="(record as PeriodicTask).enabled"
-                  disabled
-                  size="small"
-                />
-              </template>
-            </template>
-          </Table>
-        </Spin>
+        <Grid>
+          <template #name="{ row }">
+            <div class="flex items-center gap-2">
+              <span class="font-medium">{{ row.name }}</span>
+              <Tag color="default">{{ row.type }}</Tag>
+            </div>
+          </template>
+          <template #cron="{ row }">
+            <code>{{ row.cron }}</code>
+          </template>
+          <template #enabled="{ row }">
+            <Popconfirm
+              v-if="editable"
+              :title="
+                row.enabled
+                  ? $t('page.periodicTask.disableConfirm')
+                  : $t('page.periodicTask.enableConfirm')
+              "
+              @confirm="handleToggle(row, !row.enabled)"
+            >
+              <Switch
+                :checked="row.enabled"
+                :disabled="toggling === row.name"
+                size="small"
+              />
+            </Popconfirm>
+            <Switch v-else :checked="row.enabled" disabled size="small" />
+          </template>
+        </Grid>
       </Card>
     </div>
   </Page>

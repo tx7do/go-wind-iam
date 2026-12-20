@@ -1,26 +1,22 @@
 <script lang="ts" setup>
+import type { VxeGridProps } from '#/adapter/vxe-table';
 import type { TrustedDevice } from '#/api';
 
-import { ref } from 'vue';
+import { h, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
+import { LucideTrash2 } from '@vben/icons';
 import { $t } from '@vben/locales';
 
-import {
-  Button,
-  Card,
-  notification,
-  Popconfirm,
-  Spin,
-  Table,
-  Tag,
-} from 'ant-design-vue';
+import { Button, Card, notification, Popconfirm, Tag } from 'ant-design-vue';
 
+import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
   listUserTrustedDevicesApi,
   revokeMyTrustedDeviceApi,
   revokeUserTrustedDevicesApi,
 } from '#/api';
+import TableActions, { type TableAction } from '#/components/TableActions.vue';
 
 /**
  * 管理员代管某用户的信任设备（P20 补强,后端 P19 已建 RPC）：
@@ -30,19 +26,67 @@ import {
 const userId = ref<number>(0);
 const userName = ref('');
 const items = ref<TrustedDevice[]>([]);
-const loading = ref(false);
 const revoking = ref(false);
+
+const gridOptions: VxeGridProps<TrustedDevice> = {
+  toolbarConfig: {
+    custom: false,
+    export: false,
+    import: false,
+    refresh: false,
+    zoom: false,
+  },
+  pagerConfig: { enabled: false },
+  rowConfig: { isHover: true, keyField: 'token' },
+  stripe: true,
+  data: [],
+  columns: [
+    {
+      title: $t('page.user.trustedDevice'),
+      field: 'deviceId',
+      slots: { default: 'deviceId' },
+    },
+    {
+      title: $t('page.user.trustedToken'),
+      field: 'tokenPrefix',
+      width: 110,
+      slots: { default: 'tokenPrefix' },
+    },
+    { title: $t('page.user.trustedIp'), field: 'ip', width: 130 },
+    {
+      title: $t('page.user.trustedIssued'),
+      field: 'issuedAt',
+      width: 155,
+      slots: { default: 'issuedAt' },
+    },
+    {
+      title: $t('page.user.trustedExpires'),
+      field: 'expiresAt',
+      width: 155,
+      slots: { default: 'expiresAt' },
+    },
+    {
+      title: $t('ui.table.action'),
+      field: 'action',
+      width: 100,
+      slots: { default: 'action' },
+    },
+  ],
+};
+
+const [Grid, gridApi] = useVbenVxeGrid({ gridOptions });
 
 async function load() {
   if (userId.value <= 0) return;
-  loading.value = true;
+  gridApi.setLoading(true);
   try {
     const resp = await listUserTrustedDevicesApi(String(userId.value));
     items.value = resp;
+    gridApi.setGridOptions({ data: resp ?? [] });
   } catch {
     notification.error({ message: $t('page.user.trustedLoadFailed') });
   } finally {
-    loading.value = false;
+    gridApi.setLoading(false);
   }
 }
 
@@ -72,19 +116,18 @@ async function revokeAll() {
   }
 }
 
-const columns = [
-  {
-    title: $t('page.user.trustedDevice'),
-    dataIndex: 'deviceId',
-    key: 'deviceId',
-    ellipsis: true,
-  },
-  { title: $t('page.user.trustedToken'), dataIndex: 'tokenPrefix', width: 110 },
-  { title: $t('page.user.trustedIp'), dataIndex: 'ip', width: 130 },
-  { title: $t('page.user.trustedIssued'), dataIndex: 'issuedAt', width: 155 },
-  { title: $t('page.user.trustedExpires'), dataIndex: 'expiresAt', width: 155 },
-  { title: $t('ui.table.action'), key: 'action', width: 100 },
-];
+function buildRowActions(): TableAction[] {
+  return [
+    {
+      key: 'revoke',
+      label: $t('page.user.trustedRevoke'),
+      icon: h(LucideTrash2),
+      danger: true,
+      confirm: { title: $t('page.user.trustedRevokeConfirm') },
+      onClick: revokeOne,
+    },
+  ];
+}
 
 function fmt(v?: string): string {
   if (!v) return '-';
@@ -97,6 +140,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   onOpenChange(isOpen) {
     if (!isOpen) {
       items.value = [];
+      gridApi.setGridOptions({ data: [] });
       return;
     }
     const data = drawerApi.getData<{
@@ -129,51 +173,19 @@ const [Drawer, drawerApi] = useVbenDrawer({
         </Popconfirm>
       </template>
 
-      <Spin :spinning="loading">
-        <Table
-          v-if="items.length > 0"
-          :columns="columns"
-          :data-source="items"
-          :pagination="false"
-          :scroll="{ x: 800 }"
-          row-key="token"
-          size="middle"
-        >
-          <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'deviceId'">
-              {{
-                (record as TrustedDevice).deviceId ||
-                $t('page.user.trustedNoDevice')
-              }}
-            </template>
-            <template v-else-if="column.key === 'tokenPrefix'">
-              <Tag color="default">
-                {{ (record as TrustedDevice).tokenPrefix }}…
-              </Tag>
-            </template>
-            <template v-else-if="column.key === 'issuedAt'">
-              {{ fmt((record as TrustedDevice).issuedAt) }}
-            </template>
-            <template v-else-if="column.key === 'expiresAt'">
-              {{ fmt((record as TrustedDevice).expiresAt) }}
-            </template>
-            <template v-else-if="column.key === 'action'">
-              <Popconfirm
-                :title="$t('page.user.trustedRevokeConfirm')"
-                @confirm="revokeOne(record as TrustedDevice)"
-              >
-                <Button danger size="small" type="link">
-                  {{ $t('page.user.trustedRevoke') }}
-                </Button>
-              </Popconfirm>
-            </template>
-          </template>
-        </Table>
-        <a-empty
-          v-else-if="!loading"
-          :description="$t('page.user.trustedEmpty')"
-        />
-      </Spin>
+      <Grid>
+        <template #deviceId="{ row }">
+          {{ row.deviceId || $t('page.user.trustedNoDevice') }}
+        </template>
+        <template #tokenPrefix="{ row }">
+          <Tag color="default">{{ row.tokenPrefix }}…</Tag>
+        </template>
+        <template #issuedAt="{ row }">{{ fmt(row.issuedAt) }}</template>
+        <template #expiresAt="{ row }">{{ fmt(row.expiresAt) }}</template>
+        <template #action="{ row }">
+          <TableActions :row="row" :actions="buildRowActions()" />
+        </template>
+      </Grid>
     </Card>
   </Drawer>
 </template>

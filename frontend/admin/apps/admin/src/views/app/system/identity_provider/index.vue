@@ -1,71 +1,31 @@
 <script lang="ts" setup>
+import type { VxeGridProps } from '#/adapter/vxe-table';
 import type { IdentityProvider } from '#/generated/api/admin/service/v1';
 
-import { onMounted, ref } from 'vue';
+import { h, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
+import { LucideFilePenLine, LucideTrash2 } from '@vben/icons';
 
-import {
-  Button,
-  Card,
-  message,
-  Popconfirm,
-  Space,
-  Switch,
-  Table,
-  Tag,
-} from 'ant-design-vue';
+import { Card, message, Switch, Tag } from 'ant-design-vue';
 
+import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
   createProviderApi,
   deleteProviderApi,
   listProvidersApi,
   updateProviderApi,
 } from '#/api/composables';
+import TableActions, { type TableAction } from '#/components/TableActions.vue';
+import TableAddButton from '#/components/TableAddButton.vue';
 import { $t } from '#/locales';
 
 import ProviderDrawer from './provider-drawer.vue';
 
 defineOptions({ name: 'IdentityProviderManagement' });
 
-const loading = ref(false);
-const providers = ref<IdentityProvider[]>([]);
 const drawerOpen = ref(false);
 const editing = ref<IdentityProvider | null>(null);
-
-const columns = [
-  {
-    title: $t('page.identityProvider.name'),
-    dataIndex: 'name',
-    key: 'name',
-    width: 160,
-  },
-  {
-    title: $t('page.identityProvider.displayName'),
-    dataIndex: 'displayName',
-    key: 'displayName',
-    width: 160,
-  },
-  {
-    title: $t('page.identityProvider.type'),
-    dataIndex: 'type',
-    key: 'type',
-    width: 110,
-  },
-  {
-    title: $t('page.identityProvider.enabled'),
-    dataIndex: 'enabled',
-    key: 'enabled',
-    width: 90,
-  },
-  {
-    title: $t('page.identityProvider.sortOrder'),
-    dataIndex: 'sortOrder',
-    key: 'sortOrder',
-    width: 80,
-  },
-  { title: $t('ui.table.action'), key: 'action', width: 180 },
-];
 
 const typeColor: Record<string, string> = {
   ldap: 'orange',
@@ -87,22 +47,62 @@ function typeToName(type?: string): string {
   return typeLabel[type] ?? type;
 }
 
-async function loadProviders() {
-  loading.value = true;
-  try {
-    providers.value = await listProvidersApi();
-  } finally {
-    loading.value = false;
-  }
-}
+const gridOptions: VxeGridProps<IdentityProvider> = {
+  toolbarConfig: { custom: true, refresh: true, zoom: true },
+  pagerConfig: { enabled: false },
+  rowConfig: { isHover: true, keyField: 'id' },
+  stripe: true,
+  // 全量小列表：整表取回后走 proxy 返回形状，开关/删除后 reload 复用同一链路
+  proxyConfig: {
+    ajax: {
+      query: async () => {
+        const items = await listProvidersApi();
+        return { items: items ?? [], total: items?.length ?? 0 };
+      },
+    },
+  },
+  columns: [
+    { title: $t('page.identityProvider.name'), field: 'name', width: 160 },
+    {
+      title: $t('page.identityProvider.displayName'),
+      field: 'displayName',
+      width: 160,
+    },
+    {
+      title: $t('page.identityProvider.type'),
+      field: 'type',
+      width: 110,
+      slots: { default: 'type' },
+    },
+    {
+      title: $t('page.identityProvider.enabled'),
+      field: 'enabled',
+      width: 90,
+      slots: { default: 'enabled' },
+    },
+    {
+      title: $t('page.identityProvider.sortOrder'),
+      field: 'sortOrder',
+      width: 80,
+    },
+    {
+      title: $t('ui.table.action'),
+      field: 'action',
+      width: 180,
+      slots: { default: 'action' },
+    },
+  ],
+};
+
+const [Grid, gridApi] = useVbenVxeGrid({ gridOptions });
 
 function openCreate() {
   editing.value = null;
   drawerOpen.value = true;
 }
 
-function openEdit(record: any) {
-  editing.value = record;
+function openEdit(row: any) {
+  editing.value = row;
   drawerOpen.value = true;
 }
 
@@ -131,83 +131,82 @@ async function onSubmitted(payload: {
     message.success($t('page.identityProvider.created'));
   }
   drawerOpen.value = false;
-  await loadProviders();
+  await gridApi.reload();
 }
 
-async function onToggleEnabled(record: any, checked: boolean) {
+async function onToggleEnabled(row: any, checked: boolean) {
   await updateProviderApi({
-    config: record.config,
-    displayName: record.displayName,
+    config: row.config,
+    displayName: row.displayName,
     enabled: checked,
-    iconUrl: record.iconUrl,
-    id: record.id,
-    sortOrder: record.sortOrder ?? 0,
+    iconUrl: row.iconUrl,
+    id: row.id,
+    sortOrder: row.sortOrder ?? 0,
   });
   message.success(
     checked
       ? $t('page.identityProvider.enabledOn')
       : $t('page.identityProvider.enabledOff'),
   );
-  await loadProviders();
+  await gridApi.reload();
 }
 
-async function onDelete(record: any) {
-  await deleteProviderApi(record.id ?? '');
+async function onDelete(row: any) {
+  await deleteProviderApi(row.id ?? '');
   message.success($t('page.identityProvider.deleted'));
-  await loadProviders();
+  await gridApi.reload();
 }
 
-onMounted(loadProviders);
+/* 操作列描述符：编辑行内、删除 Popconfirm 确认（TableActions 统一定式） */
+function buildRowActions(): TableAction[] {
+  return [
+    {
+      key: 'edit',
+      label: $t('common.edit'),
+      icon: h(LucideFilePenLine),
+      onClick: openEdit,
+    },
+    {
+      key: 'delete',
+      label: $t('common.delete'),
+      icon: h(LucideTrash2),
+      danger: true,
+      confirm: { title: $t('page.identityProvider.deleteConfirm') },
+      onClick: onDelete,
+    },
+  ];
+}
 </script>
 
 <template>
   <Page :title="$t('page.identityProvider.moduleName')">
     <Card>
-      <div class="mb-4 flex items-center justify-between">
-        <span class="text-muted-foreground text-sm">
-          {{ $t('page.identityProvider.description') }}
-        </span>
-        <Button type="primary" @click="openCreate">
-          {{ $t('page.identityProvider.create') }}
-        </Button>
-      </div>
+      <p class="text-muted-foreground mb-3 text-sm">
+        {{ $t('page.identityProvider.description') }}
+      </p>
 
-      <Table
-        :columns="columns"
-        :data-source="providers"
-        :loading="loading"
-        :pagination="false"
-        row-key="id"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'type'">
-            <Tag :color="typeColor[record.type] ?? 'default'">
-              {{ typeToName(record.type) }}
-            </Tag>
-          </template>
-          <template v-else-if="column.key === 'enabled'">
-            <Switch
-              :checked="record.enabled"
-              @change="(v: any) => onToggleEnabled(record, Boolean(v))"
-            />
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <Space>
-              <Button size="small" type="link" @click="openEdit(record)">
-                {{ $t('common.edit') }}
-              </Button>
-              <Popconfirm
-                :title="$t('page.identityProvider.deleteConfirm')"
-                @confirm="onDelete(record)"
-              >
-                <Button danger size="small" type="link">
-                  {{ $t('common.delete') }}
-                </Button>
-              </Popconfirm>
-            </Space>
-          </template>
+      <Grid>
+        <template #toolbar-tools>
+          <TableAddButton
+            :text="$t('page.identityProvider.create')"
+            @click="openCreate"
+          />
         </template>
-      </Table>
+        <template #type="{ row }">
+          <Tag :color="typeColor[row.type] ?? 'default'">
+            {{ typeToName(row.type) }}
+          </Tag>
+        </template>
+        <template #enabled="{ row }">
+          <Switch
+            :checked="row.enabled"
+            @change="(v: any) => onToggleEnabled(row, Boolean(v))"
+          />
+        </template>
+        <template #action="{ row }">
+          <TableActions :row="row" :actions="buildRowActions()" />
+        </template>
+      </Grid>
     </Card>
 
     <ProviderDrawer

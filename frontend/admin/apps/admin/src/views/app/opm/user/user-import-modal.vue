@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { VxeGridProps } from '#/adapter/vxe-table';
 import type { identityservicev1_User as User } from '#/generated/api/admin/service/v1';
 
 import { computed, onMounted, ref } from 'vue';
@@ -13,11 +14,11 @@ import {
   Modal,
   Select,
   Space,
-  Table,
   Tag,
   Upload,
 } from 'ant-design-vue';
 
+import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { batchCreateUsersApi, fetchListRoles, PaginationQuery } from '#/api';
 import { useUserViewStore } from '#/views/app/opm/user/user-view.state';
 
@@ -56,16 +57,45 @@ const result = ref<{
   total: number;
 } | null>(null);
 
-const previewColumns = [
-  { title: '用户名', dataIndex: 'username', key: 'username' },
-  { title: '密码', dataIndex: 'password', key: 'password' },
-  { title: '昵称', dataIndex: 'nickname', key: 'nickname' },
-  { title: '姓名', dataIndex: 'realname', key: 'realname' },
-  { title: '邮箱', dataIndex: 'email', key: 'email' },
-  { title: '手机号', dataIndex: 'mobile', key: 'mobile' },
-  { title: '性别', dataIndex: 'gender', key: 'gender' },
-  { title: '备注', dataIndex: 'description', key: 'description' },
-];
+// CSV 预览：本地数据走 proxy 形状做客户端分页（每页 5 行，与原行为一致）
+const previewGridOptions: VxeGridProps<Record<string, string>> = {
+  toolbarConfig: {
+    custom: false,
+    export: false,
+    import: false,
+    refresh: false,
+    zoom: false,
+  },
+  pagerConfig: { pageSize: 5 },
+  rowConfig: { isHover: true },
+  stripe: true,
+  proxyConfig: {
+    ajax: {
+      query: async ({ page }) => {
+        const all = rows.value;
+        const start = (page.currentPage - 1) * page.pageSize;
+        return {
+          items: all.slice(start, start + page.pageSize),
+          total: all.length,
+        };
+      },
+    },
+  },
+  columns: [
+    { title: '用户名', field: 'username' },
+    { title: '密码', field: 'password' },
+    { title: '昵称', field: 'nickname' },
+    { title: '姓名', field: 'realname' },
+    { title: '邮箱', field: 'email' },
+    { title: '手机号', field: 'mobile' },
+    { title: '性别', field: 'gender' },
+    { title: '备注', field: 'description' },
+  ],
+};
+
+const [PreviewGrid, previewGridApi] = useVbenVxeGrid({
+  gridOptions: previewGridOptions,
+});
 
 const rolePlaceholder = computed(() => $t('page.user.form.role') || '角色');
 
@@ -155,6 +185,8 @@ function readFile(file: File) {
     });
     parseErrors.value = errors;
     rows.value = parsed;
+    // 重新解析后回第一页刷新预览
+    void previewGridApi.query();
   });
   reader.readAsText(file, 'utf8');
 }
@@ -298,15 +330,7 @@ function close() {
         </template>
       </Alert>
 
-      <Table
-        v-if="rows.length > 0"
-        :columns="previewColumns"
-        :data-source="rows"
-        :pagination="{ pageSize: 5, showSizeChanger: false }"
-        :scroll="{ x: 720 }"
-        row-key="username"
-        size="small"
-      />
+      <PreviewGrid v-if="rows.length > 0" class="w-full" />
 
       <Descriptions v-if="result" bordered :column="3" size="small">
         <Descriptions.Item label="总行数">{{ result.total }}</Descriptions.Item>

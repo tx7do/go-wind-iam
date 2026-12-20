@@ -1,9 +1,11 @@
 <script lang="ts" setup>
+import type { VxeGridProps } from '#/adapter/vxe-table';
 import type { ScimToken } from '#/generated/api/admin/service/v1';
 
-import { computed, onMounted, ref } from 'vue';
+import { computed, h, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
+import { LucideTrash2 } from '@vben/icons';
 
 import {
   Alert,
@@ -15,22 +17,19 @@ import {
   FormItem,
   Input,
   message,
-  Popconfirm,
-  Space,
-  Table,
   Tag,
 } from 'ant-design-vue';
 
+import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
   createScimTokenApi,
   deleteScimTokenApi,
   listScimTokensApi,
 } from '#/api/composables';
+import TableActions, { type TableAction } from '#/components/TableActions.vue';
+import TableAddButton from '#/components/TableAddButton.vue';
 
 defineOptions({ name: 'ScimTokenManagement' });
-
-const loading = ref(false);
-const tokens = ref<ScimToken[]>([]);
 
 // ── 新建令牌抽屉 ──
 const drawerOpen = ref(false);
@@ -43,21 +42,6 @@ const createForm = ref<{ expiresAt: string | undefined; name: string }>({
 // ── 明文令牌一次性展示 ──
 const plainToken = ref('');
 const plainTokenVisible = ref(false);
-
-const columns = [
-  { title: '名称', dataIndex: 'name', key: 'name', width: 180 },
-  {
-    title: '令牌前缀',
-    dataIndex: 'tokenPrefix',
-    key: 'tokenPrefix',
-    width: 160,
-  },
-  { title: '状态', dataIndex: 'enabled', key: 'enabled', width: 100 },
-  { title: '最后使用', dataIndex: 'lastUsedAt', key: 'lastUsedAt', width: 170 },
-  { title: '过期时间', dataIndex: 'expiresAt', key: 'expiresAt', width: 170 },
-  { title: '创建时间', dataIndex: 'createdAt', key: 'createdAt', width: 170 },
-  { title: '操作', key: 'action', width: 110 },
-];
 
 /** 展示用时间：proto 时间戳经 protojson 是字符串，空值显示 - */
 function fmtTime(v: unknown) {
@@ -82,13 +66,80 @@ function statusTag(t: Record<string, any>): { color: string; text: string } {
   return { color: 'green', text: '启用中' };
 }
 
-async function loadTokens() {
-  loading.value = true;
-  try {
-    tokens.value = await listScimTokensApi();
-  } finally {
-    loading.value = false;
-  }
+const gridOptions: VxeGridProps<ScimToken> = {
+  toolbarConfig: { custom: true, refresh: true, zoom: true },
+  pagerConfig: { enabled: false },
+  rowConfig: { isHover: true, keyField: 'id' },
+  stripe: true,
+  // 全量小列表：整表取回后走 proxy 返回形状，刷新/删除后 reload 复用同一链路
+  proxyConfig: {
+    ajax: {
+      query: async () => {
+        const items = await listScimTokensApi();
+        return { items: items ?? [], total: items?.length ?? 0 };
+      },
+    },
+  },
+  columns: [
+    { title: '名称', field: 'name', width: 180 },
+    {
+      title: '令牌前缀',
+      field: 'tokenPrefix',
+      width: 160,
+      slots: { default: 'tokenPrefix' },
+    },
+    {
+      title: '状态',
+      field: 'enabled',
+      width: 100,
+      slots: { default: 'enabled' },
+    },
+    {
+      title: '最后使用',
+      field: 'lastUsedAt',
+      width: 170,
+      slots: { default: 'lastUsedAt' },
+    },
+    {
+      title: '过期时间',
+      field: 'expiresAt',
+      width: 170,
+      slots: { default: 'expiresAt' },
+    },
+    {
+      title: '创建时间',
+      field: 'createdAt',
+      width: 170,
+      slots: { default: 'createdAt' },
+    },
+    {
+      title: '操作',
+      field: 'action',
+      width: 110,
+      slots: { default: 'action' },
+    },
+  ],
+};
+
+const [Grid, gridApi] = useVbenVxeGrid({ gridOptions });
+
+async function onDelete(row: Record<string, any>) {
+  await deleteScimTokenApi(row.id ?? '');
+  message.success('令牌已删除，使用该令牌的 SCIM 客户端将无法继续同步');
+  await gridApi.reload();
+}
+
+function buildRowActions(): TableAction[] {
+  return [
+    {
+      key: 'delete',
+      label: '删除',
+      icon: h(LucideTrash2),
+      danger: true,
+      confirm: { title: '删除令牌后使用它的 SCIM 客户端将无法同步，确定吗？' },
+      onClick: onDelete,
+    },
+  ];
 }
 
 function openCreate() {
@@ -113,7 +164,7 @@ async function onCreate() {
     plainTokenVisible.value = true;
     drawerOpen.value = false;
     message.success('SCIM 令牌已创建');
-    await loadTokens();
+    await gridApi.reload();
   } finally {
     creating.value = false;
   }
@@ -128,33 +179,22 @@ async function onCopyPlainToken() {
   }
 }
 
-async function onDelete(record: Record<string, any>) {
-  await deleteScimTokenApi(record.id ?? '');
-  message.success('令牌已删除，使用该令牌的 SCIM 客户端将无法继续同步');
-  await loadTokens();
-}
-
 /** 从令牌列表里取回当前行（刷新后保留引用不失效） */
 const plainTokenHint = computed(
   () => plainToken.value && plainTokenVisible.value,
 );
-
-onMounted(loadTokens);
 </script>
 
 <template>
   <Page title="SCIM 令牌">
     <Card>
-      <div class="mb-4 flex items-center justify-between">
-        <span class="text-muted-foreground text-sm">
-          企业目录同步（Okta / Azure AD / Entra ID）客户端凭证。SCIM
-          客户端带上令牌访问 <code>/scim/v2/Users</code>、
-          <code>/scim/v2/Groups</code>；明文令牌只在创建时返回一次。
-        </span>
-        <Button type="primary" @click="openCreate">新建令牌</Button>
-      </div>
+      <p class="text-muted-foreground mb-3 text-sm">
+        企业目录同步（Okta / Azure AD / Entra ID）客户端凭证。SCIM
+        客户端带上令牌访问 <code>/scim/v2/Users</code>、
+        <code>/scim/v2/Groups</code>；明文令牌只在创建时返回一次。
+      </p>
 
-      <Alert v-if="plainTokenHint" class="mb-4" show-icon type="success">
+      <Alert v-if="plainTokenHint" class="mb-3" show-icon type="success">
         <template #message>
           <span class="font-medium">
             令牌已创建，请立即复制保存（仅展示一次）
@@ -177,43 +217,27 @@ onMounted(loadTokens);
         </template>
       </Alert>
 
-      <Table
-        :columns="columns"
-        :data-source="tokens"
-        :loading="loading"
-        :pagination="false"
-        row-key="id"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'tokenPrefix'">
-            <code class="font-mono text-sm">{{ record.tokenPrefix }}…</code>
-          </template>
-          <template v-else-if="column.key === 'enabled'">
-            <Tag :color="statusTag(record).color">
-              {{ statusTag(record).text }}
-            </Tag>
-          </template>
-          <template v-else-if="column.key === 'lastUsedAt'">
-            {{ fmtTime(record.lastUsedAt) }}
-          </template>
-          <template v-else-if="column.key === 'expiresAt'">
-            {{ record.expiresAt ? fmtTime(record.expiresAt) : '永不过期' }}
-          </template>
-          <template v-else-if="column.key === 'createdAt'">
-            {{ fmtTime(record.createdAt) }}
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <Space>
-              <Popconfirm
-                title="删除令牌后使用它的 SCIM 客户端将无法同步，确定吗？"
-                @confirm="onDelete(record)"
-              >
-                <Button danger size="small" type="link">删除</Button>
-              </Popconfirm>
-            </Space>
-          </template>
+      <Grid>
+        <template #toolbar-tools>
+          <TableAddButton text="新建令牌" @click="openCreate" />
         </template>
-      </Table>
+        <template #tokenPrefix="{ row }">
+          <code class="font-mono text-sm">{{ row.tokenPrefix }}…</code>
+        </template>
+        <template #enabled="{ row }">
+          <Tag :color="statusTag(row).color">{{ statusTag(row).text }}</Tag>
+        </template>
+        <template #lastUsedAt="{ row }">
+          {{ fmtTime(row.lastUsedAt) }}
+        </template>
+        <template #expiresAt="{ row }">
+          {{ row.expiresAt ? fmtTime(row.expiresAt) : '永不过期' }}
+        </template>
+        <template #createdAt="{ row }">{{ fmtTime(row.createdAt) }}</template>
+        <template #action="{ row }">
+          <TableActions :row="row" :actions="buildRowActions()" />
+        </template>
+      </Grid>
     </Card>
 
     <Drawer

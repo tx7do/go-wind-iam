@@ -31,12 +31,7 @@ import HookConfigDrawer from './hook-config-drawer.vue';
 const overview = ref<HookOverview | null>(null);
 const history = ref<HookHistoryRow[]>([]);
 // 持久化派发记录（sys_hook_deliveries,跨重启可回溯;按事件类型过滤分页）
-const deliveries = ref<HookDeliveryRow[]>([]);
-const deliveriesTotal = ref(0);
-const deliveriesLoading = ref(false);
 const deliveryEventType = ref('');
-const deliveryPage = ref(1);
-const deliveryPageSize = 10;
 const configs = ref<HookConfigRow[]>([]);
 const editable = ref(true);
 const loading = ref(false);
@@ -61,31 +56,71 @@ async function loadAll() {
 }
 
 // ── 持久化派发记录 ──
-async function loadDeliveries() {
-  deliveriesLoading.value = true;
-  try {
-    const resp = await fetchHookDeliveries(
-      deliveryEventType.value.trim(),
-      deliveryPage.value,
-      deliveryPageSize,
-    );
-    deliveries.value = resp.items ?? [];
-    deliveriesTotal.value = Number(resp.total ?? 0);
-  } catch {
-    notification.error({ message: $t('page.hook.loadDeliveriesFailed') });
-  } finally {
-    deliveriesLoading.value = false;
-  }
-}
+const deliveryGridOptions: VxeGridProps<HookDeliveryRow> = {
+  toolbarConfig: {
+    custom: false,
+    export: false,
+    import: false,
+    refresh: false,
+    zoom: false,
+  },
+  pagerConfig: {},
+  rowConfig: { isHover: true, keyField: 'id' },
+  stripe: true,
+  proxyConfig: {
+    ajax: {
+      query: async ({ page }) => {
+        const resp = await fetchHookDeliveries(
+          deliveryEventType.value.trim(),
+          page.currentPage,
+          page.pageSize,
+        );
+        return { items: resp.items ?? [], total: Number(resp.total ?? 0) };
+      },
+    },
+  },
+  columns: [
+    {
+      title: $t('page.hook.colTime'),
+      field: 'createdAt',
+      width: 160,
+      slots: { default: 'deliveryCreatedAt' },
+    },
+    { title: $t('page.hook.colEventType'), field: 'eventType', width: 150 },
+    { title: $t('page.hook.colAction'), field: 'action', width: 150 },
+    { title: $t('page.hook.colActor'), field: 'actorId', width: 100 },
+    { title: $t('page.hook.colSubject'), field: 'subjectId', width: 100 },
+    { title: $t('page.hook.colDuration'), field: 'durationMs', width: 100 },
+    {
+      title: $t('page.hook.colSuccess'),
+      field: 'success',
+      width: 90,
+      slots: { default: 'deliverySuccess' },
+    },
+    {
+      title: $t('page.hook.colError'),
+      field: 'error',
+      slots: { default: 'deliveryError' },
+    },
+  ],
+};
+
+const [DeliveryGrid, deliveryGridApi] = useVbenVxeGrid({
+  gridOptions: deliveryGridOptions,
+});
 
 function searchDeliveries() {
-  deliveryPage.value = 1;
-  loadDeliveries();
+  // 回第一页查
+  void deliveryGridApi.query();
+}
+
+function refreshDeliveries() {
+  // 保持当前页刷新
+  void deliveryGridApi.reload();
 }
 
 onMounted(() => {
   loadAll();
-  loadDeliveries();
 });
 
 // ── 按动作统计 ──
@@ -146,22 +181,6 @@ const historyGridOptions: VxeGridProps<HookHistoryRow> = {
     },
   ],
 };
-
-const deliveryColumns = [
-  {
-    title: $t('page.hook.colTime'),
-    dataIndex: 'createdAt',
-    key: 'createdAt',
-    width: 160,
-  },
-  { title: $t('page.hook.colEventType'), dataIndex: 'eventType', width: 150 },
-  { title: $t('page.hook.colAction'), dataIndex: 'action', width: 150 },
-  { title: $t('page.hook.colActor'), dataIndex: 'actorId', width: 100 },
-  { title: $t('page.hook.colSubject'), dataIndex: 'subjectId', width: 100 },
-  { title: $t('page.hook.colDuration'), dataIndex: 'durationMs', width: 100 },
-  { title: $t('page.hook.colSuccess'), key: 'success', width: 90 },
-  { title: $t('page.hook.colError'), key: 'error', ellipsis: true },
-];
 
 const [HistoryGrid, historyGridApi] = useVbenVxeGrid({
   gridOptions: historyGridOptions,
@@ -406,50 +425,28 @@ function statsColor(stat: HookActionStatRow) {
           <Button size="small" type="primary" @click="searchDeliveries">
             {{ $t('page.hook.search') }}
           </Button>
-          <Button size="small" @click="loadDeliveries">
+          <Button size="small" @click="refreshDeliveries">
             <LucideRefreshCw class="mr-1" />
             {{ $t('page.hook.refresh') }}
           </Button>
         </div>
-        <a-table
-          :columns="deliveryColumns"
-          :data-source="deliveries"
-          :loading="deliveriesLoading"
-          :pagination="{
-            current: deliveryPage,
-            pageSize: deliveryPageSize,
-            total: deliveriesTotal,
-            showSizeChanger: false,
-            onChange: (p: number) => {
-              deliveryPage = p;
-              loadDeliveries();
-            },
-          }"
-          row-key="id"
-          size="middle"
-        >
-          <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'createdAt'">
-              {{ (record as HookDeliveryRow).createdAt || '-' }}
-            </template>
-            <template v-else-if="column.key === 'success'">
-              <Tag
-                :color="(record as HookDeliveryRow).success ? 'green' : 'red'"
-              >
-                {{
-                  (record as HookDeliveryRow).success
-                    ? $t('page.hook.deliverOk')
-                    : $t('page.hook.deliverFail')
-                }}
-              </Tag>
-            </template>
-            <template v-else-if="column.key === 'error'">
-              <span :title="(record as HookDeliveryRow).error">
-                {{ (record as HookDeliveryRow).error || '-' }}
-              </span>
-            </template>
+        <DeliveryGrid>
+          <template #deliveryCreatedAt="{ row }">
+            {{ row.createdAt || '-' }}
           </template>
-        </a-table>
+          <template #deliverySuccess="{ row }">
+            <Tag :color="row.success ? 'green' : 'red'">
+              {{
+                row.success
+                  ? $t('page.hook.deliverOk')
+                  : $t('page.hook.deliverFail')
+              }}
+            </Tag>
+          </template>
+          <template #deliveryError="{ row }">
+            <span :title="row.error">{{ row.error || '-' }}</span>
+          </template>
+        </DeliveryGrid>
       </Card>
 
       <ConfigDrawer />

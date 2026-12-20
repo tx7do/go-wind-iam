@@ -914,8 +914,20 @@
     "redirectUrisHint": "Callback URLs for the authorization code flow, exact match; one per line, press Enter to add",
     "grantTypes": "Grant Types",
     "grantTypesHint": "OAuth flows granted to this app: authorization_code + refresh_token is the common pair; client_credentials fits server-to-server API calls",
+    "grantTypeDesc": {
+      "authorization_code": "Authorization Code (standard web / mobile flow)",
+      "refresh_token": "Refresh Token (renew access_token)",
+      "client_credentials": "Client Credentials (server-to-server)"
+    },
     "scopes": "Requestable Scopes",
     "scopesHint": "Always include openid; add others as needed. Custom scopes allowed",
+    "scopeDesc": {
+      "openid": "Authentication (returns id_token)",
+      "profile": "Basic profile (nickname, avatar, …)",
+      "email": "Email address",
+      "phone": "Phone number",
+      "offline_access": "Offline access (issues refresh token)"
+    },
     "backchannelLogoutUri": "Back-Channel Logout URI",
     "backchannelLogoutUriHint": "The server POSTs a logout_token here when a user logs out (optional)",
     "status": "Status",

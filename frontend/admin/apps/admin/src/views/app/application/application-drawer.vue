@@ -52,6 +52,17 @@ const title = computed(() =>
     : $t('page.application.edit'),
 );
 
+// 下拉项右侧的中文说明：已知值走词条，自定义输入值（tags 模式）留空
+function grantTypeDesc(value: string): string {
+  const key = `page.application.grantTypeDesc.${value}`;
+  return $t(key) === key ? '' : $t(key);
+}
+
+function scopeDesc(value: string): string {
+  const key = `page.application.scopeDesc.${value}`;
+  return $t(key) === key ? '' : $t(key);
+}
+
 const [Drawer, drawerApi] = useVbenDrawer({
   onConfirm: () => handleSave(),
   onOpenChange(isOpen: boolean) {
@@ -188,6 +199,8 @@ async function handleSave() {
           :label="$t('page.application.grantTypes')"
           required
         >
+          <!-- OAuth grant type 是协议字面量：值/已选 Tag 保持原样（与 Discovery、
+               token 请求报文、规范文档对齐），中文说明只在下拉项右侧辅助理解 -->
           <a-select
             v-model:value="form.grantTypes"
             mode="multiple"
@@ -195,7 +208,16 @@ async function handleSave() {
               APPLICATION_GRANT_TYPES.map((v) => ({ label: v, value: v }))
             "
             :placeholder="$t('ui.placeholder.select')"
-          />
+          >
+            <template #option="{ value }">
+              <div class="flex items-baseline justify-between gap-3">
+                <span class="font-mono text-xs">{{ value }}</span>
+                <span class="text-muted-foreground text-xs">
+                  {{ grantTypeDesc(value) }}
+                </span>
+              </div>
+            </template>
+          </a-select>
         </a-form-item>
 
         <a-form-item
@@ -207,7 +229,16 @@ async function handleSave() {
             mode="tags"
             :options="APPLICATION_SCOPES.map((v) => ({ label: v, value: v }))"
             :placeholder="$t('ui.placeholder.select')"
-          />
+          >
+            <template #option="{ value }">
+              <div class="flex items-baseline justify-between gap-3">
+                <span class="font-mono text-xs">{{ value }}</span>
+                <span class="text-muted-foreground text-xs">
+                  {{ scopeDesc(value) }}
+                </span>
+              </div>
+            </template>
+          </a-select>
         </a-form-item>
 
         <a-form-item

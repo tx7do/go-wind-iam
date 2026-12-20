@@ -930,8 +930,20 @@
     "redirectUrisHint": "授权码流程的回调地址，精确匹配；每行一条，回车追加",
     "grantTypes": "授权类型",
     "grantTypesHint": "开放给该应用的授权流程：授权码 + 刷新令牌为常规组合；client_credentials 适用于纯服务端 API 调用",
+    "grantTypeDesc": {
+      "authorization_code": "授权码模式（Web / 移动应用标准流程）",
+      "refresh_token": "刷新令牌（续期 access_token）",
+      "client_credentials": "客户端凭证（纯服务端 API 调用）"
+    },
     "scopes": "可申请 Scope",
     "scopesHint": "openid 必含，其余按需开放；可输入自定义 scope",
+    "scopeDesc": {
+      "openid": "身份认证（返回 id_token）",
+      "profile": "基本资料（昵称、头像等）",
+      "email": "邮箱地址",
+      "phone": "手机号",
+      "offline_access": "离线访问（签发刷新令牌）"
+    },
     "backchannelLogoutUri": "登出通知地址",
     "backchannelLogoutUriHint": "用户登出时服务端向此地址 POST logout_token（可空）",
     "status": "状态",

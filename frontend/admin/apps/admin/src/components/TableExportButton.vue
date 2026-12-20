@@ -82,7 +82,7 @@ async function handleMenuClick(info: { key: number | string }) {
 
 <template>
   <a-dropdown>
-    <a-button class="mr-2" :loading="exporting">
+    <a-button :loading="exporting">
       {{ $t('ui.button.exportAll') }}
     </a-button>
     <template #overlay>

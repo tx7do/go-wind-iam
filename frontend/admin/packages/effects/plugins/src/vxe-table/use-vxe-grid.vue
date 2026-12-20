@@ -388,7 +388,15 @@ onUnmounted(() => {
         :key="slotName"
         #[slotName]="slotProps"
       >
-        <slot :name="slotName" v-bind="slotProps"></slot>
+        <!-- 页面自定义工具：包进带 gap 的 flex 容器——多按钮（导出/导入/检查/新增…）
+             不再互相贴死，页面侧无需各自加 margin -->
+        <div
+          v-if="slotName === TOOLBAR_TOOLS"
+          class="flex flex-wrap items-center gap-x-2"
+        >
+          <slot :name="slotName" v-bind="slotProps"></slot>
+        </div>
+        <slot v-else :name="slotName" v-bind="slotProps"></slot>
         <!-- 默认工具（下载/刷新/全屏/列设置）：vben 化按钮 + VbenTooltip 样式化提示，
              替代 vxe 内建钮的原生 title；点击经 commitProxy 与原内建行为一致 -->
         <div
@@ -419,7 +427,7 @@ onUnmounted(() => {
         <div
           v-if="formOptions"
           v-show="showSearchForm !== false"
-          class="relative rounded py-3 px-1.5 pb-4"
+          class="relative rounded px-1.5 py-3 pb-4"
         >
           <slot name="form">
             <Form>

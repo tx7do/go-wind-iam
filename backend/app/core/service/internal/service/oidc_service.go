@@ -34,6 +34,9 @@ import (
 
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
+	"os"
+	"path/filepath"
+	"gopkg.in/yaml.v3"
 )
 
 // OidcService OIDC Provider 协议流程服务。
@@ -404,10 +407,11 @@ func (s *OidcService) hasBackendAccess(ctx context.Context, userID int64) bool {
 const (
 	sessionCookieName = "IAM_OIDC_SESSION"
 	sessionTTL        = 8 * time.Hour
-	// sessionMaxPerUser 单用户并发会话上限。超限时按最后活跃时间踢掉最旧的,
-	// 避免被遗忘的设备长期挂着一堆会话(凭据泄露后暴露面无限扩大)。
+	// sessionMaxPerUserDefault 单用户并发会话上限默认值。超限时按最后活跃时间
+	// 踢掉最旧的,避免被遗忘的设备长期挂着一堆会话(凭据泄露后暴露面无限扩大)。
 	// 超限淘汰而非拒绝新建:登录体验优先,用户总能在新设备上登进来。
-	sessionMaxPerUser = 10
+	// 可用 authenticator.yaml 的 session.max_per_user 覆盖(30s 缓存现读)。
+	sessionMaxPerUserDefault = 10
 )
 
 // OidcSession 浏览器会话(授权端点判定"已登录";server 层与协议流程共用)。
@@ -548,18 +552,77 @@ func resolveLocation(ip string) *geoip.Result {
 // 上限内的常规路径只多一次 ZCARD,可接受;失败静默——裁剪失败不该拖垮登录。
 func (s *OidcService) evictOldestSessions(ctx context.Context, tenantID, userID int64) {
 	indexKey := sessionIndexKey(tenantID, userID)
+	maxPerUser := sessionMaxPerUserCfg()
 	count, err := s.redisClient.ZCard(ctx, indexKey).Result()
-	if err != nil || count <= sessionMaxPerUser {
+	if err != nil || count <= int64(maxPerUser) {
 		return
 	}
 	// ZSet 按 score(= lastSeen)升序,取最旧的多余部分
-	stale, err := s.redisClient.ZRange(ctx, indexKey, 0, count-sessionMaxPerUser-1).Result()
+	stale, err := s.redisClient.ZRange(ctx, indexKey, 0, count-int64(maxPerUser)-1).Result()
 	if err != nil {
 		return
 	}
 	for _, sid := range stale {
 		s.DeleteSession(ctx, sid)
 	}
+}
+
+// sessionMaxCfgTTL 配置读取缓存窗口（热改 yaml 最多 30s 生效）。
+const sessionMaxCfgTTL = 30 * time.Second
+
+var sessionMaxCfgState struct {
+	mu  sync.Mutex
+	val int
+	at  time.Time
+}
+
+// sessionMaxPerUserCfg 单用户并发会话上限：authenticator.yaml 的
+// session.max_per_user（30s 缓存现读），未配置时取默认 10；非法值（<=0）回落默认。
+func sessionMaxPerUserCfg() int {
+	sessionMaxCfgState.mu.Lock()
+	defer sessionMaxCfgState.mu.Unlock()
+	if sessionMaxCfgState.at.After(time.Now()) {
+		return sessionMaxCfgState.val
+	}
+	val := sessionMaxPerUserDefault
+	raw, err := os.ReadFile(sessionCfgPath())
+	if err == nil {
+		var doc struct {
+			Authenticator struct {
+				Session struct {
+					MaxPerUser int `yaml:"max_per_user"`
+				} `yaml:"session"`
+			} `yaml:"authenticator"`
+		}
+		if yaml.Unmarshal(raw, &doc) == nil {
+			if v := doc.Authenticator.Session.MaxPerUser; v > 0 {
+				val = v
+			}
+		}
+	}
+	sessionMaxCfgState.val = val
+	sessionMaxCfgState.at = time.Now().Add(sessionMaxCfgTTL)
+	return val
+}
+
+// sessionCfgPath 定位 core 的 authenticator.yaml（沿工作目录向上找仓库文件）。
+func sessionCfgPath() string {
+	dir, err := filepath.Abs(".")
+	if err != nil {
+		return filepath.Join("app", "core", "service", "configs", "authenticator.yaml")
+	}
+	for i := 0; i < 6; i++ {
+		cand := filepath.Join(dir, "app", "core", "service", "configs", "authenticator.yaml")
+		if _, serr := os.Stat(cand); serr == nil {
+			return cand
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			break
+		}
+		dir = parent
+	}
+	return filepath.Join("app", "core", "service", "configs", "authenticator.yaml")
 }
 
 // SessionMeta 建会话时的设备元数据(全部可选)。

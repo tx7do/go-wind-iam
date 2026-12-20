@@ -117,3 +117,8 @@ authenticator:
     secret: "e2e-secret"
     site_verify_url: "http://127.0.0.1:9997/siteverify"
     timeout: 5s
+
+# 并发会话上限（OIDC 会话；30s 缓存现读热改生效）。
+# 超限按最后活跃时间踢掉最旧的会话（淘汰而非拒绝新建——登录体验优先）。
+  # session:
+  #   max_per_user: 10

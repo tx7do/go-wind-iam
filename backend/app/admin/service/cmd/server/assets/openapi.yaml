@@ -529,6 +529,27 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/ResetClientSecretResponse'
+    /admin/v1/auth/impersonate:
+        post:
+            tags:
+                - AuthenticationService
+            description: |-
+                用户模拟登录(管理员排障):以目标用户身份创建会话并签发令牌;
+                 会话打 ImpersonatedBy 标记,操作落操作审计
+            operationId: AuthenticationService_ImpersonateUser
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ImpersonateUserRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/LoginResponse'
     /admin/v1/auth/otp/login:
         post:
             tags:
@@ -7211,6 +7232,10 @@ paths:
                   in: query
                   schema:
                     type: string
+                - name: mobile
+                  in: query
+                  schema:
+                    type: string
                 - name: viewMask
                   in: query
                   schema:
@@ -7263,6 +7288,10 @@ paths:
                   schema:
                     type: string
                 - name: email
+                  in: query
+                  schema:
+                    type: string
+                - name: mobile
                   in: query
                   schema:
                     type: string
@@ -7686,9 +7715,15 @@ components:
                 customClaimsJson:
                     type: string
                     description: 自定义 claims 注入(JSON object 文本;键值对并入该应用的 id_token/access_token,协议保留键不覆盖)
+                samlConfigJson:
+                    type: string
+                    description: SAML SP 配置(JSON object 文本;spEntityId/acsUrl/nameIdFormat;本系统作为 SAML IdP 对该 SP 签发断言)
                 backchannelLogoutUri:
                     type: string
                     description: Back-Channel Logout 通知地址（用户登出时服务端向此地址 POST logout_token）
+                frontchannelLogoutUri:
+                    type: string
+                    description: Front-Channel Logout 地址（会话登出时经浏览器 iframe 通知 RP；OIDC Front-Channel Logout 1.0）
                 remark:
                     type: string
                     description: 备注
@@ -9136,6 +9171,16 @@ components:
                     type: string
                     format: date-time
             description: 身份源
+        ImpersonateUserRequest:
+            type: object
+            properties:
+                userId:
+                    type: string
+                    description: 目标用户 ID
+                reason:
+                    type: string
+                    description: 模拟原因（审计记录用）
+            description: 用户模拟登录请求（管理员排障；操作者身份取认证上下文）
         InitialContextResponse:
             type: object
             properties:

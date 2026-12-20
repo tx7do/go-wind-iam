@@ -5,6 +5,7 @@ import { h, ref, watch } from 'vue';
 
 import { useVbenDrawer, type VbenFormProps } from '@vben/common-ui';
 import {
+  LucideEye,
   LucideFilePenLine,
   LucideInfo,
   LucideSmartphone,
@@ -20,6 +21,7 @@ import {
   fetchListRoles,
   genderToColor,
   genderToName,
+  impersonateUserApi,
   PaginationQuery,
   useDeleteUser,
   userStatusList,
@@ -288,6 +290,31 @@ function handleTrustedDevices(row: User) {
   trustedDevicesDrawerApi.setData({ row });
   trustedDevicesDrawerApi.open();
 }
+
+/** 模拟登录：服务端为目标用户签发会话令牌，新窗口经 fragment 落地（fragment 不进网络/日志） */
+async function handleImpersonate(row: User) {
+  if (!row.id) return;
+  try {
+    const resp: any = await impersonateUserApi({
+      userId: String(row.id),
+      reason: '控制台模拟登录',
+    });
+    if (!resp?.access_token) {
+      notification.error({ message: '模拟登录失败：服务端未签发令牌' });
+      return;
+    }
+    const b64 = btoa(
+      encodeURIComponent(JSON.stringify(resp)).replaceAll(
+        /%([0-9A-F]{2})/g,
+        (_, p) => String.fromCodePoint(Number.parseInt(p, 16)),
+      ),
+    );
+    const { origin, pathname } = window.location;
+    window.open(`${origin}${pathname}#/auth/impersonate#${b64}`, '_blank');
+  } catch (error: any) {
+    notification.error({ message: error?.message || '模拟登录失败' });
+  }
+}
 const inviteOpen = ref(false);
 
 /* 打开模态窗口 */
@@ -429,6 +456,12 @@ watch(
         :icon="h(LucideSmartphone)"
         :title="$t('page.user.trustedTitle', { name: row.username ?? '' })"
         @click.stop="handleTrustedDevices(row)"
+      />
+      <a-button
+        type="link"
+        :icon="h(LucideEye)"
+        :title="`以 ${row.username ?? ''} 身份模拟登录`"
+        @click.stop="handleImpersonate(row)"
       />
       <a-popconfirm
         :cancel-text="$t('ui.button.cancel')"

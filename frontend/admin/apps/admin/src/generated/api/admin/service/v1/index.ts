@@ -1290,6 +1290,11 @@ export interface AuthenticationService {
   CompletePasskeyLogin(
     request: authenticationservicev1_CompletePasskeyLoginRequest,
   ): Promise<authenticationservicev1_LoginResponse>;
+  // 用户模拟登录(管理员排障):以目标用户身份创建会话并签发令牌;
+  // 会话打 ImpersonatedBy 标记,操作落操作审计
+  ImpersonateUser(
+    request: authenticationservicev1_ImpersonateUserRequest,
+  ): Promise<authenticationservicev1_LoginResponse>;
   // 发送找回密码验证码(公开)
   SendPasswordResetCode(
     request: authenticationservicev1_SendVerificationCodeRequest,
@@ -1418,6 +1423,14 @@ export function createAuthenticationServiceClient(
       return transport.unary(path, 'POST', body, {
         service: 'AuthenticationService',
         method: 'CompletePasskeyLogin',
+      }) as Promise<authenticationservicev1_LoginResponse>;
+    },
+    ImpersonateUser(request) {
+      const path = `/admin/v1/auth/impersonate`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'AuthenticationService',
+        method: 'ImpersonateUser',
       }) as Promise<authenticationservicev1_LoginResponse>;
     },
     SendPasswordResetCode(request) {
@@ -1644,6 +1657,14 @@ export type authenticationservicev1_CompletePasskeyLoginRequest = {
   operationId: string | undefined;
   // 浏览器 assertion 响应（PublicKeyCredentialJSON 文本）
   responseJson: string | undefined;
+};
+
+// 用户模拟登录请求（管理员排障；操作者身份取认证上下文）
+export type authenticationservicev1_ImpersonateUserRequest = {
+  // 模拟原因（审计记录用）
+  reason: string | undefined;
+  // 目标用户 ID
+  userId: string | undefined;
 };
 
 // 凭验证码重置密码请求

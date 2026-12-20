@@ -4,10 +4,7 @@ import type {
   authenticationservicev1_LoginResponse,
 } from '#/generated/api/admin/service/v1';
 
-import {
-  useMutation,
-  type UseMutationOptions,
-} from '@tanstack/vue-query';
+import { useMutation, type UseMutationOptions } from '@tanstack/vue-query';
 
 import { apiClient } from '#/api/client';
 import { queryClient } from '#/plugins/vue-query';
@@ -90,6 +87,17 @@ export async function loginByOtp(
   return apiClient.authenticationService.LoginByOtp(req);
 }
 
+/** 用户模拟登录（管理员排障）：返回目标用户的 LoginResponse */
+export async function impersonateUserApi(req: {
+  reason?: string;
+  userId: string;
+}): Promise<authenticationservicev1_LoginResponse> {
+  return apiClient.authenticationService.ImpersonateUser({
+    userId: req.userId,
+    reason: req.reason,
+  } as never);
+}
+
 export async function startPasskeyLoginApi(): Promise<{
   operationId: string;
   optionsJson: string;
@@ -102,10 +110,10 @@ export async function startPasskeyLoginApi(): Promise<{
 }
 
 export async function completePasskeyLoginApi(req: {
-  operationId: string;
-  responseJson: string;
   clientType?: string;
   deviceId?: string;
+  operationId: string;
+  responseJson: string;
 }): Promise<authenticationservicev1_LoginResponse> {
   return apiClient.authenticationService.CompletePasskeyLogin({
     clientType: 'ADMIN',
@@ -114,14 +122,13 @@ export async function completePasskeyLoginApi(req: {
   } as never) as Promise<authenticationservicev1_LoginResponse>;
 }
 
-export const otpLoginMutation = queryClient.getMutationCache().build(
-  queryClient,
-  {
+export const otpLoginMutation = queryClient
+  .getMutationCache()
+  .build(queryClient, {
     mutationKey: ['loginByOtp'],
     mutationFn: loginByOtp,
     retry: 0,
-  },
-);
+  });
 
 // ------------------------------
 // 登出（Mutation）

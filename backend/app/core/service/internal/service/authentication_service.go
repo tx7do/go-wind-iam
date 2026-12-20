@@ -751,7 +751,7 @@ func (s *AuthenticationService) issueTokensForUser(
 	clientId, deviceId *string,
 	dpopJkt ...string,
 ) (*authenticationV1.LoginResponse, error) {
-	return s.issueTokensForUserWithDevice(ctx, user, clientType, clientId, deviceId, "", false, dpopJkt...)
+	return s.issueTokensForUserWithDevice(ctx, user, clientType, clientId, deviceId, "", false, false, dpopJkt...)
 }
 
 // issueTokensForUserWithDevice 同 issueTokensForUser，额外接受信任设备令牌：
@@ -763,6 +763,7 @@ func (s *AuthenticationService) issueTokensForUserWithDevice(
 	clientId, deviceId *string,
 	deviceToken string,
 	forceMfa bool,
+	skipMfa bool,
 	dpopJkt ...string,
 ) (*authenticationV1.LoginResponse, error) {
 	tokenPayload := &authenticationV1.UserTokenPayload{
@@ -785,10 +786,12 @@ func (s *AuthenticationService) issueTokensForUserWithDevice(
 	// MFA 闸门：已绑定 TOTP 的用户在权限校验通过后不直接签发——写挑战上下文，
 	// 返回 mfa_operation_id；前端跳转动态码页走 VerifyMFAChallenge 兑换真 token。
 	// 闸门放在权限校验之后，避免「账号密码对但无后台权限」的用户白过一遍动态码。
-	if pending, err := s.isMfaPendingForDevice(ctx, user, deviceToken, forceMfa); err != nil {
-		return nil, err
-	} else if pending {
-		return s.issueMfaChallenge(ctx, tokenPayload, clientType)
+	if !skipMfa { // skipMfa：模拟登录等管理动作跳过目标用户的 MFA 闸门（排障语义）
+		if pending, err := s.isMfaPendingForDevice(ctx, user, deviceToken, forceMfa); err != nil {
+			return nil, err
+		} else if pending {
+			return s.issueMfaChallenge(ctx, tokenPayload, clientType)
+		}
 	}
 
 	roleCodes, err := s.roleRepo.ListRoleCodesByIdsForUser(ctx, user.GetRoleIds(), user.GetId())

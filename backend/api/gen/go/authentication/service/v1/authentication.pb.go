@@ -3741,6 +3741,61 @@ func (x *CompletePasskeyLoginRequest) GetMtlsX5Ts256() string {
 	return ""
 }
 
+// 用户模拟登录请求（管理员排障；操作者身份取认证上下文）
+type ImpersonateUserRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 目标用户 ID
+	UserId int64 `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// 模拟原因（审计记录用）
+	Reason        string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ImpersonateUserRequest) Reset() {
+	*x = ImpersonateUserRequest{}
+	mi := &file_authentication_service_v1_authentication_proto_msgTypes[49]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ImpersonateUserRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ImpersonateUserRequest) ProtoMessage() {}
+
+func (x *ImpersonateUserRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_authentication_service_v1_authentication_proto_msgTypes[49]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ImpersonateUserRequest.ProtoReflect.Descriptor instead.
+func (*ImpersonateUserRequest) Descriptor() ([]byte, []int) {
+	return file_authentication_service_v1_authentication_proto_rawDescGZIP(), []int{49}
+}
+
+func (x *ImpersonateUserRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *ImpersonateUserRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
 var File_authentication_service_v1_authentication_proto protoreflect.FileDescriptor
 
 const file_authentication_service_v1_authentication_proto_rawDesc = "" +
@@ -4096,7 +4151,10 @@ const file_authentication_service_v1_authentication_proto_rawDesc = "" +
 	"\tdevice_id\x18\x05 \x01(\tR\bdeviceId\x12!\n" +
 	"\fdevice_token\x18\x06 \x01(\tR\vdeviceToken\x12\x19\n" +
 	"\bdpop_jkt\x18\a \x01(\tR\adpopJkt\x12!\n" +
-	"\fmtls_x5ts256\x18\b \x01(\tR\vmtlsX5ts256*j\n" +
+	"\fmtls_x5ts256\x18\b \x01(\tR\vmtlsX5ts256\"I\n" +
+	"\x16ImpersonateUserRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason*j\n" +
 	"\tGrantType\x12\f\n" +
 	"\bpassword\x10\x00\x12\x16\n" +
 	"\x12client_credentials\x10\x01\x12\x16\n" +
@@ -4118,7 +4176,7 @@ const file_authentication_service_v1_authentication_proto_rawDesc = "" +
 	"\x1aTOKEN_CATEGORY_UNSPECIFIED\x10\x00\x12\n" +
 	"\n" +
 	"\x06ACCESS\x10\x01\x12\v\n" +
-	"\aREFRESH\x10\x022\x96\x1d\n" +
+	"\aREFRESH\x10\x022\x88\x1e\n" +
 	"\x15AuthenticationService\x12\\\n" +
 	"\x05Login\x12'.authentication.service.v1.LoginRequest\x1a(.authentication.service.v1.LoginResponse\"\x00\x12b\n" +
 	"\bSsoLogin\x12*.authentication.service.v1.SsoLoginRequest\x1a(.authentication.service.v1.LoginResponse\"\x00\x12L\n" +
@@ -4133,7 +4191,8 @@ const file_authentication_service_v1_authentication_proto_rawDesc = "" +
 	"\n" +
 	"LoginByOtp\x12,.authentication.service.v1.LoginByOtpRequest\x1a(.authentication.service.v1.LoginResponse\"\x00\x12c\n" +
 	"\x11StartPasskeyLogin\x12\x16.google.protobuf.Empty\x1a4.authentication.service.v1.StartPasskeyLoginResponse\"\x00\x12z\n" +
-	"\x14CompletePasskeyLogin\x126.authentication.service.v1.CompletePasskeyLoginRequest\x1a(.authentication.service.v1.LoginResponse\"\x00\x12`\n" +
+	"\x14CompletePasskeyLogin\x126.authentication.service.v1.CompletePasskeyLoginRequest\x1a(.authentication.service.v1.LoginResponse\"\x00\x12p\n" +
+	"\x0fImpersonateUser\x121.authentication.service.v1.ImpersonateUserRequest\x1a(.authentication.service.v1.LoginResponse\"\x00\x12`\n" +
 	"\x10ConfirmEmailBind\x122.authentication.service.v1.ConfirmEmailBindRequest\x1a\x16.google.protobuf.Empty\"\x00\x12d\n" +
 	"\x12SendInvitationMail\x124.authentication.service.v1.SendInvitationMailRequest\x1a\x16.google.protobuf.Empty\"\x00\x12c\n" +
 	"\fRefreshToken\x12'.authentication.service.v1.LoginRequest\x1a(.authentication.service.v1.LoginResponse\"\x00\x12t\n" +
@@ -4171,7 +4230,7 @@ func file_authentication_service_v1_authentication_proto_rawDescGZIP() []byte {
 }
 
 var file_authentication_service_v1_authentication_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_authentication_service_v1_authentication_proto_msgTypes = make([]protoimpl.MessageInfo, 49)
+var file_authentication_service_v1_authentication_proto_msgTypes = make([]protoimpl.MessageInfo, 50)
 var file_authentication_service_v1_authentication_proto_goTypes = []any{
 	(GrantType)(0),                         // 0: authentication.service.v1.GrantType
 	(TokenType)(0),                         // 1: authentication.service.v1.TokenType
@@ -4226,25 +4285,26 @@ var file_authentication_service_v1_authentication_proto_goTypes = []any{
 	(*LoginByOtpRequest)(nil),              // 50: authentication.service.v1.LoginByOtpRequest
 	(*StartPasskeyLoginResponse)(nil),      // 51: authentication.service.v1.StartPasskeyLoginResponse
 	(*CompletePasskeyLoginRequest)(nil),    // 52: authentication.service.v1.CompletePasskeyLoginRequest
-	(*timestamppb.Timestamp)(nil),          // 53: google.protobuf.Timestamp
-	(*UserTokenPayload)(nil),               // 54: authentication.service.v1.UserTokenPayload
-	(*durationpb.Duration)(nil),            // 55: google.protobuf.Duration
-	(*emptypb.Empty)(nil),                  // 56: google.protobuf.Empty
-	(*v1.PagingRequest)(nil),               // 57: pagination.PagingRequest
+	(*ImpersonateUserRequest)(nil),         // 53: authentication.service.v1.ImpersonateUserRequest
+	(*timestamppb.Timestamp)(nil),          // 54: google.protobuf.Timestamp
+	(*UserTokenPayload)(nil),               // 55: authentication.service.v1.UserTokenPayload
+	(*durationpb.Duration)(nil),            // 56: google.protobuf.Duration
+	(*emptypb.Empty)(nil),                  // 57: google.protobuf.Empty
+	(*v1.PagingRequest)(nil),               // 58: pagination.PagingRequest
 }
 var file_authentication_service_v1_authentication_proto_depIdxs = []int32{
-	53, // 0: authentication.service.v1.OAuthConsentItem.granted_at:type_name -> google.protobuf.Timestamp
+	54, // 0: authentication.service.v1.OAuthConsentItem.granted_at:type_name -> google.protobuf.Timestamp
 	7,  // 1: authentication.service.v1.ListOAuthConsentsResponse.items:type_name -> authentication.service.v1.OAuthConsentItem
-	53, // 2: authentication.service.v1.OidcSessionItem.created_at:type_name -> google.protobuf.Timestamp
-	53, // 3: authentication.service.v1.OidcSessionItem.last_seen:type_name -> google.protobuf.Timestamp
+	54, // 2: authentication.service.v1.OidcSessionItem.created_at:type_name -> google.protobuf.Timestamp
+	54, // 3: authentication.service.v1.OidcSessionItem.last_seen:type_name -> google.protobuf.Timestamp
 	11, // 4: authentication.service.v1.ListOidcSessionsResponse.items:type_name -> authentication.service.v1.OidcSessionItem
-	53, // 5: authentication.service.v1.TrustedDeviceItem.issued_at:type_name -> google.protobuf.Timestamp
-	53, // 6: authentication.service.v1.TrustedDeviceItem.expires_at:type_name -> google.protobuf.Timestamp
-	53, // 7: authentication.service.v1.TrustedDeviceItem.last_used_at:type_name -> google.protobuf.Timestamp
+	54, // 5: authentication.service.v1.TrustedDeviceItem.issued_at:type_name -> google.protobuf.Timestamp
+	54, // 6: authentication.service.v1.TrustedDeviceItem.expires_at:type_name -> google.protobuf.Timestamp
+	54, // 7: authentication.service.v1.TrustedDeviceItem.last_used_at:type_name -> google.protobuf.Timestamp
 	17, // 8: authentication.service.v1.ListTrustedDevicesResponse.items:type_name -> authentication.service.v1.TrustedDeviceItem
-	53, // 9: authentication.service.v1.RiskEvent.created_at:type_name -> google.protobuf.Timestamp
+	54, // 9: authentication.service.v1.RiskEvent.created_at:type_name -> google.protobuf.Timestamp
 	23, // 10: authentication.service.v1.ListRiskEventsResponse.items:type_name -> authentication.service.v1.RiskEvent
-	53, // 11: authentication.service.v1.HookDeliveryItem.created_at:type_name -> google.protobuf.Timestamp
+	54, // 11: authentication.service.v1.HookDeliveryItem.created_at:type_name -> google.protobuf.Timestamp
 	25, // 12: authentication.service.v1.ListHookDeliveriesResponse.items:type_name -> authentication.service.v1.HookDeliveryItem
 	2,  // 13: authentication.service.v1.SsoLoginRequest.client_type:type_name -> authentication.service.v1.ClientType
 	0,  // 14: authentication.service.v1.LoginRequest.grant_type:type_name -> authentication.service.v1.GrantType
@@ -4253,13 +4313,13 @@ var file_authentication_service_v1_authentication_proto_depIdxs = []int32{
 	2,  // 17: authentication.service.v1.LogoutRequest.client_type:type_name -> authentication.service.v1.ClientType
 	2,  // 18: authentication.service.v1.ValidateTokenRequest.client_type:type_name -> authentication.service.v1.ClientType
 	3,  // 19: authentication.service.v1.ValidateTokenRequest.token_category:type_name -> authentication.service.v1.TokenCategory
-	54, // 20: authentication.service.v1.ValidateTokenResponse.payload:type_name -> authentication.service.v1.UserTokenPayload
+	55, // 20: authentication.service.v1.ValidateTokenResponse.payload:type_name -> authentication.service.v1.UserTokenPayload
 	2,  // 21: authentication.service.v1.RegisterUserRequest.client_type:type_name -> authentication.service.v1.ClientType
 	2,  // 22: authentication.service.v1.GetAccessTokensRequest.client_type:type_name -> authentication.service.v1.ClientType
 	2,  // 23: authentication.service.v1.BlockTokenRequest.client_type:type_name -> authentication.service.v1.ClientType
-	55, // 24: authentication.service.v1.BlockTokenRequest.duration:type_name -> google.protobuf.Duration
+	56, // 24: authentication.service.v1.BlockTokenRequest.duration:type_name -> google.protobuf.Duration
 	2,  // 25: authentication.service.v1.UnblockTokenRequest.client_type:type_name -> authentication.service.v1.ClientType
-	53, // 26: authentication.service.v1.BlockTokenResponse.blocked_until:type_name -> google.protobuf.Timestamp
+	54, // 26: authentication.service.v1.BlockTokenResponse.blocked_until:type_name -> google.protobuf.Timestamp
 	2,  // 27: authentication.service.v1.RevokeTokenByIdRequest.client_type:type_name -> authentication.service.v1.ClientType
 	2,  // 28: authentication.service.v1.LoginByOtpRequest.client_type:type_name -> authentication.service.v1.ClientType
 	2,  // 29: authentication.service.v1.CompletePasskeyLoginRequest.client_type:type_name -> authentication.service.v1.ClientType
@@ -4274,65 +4334,67 @@ var file_authentication_service_v1_authentication_proto_depIdxs = []int32{
 	39, // 38: authentication.service.v1.AuthenticationService.SendEmailBindCode:input_type -> authentication.service.v1.SendEmailBindCodeRequest
 	49, // 39: authentication.service.v1.AuthenticationService.SendLoginOtpCode:input_type -> authentication.service.v1.SendLoginOtpCodeRequest
 	50, // 40: authentication.service.v1.AuthenticationService.LoginByOtp:input_type -> authentication.service.v1.LoginByOtpRequest
-	56, // 41: authentication.service.v1.AuthenticationService.StartPasskeyLogin:input_type -> google.protobuf.Empty
+	57, // 41: authentication.service.v1.AuthenticationService.StartPasskeyLogin:input_type -> google.protobuf.Empty
 	52, // 42: authentication.service.v1.AuthenticationService.CompletePasskeyLogin:input_type -> authentication.service.v1.CompletePasskeyLoginRequest
-	41, // 43: authentication.service.v1.AuthenticationService.ConfirmEmailBind:input_type -> authentication.service.v1.ConfirmEmailBindRequest
-	40, // 44: authentication.service.v1.AuthenticationService.SendInvitationMail:input_type -> authentication.service.v1.SendInvitationMailRequest
-	29, // 45: authentication.service.v1.AuthenticationService.RefreshToken:input_type -> authentication.service.v1.LoginRequest
-	32, // 46: authentication.service.v1.AuthenticationService.ValidateToken:input_type -> authentication.service.v1.ValidateTokenRequest
-	43, // 47: authentication.service.v1.AuthenticationService.GetAccessTokens:input_type -> authentication.service.v1.GetAccessTokensRequest
-	48, // 48: authentication.service.v1.AuthenticationService.RevokeTokenById:input_type -> authentication.service.v1.RevokeTokenByIdRequest
-	45, // 49: authentication.service.v1.AuthenticationService.BlockToken:input_type -> authentication.service.v1.BlockTokenRequest
-	46, // 50: authentication.service.v1.AuthenticationService.UnblockToken:input_type -> authentication.service.v1.UnblockTokenRequest
-	56, // 51: authentication.service.v1.AuthenticationService.WhoAmI:input_type -> google.protobuf.Empty
-	12, // 52: authentication.service.v1.AuthenticationService.ListOidcSessions:input_type -> authentication.service.v1.ListOidcSessionsRequest
-	14, // 53: authentication.service.v1.AuthenticationService.RevokeOidcSession:input_type -> authentication.service.v1.RevokeOidcSessionRequest
-	15, // 54: authentication.service.v1.AuthenticationService.RevokeOidcUserSessions:input_type -> authentication.service.v1.RevokeOidcUserSessionsRequest
-	18, // 55: authentication.service.v1.AuthenticationService.ListTrustedDevices:input_type -> authentication.service.v1.ListTrustedDevicesRequest
-	20, // 56: authentication.service.v1.AuthenticationService.RevokeTrustedDevice:input_type -> authentication.service.v1.RevokeTrustedDeviceRequest
-	21, // 57: authentication.service.v1.AuthenticationService.RevokeAllTrustedDevices:input_type -> authentication.service.v1.RevokeAllTrustedDevicesRequest
-	57, // 58: authentication.service.v1.AuthenticationService.ListRiskEvents:input_type -> pagination.PagingRequest
-	26, // 59: authentication.service.v1.AuthenticationService.ListHookDeliveries:input_type -> authentication.service.v1.ListHookDeliveriesRequest
-	8,  // 60: authentication.service.v1.AuthenticationService.ListOAuthConsents:input_type -> authentication.service.v1.ListOAuthConsentsRequest
-	10, // 61: authentication.service.v1.AuthenticationService.RevokeOAuthConsent:input_type -> authentication.service.v1.RevokeOAuthConsentRequest
-	4,  // 62: authentication.service.v1.AuthenticationService.GetLoginLockout:input_type -> authentication.service.v1.GetLoginLockoutRequest
-	6,  // 63: authentication.service.v1.AuthenticationService.UnlockLoginLockout:input_type -> authentication.service.v1.UnlockLoginLockoutRequest
-	30, // 64: authentication.service.v1.AuthenticationService.Login:output_type -> authentication.service.v1.LoginResponse
-	30, // 65: authentication.service.v1.AuthenticationService.SsoLogin:output_type -> authentication.service.v1.LoginResponse
-	56, // 66: authentication.service.v1.AuthenticationService.Logout:output_type -> google.protobuf.Empty
-	35, // 67: authentication.service.v1.AuthenticationService.RegisterUser:output_type -> authentication.service.v1.RegisterUserResponse
-	56, // 68: authentication.service.v1.AuthenticationService.SendRegisterCode:output_type -> google.protobuf.Empty
-	35, // 69: authentication.service.v1.AuthenticationService.RegisterByCode:output_type -> authentication.service.v1.RegisterUserResponse
-	56, // 70: authentication.service.v1.AuthenticationService.SendPasswordResetCode:output_type -> google.protobuf.Empty
-	56, // 71: authentication.service.v1.AuthenticationService.ResetPasswordByCode:output_type -> google.protobuf.Empty
-	56, // 72: authentication.service.v1.AuthenticationService.SendEmailBindCode:output_type -> google.protobuf.Empty
-	56, // 73: authentication.service.v1.AuthenticationService.SendLoginOtpCode:output_type -> google.protobuf.Empty
-	30, // 74: authentication.service.v1.AuthenticationService.LoginByOtp:output_type -> authentication.service.v1.LoginResponse
-	51, // 75: authentication.service.v1.AuthenticationService.StartPasskeyLogin:output_type -> authentication.service.v1.StartPasskeyLoginResponse
-	30, // 76: authentication.service.v1.AuthenticationService.CompletePasskeyLogin:output_type -> authentication.service.v1.LoginResponse
-	56, // 77: authentication.service.v1.AuthenticationService.ConfirmEmailBind:output_type -> google.protobuf.Empty
-	56, // 78: authentication.service.v1.AuthenticationService.SendInvitationMail:output_type -> google.protobuf.Empty
-	30, // 79: authentication.service.v1.AuthenticationService.RefreshToken:output_type -> authentication.service.v1.LoginResponse
-	33, // 80: authentication.service.v1.AuthenticationService.ValidateToken:output_type -> authentication.service.v1.ValidateTokenResponse
-	44, // 81: authentication.service.v1.AuthenticationService.GetAccessTokens:output_type -> authentication.service.v1.GetAccessTokensResponse
-	56, // 82: authentication.service.v1.AuthenticationService.RevokeTokenById:output_type -> google.protobuf.Empty
-	47, // 83: authentication.service.v1.AuthenticationService.BlockToken:output_type -> authentication.service.v1.BlockTokenResponse
-	56, // 84: authentication.service.v1.AuthenticationService.UnblockToken:output_type -> google.protobuf.Empty
-	42, // 85: authentication.service.v1.AuthenticationService.WhoAmI:output_type -> authentication.service.v1.WhoAmIResponse
-	13, // 86: authentication.service.v1.AuthenticationService.ListOidcSessions:output_type -> authentication.service.v1.ListOidcSessionsResponse
-	56, // 87: authentication.service.v1.AuthenticationService.RevokeOidcSession:output_type -> google.protobuf.Empty
-	16, // 88: authentication.service.v1.AuthenticationService.RevokeOidcUserSessions:output_type -> authentication.service.v1.RevokeOidcUserSessionsResponse
-	19, // 89: authentication.service.v1.AuthenticationService.ListTrustedDevices:output_type -> authentication.service.v1.ListTrustedDevicesResponse
-	56, // 90: authentication.service.v1.AuthenticationService.RevokeTrustedDevice:output_type -> google.protobuf.Empty
-	22, // 91: authentication.service.v1.AuthenticationService.RevokeAllTrustedDevices:output_type -> authentication.service.v1.RevokeTrustedDevicesResponse
-	24, // 92: authentication.service.v1.AuthenticationService.ListRiskEvents:output_type -> authentication.service.v1.ListRiskEventsResponse
-	27, // 93: authentication.service.v1.AuthenticationService.ListHookDeliveries:output_type -> authentication.service.v1.ListHookDeliveriesResponse
-	9,  // 94: authentication.service.v1.AuthenticationService.ListOAuthConsents:output_type -> authentication.service.v1.ListOAuthConsentsResponse
-	56, // 95: authentication.service.v1.AuthenticationService.RevokeOAuthConsent:output_type -> google.protobuf.Empty
-	5,  // 96: authentication.service.v1.AuthenticationService.GetLoginLockout:output_type -> authentication.service.v1.GetLoginLockoutResponse
-	56, // 97: authentication.service.v1.AuthenticationService.UnlockLoginLockout:output_type -> google.protobuf.Empty
-	64, // [64:98] is the sub-list for method output_type
-	30, // [30:64] is the sub-list for method input_type
+	53, // 43: authentication.service.v1.AuthenticationService.ImpersonateUser:input_type -> authentication.service.v1.ImpersonateUserRequest
+	41, // 44: authentication.service.v1.AuthenticationService.ConfirmEmailBind:input_type -> authentication.service.v1.ConfirmEmailBindRequest
+	40, // 45: authentication.service.v1.AuthenticationService.SendInvitationMail:input_type -> authentication.service.v1.SendInvitationMailRequest
+	29, // 46: authentication.service.v1.AuthenticationService.RefreshToken:input_type -> authentication.service.v1.LoginRequest
+	32, // 47: authentication.service.v1.AuthenticationService.ValidateToken:input_type -> authentication.service.v1.ValidateTokenRequest
+	43, // 48: authentication.service.v1.AuthenticationService.GetAccessTokens:input_type -> authentication.service.v1.GetAccessTokensRequest
+	48, // 49: authentication.service.v1.AuthenticationService.RevokeTokenById:input_type -> authentication.service.v1.RevokeTokenByIdRequest
+	45, // 50: authentication.service.v1.AuthenticationService.BlockToken:input_type -> authentication.service.v1.BlockTokenRequest
+	46, // 51: authentication.service.v1.AuthenticationService.UnblockToken:input_type -> authentication.service.v1.UnblockTokenRequest
+	57, // 52: authentication.service.v1.AuthenticationService.WhoAmI:input_type -> google.protobuf.Empty
+	12, // 53: authentication.service.v1.AuthenticationService.ListOidcSessions:input_type -> authentication.service.v1.ListOidcSessionsRequest
+	14, // 54: authentication.service.v1.AuthenticationService.RevokeOidcSession:input_type -> authentication.service.v1.RevokeOidcSessionRequest
+	15, // 55: authentication.service.v1.AuthenticationService.RevokeOidcUserSessions:input_type -> authentication.service.v1.RevokeOidcUserSessionsRequest
+	18, // 56: authentication.service.v1.AuthenticationService.ListTrustedDevices:input_type -> authentication.service.v1.ListTrustedDevicesRequest
+	20, // 57: authentication.service.v1.AuthenticationService.RevokeTrustedDevice:input_type -> authentication.service.v1.RevokeTrustedDeviceRequest
+	21, // 58: authentication.service.v1.AuthenticationService.RevokeAllTrustedDevices:input_type -> authentication.service.v1.RevokeAllTrustedDevicesRequest
+	58, // 59: authentication.service.v1.AuthenticationService.ListRiskEvents:input_type -> pagination.PagingRequest
+	26, // 60: authentication.service.v1.AuthenticationService.ListHookDeliveries:input_type -> authentication.service.v1.ListHookDeliveriesRequest
+	8,  // 61: authentication.service.v1.AuthenticationService.ListOAuthConsents:input_type -> authentication.service.v1.ListOAuthConsentsRequest
+	10, // 62: authentication.service.v1.AuthenticationService.RevokeOAuthConsent:input_type -> authentication.service.v1.RevokeOAuthConsentRequest
+	4,  // 63: authentication.service.v1.AuthenticationService.GetLoginLockout:input_type -> authentication.service.v1.GetLoginLockoutRequest
+	6,  // 64: authentication.service.v1.AuthenticationService.UnlockLoginLockout:input_type -> authentication.service.v1.UnlockLoginLockoutRequest
+	30, // 65: authentication.service.v1.AuthenticationService.Login:output_type -> authentication.service.v1.LoginResponse
+	30, // 66: authentication.service.v1.AuthenticationService.SsoLogin:output_type -> authentication.service.v1.LoginResponse
+	57, // 67: authentication.service.v1.AuthenticationService.Logout:output_type -> google.protobuf.Empty
+	35, // 68: authentication.service.v1.AuthenticationService.RegisterUser:output_type -> authentication.service.v1.RegisterUserResponse
+	57, // 69: authentication.service.v1.AuthenticationService.SendRegisterCode:output_type -> google.protobuf.Empty
+	35, // 70: authentication.service.v1.AuthenticationService.RegisterByCode:output_type -> authentication.service.v1.RegisterUserResponse
+	57, // 71: authentication.service.v1.AuthenticationService.SendPasswordResetCode:output_type -> google.protobuf.Empty
+	57, // 72: authentication.service.v1.AuthenticationService.ResetPasswordByCode:output_type -> google.protobuf.Empty
+	57, // 73: authentication.service.v1.AuthenticationService.SendEmailBindCode:output_type -> google.protobuf.Empty
+	57, // 74: authentication.service.v1.AuthenticationService.SendLoginOtpCode:output_type -> google.protobuf.Empty
+	30, // 75: authentication.service.v1.AuthenticationService.LoginByOtp:output_type -> authentication.service.v1.LoginResponse
+	51, // 76: authentication.service.v1.AuthenticationService.StartPasskeyLogin:output_type -> authentication.service.v1.StartPasskeyLoginResponse
+	30, // 77: authentication.service.v1.AuthenticationService.CompletePasskeyLogin:output_type -> authentication.service.v1.LoginResponse
+	30, // 78: authentication.service.v1.AuthenticationService.ImpersonateUser:output_type -> authentication.service.v1.LoginResponse
+	57, // 79: authentication.service.v1.AuthenticationService.ConfirmEmailBind:output_type -> google.protobuf.Empty
+	57, // 80: authentication.service.v1.AuthenticationService.SendInvitationMail:output_type -> google.protobuf.Empty
+	30, // 81: authentication.service.v1.AuthenticationService.RefreshToken:output_type -> authentication.service.v1.LoginResponse
+	33, // 82: authentication.service.v1.AuthenticationService.ValidateToken:output_type -> authentication.service.v1.ValidateTokenResponse
+	44, // 83: authentication.service.v1.AuthenticationService.GetAccessTokens:output_type -> authentication.service.v1.GetAccessTokensResponse
+	57, // 84: authentication.service.v1.AuthenticationService.RevokeTokenById:output_type -> google.protobuf.Empty
+	47, // 85: authentication.service.v1.AuthenticationService.BlockToken:output_type -> authentication.service.v1.BlockTokenResponse
+	57, // 86: authentication.service.v1.AuthenticationService.UnblockToken:output_type -> google.protobuf.Empty
+	42, // 87: authentication.service.v1.AuthenticationService.WhoAmI:output_type -> authentication.service.v1.WhoAmIResponse
+	13, // 88: authentication.service.v1.AuthenticationService.ListOidcSessions:output_type -> authentication.service.v1.ListOidcSessionsResponse
+	57, // 89: authentication.service.v1.AuthenticationService.RevokeOidcSession:output_type -> google.protobuf.Empty
+	16, // 90: authentication.service.v1.AuthenticationService.RevokeOidcUserSessions:output_type -> authentication.service.v1.RevokeOidcUserSessionsResponse
+	19, // 91: authentication.service.v1.AuthenticationService.ListTrustedDevices:output_type -> authentication.service.v1.ListTrustedDevicesResponse
+	57, // 92: authentication.service.v1.AuthenticationService.RevokeTrustedDevice:output_type -> google.protobuf.Empty
+	22, // 93: authentication.service.v1.AuthenticationService.RevokeAllTrustedDevices:output_type -> authentication.service.v1.RevokeTrustedDevicesResponse
+	24, // 94: authentication.service.v1.AuthenticationService.ListRiskEvents:output_type -> authentication.service.v1.ListRiskEventsResponse
+	27, // 95: authentication.service.v1.AuthenticationService.ListHookDeliveries:output_type -> authentication.service.v1.ListHookDeliveriesResponse
+	9,  // 96: authentication.service.v1.AuthenticationService.ListOAuthConsents:output_type -> authentication.service.v1.ListOAuthConsentsResponse
+	57, // 97: authentication.service.v1.AuthenticationService.RevokeOAuthConsent:output_type -> google.protobuf.Empty
+	5,  // 98: authentication.service.v1.AuthenticationService.GetLoginLockout:output_type -> authentication.service.v1.GetLoginLockoutResponse
+	57, // 99: authentication.service.v1.AuthenticationService.UnlockLoginLockout:output_type -> google.protobuf.Empty
+	65, // [65:100] is the sub-list for method output_type
+	30, // [30:65] is the sub-list for method input_type
 	30, // [30:30] is the sub-list for extension type_name
 	30, // [30:30] is the sub-list for extension extendee
 	0,  // [0:30] is the sub-list for field type_name
@@ -4373,7 +4435,7 @@ func file_authentication_service_v1_authentication_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_authentication_service_v1_authentication_proto_rawDesc), len(file_authentication_service_v1_authentication_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   49,
+			NumMessages:   50,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

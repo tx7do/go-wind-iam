@@ -412,6 +412,8 @@ type OidcSession struct {
 	TenantID  int64    `json:"tid"`
 	Username  string   `json:"username"`
 	ClientIDs []string `json:"client_ids,omitempty"`
+	// ImpersonatedBy 模拟登录操作者（0=非模拟会话；会话列表/审计展示用）
+	ImpersonatedBy int64 `json:"imp_by,omitempty"`
 
 	CreatedAt time.Time `json:"created_at"`
 	LastSeen  time.Time `json:"last_seen"`
@@ -495,6 +497,7 @@ func (s *OidcService) CreateSession(ctx context.Context, userID, tenantID int64,
 		sess.IP = meta[0].IP
 		sess.AuthMethod = meta[0].AuthMethod
 		sess.Location = resolveLocation(meta[0].IP)
+		sess.ImpersonatedBy = meta[0].ImpersonatedBy
 	}
 	raw, _ := json.Marshal(sess)
 	key := "iam:oidc:sess:" + sid
@@ -558,6 +561,8 @@ type SessionMeta struct {
 	UserAgent  string
 	IP         string
 	AuthMethod string
+	// ImpersonatedBy 模拟登录的操作者用户 ID（0=非模拟会话）
+	ImpersonatedBy int64
 }
 
 // TouchSession 刷新最后活跃时间(会话索引排序依据;失败不影响主流程)。

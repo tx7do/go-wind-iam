@@ -105,6 +105,10 @@ func withClientMeta(ctx context.Context) context.Context {
 }
 
 // recordUserLastLogin 记录用户最后登录时间与 IP。
+// ImpersonateUser 用户模拟登录转发（管理员排障；权限由 OPA 端点策略约束）。
+func (s *AuthenticationService) ImpersonateUser(ctx context.Context, req *authenticationV1.ImpersonateUserRequest) (*authenticationV1.LoginResponse, error) {
+	return s.authenticationServiceClient.ImpersonateUser(ctx, req)
+}
 func (s *AuthenticationService) recordUserLastLogin(ctx context.Context, userID int64, resp *authenticationV1.LoginResponse) {
 	if userID == 0 || s.userServiceClient == nil {
 		return

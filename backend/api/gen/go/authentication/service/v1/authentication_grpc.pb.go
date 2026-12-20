@@ -34,6 +34,7 @@ const (
 	AuthenticationService_LoginByOtp_FullMethodName              = "/authentication.service.v1.AuthenticationService/LoginByOtp"
 	AuthenticationService_StartPasskeyLogin_FullMethodName       = "/authentication.service.v1.AuthenticationService/StartPasskeyLogin"
 	AuthenticationService_CompletePasskeyLogin_FullMethodName    = "/authentication.service.v1.AuthenticationService/CompletePasskeyLogin"
+	AuthenticationService_ImpersonateUser_FullMethodName         = "/authentication.service.v1.AuthenticationService/ImpersonateUser"
 	AuthenticationService_ConfirmEmailBind_FullMethodName        = "/authentication.service.v1.AuthenticationService/ConfirmEmailBind"
 	AuthenticationService_SendInvitationMail_FullMethodName      = "/authentication.service.v1.AuthenticationService/SendInvitationMail"
 	AuthenticationService_RefreshToken_FullMethodName            = "/authentication.service.v1.AuthenticationService/RefreshToken"
@@ -91,6 +92,9 @@ type AuthenticationServiceClient interface {
 	StartPasskeyLogin(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*StartPasskeyLoginResponse, error)
 	// 完成 Passkey 登录:校验断言 → 凭据反查用户 → 登录流程状态机
 	CompletePasskeyLogin(ctx context.Context, in *CompletePasskeyLoginRequest, opts ...grpc.CallOption) (*LoginResponse, error)
+	// 用户模拟登录(管理员排障):为目标用户创建会话并签发令牌,会话打
+	// ImpersonatedBy 标记;调用方权限由 OPA 端点策略约束,操作落操作审计
+	ImpersonateUser(ctx context.Context, in *ImpersonateUserRequest, opts ...grpc.CallOption) (*LoginResponse, error)
 	// 确认邮箱换绑(校验验证码 → 更新用户邮箱)
 	ConfirmEmailBind(ctx context.Context, in *ConfirmEmailBindRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 发送成员邀请邮件(发往受邀人邮箱,含接受邀请链接)
@@ -267,6 +271,16 @@ func (c *authenticationServiceClient) CompletePasskeyLogin(ctx context.Context, 
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(LoginResponse)
 	err := c.cc.Invoke(ctx, AuthenticationService_CompletePasskeyLogin_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authenticationServiceClient) ImpersonateUser(ctx context.Context, in *ImpersonateUserRequest, opts ...grpc.CallOption) (*LoginResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LoginResponse)
+	err := c.cc.Invoke(ctx, AuthenticationService_ImpersonateUser_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -517,6 +531,9 @@ type AuthenticationServiceServer interface {
 	StartPasskeyLogin(context.Context, *emptypb.Empty) (*StartPasskeyLoginResponse, error)
 	// 完成 Passkey 登录:校验断言 → 凭据反查用户 → 登录流程状态机
 	CompletePasskeyLogin(context.Context, *CompletePasskeyLoginRequest) (*LoginResponse, error)
+	// 用户模拟登录(管理员排障):为目标用户创建会话并签发令牌,会话打
+	// ImpersonatedBy 标记;调用方权限由 OPA 端点策略约束,操作落操作审计
+	ImpersonateUser(context.Context, *ImpersonateUserRequest) (*LoginResponse, error)
 	// 确认邮箱换绑(校验验证码 → 更新用户邮箱)
 	ConfirmEmailBind(context.Context, *ConfirmEmailBindRequest) (*emptypb.Empty, error)
 	// 发送成员邀请邮件(发往受邀人邮箱,含接受邀请链接)
@@ -607,6 +624,9 @@ func (UnimplementedAuthenticationServiceServer) StartPasskeyLogin(context.Contex
 }
 func (UnimplementedAuthenticationServiceServer) CompletePasskeyLogin(context.Context, *CompletePasskeyLoginRequest) (*LoginResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CompletePasskeyLogin not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) ImpersonateUser(context.Context, *ImpersonateUserRequest) (*LoginResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ImpersonateUser not implemented")
 }
 func (UnimplementedAuthenticationServiceServer) ConfirmEmailBind(context.Context, *ConfirmEmailBindRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method ConfirmEmailBind not implemented")
@@ -922,6 +942,24 @@ func _AuthenticationService_CompletePasskeyLogin_Handler(srv interface{}, ctx co
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(AuthenticationServiceServer).CompletePasskeyLogin(ctx, req.(*CompletePasskeyLoginRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthenticationService_ImpersonateUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ImpersonateUserRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).ImpersonateUser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_ImpersonateUser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).ImpersonateUser(ctx, req.(*ImpersonateUserRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1362,6 +1400,10 @@ var AuthenticationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CompletePasskeyLogin",
 			Handler:    _AuthenticationService_CompletePasskeyLogin_Handler,
+		},
+		{
+			MethodName: "ImpersonateUser",
+			Handler:    _AuthenticationService_ImpersonateUser_Handler,
 		},
 		{
 			MethodName: "ConfirmEmailBind",

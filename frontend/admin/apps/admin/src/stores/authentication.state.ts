@@ -11,12 +11,12 @@ import CryptoJS from 'crypto-js';
 import { defineStore } from 'pinia';
 
 import {
+  completePasskeyLoginApi,
   fetchMyPermissionCode,
   fetchUserProfile,
   loginMutation,
-  otpLoginMutation,
-  completePasskeyLoginApi,
   logoutMutation,
+  otpLoginMutation,
   refreshTokenMutation,
   ssoCallback,
   verifyMfaChallenge,
@@ -107,6 +107,26 @@ export const useAuthStore = defineStore('auth', () => {
       }
       ({ userInfo } = await applyLoginSession(resp, onSuccess));
       return { userInfo, mfaOperationId: undefined };
+    } catch (error) {
+      return await reportLoginFailure(error);
+    } finally {
+      loginLoading.value = false;
+    }
+  }
+
+  /** 模拟登录落地（管理员排障）：以 ImpersonateUser 返回的 LoginResponse 直接落地会话 */
+  async function authImpersonationLogin(
+    resp: Recordable<any>,
+    onSuccess?: () => Promise<void> | void,
+  ): Promise<{ userInfo: null | UserInfo } | null> {
+    try {
+      loginLoading.value = true;
+      const trustedToken = (resp as any)?.device_token;
+      if (trustedToken) {
+        localStorage.setItem('iam-trusted-device-token', trustedToken);
+      }
+      const { userInfo } = await applyLoginSession(resp, onSuccess);
+      return { userInfo };
     } catch (error) {
       return await reportLoginFailure(error);
     } finally {
@@ -723,6 +743,7 @@ export const useAuthStore = defineStore('auth', () => {
     authLogin,
     authLoginByOtp,
     authPasskeyFirstLogin,
+    authImpersonationLogin,
     fetchUserInfo,
     fetchAccessCodes,
     loginLoading,

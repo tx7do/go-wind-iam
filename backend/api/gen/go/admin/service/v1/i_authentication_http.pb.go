@@ -25,6 +25,7 @@ const OperationAuthenticationServiceCapabilities = "/admin.service.v1.Authentica
 const OperationAuthenticationServiceCompletePasskeyLogin = "/admin.service.v1.AuthenticationService/CompletePasskeyLogin"
 const OperationAuthenticationServiceConfirmEmailBind = "/admin.service.v1.AuthenticationService/ConfirmEmailBind"
 const OperationAuthenticationServiceGetLoginLockout = "/admin.service.v1.AuthenticationService/GetLoginLockout"
+const OperationAuthenticationServiceImpersonateUser = "/admin.service.v1.AuthenticationService/ImpersonateUser"
 const OperationAuthenticationServiceLogin = "/admin.service.v1.AuthenticationService/Login"
 const OperationAuthenticationServiceLoginByOtp = "/admin.service.v1.AuthenticationService/LoginByOtp"
 const OperationAuthenticationServiceLogout = "/admin.service.v1.AuthenticationService/Logout"
@@ -49,6 +50,9 @@ type AuthenticationServiceHTTPServer interface {
 	ConfirmEmailBind(context.Context, *v1.ConfirmEmailBindRequest) (*emptypb.Empty, error)
 	// GetLoginLockout 查询账号登录失败锁定状态(公开;登录页在失败后提示剩余时间)
 	GetLoginLockout(context.Context, *v1.GetLoginLockoutRequest) (*v1.GetLoginLockoutResponse, error)
+	// ImpersonateUser 用户模拟登录(管理员排障):以目标用户身份创建会话并签发令牌;
+	// 会话打 ImpersonatedBy 标记,操作落操作审计
+	ImpersonateUser(context.Context, *v1.ImpersonateUserRequest) (*v1.LoginResponse, error)
 	// Login 登录
 	Login(context.Context, *v1.LoginRequest) (*v1.LoginResponse, error)
 	// LoginByOtp OTP 登录(公开):校验验证码 → 登录流程状态机(风控/MFA/令牌签发与密码同路径)
@@ -94,6 +98,7 @@ func RegisterAuthenticationServiceHTTPServer(s *http.Server, srv AuthenticationS
 	r.POST("/admin/v1/auth/otp/login", _AuthenticationService_LoginByOtp0_HTTP_Handler(srv))
 	r.POST("/admin/v1/auth/passkey/start", _AuthenticationService_StartPasskeyLogin0_HTTP_Handler(srv))
 	r.POST("/admin/v1/auth/passkey/complete", _AuthenticationService_CompletePasskeyLogin0_HTTP_Handler(srv))
+	r.POST("/admin/v1/auth/impersonate", _AuthenticationService_ImpersonateUser0_HTTP_Handler(srv))
 	r.POST("/admin/v1/password/reset-code", _AuthenticationService_SendPasswordResetCode0_HTTP_Handler(srv))
 	r.POST("/admin/v1/password/reset", _AuthenticationService_ResetPasswordByCode0_HTTP_Handler(srv))
 	r.POST("/admin/v1/profile/email/bind-code", _AuthenticationService_SendEmailBindCode0_HTTP_Handler(srv))
@@ -381,6 +386,28 @@ func _AuthenticationService_CompletePasskeyLogin0_HTTP_Handler(srv Authenticatio
 	}
 }
 
+func _AuthenticationService_ImpersonateUser0_HTTP_Handler(srv AuthenticationServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in v1.ImpersonateUserRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAuthenticationServiceImpersonateUser)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.ImpersonateUser(ctx, req.(*v1.ImpersonateUserRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*v1.LoginResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
 func _AuthenticationService_SendPasswordResetCode0_HTTP_Handler(srv AuthenticationServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v1.SendVerificationCodeRequest
@@ -497,6 +524,9 @@ type AuthenticationServiceHTTPClient interface {
 	ConfirmEmailBind(ctx context.Context, req *v1.ConfirmEmailBindRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// GetLoginLockout 查询账号登录失败锁定状态(公开;登录页在失败后提示剩余时间)
 	GetLoginLockout(ctx context.Context, req *v1.GetLoginLockoutRequest, opts ...http.CallOption) (rsp *v1.GetLoginLockoutResponse, err error)
+	// ImpersonateUser 用户模拟登录(管理员排障):以目标用户身份创建会话并签发令牌;
+	// 会话打 ImpersonatedBy 标记,操作落操作审计
+	ImpersonateUser(ctx context.Context, req *v1.ImpersonateUserRequest, opts ...http.CallOption) (rsp *v1.LoginResponse, err error)
 	// Login 登录
 	Login(ctx context.Context, req *v1.LoginRequest, opts ...http.CallOption) (rsp *v1.LoginResponse, err error)
 	// LoginByOtp OTP 登录(公开):校验验证码 → 登录流程状态机(风控/MFA/令牌签发与密码同路径)
@@ -583,6 +613,21 @@ func (c *AuthenticationServiceHTTPClientImpl) GetLoginLockout(ctx context.Contex
 	pattern := "/admin/v1/login/lockout/query"
 	path := binding.EncodeURL(pattern, in, false)
 	opts = append(opts, http.Operation(OperationAuthenticationServiceGetLoginLockout))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ImpersonateUser 用户模拟登录(管理员排障):以目标用户身份创建会话并签发令牌;
+// 会话打 ImpersonatedBy 标记,操作落操作审计
+func (c *AuthenticationServiceHTTPClientImpl) ImpersonateUser(ctx context.Context, in *v1.ImpersonateUserRequest, opts ...http.CallOption) (*v1.LoginResponse, error) {
+	var out v1.LoginResponse
+	pattern := "/admin/v1/auth/impersonate"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationAuthenticationServiceImpersonateUser))
 	opts = append(opts, http.PathTemplate(pattern))
 	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
 	if err != nil {

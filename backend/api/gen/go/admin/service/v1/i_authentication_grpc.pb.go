@@ -34,6 +34,7 @@ const (
 	AuthenticationService_LoginByOtp_FullMethodName            = "/admin.service.v1.AuthenticationService/LoginByOtp"
 	AuthenticationService_StartPasskeyLogin_FullMethodName     = "/admin.service.v1.AuthenticationService/StartPasskeyLogin"
 	AuthenticationService_CompletePasskeyLogin_FullMethodName  = "/admin.service.v1.AuthenticationService/CompletePasskeyLogin"
+	AuthenticationService_ImpersonateUser_FullMethodName       = "/admin.service.v1.AuthenticationService/ImpersonateUser"
 	AuthenticationService_SendPasswordResetCode_FullMethodName = "/admin.service.v1.AuthenticationService/SendPasswordResetCode"
 	AuthenticationService_ResetPasswordByCode_FullMethodName   = "/admin.service.v1.AuthenticationService/ResetPasswordByCode"
 	AuthenticationService_SendEmailBindCode_FullMethodName     = "/admin.service.v1.AuthenticationService/SendEmailBindCode"
@@ -73,6 +74,9 @@ type AuthenticationServiceClient interface {
 	StartPasskeyLogin(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*v1.StartPasskeyLoginResponse, error)
 	// 完成 Passkey 登录(公开)
 	CompletePasskeyLogin(ctx context.Context, in *v1.CompletePasskeyLoginRequest, opts ...grpc.CallOption) (*v1.LoginResponse, error)
+	// 用户模拟登录(管理员排障):以目标用户身份创建会话并签发令牌;
+	// 会话打 ImpersonatedBy 标记,操作落操作审计
+	ImpersonateUser(ctx context.Context, in *v1.ImpersonateUserRequest, opts ...grpc.CallOption) (*v1.LoginResponse, error)
 	// 发送找回密码验证码(公开)
 	SendPasswordResetCode(ctx context.Context, in *v1.SendVerificationCodeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 凭验证码重置密码(公开)
@@ -223,6 +227,16 @@ func (c *authenticationServiceClient) CompletePasskeyLogin(ctx context.Context, 
 	return out, nil
 }
 
+func (c *authenticationServiceClient) ImpersonateUser(ctx context.Context, in *v1.ImpersonateUserRequest, opts ...grpc.CallOption) (*v1.LoginResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.LoginResponse)
+	err := c.cc.Invoke(ctx, AuthenticationService_ImpersonateUser_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *authenticationServiceClient) SendPasswordResetCode(ctx context.Context, in *v1.SendVerificationCodeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
@@ -305,6 +319,9 @@ type AuthenticationServiceServer interface {
 	StartPasskeyLogin(context.Context, *emptypb.Empty) (*v1.StartPasskeyLoginResponse, error)
 	// 完成 Passkey 登录(公开)
 	CompletePasskeyLogin(context.Context, *v1.CompletePasskeyLoginRequest) (*v1.LoginResponse, error)
+	// 用户模拟登录(管理员排障):以目标用户身份创建会话并签发令牌;
+	// 会话打 ImpersonatedBy 标记,操作落操作审计
+	ImpersonateUser(context.Context, *v1.ImpersonateUserRequest) (*v1.LoginResponse, error)
 	// 发送找回密码验证码(公开)
 	SendPasswordResetCode(context.Context, *v1.SendVerificationCodeRequest) (*emptypb.Empty, error)
 	// 凭验证码重置密码(公开)
@@ -363,6 +380,9 @@ func (UnimplementedAuthenticationServiceServer) StartPasskeyLogin(context.Contex
 }
 func (UnimplementedAuthenticationServiceServer) CompletePasskeyLogin(context.Context, *v1.CompletePasskeyLoginRequest) (*v1.LoginResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CompletePasskeyLogin not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) ImpersonateUser(context.Context, *v1.ImpersonateUserRequest) (*v1.LoginResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ImpersonateUser not implemented")
 }
 func (UnimplementedAuthenticationServiceServer) SendPasswordResetCode(context.Context, *v1.SendVerificationCodeRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method SendPasswordResetCode not implemented")
@@ -634,6 +654,24 @@ func _AuthenticationService_CompletePasskeyLogin_Handler(srv interface{}, ctx co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuthenticationService_ImpersonateUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v1.ImpersonateUserRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).ImpersonateUser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_ImpersonateUser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).ImpersonateUser(ctx, req.(*v1.ImpersonateUserRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AuthenticationService_SendPasswordResetCode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(v1.SendVerificationCodeRequest)
 	if err := dec(in); err != nil {
@@ -782,6 +820,10 @@ var AuthenticationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CompletePasskeyLogin",
 			Handler:    _AuthenticationService_CompletePasskeyLogin_Handler,
+		},
+		{
+			MethodName: "ImpersonateUser",
+			Handler:    _AuthenticationService_ImpersonateUser_Handler,
 		},
 		{
 			MethodName: "SendPasswordResetCode",

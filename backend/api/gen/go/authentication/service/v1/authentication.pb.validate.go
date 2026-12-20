@@ -6038,3 +6038,109 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = CompletePasskeyLoginRequestValidationError{}
+
+// Validate checks the field values on ImpersonateUserRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ImpersonateUserRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ImpersonateUserRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ImpersonateUserRequestMultiError, or nil if none found.
+func (m *ImpersonateUserRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ImpersonateUserRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for UserId
+
+	// no validation rules for Reason
+
+	if len(errors) > 0 {
+		return ImpersonateUserRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// ImpersonateUserRequestMultiError is an error wrapping multiple validation
+// errors returned by ImpersonateUserRequest.ValidateAll() if the designated
+// constraints aren't met.
+type ImpersonateUserRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ImpersonateUserRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ImpersonateUserRequestMultiError) AllErrors() []error { return m }
+
+// ImpersonateUserRequestValidationError is the validation error returned by
+// ImpersonateUserRequest.Validate if the designated constraints aren't met.
+type ImpersonateUserRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ImpersonateUserRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ImpersonateUserRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ImpersonateUserRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ImpersonateUserRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ImpersonateUserRequestValidationError) ErrorName() string {
+	return "ImpersonateUserRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ImpersonateUserRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sImpersonateUserRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ImpersonateUserRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ImpersonateUserRequestValidationError{}

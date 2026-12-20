@@ -187,6 +187,17 @@ func (s *redactedAuthenticationServiceServer) CompletePasskeyLogin(ctx context.C
 	return res, err
 }
 
+// ImpersonateUser is the redacted wrapper for the actual AuthenticationServiceServer.ImpersonateUser method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) ImpersonateUser(ctx context.Context, in *authenticationpb.ImpersonateUserRequest) (*authenticationpb.LoginResponse, error) {
+	res, err := s.srv.ImpersonateUser(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
 // SendPasswordResetCode is the redacted wrapper for the actual AuthenticationServiceServer.SendPasswordResetCode method
 // Unary RPC
 func (s *redactedAuthenticationServiceServer) SendPasswordResetCode(ctx context.Context, in *authenticationpb.SendVerificationCodeRequest) (*emptypb.Empty, error) {

@@ -62,6 +62,10 @@ service AuthenticationService {
   // 完成 Passkey 登录:校验断言 → 凭据反查用户 → 登录流程状态机
   rpc CompletePasskeyLogin (CompletePasskeyLoginRequest) returns (LoginResponse) {}
 
+  // 用户模拟登录(管理员排障):为目标用户创建会话并签发令牌,会话打
+  // ImpersonatedBy 标记;调用方权限由 OPA 端点策略约束,操作落操作审计
+  rpc ImpersonateUser (ImpersonateUserRequest) returns (LoginResponse) {}
+
   // 确认邮箱换绑(校验验证码 → 更新用户邮箱)
   rpc ConfirmEmailBind (ConfirmEmailBindRequest) returns (google.protobuf.Empty) {}
 
@@ -1078,4 +1082,12 @@ message CompletePasskeyLoginRequest {
   string device_token = 6;
   string dpop_jkt = 7;
   string mtls_x5ts256 = 8;
+}
+
+// 用户模拟登录请求（管理员排障；操作者身份取认证上下文）
+message ImpersonateUserRequest {
+  // 目标用户 ID
+  int64 user_id = 1 [json_name = "userId"];
+  // 模拟原因（审计记录用）
+  string reason = 2;
 }

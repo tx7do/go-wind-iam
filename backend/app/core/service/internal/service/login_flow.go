@@ -143,7 +143,7 @@ func (f *loginFlow) finalize(p finalizeParams) (*authenticationV1.LoginResponse,
 
 	resp, err := f.svc.issueTokensForUserWithDevice(
 		f.ctx, f.user, p.ClientType, &p.ClientID, &p.DeviceID, p.DeviceToken,
-		f.decision.RequireMFA, p.DpopJkt,
+		f.decision.RequireMFA, false, p.DpopJkt,
 	)
 	if err != nil {
 		return nil, err

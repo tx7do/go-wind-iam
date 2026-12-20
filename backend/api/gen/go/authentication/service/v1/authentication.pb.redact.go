@@ -194,6 +194,17 @@ func (s *redactedAuthenticationServiceServer) CompletePasskeyLogin(ctx context.C
 	return res, err
 }
 
+// ImpersonateUser is the redacted wrapper for the actual AuthenticationServiceServer.ImpersonateUser method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) ImpersonateUser(ctx context.Context, in *ImpersonateUserRequest) (*LoginResponse, error) {
+	res, err := s.srv.ImpersonateUser(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
 // ConfirmEmailBind is the redacted wrapper for the actual AuthenticationServiceServer.ConfirmEmailBind method
 // Unary RPC
 func (s *redactedAuthenticationServiceServer) ConfirmEmailBind(ctx context.Context, in *ConfirmEmailBindRequest) (*emptypb.Empty, error) {
@@ -1190,5 +1201,17 @@ func (x *CompletePasskeyLoginRequest) Redact() string {
 	// Safe field: DpopJkt
 
 	// Safe field: MtlsX5Ts256
+	return x.String()
+}
+
+// Redact method implementation for ImpersonateUserRequest
+func (x *ImpersonateUserRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: UserId
+
+	// Safe field: Reason
 	return x.String()
 }

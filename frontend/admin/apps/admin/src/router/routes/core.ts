@@ -74,6 +74,15 @@ const coreRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        name: 'ImpersonationEntry',
+        path: 'impersonate',
+        component: () => import('#/views/_core/authentication/impersonate.vue'),
+        meta: {
+          title: 'Impersonation',
+          hideInMenu: true,
+        },
+      },
+      {
         name: 'QrCodeLogin',
         path: 'qrcode-login',
         component: () =>

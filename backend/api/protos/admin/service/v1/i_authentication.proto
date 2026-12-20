@@ -153,6 +153,15 @@ service AuthenticationService {
     };
   }
 
+  // 用户模拟登录(管理员排障):以目标用户身份创建会话并签发令牌;
+  // 会话打 ImpersonatedBy 标记,操作落操作审计
+  rpc ImpersonateUser (authentication.service.v1.ImpersonateUserRequest) returns (authentication.service.v1.LoginResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/auth/impersonate"
+      body: "*"
+    };
+  }
+
   // 发送找回密码验证码(公开)
   rpc SendPasswordResetCode (authentication.service.v1.SendVerificationCodeRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {

@@ -164,6 +164,11 @@ SPA は `@go-wind-iam/iam-sdk`（認可コード + PKCE、サイレント更新�
 | 動的クライアント登録 | RFC 7591 /oauth2/v2/register によるセルフサービス登録（初期アクセストークンによる門限は任意）。RFC 7592 の registration_access_token で参照 / 更新 / 削除 |
 | CAS サーバー | Apereo CAS 3.0：/cas/login（内蔵ログインページのループバック）/ validate / serviceValidate / p3/serviceValidate（属性：uid、tenant_id、roles）/ proxyValidate / logout。service 許可リストは登録済みアプリを流用し、ST は 10 秒の使い切り方式 |
 | ソーシャルログイン設定 + HRD | 主要 IdP（GitHub / Google / Gitee / Casdoor / Keycloak / Entra ID）のエンドポイントとマッピングをワンクリック投入。メールドメイン一致で自動ルーティング |
+| プッシュ認可リクエスト | RFC 9126 PAR：クライアント認証付きで認可パラメータを先に POST し、一回限りの request_uri を取得。ブラウザは /authorize?request_uri= で継続（uri 指定時は他の query を無視し走私防止） |
+| CIBA バックチャネル認可 | OpenID CIBA Core（poll 配信）：bc-authorize（login_hint でメール/電話/ユーザー名を解決）→ auth_req_id → 対象ユーザーがログイン済み確認ページで承認/拒否 → トークンエンドポイントでポーリング（pending/slow_down/expired、発行は一回限り消費でリプレイ防止） |
+| シングルログアウト | OIDC Front-Channel Logout（承認済み RP へ iframe iss/sid 通知）+ Back-Channel Logout（logout_token POST）；discovery 宣言完備 |
+| 署名鍵ローテーション | JWKS デュアル kid スムーズローテーション（新鍵で署名、旧鍵は検証のみ）— 旧鍵ファイル設定で有効化 |
+| API トークン | Scoped 管理 API トークン：at_ プレフィックスの一回限り平文（SHA-256 保存）、scope は API path パターン（完全一致 / /* 前方一致 / * 全許可）、停止で即失効；管理画面で作成/停止/削除 |
 | OTP 検証コードログイン | メール / 携帯番号の検証コードログイン。完全なログインステートマシン（リスク / MFA / ネットワークポリシー同一経路）。コードキャッシュの失敗カウントで総当たりを抑制 |
 
 ### ログインと本人認証
@@ -181,6 +186,9 @@ SPA は `@go-wind-iam/iam-sdk`（認可コード + PKCE、サイレント更新�
 | Passkey ファーストログイン | ログインページのユーザー名不要エントリ（discoverable credential でユーザー逆引き）。署名カウンタによるクローン防止 |
 | パスワードポリシー | 強度ポリシーのホットリロード。HIBP 流出パスワード検査（k-anonymity、通信失敗時は通過）。テナント単位の上書き設定 |
 | IP ネットワークポリシー | ログイン入口の allow / deny CIDR（deny 一致または allow 不一致で拒否、設定読取失敗時は通過） |
+| SMS MFA ファクター | SMS 認証コード二段階認証：電話番号をバインド（コード検証で登録）→ ログイン挑戦時にバインド番号へ送信 → 検証成功でトークン発行。TOTP と併用可能、SMS のみのユーザーの解除はパスワード step-up で行う |
+| ログイン CAPTCHA | Cloudflare Turnstile / hCaptcha siteverify（設定駆動、有効時はパスワードログインで強制検証）；site_key はブランディング端点から配信してウィジェット描画；siteverify のネットワーク失敗は fail-open（可用性優先、総当たりはログイン制限で防御） |
+| 同時セッション上限 | session.max_per_user で設定可能（ホットリロード）；上限超過時は最後にアクティブなセッションから追い出し — 拒否ではなく追い出しで、ログイン体験を優先 |
 
 ### 組織と認可
 

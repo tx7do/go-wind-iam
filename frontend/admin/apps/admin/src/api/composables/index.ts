@@ -1,6 +1,7 @@
 export * from './admin-portal';
 export * from './api';
 export * from './api-audit-log';
+export * from './api-token';
 export * from './application';
 export * from './auth';
 export * from './dashboard';

@@ -188,6 +188,18 @@ const system: RouteRecordRaw[] = [
         },
         component: () => import('#/views/app/system/recycle_bin/index.vue'),
       },
+      {
+        // Scoped 管理 API 令牌：at_ 前缀 Bearer，scope 圈定可访问 API
+        path: '/system/api-tokens',
+        name: 'ApiTokenManagement',
+        meta: {
+          order: 12,
+          icon: 'lucide:key-round',
+          title: $t('menu.system.apiToken'),
+          authority: ['sys:platform_admin'],
+        },
+        component: () => import('#/views/app/system/api_token/index.vue'),
+      },
     ],
   },
 ];

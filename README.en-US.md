@@ -167,6 +167,11 @@ SPAs use `@go-wind-iam/iam-sdk` (authorization code + PKCE, silent renewal); det
 | Dynamic client registration | RFC 7591 self-service client registration at /oauth2/v2/register (optional initial access token gate); RFC 7592 read/update/delete with the registration access token |
 | CAS server | Apereo CAS 3.0: /cas/login (built-in login-page loopback) / validate / serviceValidate / p3/serviceValidate (attributes: uid, tenant_id, roles) / proxyValidate / logout; the service allow-list reuses registered applications, STs are one-shot with a 10s TTL |
 | Social login presets + HRD | One-click endpoint/claim-mapping presets for mainstream IdPs (GitHub / Google / Gitee / Casdoor / Keycloak / Entra ID); a login name whose email suffix matches an IdP domain is routed there automatically |
+| Pushed Authorization Requests | RFC 9126 PAR: the client POSTs authorization params first (client-authenticated) for a one-time request_uri; the browser continues via /authorize?request_uri= (other query params ignored when uri present, anti-smuggling) |
+| CIBA backchannel auth | OpenID CIBA Core (poll delivery): bc-authorize (login_hint resolves email/mobile/username) -> auth_req_id -> the addressed user approves/denies on a logged-in consent page -> token endpoint polling (pending/slow_down/expired; issued tokens consumed once, replay-proof) |
+| Single logout | OIDC Front-Channel Logout (iframe iss/sid per authorized RP) + Back-Channel Logout (logout_token POST); discovery declarations complete |
+| Signing key rotation | JWKS dual-kid smooth rotation (new key signs, previous key verifies only) — enable by configuring the previous key file |
+| API tokens | Scoped admin API tokens: one-time plaintext with at_ prefix (SHA-256 stored), scopes as API path patterns (exact / /* prefix / * wildcard), revocation takes effect immediately; create/enable/disable/delete in the admin console |
 | OTP code login | Email / mobile verification-code login running the full login state machine (risk / MFA / network policy on the same path); failure-count throttling in the code cache |
 
 ### Login & identity assurance
@@ -184,6 +189,9 @@ SPAs use `@go-wind-iam/iam-sdk` (authorization code + PKCE, silent renewal); det
 | Passkey-first login | Usernameless primary entry on the login page (discoverable credential user lookup) with sign-count anti-cloning |
 | Password policy | Hot-reloadable strength rules; HIBP breach check (k-anonymity, fail-open on network errors); tenant-level policy overrides |
 | IP network policy | Allow / deny CIDR at the login entry (deny hit or allow miss rejects; fail-open when config read fails) |
+| SMS MFA factor | SMS code second factor: bind a phone number (code-verified enrollment) -> login challenge sends the code to the bound number -> token issued on verification; selectable alongside TOTP, SMS-only users unlock unbinding via password step-up |
+| Login CAPTCHA | Cloudflare Turnstile / hCaptcha siteverify (config-driven, enforced for password logins when enabled); site_key served via the branding endpoint to render the widget; siteverify network failures fail open (availability first, brute-force guarded by login rate limiting) |
+| Concurrent session cap | Configurable session.max_per_user (hot-reloaded); over-limit evicts the least recently active first — eviction rather than rejection, sign-in experience first |
 
 ### Organization & authorization
 

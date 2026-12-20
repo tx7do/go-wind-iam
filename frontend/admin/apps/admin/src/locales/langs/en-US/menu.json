@@ -57,7 +57,8 @@
     "sessions": "Online Sessions",
     "passwordPolicy": "Password Policy",
     "monitorAlert": "Monitor Alerts",
-    "recycleBin": "Recycle Bin"
+    "recycleBin": "Recycle Bin",
+    "apiToken": "API Tokens"
   },
   "log": {
     "moduleName": "Audit Logs",

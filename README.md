@@ -180,6 +180,11 @@ SPA 用 `@go-wind-iam/iam-sdk`（授权码 + PKCE，静默续期）；细节见
 | CAS 服务端 | Apereo CAS 3.0：/cas/login（内置登录页回环）/ validate / serviceValidate / p3/serviceValidate（属性：uid、tenant_id、roles）/ proxyValidate / logout；service 复用接入应用白名单，ST 一次性 10s 取即删 |
 | 社交登录预设 + HRD | 主流身份源（GitHub / Google / Gitee / Casdoor / Keycloak / Entra ID）端点与字段映射一键填充；登录名邮箱后缀命中身份源域名即自动路由 |
 | OTP 验证码登录 | 邮箱 / 手机号收码验证码登录，走完整登录状态机（风控 / MFA / 网络策略同路径）；验证码缓存失败计数防暴力 |
+| 推送授权请求 | RFC 9126 PAR：client 认证后先行 POST 授权参数换一次性 request_uri，浏览器 /authorize?request_uri= 续走原链路（带 uri 时忽略 query 其他参数防走私） |
+| CIBA 后通道授权 | OpenID CIBA Core（poll 投递）：bc-authorize（login_hint 邮箱/手机号/用户名解析）→ auth_req_id → 本人在已登录会话确认页批准/拒绝 → token 端点轮询（pending/slow_down/expired，签发一次性消费防重放） |
+| 单点登出 | OIDC Front-Channel Logout（iframe iss/sid 逐已授权 RP 通知）+ Back-Channel Logout（logout_token POST）；discovery 声明齐备 |
+| 签名密钥轮换 | JWKS 双 kid 平滑过渡（新钥签发 + 旧钥仅验证），配置 prev 密钥文件即启用 |
+| API 令牌 | Scoped 管理 API 令牌：at_ 前缀一次性明文（SHA-256 落库）、scope 为 API path 模式（精确 / /* 前缀 / * 通配），停用即失效；管理台可创建/启停/删除 |
 
 ### 登录与身份鉴别
 
@@ -196,6 +201,9 @@ SPA 用 `@go-wind-iam/iam-sdk`（授权码 + PKCE，静默续期）；细节见
 | Passkey 优先登录 | 登录页无用户名主入口（discoverable credential 反查用户），签名计数防克隆 |
 | 密码策略 | 可配置强度策略热更新；HIBP 泄露库检测（k-anonymity，网络失败放行）；租户级策略覆盖 |
 | IP 网络策略 | 登录入口 allow / deny CIDR（deny 命中或 allow 未命中即拒，配置读失败 fail-open） |
+| SMS MFA 因子 | 短信验证码两步验证：绑定手机号（发码验证落库）→ 登录挑战向绑定号发码 → 验证通过签发令牌；与 TOTP 并列可选，SMS-only 用户解绑走口令 step-up |
+| 登录人机校验 | Cloudflare Turnstile / hCaptcha siteverify（配置驱动，enabled 时密码登录强制校验）；site_key 随品牌端点下发渲染 widget；siteverify 网络失败 fail-open（可用性优先，暴力面由登录限流兜底） |
+| 并发会话上限 | session.max_per_user 可配置（热改生效），超限按最后活跃时间逐最旧——淘汰而非拒绝新建，登录体验优先 |
 
 ### 组织与授权
 

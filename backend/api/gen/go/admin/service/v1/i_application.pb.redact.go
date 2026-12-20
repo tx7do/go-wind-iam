@@ -109,3 +109,14 @@ func (s *redactedApplicationServiceServer) ResetClientSecret(ctx context.Context
 	}
 	return res, err
 }
+
+// DebugOidcFlow is the redacted wrapper for the actual ApplicationServiceServer.DebugOidcFlow method
+// Unary RPC
+func (s *redactedApplicationServiceServer) DebugOidcFlow(ctx context.Context, in *applicationpb.DebugOidcFlowRequest) (*applicationpb.DebugOidcFlowResponse, error) {
+	res, err := s.srv.DebugOidcFlow(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}

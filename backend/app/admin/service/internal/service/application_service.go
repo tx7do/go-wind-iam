@@ -100,3 +100,12 @@ func (s *ApplicationService) ResetClientSecret(ctx context.Context, req *applica
 
 	return s.applicationServiceClient.ResetClientSecret(ctx, req)
 }
+
+// DebugOidcFlow 调试:模拟一次授权码流程（平台管理员;密钥明文仅本次校验使用）。
+func (s *ApplicationService) DebugOidcFlow(ctx context.Context, req *applicationV1.DebugOidcFlowRequest) (*applicationV1.DebugOidcFlowResponse, error) {
+	if err := requirePlatformAdmin(ctx, s.log, "application debugging"); err != nil {
+		return nil, err
+	}
+
+	return s.applicationServiceClient.DebugOidcFlow(ctx, req)
+}

@@ -252,6 +252,10 @@ SPA は `@go-wind-iam/iam-sdk`（認可コード + PKCE、サイレント更新�
     <td><img src="docs/screenshots/roles.png" alt="ロール管理" /><br/><sub>ロールと権限：RBAC ロール、ABAC 条件ポリシー / ReBAC タプル / 動的グループ / JIT 特権昇格</sub></td>
     <td><img src="docs/screenshots/login-audit.png" alt="ログイン監査" /><br/><sub>ログイン監査：リスクレベル / 地理・デバイス指紋 / 全量エクスポート</sub></td>
   </tr>
+  <tr>
+    <td><img src="docs/screenshots/oidc-debug.png" alt="OIDC 統合デバッガー" /><br/><sub>OIDC 統合デバッガー（アプリ管理ページ）：認可コードフローをワンクリックでシミュレート（コード発行 → トークン交換 → userinfo → id_token claims）、各ステップの所要時間とプロトコルエラーを表示</sub></td>
+    <td></td>
+  </tr>
 </table>
 
 > その他のコンソール画面（条件ポリシー / 関係タプル / 動的グループ / JIT 特権昇格 /

@@ -477,6 +477,33 @@ paths:
                 "200":
                     description: OK
                     content: {}
+    /admin/v1/applications/{id}/debug-oidc:
+        post:
+            tags:
+                - ApplicationService
+            description: |-
+                调试:服务端模拟一次授权码流程（建码 → 兑令牌 → userinfo → 解 id_token claims）。
+                 密钥明文仅本次请求使用（真实校验 hash，不落日志）。
+            operationId: ApplicationService_DebugOidcFlow
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/DebugOidcFlowRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/DebugOidcFlowResponse'
     /admin/v1/applications/{id}/secret:reset:
         post:
             tags:
@@ -8100,6 +8127,56 @@ components:
                     description: 日志创建时间
                     format: date-time
             description: 数据访问审计日志
+        DebugFlowStep:
+            type: object
+            properties:
+                step:
+                    type: string
+                    description: 步骤名：issue_code / token / userinfo / id_token_claims
+                ok:
+                    type: boolean
+                latencyMs:
+                    type: string
+                summary:
+                    type: string
+                    description: 人读摘要
+                dataJson:
+                    type: string
+                    description: 结构化数据（JSON 文本；令牌值已脱敏）
+                errorCode:
+                    type: string
+                    description: 失败时的 OIDC 协议错误码（如 invalid_client）
+            description: 调试流程单步结果
+        DebugOidcFlowRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: 应用 ID
+                clientSecret:
+                    type: string
+                    description: 客户端密钥明文（仅本次校验使用；服务端只存 hash）
+                scope:
+                    type: string
+                    description: 授权 scope（空 = 应用白名单全量）
+                nonce:
+                    type: string
+                    description: 透传进 id_token 的 nonce
+            description: 调试授权码流程 - 请求
+        DebugOidcFlowResponse:
+            type: object
+            properties:
+                clientId:
+                    type: string
+                redirectUri:
+                    type: string
+                scope:
+                    type: string
+                steps:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/DebugFlowStep'
+            description: 调试授权码流程 - 答复
         DeleteNotificationFromInboxRequest:
             type: object
             properties:

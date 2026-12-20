@@ -707,6 +707,229 @@ func (x *CountApplicationResponse) GetCount() int64 {
 	return 0
 }
 
+// 调试授权码流程 - 请求
+type DebugOidcFlowRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`                                        // 应用 ID
+	ClientSecret  string                 `protobuf:"bytes,2,opt,name=client_secret,json=clientSecret,proto3" json:"client_secret,omitempty"` // 客户端密钥明文
+	Scope         string                 `protobuf:"bytes,3,opt,name=scope,proto3" json:"scope,omitempty"`                                   // 授权 scope
+	Nonce         string                 `protobuf:"bytes,4,opt,name=nonce,proto3" json:"nonce,omitempty"`                                   // nonce
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DebugOidcFlowRequest) Reset() {
+	*x = DebugOidcFlowRequest{}
+	mi := &file_application_service_v1_application_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DebugOidcFlowRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DebugOidcFlowRequest) ProtoMessage() {}
+
+func (x *DebugOidcFlowRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_application_service_v1_application_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DebugOidcFlowRequest.ProtoReflect.Descriptor instead.
+func (*DebugOidcFlowRequest) Descriptor() ([]byte, []int) {
+	return file_application_service_v1_application_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *DebugOidcFlowRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *DebugOidcFlowRequest) GetClientSecret() string {
+	if x != nil {
+		return x.ClientSecret
+	}
+	return ""
+}
+
+func (x *DebugOidcFlowRequest) GetScope() string {
+	if x != nil {
+		return x.Scope
+	}
+	return ""
+}
+
+func (x *DebugOidcFlowRequest) GetNonce() string {
+	if x != nil {
+		return x.Nonce
+	}
+	return ""
+}
+
+// 调试流程单步结果
+type DebugFlowStep struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Step          string                 `protobuf:"bytes,1,opt,name=step,proto3" json:"step,omitempty"`                             // 步骤名
+	Ok            bool                   `protobuf:"varint,2,opt,name=ok,proto3" json:"ok,omitempty"`                                // 是否成功
+	LatencyMs     int64                  `protobuf:"varint,3,opt,name=latency_ms,json=latencyMs,proto3" json:"latency_ms,omitempty"` // 耗时
+	Summary       string                 `protobuf:"bytes,4,opt,name=summary,proto3" json:"summary,omitempty"`                       // 摘要
+	DataJson      string                 `protobuf:"bytes,5,opt,name=data_json,json=dataJson,proto3" json:"data_json,omitempty"`     // 结构化数据
+	ErrorCode     string                 `protobuf:"bytes,6,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`  // 协议错误码
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DebugFlowStep) Reset() {
+	*x = DebugFlowStep{}
+	mi := &file_application_service_v1_application_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DebugFlowStep) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DebugFlowStep) ProtoMessage() {}
+
+func (x *DebugFlowStep) ProtoReflect() protoreflect.Message {
+	mi := &file_application_service_v1_application_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DebugFlowStep.ProtoReflect.Descriptor instead.
+func (*DebugFlowStep) Descriptor() ([]byte, []int) {
+	return file_application_service_v1_application_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *DebugFlowStep) GetStep() string {
+	if x != nil {
+		return x.Step
+	}
+	return ""
+}
+
+func (x *DebugFlowStep) GetOk() bool {
+	if x != nil {
+		return x.Ok
+	}
+	return false
+}
+
+func (x *DebugFlowStep) GetLatencyMs() int64 {
+	if x != nil {
+		return x.LatencyMs
+	}
+	return 0
+}
+
+func (x *DebugFlowStep) GetSummary() string {
+	if x != nil {
+		return x.Summary
+	}
+	return ""
+}
+
+func (x *DebugFlowStep) GetDataJson() string {
+	if x != nil {
+		return x.DataJson
+	}
+	return ""
+}
+
+func (x *DebugFlowStep) GetErrorCode() string {
+	if x != nil {
+		return x.ErrorCode
+	}
+	return ""
+}
+
+// 调试授权码流程 - 答复
+type DebugOidcFlowResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ClientId      string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`          // 应用 client_id
+	RedirectUri   string                 `protobuf:"bytes,2,opt,name=redirect_uri,json=redirectUri,proto3" json:"redirect_uri,omitempty"` // 本次使用的回调地址
+	Scope         string                 `protobuf:"bytes,3,opt,name=scope,proto3" json:"scope,omitempty"`                                // 本次请求的 scope
+	Steps         []*DebugFlowStep       `protobuf:"bytes,4,rep,name=steps,proto3" json:"steps,omitempty"`                                // 逐步结果
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DebugOidcFlowResponse) Reset() {
+	*x = DebugOidcFlowResponse{}
+	mi := &file_application_service_v1_application_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DebugOidcFlowResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DebugOidcFlowResponse) ProtoMessage() {}
+
+func (x *DebugOidcFlowResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_application_service_v1_application_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DebugOidcFlowResponse.ProtoReflect.Descriptor instead.
+func (*DebugOidcFlowResponse) Descriptor() ([]byte, []int) {
+	return file_application_service_v1_application_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *DebugOidcFlowResponse) GetClientId() string {
+	if x != nil {
+		return x.ClientId
+	}
+	return ""
+}
+
+func (x *DebugOidcFlowResponse) GetRedirectUri() string {
+	if x != nil {
+		return x.RedirectUri
+	}
+	return ""
+}
+
+func (x *DebugOidcFlowResponse) GetScope() string {
+	if x != nil {
+		return x.Scope
+	}
+	return ""
+}
+
+func (x *DebugOidcFlowResponse) GetSteps() []*DebugFlowStep {
+	if x != nil {
+		return x.Steps
+	}
+	return nil
+}
+
 var File_application_service_v1_application_proto protoreflect.FileDescriptor
 
 const file_application_service_v1_application_proto_rawDesc = "" +
@@ -790,7 +1013,26 @@ const file_application_service_v1_application_proto_rawDesc = "" +
 	"\x19ResetClientSecretResponse\x12j\n" +
 	"\rclient_secret\x18\x01 \x01(\tBE\xbaGB\x92\x02?新客户端密钥明文（仅本次返回，请立即保存）R\fclientSecret\"0\n" +
 	"\x18CountApplicationResponse\x12\x14\n" +
-	"\x05count\x18\x01 \x01(\x03R\x05count2\xb8\x05\n" +
+	"\x05count\x18\x01 \x01(\x03R\x05count\"\xb0\x02\n" +
+	"\x14DebugOidcFlowRequest\x12\x1f\n" +
+	"\x02id\x18\x01 \x01(\x03B\x0f\xbaG\f\x92\x02\t应用 IDR\x02id\x12r\n" +
+	"\rclient_secret\x18\x02 \x01(\tBM\xbaGJ\x92\x02G客户端密钥明文（仅本次校验使用；服务端只存 hash）R\fclientSecret\x12I\n" +
+	"\x05scope\x18\x03 \x01(\tB3\xbaG0\x92\x02-授权 scope（空 = 应用白名单全量）R\x05scope\x128\n" +
+	"\x05nonce\x18\x04 \x01(\tB\"\xbaG\x1f\x92\x02\x1c透传进 id_token 的 nonceR\x05nonce\"\xfd\x02\n" +
+	"\rDebugFlowStep\x12U\n" +
+	"\x04step\x18\x01 \x01(\tBA\xbaG>\x92\x02;步骤名：issue_code / token / userinfo / id_token_claimsR\x04step\x12\x0e\n" +
+	"\x02ok\x18\x02 \x01(\bR\x02ok\x12\x1d\n" +
+	"\n" +
+	"latency_ms\x18\x03 \x01(\x03R\tlatencyMs\x12,\n" +
+	"\asummary\x18\x04 \x01(\tB\x12\xbaG\x0f\x92\x02\f人读摘要R\asummary\x12X\n" +
+	"\tdata_json\x18\x05 \x01(\tB;\xbaG8\x92\x025结构化数据（JSON 文本；令牌值已脱敏）R\bdataJson\x12^\n" +
+	"\n" +
+	"error_code\x18\x06 \x01(\tB?\xbaG<\x92\x029失败时的 OIDC 协议错误码（如 invalid_client）R\terrorCode\"\xaa\x01\n" +
+	"\x15DebugOidcFlowResponse\x12\x1b\n" +
+	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12!\n" +
+	"\fredirect_uri\x18\x02 \x01(\tR\vredirectUri\x12\x14\n" +
+	"\x05scope\x18\x03 \x01(\tR\x05scope\x12;\n" +
+	"\x05steps\x18\x04 \x03(\v2%.application.service.v1.DebugFlowStepR\x05steps2\xa8\x06\n" +
 	"\x12ApplicationService\x12T\n" +
 	"\x04List\x12\x19.pagination.PagingRequest\x1a/.application.service.v1.ListApplicationResponse\"\x00\x12V\n" +
 	"\x05Count\x12\x19.pagination.PagingRequest\x1a0.application.service.v1.CountApplicationResponse\"\x00\x12[\n" +
@@ -798,7 +1040,8 @@ const file_application_service_v1_application_proto_rawDesc = "" +
 	"\x06Create\x120.application.service.v1.CreateApplicationRequest\x1a1.application.service.v1.CreateApplicationResponse\"\x00\x12T\n" +
 	"\x06Update\x120.application.service.v1.UpdateApplicationRequest\x1a\x16.google.protobuf.Empty\"\x00\x12T\n" +
 	"\x06Delete\x120.application.service.v1.DeleteApplicationRequest\x1a\x16.google.protobuf.Empty\"\x00\x12z\n" +
-	"\x11ResetClientSecret\x120.application.service.v1.ResetClientSecretRequest\x1a1.application.service.v1.ResetClientSecretResponse\"\x00B\xe5\x01\n" +
+	"\x11ResetClientSecret\x120.application.service.v1.ResetClientSecretRequest\x1a1.application.service.v1.ResetClientSecretResponse\"\x00\x12n\n" +
+	"\rDebugOidcFlow\x12,.application.service.v1.DebugOidcFlowRequest\x1a-.application.service.v1.DebugOidcFlowResponse\"\x00B\xe5\x01\n" +
 	"\x1acom.application.service.v1B\x10ApplicationProtoP\x01Z;go-wind-iam/api/gen/go/application/service/v1;applicationpb\xa2\x02\x03ASX\xaa\x02\x16Application.Service.V1\xca\x02\x16Application\\Service\\V1\xe2\x02\"Application\\Service\\V1\\GPBMetadata\xea\x02\x18Application::Service::V1b\x06proto3"
 
 var (
@@ -813,7 +1056,7 @@ func file_application_service_v1_application_proto_rawDescGZIP() []byte {
 	return file_application_service_v1_application_proto_rawDescData
 }
 
-var file_application_service_v1_application_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_application_service_v1_application_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_application_service_v1_application_proto_goTypes = []any{
 	(*Application)(nil),               // 0: application.service.v1.Application
 	(*ListApplicationResponse)(nil),   // 1: application.service.v1.ListApplicationResponse
@@ -825,40 +1068,46 @@ var file_application_service_v1_application_proto_goTypes = []any{
 	(*ResetClientSecretRequest)(nil),  // 7: application.service.v1.ResetClientSecretRequest
 	(*ResetClientSecretResponse)(nil), // 8: application.service.v1.ResetClientSecretResponse
 	(*CountApplicationResponse)(nil),  // 9: application.service.v1.CountApplicationResponse
-	(*timestamppb.Timestamp)(nil),     // 10: google.protobuf.Timestamp
-	(*fieldmaskpb.FieldMask)(nil),     // 11: google.protobuf.FieldMask
-	(*v1.PagingRequest)(nil),          // 12: pagination.PagingRequest
-	(*emptypb.Empty)(nil),             // 13: google.protobuf.Empty
+	(*DebugOidcFlowRequest)(nil),      // 10: application.service.v1.DebugOidcFlowRequest
+	(*DebugFlowStep)(nil),             // 11: application.service.v1.DebugFlowStep
+	(*DebugOidcFlowResponse)(nil),     // 12: application.service.v1.DebugOidcFlowResponse
+	(*timestamppb.Timestamp)(nil),     // 13: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),     // 14: google.protobuf.FieldMask
+	(*v1.PagingRequest)(nil),          // 15: pagination.PagingRequest
+	(*emptypb.Empty)(nil),             // 16: google.protobuf.Empty
 }
 var file_application_service_v1_application_proto_depIdxs = []int32{
-	10, // 0: application.service.v1.Application.created_at:type_name -> google.protobuf.Timestamp
-	10, // 1: application.service.v1.Application.updated_at:type_name -> google.protobuf.Timestamp
-	10, // 2: application.service.v1.Application.deleted_at:type_name -> google.protobuf.Timestamp
+	13, // 0: application.service.v1.Application.created_at:type_name -> google.protobuf.Timestamp
+	13, // 1: application.service.v1.Application.updated_at:type_name -> google.protobuf.Timestamp
+	13, // 2: application.service.v1.Application.deleted_at:type_name -> google.protobuf.Timestamp
 	0,  // 3: application.service.v1.ListApplicationResponse.items:type_name -> application.service.v1.Application
-	11, // 4: application.service.v1.GetApplicationRequest.view_mask:type_name -> google.protobuf.FieldMask
+	14, // 4: application.service.v1.GetApplicationRequest.view_mask:type_name -> google.protobuf.FieldMask
 	0,  // 5: application.service.v1.CreateApplicationRequest.data:type_name -> application.service.v1.Application
 	0,  // 6: application.service.v1.CreateApplicationResponse.data:type_name -> application.service.v1.Application
 	0,  // 7: application.service.v1.UpdateApplicationRequest.data:type_name -> application.service.v1.Application
-	11, // 8: application.service.v1.UpdateApplicationRequest.update_mask:type_name -> google.protobuf.FieldMask
-	12, // 9: application.service.v1.ApplicationService.List:input_type -> pagination.PagingRequest
-	12, // 10: application.service.v1.ApplicationService.Count:input_type -> pagination.PagingRequest
-	2,  // 11: application.service.v1.ApplicationService.Get:input_type -> application.service.v1.GetApplicationRequest
-	3,  // 12: application.service.v1.ApplicationService.Create:input_type -> application.service.v1.CreateApplicationRequest
-	5,  // 13: application.service.v1.ApplicationService.Update:input_type -> application.service.v1.UpdateApplicationRequest
-	6,  // 14: application.service.v1.ApplicationService.Delete:input_type -> application.service.v1.DeleteApplicationRequest
-	7,  // 15: application.service.v1.ApplicationService.ResetClientSecret:input_type -> application.service.v1.ResetClientSecretRequest
-	1,  // 16: application.service.v1.ApplicationService.List:output_type -> application.service.v1.ListApplicationResponse
-	9,  // 17: application.service.v1.ApplicationService.Count:output_type -> application.service.v1.CountApplicationResponse
-	0,  // 18: application.service.v1.ApplicationService.Get:output_type -> application.service.v1.Application
-	4,  // 19: application.service.v1.ApplicationService.Create:output_type -> application.service.v1.CreateApplicationResponse
-	13, // 20: application.service.v1.ApplicationService.Update:output_type -> google.protobuf.Empty
-	13, // 21: application.service.v1.ApplicationService.Delete:output_type -> google.protobuf.Empty
-	8,  // 22: application.service.v1.ApplicationService.ResetClientSecret:output_type -> application.service.v1.ResetClientSecretResponse
-	16, // [16:23] is the sub-list for method output_type
-	9,  // [9:16] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	14, // 8: application.service.v1.UpdateApplicationRequest.update_mask:type_name -> google.protobuf.FieldMask
+	11, // 9: application.service.v1.DebugOidcFlowResponse.steps:type_name -> application.service.v1.DebugFlowStep
+	15, // 10: application.service.v1.ApplicationService.List:input_type -> pagination.PagingRequest
+	15, // 11: application.service.v1.ApplicationService.Count:input_type -> pagination.PagingRequest
+	2,  // 12: application.service.v1.ApplicationService.Get:input_type -> application.service.v1.GetApplicationRequest
+	3,  // 13: application.service.v1.ApplicationService.Create:input_type -> application.service.v1.CreateApplicationRequest
+	5,  // 14: application.service.v1.ApplicationService.Update:input_type -> application.service.v1.UpdateApplicationRequest
+	6,  // 15: application.service.v1.ApplicationService.Delete:input_type -> application.service.v1.DeleteApplicationRequest
+	7,  // 16: application.service.v1.ApplicationService.ResetClientSecret:input_type -> application.service.v1.ResetClientSecretRequest
+	10, // 17: application.service.v1.ApplicationService.DebugOidcFlow:input_type -> application.service.v1.DebugOidcFlowRequest
+	1,  // 18: application.service.v1.ApplicationService.List:output_type -> application.service.v1.ListApplicationResponse
+	9,  // 19: application.service.v1.ApplicationService.Count:output_type -> application.service.v1.CountApplicationResponse
+	0,  // 20: application.service.v1.ApplicationService.Get:output_type -> application.service.v1.Application
+	4,  // 21: application.service.v1.ApplicationService.Create:output_type -> application.service.v1.CreateApplicationResponse
+	16, // 22: application.service.v1.ApplicationService.Update:output_type -> google.protobuf.Empty
+	16, // 23: application.service.v1.ApplicationService.Delete:output_type -> google.protobuf.Empty
+	8,  // 24: application.service.v1.ApplicationService.ResetClientSecret:output_type -> application.service.v1.ResetClientSecretResponse
+	12, // 25: application.service.v1.ApplicationService.DebugOidcFlow:output_type -> application.service.v1.DebugOidcFlowResponse
+	18, // [18:26] is the sub-list for method output_type
+	10, // [10:18] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_application_service_v1_application_proto_init() }
@@ -878,7 +1127,7 @@ func file_application_service_v1_application_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_application_service_v1_application_proto_rawDesc), len(file_application_service_v1_application_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

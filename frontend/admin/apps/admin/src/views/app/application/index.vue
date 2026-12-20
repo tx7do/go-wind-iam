@@ -30,10 +30,12 @@ import TableExportButton from '#/components/TableExportButton.vue';
 import { $t } from '#/locales';
 
 import ApplicationDrawer from './application-drawer.vue';
+import OidcDebugDrawer from './oidc-debug-drawer.vue';
 
 defineOptions({ name: 'ApplicationManagement' });
 
 const LuKeyRound = createIconifyIcon('lucide:key-round');
+const LuBug = createIconifyIcon('lucide:bug-play');
 
 /**
  * 接入应用管理（OIDC client 注册表）：
@@ -156,6 +158,10 @@ const gridOptions: VxeGridProps<Application> = {
 
 const [Grid, gridApi] = useVbenVxeGrid({ gridOptions, formOptions });
 
+const [DebugDrawer, debugDrawerApi] = useVbenDrawer({
+  connectedComponent: OidcDebugDrawer,
+});
+
 const [Drawer, drawerApi] = useVbenDrawer({
   connectedComponent: ApplicationDrawer,
   onOpenChange(isOpen: boolean) {
@@ -217,6 +223,12 @@ async function handleCopySecret() {
   }
 }
 
+/* 打开 OIDC 调试抽屉（模拟授权码流程） */
+function handleDebugOidc(row: any) {
+  debugDrawerApi.setData({ row });
+  debugDrawerApi.open();
+}
+
 /* Popconfirm 已做「旧密钥立即失效」确认，这里直接执行重置并展示一次性明文 */
 async function handleResetSecret(row: any) {
   try {
@@ -238,6 +250,12 @@ function buildRowActions(): TableAction[] {
       label: $t('common.edit'),
       icon: h(LucideFilePenLine),
       onClick: handleEdit,
+    },
+    {
+      key: 'debug-oidc',
+      label: $t('page.application.debug.action'),
+      icon: h(LuBug),
+      onClick: (row: any) => handleDebugOidc(row),
     },
     {
       key: 'reset-secret',
@@ -307,6 +325,7 @@ const exportFetcher = (page: number, pageSize: number) =>
     </Grid>
     <!-- 创建签发的 client_secret 明文经 secretIssued 事件交给父级的一次性弹窗展示 -->
     <Drawer @secret-issued="onSecretIssued" />
+    <DebugDrawer />
 
     <!-- 一次性密钥展示 -->
     <a-modal

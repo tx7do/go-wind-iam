@@ -28,14 +28,15 @@ var File_admin_service_v1_i_application_proto protoreflect.FileDescriptor
 
 const file_admin_service_v1_i_application_proto_rawDesc = "" +
 	"\n" +
-	"$admin/service/v1/i_application.proto\x12\x10admin.service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1epagination/v1/pagination.proto\x1a(application/service/v1/application.proto2\xf1\x06\n" +
+	"$admin/service/v1/i_application.proto\x12\x10admin.service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1epagination/v1/pagination.proto\x1a(application/service/v1/application.proto2\x93\b\n" +
 	"\x12ApplicationService\x12r\n" +
 	"\x04List\x12\x19.pagination.PagingRequest\x1a/.application.service.v1.ListApplicationResponse\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/admin/v1/applications\x12\xae\x01\n" +
 	"\x03Get\x12-.application.service.v1.GetApplicationRequest\x1a#.application.service.v1.Application\"S\x82\xd3\xe4\x93\x02MZ.\x12,/admin/v1/applications/client-id/{client_id}\x12\x1b/admin/v1/applications/{id}\x12\x90\x01\n" +
 	"\x06Create\x120.application.service.v1.CreateApplicationRequest\x1a1.application.service.v1.CreateApplicationResponse\"!\x82\xd3\xe4\x93\x02\x1b:\x01*\"\x16/admin/v1/applications\x12z\n" +
 	"\x06Update\x120.application.service.v1.UpdateApplicationRequest\x1a\x16.google.protobuf.Empty\"&\x82\xd3\xe4\x93\x02 :\x01*\x1a\x1b/admin/v1/applications/{id}\x12w\n" +
 	"\x06Delete\x120.application.service.v1.DeleteApplicationRequest\x1a\x16.google.protobuf.Empty\"#\x82\xd3\xe4\x93\x02\x1d*\x1b/admin/v1/applications/{id}\x12\xad\x01\n" +
-	"\x11ResetClientSecret\x120.application.service.v1.ResetClientSecretRequest\x1a1.application.service.v1.ResetClientSecretResponse\"3\x82\xd3\xe4\x93\x02-:\x01*\"(/admin/v1/applications/{id}/secret:resetB\xbc\x01\n" +
+	"\x11ResetClientSecret\x120.application.service.v1.ResetClientSecretRequest\x1a1.application.service.v1.ResetClientSecretResponse\"3\x82\xd3\xe4\x93\x02-:\x01*\"(/admin/v1/applications/{id}/secret:reset\x12\x9f\x01\n" +
+	"\rDebugOidcFlow\x12,.application.service.v1.DebugOidcFlowRequest\x1a-.application.service.v1.DebugOidcFlowResponse\"1\x82\xd3\xe4\x93\x02+:\x01*\"&/admin/v1/applications/{id}/debug-oidcB\xbc\x01\n" +
 	"\x14com.admin.service.v1B\x11IApplicationProtoP\x01Z/go-wind-iam/api/gen/go/admin/service/v1;adminpb\xa2\x02\x03ASX\xaa\x02\x10Admin.Service.V1\xca\x02\x10Admin\\Service\\V1\xe2\x02\x1cAdmin\\Service\\V1\\GPBMetadata\xea\x02\x12Admin::Service::V1b\x06proto3"
 
 var file_admin_service_v1_i_application_proto_goTypes = []any{
@@ -45,11 +46,13 @@ var file_admin_service_v1_i_application_proto_goTypes = []any{
 	(*v11.UpdateApplicationRequest)(nil),  // 3: application.service.v1.UpdateApplicationRequest
 	(*v11.DeleteApplicationRequest)(nil),  // 4: application.service.v1.DeleteApplicationRequest
 	(*v11.ResetClientSecretRequest)(nil),  // 5: application.service.v1.ResetClientSecretRequest
-	(*v11.ListApplicationResponse)(nil),   // 6: application.service.v1.ListApplicationResponse
-	(*v11.Application)(nil),               // 7: application.service.v1.Application
-	(*v11.CreateApplicationResponse)(nil), // 8: application.service.v1.CreateApplicationResponse
-	(*emptypb.Empty)(nil),                 // 9: google.protobuf.Empty
-	(*v11.ResetClientSecretResponse)(nil), // 10: application.service.v1.ResetClientSecretResponse
+	(*v11.DebugOidcFlowRequest)(nil),      // 6: application.service.v1.DebugOidcFlowRequest
+	(*v11.ListApplicationResponse)(nil),   // 7: application.service.v1.ListApplicationResponse
+	(*v11.Application)(nil),               // 8: application.service.v1.Application
+	(*v11.CreateApplicationResponse)(nil), // 9: application.service.v1.CreateApplicationResponse
+	(*emptypb.Empty)(nil),                 // 10: google.protobuf.Empty
+	(*v11.ResetClientSecretResponse)(nil), // 11: application.service.v1.ResetClientSecretResponse
+	(*v11.DebugOidcFlowResponse)(nil),     // 12: application.service.v1.DebugOidcFlowResponse
 }
 var file_admin_service_v1_i_application_proto_depIdxs = []int32{
 	0,  // 0: admin.service.v1.ApplicationService.List:input_type -> pagination.PagingRequest
@@ -58,14 +61,16 @@ var file_admin_service_v1_i_application_proto_depIdxs = []int32{
 	3,  // 3: admin.service.v1.ApplicationService.Update:input_type -> application.service.v1.UpdateApplicationRequest
 	4,  // 4: admin.service.v1.ApplicationService.Delete:input_type -> application.service.v1.DeleteApplicationRequest
 	5,  // 5: admin.service.v1.ApplicationService.ResetClientSecret:input_type -> application.service.v1.ResetClientSecretRequest
-	6,  // 6: admin.service.v1.ApplicationService.List:output_type -> application.service.v1.ListApplicationResponse
-	7,  // 7: admin.service.v1.ApplicationService.Get:output_type -> application.service.v1.Application
-	8,  // 8: admin.service.v1.ApplicationService.Create:output_type -> application.service.v1.CreateApplicationResponse
-	9,  // 9: admin.service.v1.ApplicationService.Update:output_type -> google.protobuf.Empty
-	9,  // 10: admin.service.v1.ApplicationService.Delete:output_type -> google.protobuf.Empty
-	10, // 11: admin.service.v1.ApplicationService.ResetClientSecret:output_type -> application.service.v1.ResetClientSecretResponse
-	6,  // [6:12] is the sub-list for method output_type
-	0,  // [0:6] is the sub-list for method input_type
+	6,  // 6: admin.service.v1.ApplicationService.DebugOidcFlow:input_type -> application.service.v1.DebugOidcFlowRequest
+	7,  // 7: admin.service.v1.ApplicationService.List:output_type -> application.service.v1.ListApplicationResponse
+	8,  // 8: admin.service.v1.ApplicationService.Get:output_type -> application.service.v1.Application
+	9,  // 9: admin.service.v1.ApplicationService.Create:output_type -> application.service.v1.CreateApplicationResponse
+	10, // 10: admin.service.v1.ApplicationService.Update:output_type -> google.protobuf.Empty
+	10, // 11: admin.service.v1.ApplicationService.Delete:output_type -> google.protobuf.Empty
+	11, // 12: admin.service.v1.ApplicationService.ResetClientSecret:output_type -> application.service.v1.ResetClientSecretResponse
+	12, // 13: admin.service.v1.ApplicationService.DebugOidcFlow:output_type -> application.service.v1.DebugOidcFlowResponse
+	7,  // [7:14] is the sub-list for method output_type
+	0,  // [0:7] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name

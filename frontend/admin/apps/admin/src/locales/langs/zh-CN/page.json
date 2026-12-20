@@ -980,6 +980,23 @@
       "authorize": "授权端点",
       "token": "令牌端点",
       "userinfo": "用户信息端点"
+    },
+    "debug": {
+      "title": "OIDC 集成调试",
+      "action": "调试",
+      "hint": "服务端模拟一次授权码流程（建码 → 兑令牌 → userinfo → 解 id_token claims），走与真实客户端完全相同的协议函数；密钥明文仅本次校验使用，令牌展示值已脱敏。",
+      "clientSecret": "客户端密钥",
+      "secretPlaceholder": "粘贴创建/重置时保存的密钥明文",
+      "secretRequired": "请先粘贴客户端密钥",
+      "scopePlaceholder": "留空 = 应用 scope 白名单全量",
+      "noncePlaceholder": "可选，透传进 id_token",
+      "run": "运行流程",
+      "stepCode": "签发授权码",
+      "stepToken": "兑换令牌",
+      "stepUserinfo": "拉取 userinfo",
+      "stepClaims": "解出 id_token claims",
+      "allPassed": "调试通过：授权码流程全链路正常",
+      "someFailed": "流程未走通：查看失败步骤的协议错误"
     }
   },
   "session": {

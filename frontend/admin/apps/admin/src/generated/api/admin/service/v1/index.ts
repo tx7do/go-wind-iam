@@ -921,6 +921,11 @@ export interface ApplicationService {
   ResetClientSecret(
     request: applicationservicev1_ResetClientSecretRequest,
   ): Promise<applicationservicev1_ResetClientSecretResponse>;
+  // 调试:服务端模拟一次授权码流程（建码 → 兑令牌 → userinfo → 解 id_token claims）。
+  // 密钥明文仅本次请求使用（真实校验 hash，不落日志）。
+  DebugOidcFlow(
+    request: applicationservicev1_DebugOidcFlowRequest,
+  ): Promise<applicationservicev1_DebugOidcFlowResponse>;
 }
 
 export function createApplicationServiceClient(
@@ -1094,6 +1099,19 @@ export function createApplicationServiceClient(
         method: 'ResetClientSecret',
       }) as Promise<applicationservicev1_ResetClientSecretResponse>;
     },
+    DebugOidcFlow(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/applications/${request.id}/debug-oidc`;
+      const bodyMap = { ...request } as Record<string, unknown>;
+      delete bodyMap["id"];
+      const body = JSON.stringify(bodyMap);
+      return transport.unary(path, 'POST', body, {
+        service: 'ApplicationService',
+        method: 'DebugOidcFlow',
+      }) as Promise<applicationservicev1_DebugOidcFlowResponse>;
+    },
   };
 }
 // 获取接入应用列表 - 答复
@@ -1165,6 +1183,32 @@ export type applicationservicev1_ResetClientSecretRequest = {
 // 重置客户端密钥 - 答复
 export type applicationservicev1_ResetClientSecretResponse = {
   clientSecret: string | undefined;
+};
+
+// 调试授权码流程 - 请求
+export type applicationservicev1_DebugOidcFlowRequest = {
+  clientSecret: string | undefined;
+  id: string | undefined;
+  nonce: string | undefined;
+  scope: string | undefined;
+};
+
+// 调试授权码流程 - 答复
+export type applicationservicev1_DebugOidcFlowResponse = {
+  clientId: string | undefined;
+  redirectUri: string | undefined;
+  scope: string | undefined;
+  steps: applicationservicev1_DebugFlowStep[] | undefined;
+};
+
+// 调试流程单步结果
+export type applicationservicev1_DebugFlowStep = {
+  dataJson: string | undefined;
+  errorCode: string | undefined;
+  latencyMs: string | undefined;
+  ok: boolean | undefined;
+  step: string | undefined;
+  summary: string | undefined;
 };
 
 // 能力清单 - 回应

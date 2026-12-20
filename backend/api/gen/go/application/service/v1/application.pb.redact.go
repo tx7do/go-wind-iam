@@ -123,6 +123,17 @@ func (s *redactedApplicationServiceServer) ResetClientSecret(ctx context.Context
 	return res, err
 }
 
+// DebugOidcFlow is the redacted wrapper for the actual ApplicationServiceServer.DebugOidcFlow method
+// Unary RPC
+func (s *redactedApplicationServiceServer) DebugOidcFlow(ctx context.Context, in *DebugOidcFlowRequest) (*DebugOidcFlowResponse, error) {
+	res, err := s.srv.DebugOidcFlow(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
 // Redact method implementation for Application
 func (x *Application) Redact() string {
 	if x == nil {
@@ -266,5 +277,57 @@ func (x *CountApplicationResponse) Redact() string {
 	}
 
 	// Safe field: Count
+	return x.String()
+}
+
+// Redact method implementation for DebugOidcFlowRequest
+func (x *DebugOidcFlowRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Id
+
+	// Safe field: ClientSecret
+
+	// Safe field: Scope
+
+	// Safe field: Nonce
+	return x.String()
+}
+
+// Redact method implementation for DebugFlowStep
+func (x *DebugFlowStep) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Step
+
+	// Safe field: Ok
+
+	// Safe field: LatencyMs
+
+	// Safe field: Summary
+
+	// Safe field: DataJson
+
+	// Safe field: ErrorCode
+	return x.String()
+}
+
+// Redact method implementation for DebugOidcFlowResponse
+func (x *DebugOidcFlowResponse) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: ClientId
+
+	// Safe field: RedirectUri
+
+	// Safe field: Scope
+
+	// Safe field: Steps
 	return x.String()
 }

@@ -964,6 +964,23 @@
       "authorize": "Authorize Endpoint",
       "token": "Token Endpoint",
       "userinfo": "Userinfo Endpoint"
+    },
+    "debug": {
+      "title": "OIDC Integration Debugger",
+      "action": "Debug",
+      "hint": "Simulates one authorization-code flow server-side (code → token → userinfo → id_token claims) through the exact protocol functions a real client hits; the secret is only used for this validation, tokens are masked.",
+      "clientSecret": "Client Secret",
+      "secretPlaceholder": "Paste the secret saved at create/reset time",
+      "secretRequired": "Paste the client secret first",
+      "scopePlaceholder": "empty = all whitelisted scopes",
+      "noncePlaceholder": "optional, passed into id_token",
+      "run": "Run Flow",
+      "stepCode": "Issue Authorization Code",
+      "stepToken": "Exchange Tokens",
+      "stepUserinfo": "Fetch Userinfo",
+      "stepClaims": "Decode id_token Claims",
+      "allPassed": "Debug passed: full authorization-code flow OK",
+      "someFailed": "Flow incomplete: check the failing step's protocol error"
     }
   },
   "session": {

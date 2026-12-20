@@ -259,6 +259,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		redisClient, entClient,
 		issuer, tokener)
 
+	applicationService.SetOidcService(oidcService) // OIDC 集成调试器走真实协议链
 	// authenticationService 依赖 oidcService(会话管理面读会话域),故置于其后
 	transactionalMailer := &service.TransactionMailer{TemplateRepo: notificationTemplateRepo}
 	authenticationService := service.NewAuthenticationService(ctx, authenticator, userCredentialRepo, userRepo, roleRepo, mfaChallengeCache, trustedDeviceCache, loginLockoutCache, mfaFactorRepo, tenantRepo, permissionRepo, oidcService, verificationCodeCache, notificationChannelRepo, transactionalMailer)

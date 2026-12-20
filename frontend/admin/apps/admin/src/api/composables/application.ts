@@ -1,5 +1,7 @@
 import type {
   applicationservicev1_CreateApplicationRequest,
+  applicationservicev1_DebugOidcFlowRequest,
+  applicationservicev1_DebugOidcFlowResponse,
   applicationservicev1_CreateApplicationResponse,
   applicationservicev1_DeleteApplicationRequest,
   applicationservicev1_ListApplicationResponse,
@@ -84,6 +86,13 @@ export function useDeleteApplication(
     },
     ...options,
   });
+}
+
+/** OIDC 集成调试：服务端模拟授权码流程（建码→兑令牌→userinfo→解 id_token claims）。 */
+export async function debugOidcFlowApi(
+  req: applicationservicev1_DebugOidcFlowRequest,
+): Promise<applicationservicev1_DebugOidcFlowResponse> {
+  return apiClient.applicationService.DebugOidcFlow(req);
 }
 
 /** 重置客户端密钥：旧密钥立即失效，新明文仅本次响应返回一次。 */

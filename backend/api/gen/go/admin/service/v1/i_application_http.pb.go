@@ -23,6 +23,7 @@ var _ = binding.EncodeURL
 const _ = http.SupportPackageIsVersion1
 
 const OperationApplicationServiceCreate = "/admin.service.v1.ApplicationService/Create"
+const OperationApplicationServiceDebugOidcFlow = "/admin.service.v1.ApplicationService/DebugOidcFlow"
 const OperationApplicationServiceDelete = "/admin.service.v1.ApplicationService/Delete"
 const OperationApplicationServiceGet = "/admin.service.v1.ApplicationService/Get"
 const OperationApplicationServiceList = "/admin.service.v1.ApplicationService/List"
@@ -32,6 +33,9 @@ const OperationApplicationServiceUpdate = "/admin.service.v1.ApplicationService/
 type ApplicationServiceHTTPServer interface {
 	// Create 创建接入应用(响应一次性返回 client_secret 明文)
 	Create(context.Context, *v11.CreateApplicationRequest) (*v11.CreateApplicationResponse, error)
+	// DebugOidcFlow 调试:服务端模拟一次授权码流程（建码 → 兑令牌 → userinfo → 解 id_token claims）。
+	// 密钥明文仅本次请求使用（真实校验 hash，不落日志）。
+	DebugOidcFlow(context.Context, *v11.DebugOidcFlowRequest) (*v11.DebugOidcFlowResponse, error)
 	// Delete 删除接入应用
 	Delete(context.Context, *v11.DeleteApplicationRequest) (*emptypb.Empty, error)
 	// Get 获取接入应用详情
@@ -53,6 +57,7 @@ func RegisterApplicationServiceHTTPServer(s *http.Server, srv ApplicationService
 	r.PUT("/admin/v1/applications/{id}", _ApplicationService_Update1_HTTP_Handler(srv))
 	r.DELETE("/admin/v1/applications/{id}", _ApplicationService_Delete1_HTTP_Handler(srv))
 	r.POST("/admin/v1/applications/{id}/secret:reset", _ApplicationService_ResetClientSecret0_HTTP_Handler(srv))
+	r.POST("/admin/v1/applications/{id}/debug-oidc", _ApplicationService_DebugOidcFlow0_HTTP_Handler(srv))
 }
 
 func _ApplicationService_List2_HTTP_Handler(srv ApplicationServiceHTTPServer) func(ctx http.Context) error {
@@ -212,9 +217,37 @@ func _ApplicationService_ResetClientSecret0_HTTP_Handler(srv ApplicationServiceH
 	}
 }
 
+func _ApplicationService_DebugOidcFlow0_HTTP_Handler(srv ApplicationServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in v11.DebugOidcFlowRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindVars(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationApplicationServiceDebugOidcFlow)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.DebugOidcFlow(ctx, req.(*v11.DebugOidcFlowRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*v11.DebugOidcFlowResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
 type ApplicationServiceHTTPClient interface {
 	// Create 创建接入应用(响应一次性返回 client_secret 明文)
 	Create(ctx context.Context, req *v11.CreateApplicationRequest, opts ...http.CallOption) (rsp *v11.CreateApplicationResponse, err error)
+	// DebugOidcFlow 调试:服务端模拟一次授权码流程（建码 → 兑令牌 → userinfo → 解 id_token claims）。
+	// 密钥明文仅本次请求使用（真实校验 hash，不落日志）。
+	DebugOidcFlow(ctx context.Context, req *v11.DebugOidcFlowRequest, opts ...http.CallOption) (rsp *v11.DebugOidcFlowResponse, err error)
 	// Delete 删除接入应用
 	Delete(ctx context.Context, req *v11.DeleteApplicationRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// Get 获取接入应用详情
@@ -241,6 +274,21 @@ func (c *ApplicationServiceHTTPClientImpl) Create(ctx context.Context, in *v11.C
 	pattern := "/admin/v1/applications"
 	path := binding.EncodeURL(pattern, in, false)
 	opts = append(opts, http.Operation(OperationApplicationServiceCreate))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// DebugOidcFlow 调试:服务端模拟一次授权码流程（建码 → 兑令牌 → userinfo → 解 id_token claims）。
+// 密钥明文仅本次请求使用（真实校验 hash，不落日志）。
+func (c *ApplicationServiceHTTPClientImpl) DebugOidcFlow(ctx context.Context, in *v11.DebugOidcFlowRequest, opts ...http.CallOption) (*v11.DebugOidcFlowResponse, error) {
+	var out v11.DebugOidcFlowResponse
+	pattern := "/admin/v1/applications/{id}/debug-oidc"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationApplicationServiceDebugOidcFlow))
 	opts = append(opts, http.PathTemplate(pattern))
 	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
 	if err != nil {

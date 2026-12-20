@@ -255,6 +255,10 @@ Entry point: [docs/README.md](./docs/README.md)
     <td><img src="docs/screenshots/roles.png" alt="Role Management" /><br/><sub>Roles & permissions: RBAC roles with ABAC condition policies / ReBAC tuples / dynamic groups / JIT elevation</sub></td>
     <td><img src="docs/screenshots/login-audit.png" alt="Login Audit" /><br/><sub>Login audit: risk level / geo & device fingerprint / full export</sub></td>
   </tr>
+  <tr>
+    <td><img src="docs/screenshots/oidc-debug.png" alt="OIDC Integration Debugger" /><br/><sub>OIDC integration debugger (Applications page): one-click authorization-code flow simulation (code → token → userinfo → id_token claims) with per-step latency and protocol errors</sub></td>
+    <td></td>
+  </tr>
 </table>
 
 > More console pages (condition policies / relation tuples / dynamic groups / JIT elevation /

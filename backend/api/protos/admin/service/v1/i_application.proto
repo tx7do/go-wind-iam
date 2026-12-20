@@ -58,4 +58,13 @@ service ApplicationService {
       body: "*"
     };
   }
+
+  // 调试:服务端模拟一次授权码流程（建码 → 兑令牌 → userinfo → 解 id_token claims）。
+  // 密钥明文仅本次请求使用（真实校验 hash，不落日志）。
+  rpc DebugOidcFlow (application.service.v1.DebugOidcFlowRequest) returns (application.service.v1.DebugOidcFlowResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/applications/{id}/debug-oidc"
+      body: "*"
+    };
+  }
 }

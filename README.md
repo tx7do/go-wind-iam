@@ -130,6 +130,10 @@ SPA 用 `@go-wind-iam/iam-sdk`（授权码 + PKCE，静默续期）；细节见
     <td><img src="docs/screenshots/roles.png" alt="角色管理" /><br/><sub>角色与权限：RBAC 角色管理，配套 ABAC 条件策略 / ReBAC 关系元组 / 动态组 / JIT 特权激活</sub></td>
     <td><img src="docs/screenshots/login-audit.png" alt="登录审计" /><br/><sub>登录审计：风险等级 / 地理位置与设备指纹 / 全量导出</sub></td>
   </tr>
+  <tr>
+    <td><img src="docs/screenshots/oidc-debug.png" alt="OIDC 集成调试" /><br/><sub>OIDC 集成调试（接入应用页）：一键模拟授权码流程（建码 → 兑令牌 → userinfo → 解 id_token claims），逐步耗时与协议错误</sub></td>
+    <td></td>
+  </tr>
 </table>
 
 > 更多管理页（条件策略 / 关系元组 / 动态组 / JIT 特权激活 / 事件钩子 / 风控策略 /

@@ -28,6 +28,7 @@ const (
 	ApplicationService_Update_FullMethodName            = "/admin.service.v1.ApplicationService/Update"
 	ApplicationService_Delete_FullMethodName            = "/admin.service.v1.ApplicationService/Delete"
 	ApplicationService_ResetClientSecret_FullMethodName = "/admin.service.v1.ApplicationService/ResetClientSecret"
+	ApplicationService_DebugOidcFlow_FullMethodName     = "/admin.service.v1.ApplicationService/DebugOidcFlow"
 )
 
 // ApplicationServiceClient is the client API for ApplicationService service.
@@ -48,6 +49,9 @@ type ApplicationServiceClient interface {
 	Delete(ctx context.Context, in *v11.DeleteApplicationRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 重置客户端密钥(旧密钥立即失效;明文仅本次响应返回一次)
 	ResetClientSecret(ctx context.Context, in *v11.ResetClientSecretRequest, opts ...grpc.CallOption) (*v11.ResetClientSecretResponse, error)
+	// 调试:服务端模拟一次授权码流程（建码 → 兑令牌 → userinfo → 解 id_token claims）。
+	// 密钥明文仅本次请求使用（真实校验 hash，不落日志）。
+	DebugOidcFlow(ctx context.Context, in *v11.DebugOidcFlowRequest, opts ...grpc.CallOption) (*v11.DebugOidcFlowResponse, error)
 }
 
 type applicationServiceClient struct {
@@ -118,6 +122,16 @@ func (c *applicationServiceClient) ResetClientSecret(ctx context.Context, in *v1
 	return out, nil
 }
 
+func (c *applicationServiceClient) DebugOidcFlow(ctx context.Context, in *v11.DebugOidcFlowRequest, opts ...grpc.CallOption) (*v11.DebugOidcFlowResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v11.DebugOidcFlowResponse)
+	err := c.cc.Invoke(ctx, ApplicationService_DebugOidcFlow_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ApplicationServiceServer is the server API for ApplicationService service.
 // All implementations must embed UnimplementedApplicationServiceServer
 // for forward compatibility.
@@ -136,6 +150,9 @@ type ApplicationServiceServer interface {
 	Delete(context.Context, *v11.DeleteApplicationRequest) (*emptypb.Empty, error)
 	// 重置客户端密钥(旧密钥立即失效;明文仅本次响应返回一次)
 	ResetClientSecret(context.Context, *v11.ResetClientSecretRequest) (*v11.ResetClientSecretResponse, error)
+	// 调试:服务端模拟一次授权码流程（建码 → 兑令牌 → userinfo → 解 id_token claims）。
+	// 密钥明文仅本次请求使用（真实校验 hash，不落日志）。
+	DebugOidcFlow(context.Context, *v11.DebugOidcFlowRequest) (*v11.DebugOidcFlowResponse, error)
 	mustEmbedUnimplementedApplicationServiceServer()
 }
 
@@ -163,6 +180,9 @@ func (UnimplementedApplicationServiceServer) Delete(context.Context, *v11.Delete
 }
 func (UnimplementedApplicationServiceServer) ResetClientSecret(context.Context, *v11.ResetClientSecretRequest) (*v11.ResetClientSecretResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ResetClientSecret not implemented")
+}
+func (UnimplementedApplicationServiceServer) DebugOidcFlow(context.Context, *v11.DebugOidcFlowRequest) (*v11.DebugOidcFlowResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DebugOidcFlow not implemented")
 }
 func (UnimplementedApplicationServiceServer) mustEmbedUnimplementedApplicationServiceServer() {}
 func (UnimplementedApplicationServiceServer) testEmbeddedByValue()                            {}
@@ -293,6 +313,24 @@ func _ApplicationService_ResetClientSecret_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ApplicationService_DebugOidcFlow_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v11.DebugOidcFlowRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApplicationServiceServer).DebugOidcFlow(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApplicationService_DebugOidcFlow_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApplicationServiceServer).DebugOidcFlow(ctx, req.(*v11.DebugOidcFlowRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ApplicationService_ServiceDesc is the grpc.ServiceDesc for ApplicationService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -323,6 +361,10 @@ var ApplicationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ResetClientSecret",
 			Handler:    _ApplicationService_ResetClientSecret_Handler,
+		},
+		{
+			MethodName: "DebugOidcFlow",
+			Handler:    _ApplicationService_DebugOidcFlow_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

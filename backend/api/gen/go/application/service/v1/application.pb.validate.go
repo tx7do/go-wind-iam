@@ -1432,3 +1432,367 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = CountApplicationResponseValidationError{}
+
+// Validate checks the field values on DebugOidcFlowRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *DebugOidcFlowRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on DebugOidcFlowRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// DebugOidcFlowRequestMultiError, or nil if none found.
+func (m *DebugOidcFlowRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *DebugOidcFlowRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Id
+
+	// no validation rules for ClientSecret
+
+	// no validation rules for Scope
+
+	// no validation rules for Nonce
+
+	if len(errors) > 0 {
+		return DebugOidcFlowRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// DebugOidcFlowRequestMultiError is an error wrapping multiple validation
+// errors returned by DebugOidcFlowRequest.ValidateAll() if the designated
+// constraints aren't met.
+type DebugOidcFlowRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m DebugOidcFlowRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m DebugOidcFlowRequestMultiError) AllErrors() []error { return m }
+
+// DebugOidcFlowRequestValidationError is the validation error returned by
+// DebugOidcFlowRequest.Validate if the designated constraints aren't met.
+type DebugOidcFlowRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DebugOidcFlowRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DebugOidcFlowRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DebugOidcFlowRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DebugOidcFlowRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DebugOidcFlowRequestValidationError) ErrorName() string {
+	return "DebugOidcFlowRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DebugOidcFlowRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDebugOidcFlowRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DebugOidcFlowRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DebugOidcFlowRequestValidationError{}
+
+// Validate checks the field values on DebugFlowStep with the rules defined in
+// the proto definition for this message. If any rules are violated, the first
+// error encountered is returned, or nil if there are no violations.
+func (m *DebugFlowStep) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on DebugFlowStep with the rules defined
+// in the proto definition for this message. If any rules are violated, the
+// result is a list of violation errors wrapped in DebugFlowStepMultiError, or
+// nil if none found.
+func (m *DebugFlowStep) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *DebugFlowStep) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Step
+
+	// no validation rules for Ok
+
+	// no validation rules for LatencyMs
+
+	// no validation rules for Summary
+
+	// no validation rules for DataJson
+
+	// no validation rules for ErrorCode
+
+	if len(errors) > 0 {
+		return DebugFlowStepMultiError(errors)
+	}
+
+	return nil
+}
+
+// DebugFlowStepMultiError is an error wrapping multiple validation errors
+// returned by DebugFlowStep.ValidateAll() if the designated constraints
+// aren't met.
+type DebugFlowStepMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m DebugFlowStepMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m DebugFlowStepMultiError) AllErrors() []error { return m }
+
+// DebugFlowStepValidationError is the validation error returned by
+// DebugFlowStep.Validate if the designated constraints aren't met.
+type DebugFlowStepValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DebugFlowStepValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DebugFlowStepValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DebugFlowStepValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DebugFlowStepValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DebugFlowStepValidationError) ErrorName() string { return "DebugFlowStepValidationError" }
+
+// Error satisfies the builtin error interface
+func (e DebugFlowStepValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDebugFlowStep.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DebugFlowStepValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DebugFlowStepValidationError{}
+
+// Validate checks the field values on DebugOidcFlowResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *DebugOidcFlowResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on DebugOidcFlowResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// DebugOidcFlowResponseMultiError, or nil if none found.
+func (m *DebugOidcFlowResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *DebugOidcFlowResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for ClientId
+
+	// no validation rules for RedirectUri
+
+	// no validation rules for Scope
+
+	for idx, item := range m.GetSteps() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, DebugOidcFlowResponseValidationError{
+						field:  fmt.Sprintf("Steps[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, DebugOidcFlowResponseValidationError{
+						field:  fmt.Sprintf("Steps[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return DebugOidcFlowResponseValidationError{
+					field:  fmt.Sprintf("Steps[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return DebugOidcFlowResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// DebugOidcFlowResponseMultiError is an error wrapping multiple validation
+// errors returned by DebugOidcFlowResponse.ValidateAll() if the designated
+// constraints aren't met.
+type DebugOidcFlowResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m DebugOidcFlowResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m DebugOidcFlowResponseMultiError) AllErrors() []error { return m }
+
+// DebugOidcFlowResponseValidationError is the validation error returned by
+// DebugOidcFlowResponse.Validate if the designated constraints aren't met.
+type DebugOidcFlowResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DebugOidcFlowResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DebugOidcFlowResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DebugOidcFlowResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DebugOidcFlowResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DebugOidcFlowResponseValidationError) ErrorName() string {
+	return "DebugOidcFlowResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DebugOidcFlowResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDebugOidcFlowResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DebugOidcFlowResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DebugOidcFlowResponseValidationError{}

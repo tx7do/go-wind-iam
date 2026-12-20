@@ -31,6 +31,10 @@ service ApplicationService {
 
   // 重置客户端密钥(旧密钥立即失效;明文仅本次响应返回一次)
   rpc ResetClientSecret (ResetClientSecretRequest) returns (ResetClientSecretResponse) {}
+  // 调试:服务端模拟一次授权码流程（建码 → 兑令牌 → userinfo → 解 id_token claims）。
+  // 走与 HTTP 协议端点完全相同的 OidcService 协议函数;客户端用传入的密钥明文
+  // 做真实认证（服务端只存 sha256 hash,明文仅本次请求使用,不落日志）。
+  rpc DebugOidcFlow (DebugOidcFlowRequest) returns (DebugOidcFlowResponse) {}
 }
 
 // 接入应用：第三方系统接入 IAM 单点登录的 OIDC client 注册记录。
@@ -182,4 +186,54 @@ message ResetClientSecretResponse {
 // 统计接入应用数量 - 答复
 message CountApplicationResponse {
   int64 count = 1;
+}
+
+// 调试授权码流程 - 请求
+message DebugOidcFlowRequest {
+  int64 id = 1 [
+    json_name = "id",
+    (gnostic.openapi.v3.property) = {description: "应用 ID"}
+  ];  // 应用 ID
+  string client_secret = 2 [
+    json_name = "clientSecret",
+    (gnostic.openapi.v3.property) = {description: "客户端密钥明文（仅本次校验使用；服务端只存 hash）"}
+  ];  // 客户端密钥明文
+  string scope = 3 [
+    json_name = "scope",
+    (gnostic.openapi.v3.property) = {description: "授权 scope（空 = 应用白名单全量）"}
+  ];  // 授权 scope
+  string nonce = 4 [
+    json_name = "nonce",
+    (gnostic.openapi.v3.property) = {description: "透传进 id_token 的 nonce"}
+  ];  // nonce
+}
+
+// 调试流程单步结果
+message DebugFlowStep {
+  string step = 1 [
+    json_name = "step",
+    (gnostic.openapi.v3.property) = {description: "步骤名：issue_code / token / userinfo / id_token_claims"}
+  ];  // 步骤名
+  bool ok = 2 [json_name = "ok"];  // 是否成功
+  int64 latency_ms = 3 [json_name = "latencyMs"];  // 耗时
+  string summary = 4 [
+    json_name = "summary",
+    (gnostic.openapi.v3.property) = {description: "人读摘要"}
+  ];  // 摘要
+  string data_json = 5 [
+    json_name = "dataJson",
+    (gnostic.openapi.v3.property) = {description: "结构化数据（JSON 文本；令牌值已脱敏）"}
+  ];  // 结构化数据
+  string error_code = 6 [
+    json_name = "errorCode",
+    (gnostic.openapi.v3.property) = {description: "失败时的 OIDC 协议错误码（如 invalid_client）"}
+  ];  // 协议错误码
+}
+
+// 调试授权码流程 - 答复
+message DebugOidcFlowResponse {
+  string client_id = 1 [json_name = "clientId"];  // 应用 client_id
+  string redirect_uri = 2 [json_name = "redirectUri"];  // 本次使用的回调地址
+  string scope = 3 [json_name = "scope"];  // 本次请求的 scope
+  repeated DebugFlowStep steps = 4 [json_name = "steps"];  // 逐步结果
 }

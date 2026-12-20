@@ -13,7 +13,7 @@ interface Props extends VbenButtonProps {
   class?: any;
   disabled?: boolean;
   // radix asChild（TooltipTrigger 等）会把自身 handler 与外部 @click 合并成数组下发
-  onClick?: ((...args: any[]) => void) | ((...args: any[]) => void)[];
+  onClick?: ((...args: any[]) => void)[] | ((...args: any[]) => void);
   tooltip?: string;
   tooltipDelayDuration?: number;
   tooltipSide?: 'bottom' | 'left' | 'right' | 'top';
@@ -32,12 +32,17 @@ const slots = useSlots();
 
 const showTooltip = computed(() => !!slots.tooltip || !!props.tooltip);
 
-// radix asChild 合并的 handler 数组逐个调用，语义同原生元素上的数组 onClick
+// radix asChild 合并的 handler 数组逐个调用，语义同原生元素上的数组 onClick；
+// 合并值还可能是 null/非函数（DropdownMenuTrigger asChild 场景实测出现过），
+// 逐个判 callable，避免 props.onClick is not a function 直接抛错。
 function handleClick(e: MouseEvent) {
-  if (Array.isArray(props.onClick)) {
-    props.onClick.forEach((fn) => fn(e));
-  } else {
-    props.onClick(e);
+  const handlers = Array.isArray(props.onClick)
+    ? props.onClick
+    : [props.onClick];
+  for (const handler of handlers) {
+    if (typeof handler === 'function') {
+      handler(e);
+    }
   }
 }
 </script>

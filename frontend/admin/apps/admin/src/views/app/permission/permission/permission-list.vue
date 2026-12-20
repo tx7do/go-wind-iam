@@ -1,5 +1,6 @@
-<script lang="ts" setup>const permissionViewStore = usePermissionViewStore();
+<script lang="ts" setup>
 import type { VxeGridProps } from '#/adapter/vxe-table';
+import type { TableAction } from '#/components/TableActions.vue';
 
 import { h, watch } from 'vue';
 
@@ -10,8 +11,6 @@ import { isEqual } from '@vben/utils';
 import { notification } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
-import TableAddButton from '#/components/TableAddButton.vue';
-import TableExportButton from '#/components/TableExportButton.vue';
 import {
   statusList,
   statusToColor,
@@ -20,15 +19,18 @@ import {
   useSyncPermissions,
 } from '#/api';
 import { type permissionservicev1_Permission as Permission } from '#/api';
-import { $t } from '#/locales';
 import TableActions from '#/components/TableActions.vue';
-import type { TableAction } from '#/components/TableActions.vue';
+import TableAddButton from '#/components/TableAddButton.vue';
+import TableExportButton from '#/components/TableExportButton.vue';
+import { $t } from '#/locales';
 import { usePermissionViewStore } from '#/views/app/permission/permission/permission-view.state';
 
 import PermissionDrawer from './permission-drawer.vue';
 
+const permissionViewStore = usePermissionViewStore();
 const { mutateAsync: deletePermission } = useDeletePermission();
-const { mutateAsync: syncPermissions, isPending: isSyncing } = useSyncPermissions();
+const { mutateAsync: syncPermissions, isPending: isSyncing } =
+  useSyncPermissions();
 const formOptions: VbenFormProps = {
   // 默认展开
   collapsed: false,
@@ -133,7 +135,12 @@ const gridOptions: VxeGridProps<Permission> = {
 };
 
 const exportFetcher = (page: number, pageSize: number) =>
-  permissionViewStore.fetchPermissionList(permissionViewStore.currentGroupId, page, pageSize, {});
+  permissionViewStore.fetchPermissionList(
+    permissionViewStore.currentGroupId,
+    page,
+    pageSize,
+    {},
+  );
 
 const [Grid, gridApi] = useVbenVxeGrid({ gridOptions, formOptions });
 
@@ -159,7 +166,6 @@ function openDrawer(create: boolean, row?: any) {
 
 /* 创建 */
 function handleCreate() {
-
   openDrawer(true);
 }
 
@@ -170,7 +176,6 @@ function handleEdit(row: any) {
 
 /* 删除 */
 async function handleDelete(row: any) {
-
   try {
     await deletePermission({ id: row.id });
 
@@ -188,7 +193,6 @@ async function handleDelete(row: any) {
 
 /* 同步权限 */
 async function handleSyncPermissions() {
-
   try {
     await syncPermissions();
     permissionViewStore.reloadGroupList();
@@ -256,8 +260,12 @@ function buildRowActions(): TableAction[] {
           {{ $t('page.permission.button.syncPermissions') }}
         </a-button>
       </a-popconfirm>
-          <TableExportButton :fetcher="exportFetcher" :columns="gridOptions.columns" filename="export" />
-          <TableAddButton @click="handleCreate" />
+      <TableExportButton
+        :fetcher="exportFetcher"
+        :columns="gridOptions.columns"
+        filename="export"
+      />
+      <TableAddButton @click="handleCreate" />
     </template>
     <template #status="{ row }">
       <a-tag :color="statusToColor(row.status)">

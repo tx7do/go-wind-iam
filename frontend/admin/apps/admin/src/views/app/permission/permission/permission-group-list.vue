@@ -1,5 +1,6 @@
-<script lang="ts" setup>const permissionViewStore = usePermissionViewStore();
+<script lang="ts" setup>
 import type { VxeGridListeners, VxeGridProps } from '#/adapter/vxe-table';
+import type { TableAction } from '#/components/TableActions.vue';
 
 import { h, watch } from 'vue';
 
@@ -10,8 +11,6 @@ import { isEqual } from '@vben/utils';
 import { notification } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
-import TableAddButton from '#/components/TableAddButton.vue';
-import TableExportButton from '#/components/TableExportButton.vue';
 import {
   statusList,
   statusToColor,
@@ -19,12 +18,15 @@ import {
   useDeletePermissionGroup,
 } from '#/api';
 import { type permissionservicev1_PermissionGroup as PermissionGroup } from '#/api';
-import { $t } from '#/locales';
 import TableActions from '#/components/TableActions.vue';
-import type { TableAction } from '#/components/TableActions.vue';
+import TableAddButton from '#/components/TableAddButton.vue';
+import TableExportButton from '#/components/TableExportButton.vue';
+import { $t } from '#/locales';
 import { usePermissionViewStore } from '#/views/app/permission/permission/permission-view.state';
 
 import PermissionGroupDrawer from './permission-group-drawer.vue';
+
+const permissionViewStore = usePermissionViewStore();
 const { mutateAsync: deletePermissionGroup } = useDeletePermissionGroup();
 
 const formOptions: VbenFormProps = {
@@ -95,7 +97,6 @@ const gridOptions: VxeGridProps<PermissionGroup> = {
   proxyConfig: {
     ajax: {
       query: async ({ page }, formValues) => {
-
         return await permissionViewStore.fetchGroupList(
           page.currentPage,
           page.pageSize,
@@ -137,9 +138,12 @@ const gridOptions: VxeGridProps<PermissionGroup> = {
 
 const gridEvents: VxeGridListeners<PermissionGroup> = {
   cellClick: ({ row }) => {
-    permissionViewStore.setCurrentGroupId(
-      typeof row.id === 'number' ? row.id : 0,
-    );
+    // proto int64 经 protojson 是字符串（如 "1002"），必须 Number 化再判断；
+    // 0/NaN（脏行）不切换选中分组
+    const groupId = Number(row.id);
+    if (Number.isFinite(groupId) && groupId > 0) {
+      permissionViewStore.setCurrentGroupId(groupId);
+    }
   },
 };
 
@@ -174,7 +178,6 @@ function openDrawer(create: boolean, row?: any) {
 
 /* 创建 */
 function handleCreate() {
-
   openDrawer(true);
 }
 
@@ -185,7 +188,6 @@ function handleEdit(row: any) {
 
 /* 删除 */
 async function handleDelete(row: any) {
-
   try {
     await deletePermissionGroup({ id: row.id });
 
@@ -254,8 +256,12 @@ function buildRowActions(): TableAction[] {
       <a-button class="mr-2" @click="collapseAll">
         {{ $t('ui.tree.collapse_all') }}
       </a-button>
-          <TableExportButton :fetcher="exportFetcher" :columns="gridOptions.columns" filename="export" />
-          <TableAddButton @click="handleCreate" />
+      <TableExportButton
+        :fetcher="exportFetcher"
+        :columns="gridOptions.columns"
+        filename="export"
+      />
+      <TableAddButton @click="handleCreate" />
     </template>
     <template #status="{ row }">
       <a-tag :color="statusToColor(row.status)">

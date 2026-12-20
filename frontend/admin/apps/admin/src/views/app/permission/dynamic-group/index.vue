@@ -106,7 +106,8 @@ const gridOptions: VxeGridProps<DynamicGroup> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 160,
+      // 3 个「图标+双字」动作（重算/编辑/删除）的实际渲染宽约 215px，160 会把末位裁掉
+      width: 230,
     },
   ],
 };

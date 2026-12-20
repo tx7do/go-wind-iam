@@ -123,7 +123,8 @@ const gridOptions: VxeGridProps<PrivilegeElevation> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 180,
+      // 3 个「图标+双字」动作（批准/驳回/撤销）的实际渲染宽约 215px，180 会把末位裁掉
+      width: 230,
     },
   ],
 };

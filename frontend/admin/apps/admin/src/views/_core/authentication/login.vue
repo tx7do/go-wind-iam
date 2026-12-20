@@ -14,15 +14,19 @@ import {
   federationAuthorizeApi,
   fetchBranding,
   fetchCapabilities,
-  sendLoginOtpCodeApi,
-  startPasskeyLoginApi,
   listEnabledProvidersApi,
+  sendLoginOtpCodeApi,
   ssoAuthorize,
   startMfaChallenge,
+  startPasskeyLoginApi,
   verifyMfaWebauthn,
 } from '#/api/composables';
 import { useAuthStore } from '#/stores';
-import { getAssertion, getDiscoverableAssertionRaw, isWebAuthnSupported } from '#/utils/webauthn';
+import {
+  getAssertion,
+  getDiscoverableAssertionRaw,
+  isWebAuthnSupported,
+} from '#/utils/webauthn';
 
 defineOptions({ name: 'Login' });
 
@@ -102,6 +106,15 @@ onMounted(async () => {
     federationProviders.value = [];
   }
 });
+
+// ============ OTP 验证码登录状态（密码/验证码页签与 Passkey 共用 otpError） ============
+const loginTab = ref('password');
+const otpAccount = ref('');
+const otpCode = ref('');
+const otpSending = ref(false);
+const otpCountdown = ref(0);
+const otpError = ref('');
+let otpTimer: ReturnType<typeof setInterval> | undefined;
 
 onUnmounted(() => {
   if (otpTimer) clearInterval(otpTimer);
@@ -221,14 +234,7 @@ function backToPassword() {
  * 身份联邦登录：取 IdP 授权地址后整页跳转。
  * 回跳地址指向前端回调页(由后端在 state 里记住，处理完 302 回来)。
  */
-// ============ OTP 验证码登录（邮箱收码；公开端点） ============
-const loginTab = ref('password');
-const otpAccount = ref('');
-const otpCode = ref('');
-const otpSending = ref(false);
-const otpCountdown = ref(0);
-const otpError = ref('');
-let otpTimer: ReturnType<typeof setInterval> | undefined;
+// ============ OTP 验证码登录（邮箱/手机号收码；公开端点） ============
 
 async function onSendOtpCode() {
   const account = otpAccount.value.trim();
@@ -407,16 +413,16 @@ const formSchema = computed((): VbenFormSchema[] => {
         <a-tab-pane key="otp" :tab="$t('authentication.otpTab')" />
       </a-tabs>
       <template v-if="loginTab === 'password'">
-      <AuthenticationLogin
-        :form-schema="formSchema"
-        :loading="authStore.loginLoading"
-        :show-code-login="false"
-        :show-forget-password="true"
-        :show-qrcode-login="false"
-        :show-register="true"
-        :show-third-party-login="false"
-        @submit="onLogin"
-      />
+        <AuthenticationLogin
+          :form-schema="formSchema"
+          :loading="authStore.loginLoading"
+          :show-code-login="false"
+          :show-forget-password="true"
+          :show-qrcode-login="false"
+          :show-register="true"
+          :show-third-party-login="false"
+          @submit="onLogin"
+        />
       </template>
       <template v-else>
         <div class="flex flex-col gap-2">
@@ -438,11 +444,21 @@ const formSchema = computed((): VbenFormSchema[] => {
               variant="outline"
               @click="onSendOtpCode"
             >
-              {{ otpCountdown > 0 ? `${otpCountdown}s` : $t('authentication.otpSend') }}
+              {{
+                otpCountdown > 0
+                  ? `${otpCountdown}s`
+                  : $t('authentication.otpSend')
+              }}
             </VbenButton>
           </div>
-          <div v-if="otpError" class="text-destructive text-xs">{{ otpError }}</div>
-          <VbenButton :loading="authStore.loginLoading" type="primary" @click="onOtpLogin">
+          <div v-if="otpError" class="text-destructive text-xs">
+            {{ otpError }}
+          </div>
+          <VbenButton
+            :loading="authStore.loginLoading"
+            type="primary"
+            @click="onOtpLogin"
+          >
             {{ $t('authentication.otpLogin') }}
           </VbenButton>
           <VbenButton

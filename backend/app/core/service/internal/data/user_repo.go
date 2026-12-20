@@ -386,6 +386,8 @@ func (r *userRepo) Get(ctx context.Context, req *identityV1.GetUserRequest) (*id
 		whereCond = append(whereCond, user.UsernameEQ(req.GetUsername()))
 	case *identityV1.GetUserRequest_Email:
 		whereCond = append(whereCond, user.EmailEQ(req.GetEmail()))
+	case *identityV1.GetUserRequest_Mobile:
+		whereCond = append(whereCond, user.MobileEQ(req.GetMobile()))
 	default:
 		whereCond = append(whereCond, user.IDEQ(req.GetId()))
 	}

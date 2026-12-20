@@ -438,8 +438,45 @@ func (s *DirectorySyncService) assignOrgUnits(ctx context.Context, userID int64,
 // resolveDirectoryConnector 按身份源 config 解析出连接器实例。
 //
 //   - `{"connector":"ldap", ...}`：用已注册的同名连接器（企业版可注入自定义实现）；
-//   - 否则按 LDAP 配置字段构造内置连接器（url 必填，base_dn 缺省沿用 url 主机名）。
+//   - `{"connector":"feishu"/"dingtalk"/"wecom", ...}`：内置 SaaS 目录连接器，
+//     其余字段为各家配置（base_url/app_id/app_secret/timeout_seconds 等）；
+//   - 无 connector 字段：按 LDAP 配置字段构造内置连接器（url 必填，base_dn 缺省沿用 url 主机名）。
 func resolveDirectoryConnector(rawConfig string) (directory.Connector, error) {
+	switch name := directoryConnectorName(rawConfig); name {
+	case "feishu":
+		var cfg directory.FeishuConfig
+		if err := json.Unmarshal([]byte(rawConfig), &cfg); err != nil {
+			return nil, identityV1.ErrorBadRequest("invalid feishu directory config")
+		}
+		if cfg.AppID == "" || cfg.AppSecret == "" {
+			return nil, identityV1.ErrorBadRequest("feishu directory config requires app_id and app_secret")
+		}
+		return directory.NewFeishuConnector(cfg), nil
+	case "dingtalk":
+		var cfg directory.DingtalkConfig
+		if err := json.Unmarshal([]byte(rawConfig), &cfg); err != nil {
+			return nil, identityV1.ErrorBadRequest("invalid dingtalk directory config")
+		}
+		if cfg.AppID == "" || cfg.AppSecret == "" {
+			return nil, identityV1.ErrorBadRequest("dingtalk directory config requires app_id (appkey) and app_secret")
+		}
+		return directory.NewDingtalkConnector(cfg), nil
+	case "wecom":
+		var cfg directory.WeComConfig
+		if err := json.Unmarshal([]byte(rawConfig), &cfg); err != nil {
+			return nil, identityV1.ErrorBadRequest("invalid wecom directory config")
+		}
+		if cfg.AppID == "" || cfg.AppSecret == "" {
+			return nil, identityV1.ErrorBadRequest("wecom directory config requires app_id (corpid) and app_secret")
+		}
+		return directory.NewWeComConnector(cfg), nil
+	case "ldap":
+		// 显式指定 ldap：优先用已注册实现（企业版可注入自定义实现）；
+		// 未注册时回落到下方按字段构造的内置连接器。
+		if c := directory.GetConnector("ldap"); c != nil {
+			return c, nil
+		}
+	}
 	var cfg directory.LDAPConfig
 	if err := json.Unmarshal([]byte(rawConfig), &cfg); err != nil {
 		return nil, identityV1.ErrorBadRequest("invalid directory config")

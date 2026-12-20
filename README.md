@@ -218,6 +218,7 @@ SPA 用 `@go-wind-iam/iam-sdk`（授权码 + PKCE，静默续期）；细节见
 | SCIM 2.0 入站 | RFC 7644 用户 / 组管理端点，下游系统可经 SCIM 增删改查身份 |
 | SCIM 出站供给 | Provision Target 推送：用户 / 组变更按对账推送到下游应用（存在则 PUT，否则 POST） |
 | LDAP / AD 同步 | 目录 Connector 拉取组织与用户，增量水位断点续传，同步结果落操作审计 |
+| SaaS 目录 Connector | 飞书 / 钉钉 / 企业微信通讯录拉取（tenant/access token、部门树递归、用户分页、离职/禁用映射），身份源 config 声明 `"connector":"feishu"/"dingtalk"/"wecom"` 即接入 |
 
 ### 通知与消息
 

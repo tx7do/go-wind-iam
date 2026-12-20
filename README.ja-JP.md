@@ -203,6 +203,7 @@ SPA は `@go-wind-iam/iam-sdk`（認可コード + PKCE、サイレント更新�
 | SCIM 2.0 インバウンド | RFC 7644 のユーザー / グループ端点。下流システムが SCIM 経由で ID を生成・更新・削除・照会 |
 | SCIM アウトバウンド供給 | Provision Target へのプッシュ：ユーザー / グループの変更を照合付きで下流アプリへ反映（存在すれば PUT、なければ POST） |
 | LDAP / AD 同期 | ディレクトリ Connector が組織とユーザーを取り込み、増分ウォーターマークで中断再開可能。同期結果は操作監査ログに記録 |
+| SaaS ディレクトリ Connector | Feishu / DingTalk / 企業微信の住所録取得（テナントトークン、部署ツリー再帰、ユーザー paginating、退職・無効マッピング）。ID ソース config に `"connector":"feishu"/"dingtalk"/"wecom"` を指定するだけで接続 |
 
 ### 通知とメッセージ
 

@@ -206,6 +206,7 @@ SPAs use `@go-wind-iam/iam-sdk` (authorization code + PKCE, silent renewal); det
 | SCIM 2.0 inbound | RFC 7644 user / group endpoints — downstream systems manage identities over SCIM |
 | SCIM outbound provisioning | Provision targets push user / group changes downstream with reconciliation (PUT when present, POST otherwise) |
 | LDAP / AD sync | Directory connector pulls org units and users with an incremental watermark for resumable sync; results land in the operation audit log |
+| SaaS directory connectors | Feishu / DingTalk / WeCom directory pulls (tenant access tokens, recursive department trees, paginated users, resigned/disabled mapping) — declare `"connector":"feishu"/"dingtalk"/"wecom"` in the identity-source config to onboard |
 
 ### Notifications & messaging
 

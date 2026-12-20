@@ -109,6 +109,80 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/ApiAuditLog'
+    /admin/v1/api-tokens:
+        get:
+            tags:
+                - ApiTokenService
+            description: 列出令牌（不含明文/摘要）
+            operationId: ApiTokenService_List
+            parameters:
+                - name: tenantId
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListApiTokensResponse'
+        post:
+            tags:
+                - ApiTokenService
+            description: 创建令牌（明文只在响应里返回一次）
+            operationId: ApiTokenService_Create
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateApiTokenRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CreateApiTokenResponse'
+    /admin/v1/api-tokens/{id}:
+        delete:
+            tags:
+                - ApiTokenService
+            description: 删除令牌（立即失效）
+            operationId: ApiTokenService_Delete
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /admin/v1/api-tokens/{id}/status:
+        post:
+            tags:
+                - ApiTokenService
+            description: 启/停令牌
+            operationId: ApiTokenService_UpdateStatus
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateApiTokenStatusRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
     /admin/v1/apis:
         get:
             tags:
@@ -7667,6 +7741,36 @@ components:
                     description: 日志创建时间
                     format: date-time
             description: 接口审计日志
+        ApiToken:
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: 令牌ID
+                name:
+                    type: string
+                    description: 令牌名称
+                tokenPrefix:
+                    type: string
+                    description: 令牌明文前缀片段（辨认用）
+                scopes:
+                    type: array
+                    items:
+                        type: string
+                    description: 授权 scope 集合（权限码）
+                status:
+                    type: string
+                    description: 状态（ENABLED/DISABLED）
+                expiresAt:
+                    type: string
+                    description: 过期时间（空=永不过期）
+                lastUsedAt:
+                    type: string
+                    description: 最近一次用于鉴权的时间
+                createdAt:
+                    type: string
+                    description: 创建时间
+            description: 令牌视图（不含明文/摘要）
         Application:
             type: object
             properties:
@@ -8048,6 +8152,31 @@ components:
                 data:
                     $ref: '#/components/schemas/Api'
             description: 创建 - 请求
+        CreateApiTokenRequest:
+            type: object
+            properties:
+                name:
+                    type: string
+                    description: 令牌名称
+                scopes:
+                    type: array
+                    items:
+                        type: string
+                    description: 授权 scope 集合（权限码）
+                expiresAt:
+                    type: string
+                    description: 过期时间（RFC3339；空=永不过期）
+                tenantId:
+                    type: string
+                    description: 归属租户（操作者租户，平台管理员可指定）
+        CreateApiTokenResponse:
+            type: object
+            properties:
+                data:
+                    $ref: '#/components/schemas/ApiToken'
+                token:
+                    type: string
+                    description: 一次性明文令牌
         CreateApplicationRequest:
             type: object
             properties:
@@ -9522,6 +9651,14 @@ components:
                 total:
                     type: string
             description: 查询列表 - 回应
+        ListApiTokensResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ApiToken'
+                    description: 令牌清单
         ListApplicationResponse:
             type: object
             properties:
@@ -12853,6 +12990,15 @@ components:
                     type: boolean
                     description: 如果设置为true的时候，资源不存在则会新增(插入)，并且在这种情况下`updateMask`字段将会被忽略。
             description: 更新 - 请求
+        UpdateApiTokenStatusRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: 令牌ID
+                status:
+                    type: string
+                    description: 目标状态（ENABLED/DISABLED）
         UpdateApplicationRequest:
             type: object
             properties:
@@ -13524,6 +13670,10 @@ tags:
       description: API审计日志管理服务
     - name: ApiService
       description: API资源管理服务
+    - name: ApiTokenService
+      description: |-
+        Scoped 管理 API 令牌管理（机器/脚本调用管理 API 用；core 实现，本服务为
+         admin BFF 的 HTTP 门面，message 全部复用 authentication 包定义）。
     - name: ApplicationService
       description: 接入应用管理服务(OIDC client 注册表的管理面)
     - name: AuthenticationService

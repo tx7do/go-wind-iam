@@ -346,6 +346,10 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 
 	grpcMiddlewares := server.NewGrpcMiddleware(ctx)
 
+	apiTokenRepo := data.NewApiTokenRepo(ctx, entClient)
+	authenticationService.SetApiTokenRepo(apiTokenRepo)
+	apiTokenService := service.NewApiTokenService(ctx, apiTokenRepo)
+
 	grpcServer, err := server.NewGrpcServer(ctx, grpcMiddlewares,
 		applicationService,
 		internalMessageService,
@@ -374,6 +378,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		orgUnitService,
 		menuService,
 		apiService,
+		apiTokenService,
 		permissionService,
 		permissionGroupService,
 		permissionAuditLogService,

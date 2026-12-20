@@ -50,17 +50,17 @@ type ApplicationServiceHTTPServer interface {
 
 func RegisterApplicationServiceHTTPServer(s *http.Server, srv ApplicationServiceHTTPServer) {
 	r := s.Route("/")
-	r.GET("/admin/v1/applications", _ApplicationService_List2_HTTP_Handler(srv))
+	r.GET("/admin/v1/applications", _ApplicationService_List3_HTTP_Handler(srv))
 	r.GET("/admin/v1/applications/client-id/{client_id}", _ApplicationService_Get2_HTTP_Handler(srv))
 	r.GET("/admin/v1/applications/{id}", _ApplicationService_Get3_HTTP_Handler(srv))
-	r.POST("/admin/v1/applications", _ApplicationService_Create1_HTTP_Handler(srv))
+	r.POST("/admin/v1/applications", _ApplicationService_Create2_HTTP_Handler(srv))
 	r.PUT("/admin/v1/applications/{id}", _ApplicationService_Update1_HTTP_Handler(srv))
-	r.DELETE("/admin/v1/applications/{id}", _ApplicationService_Delete1_HTTP_Handler(srv))
+	r.DELETE("/admin/v1/applications/{id}", _ApplicationService_Delete2_HTTP_Handler(srv))
 	r.POST("/admin/v1/applications/{id}/secret:reset", _ApplicationService_ResetClientSecret0_HTTP_Handler(srv))
 	r.POST("/admin/v1/applications/{id}/debug-oidc", _ApplicationService_DebugOidcFlow0_HTTP_Handler(srv))
 }
 
-func _ApplicationService_List2_HTTP_Handler(srv ApplicationServiceHTTPServer) func(ctx http.Context) error {
+func _ApplicationService_List3_HTTP_Handler(srv ApplicationServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v1.PagingRequest
 		if err := ctx.BindQuery(&in); err != nil {
@@ -123,7 +123,7 @@ func _ApplicationService_Get3_HTTP_Handler(srv ApplicationServiceHTTPServer) fun
 	}
 }
 
-func _ApplicationService_Create1_HTTP_Handler(srv ApplicationServiceHTTPServer) func(ctx http.Context) error {
+func _ApplicationService_Create2_HTTP_Handler(srv ApplicationServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v11.CreateApplicationRequest
 		if err := ctx.Bind(&in); err != nil {
@@ -170,7 +170,7 @@ func _ApplicationService_Update1_HTTP_Handler(srv ApplicationServiceHTTPServer) 
 	}
 }
 
-func _ApplicationService_Delete1_HTTP_Handler(srv ApplicationServiceHTTPServer) func(ctx http.Context) error {
+func _ApplicationService_Delete2_HTTP_Handler(srv ApplicationServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v11.DeleteApplicationRequest
 		if err := ctx.BindQuery(&in); err != nil {

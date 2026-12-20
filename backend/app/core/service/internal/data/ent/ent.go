@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"go-wind-iam/app/core/service/internal/data/ent/api"
 	"go-wind-iam/app/core/service/internal/data/ent/apiauditlog"
+	"go-wind-iam/app/core/service/internal/data/ent/apitoken"
 	"go-wind-iam/app/core/service/internal/data/ent/application"
 	"go-wind-iam/app/core/service/internal/data/ent/authorizationcode"
 	"go-wind-iam/app/core/service/internal/data/ent/dataaccessauditlog"
@@ -129,6 +130,7 @@ func checkColumn(t, c string) error {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
 			api.Table:                      api.ValidColumn,
 			apiauditlog.Table:              apiauditlog.ValidColumn,
+			apitoken.Table:                 apitoken.ValidColumn,
 			application.Table:              application.ValidColumn,
 			authorizationcode.Table:        authorizationcode.ValidColumn,
 			dataaccessauditlog.Table:       dataaccessauditlog.ValidColumn,

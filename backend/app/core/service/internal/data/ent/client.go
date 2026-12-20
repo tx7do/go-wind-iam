@@ -13,6 +13,7 @@ import (
 
 	"go-wind-iam/app/core/service/internal/data/ent/api"
 	"go-wind-iam/app/core/service/internal/data/ent/apiauditlog"
+	"go-wind-iam/app/core/service/internal/data/ent/apitoken"
 	"go-wind-iam/app/core/service/internal/data/ent/application"
 	"go-wind-iam/app/core/service/internal/data/ent/authorizationcode"
 	"go-wind-iam/app/core/service/internal/data/ent/dataaccessauditlog"
@@ -82,6 +83,8 @@ type Client struct {
 	Api *APIClient
 	// ApiAuditLog is the client for interacting with the ApiAuditLog builders.
 	ApiAuditLog *ApiAuditLogClient
+	// ApiToken is the client for interacting with the ApiToken builders.
+	ApiToken *ApiTokenClient
 	// Application is the client for interacting with the Application builders.
 	Application *ApplicationClient
 	// AuthorizationCode is the client for interacting with the AuthorizationCode builders.
@@ -201,6 +204,7 @@ func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
 	c.Api = NewAPIClient(c.config)
 	c.ApiAuditLog = NewApiAuditLogClient(c.config)
+	c.ApiToken = NewApiTokenClient(c.config)
 	c.Application = NewApplicationClient(c.config)
 	c.AuthorizationCode = NewAuthorizationCodeClient(c.config)
 	c.DataAccessAuditLog = NewDataAccessAuditLogClient(c.config)
@@ -348,6 +352,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		config:                   cfg,
 		Api:                      NewAPIClient(cfg),
 		ApiAuditLog:              NewApiAuditLogClient(cfg),
+		ApiToken:                 NewApiTokenClient(cfg),
 		Application:              NewApplicationClient(cfg),
 		AuthorizationCode:        NewAuthorizationCodeClient(cfg),
 		DataAccessAuditLog:       NewDataAccessAuditLogClient(cfg),
@@ -422,6 +427,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		config:                   cfg,
 		Api:                      NewAPIClient(cfg),
 		ApiAuditLog:              NewApiAuditLogClient(cfg),
+		ApiToken:                 NewApiTokenClient(cfg),
 		Application:              NewApplicationClient(cfg),
 		AuthorizationCode:        NewAuthorizationCodeClient(cfg),
 		DataAccessAuditLog:       NewDataAccessAuditLogClient(cfg),
@@ -504,13 +510,14 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.Api, c.ApiAuditLog, c.Application, c.AuthorizationCode, c.DataAccessAuditLog,
-		c.DictEntry, c.DictEntryI18n, c.DictType, c.DynamicGroup, c.HookDelivery,
-		c.IdentityProvider, c.InternalMessage, c.InternalMessageCategory,
-		c.InternalMessageRecipient, c.Language, c.LoginAuditLog, c.LoginPolicy, c.Menu,
-		c.MonitorAlertRule, c.NotificationChannel, c.NotificationDelivery,
-		c.NotificationPreference, c.NotificationRule, c.NotificationTemplate,
-		c.OAuthConsent, c.OperationAuditLog, c.OrgUnit, c.Permission, c.PermissionApi,
+		c.Api, c.ApiAuditLog, c.ApiToken, c.Application, c.AuthorizationCode,
+		c.DataAccessAuditLog, c.DictEntry, c.DictEntryI18n, c.DictType, c.DynamicGroup,
+		c.HookDelivery, c.IdentityProvider, c.InternalMessage,
+		c.InternalMessageCategory, c.InternalMessageRecipient, c.Language,
+		c.LoginAuditLog, c.LoginPolicy, c.Menu, c.MonitorAlertRule,
+		c.NotificationChannel, c.NotificationDelivery, c.NotificationPreference,
+		c.NotificationRule, c.NotificationTemplate, c.OAuthConsent,
+		c.OperationAuditLog, c.OrgUnit, c.Permission, c.PermissionApi,
 		c.PermissionAuditLog, c.PermissionGroup, c.PermissionMenu, c.PermissionPolicy,
 		c.PolicyEvaluationLog, c.Position, c.PrivilegeElevation, c.RelationTuple,
 		c.RiskEvent, c.Role, c.RoleMetadata, c.RolePermission, c.ScimExternalID,
@@ -526,13 +533,14 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.Api, c.ApiAuditLog, c.Application, c.AuthorizationCode, c.DataAccessAuditLog,
-		c.DictEntry, c.DictEntryI18n, c.DictType, c.DynamicGroup, c.HookDelivery,
-		c.IdentityProvider, c.InternalMessage, c.InternalMessageCategory,
-		c.InternalMessageRecipient, c.Language, c.LoginAuditLog, c.LoginPolicy, c.Menu,
-		c.MonitorAlertRule, c.NotificationChannel, c.NotificationDelivery,
-		c.NotificationPreference, c.NotificationRule, c.NotificationTemplate,
-		c.OAuthConsent, c.OperationAuditLog, c.OrgUnit, c.Permission, c.PermissionApi,
+		c.Api, c.ApiAuditLog, c.ApiToken, c.Application, c.AuthorizationCode,
+		c.DataAccessAuditLog, c.DictEntry, c.DictEntryI18n, c.DictType, c.DynamicGroup,
+		c.HookDelivery, c.IdentityProvider, c.InternalMessage,
+		c.InternalMessageCategory, c.InternalMessageRecipient, c.Language,
+		c.LoginAuditLog, c.LoginPolicy, c.Menu, c.MonitorAlertRule,
+		c.NotificationChannel, c.NotificationDelivery, c.NotificationPreference,
+		c.NotificationRule, c.NotificationTemplate, c.OAuthConsent,
+		c.OperationAuditLog, c.OrgUnit, c.Permission, c.PermissionApi,
 		c.PermissionAuditLog, c.PermissionGroup, c.PermissionMenu, c.PermissionPolicy,
 		c.PolicyEvaluationLog, c.Position, c.PrivilegeElevation, c.RelationTuple,
 		c.RiskEvent, c.Role, c.RoleMetadata, c.RolePermission, c.ScimExternalID,
@@ -551,6 +559,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Api.mutate(ctx, m)
 	case *ApiAuditLogMutation:
 		return c.ApiAuditLog.mutate(ctx, m)
+	case *ApiTokenMutation:
+		return c.ApiToken.mutate(ctx, m)
 	case *ApplicationMutation:
 		return c.Application.mutate(ctx, m)
 	case *AuthorizationCodeMutation:
@@ -926,6 +936,140 @@ func (c *ApiAuditLogClient) mutate(ctx context.Context, m *ApiAuditLogMutation) 
 		return (&ApiAuditLogDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown ApiAuditLog mutation op: %q", m.Op())
+	}
+}
+
+// ApiTokenClient is a client for the ApiToken schema.
+type ApiTokenClient struct {
+	config
+}
+
+// NewApiTokenClient returns a client for the ApiToken from the given config.
+func NewApiTokenClient(c config) *ApiTokenClient {
+	return &ApiTokenClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `apitoken.Hooks(f(g(h())))`.
+func (c *ApiTokenClient) Use(hooks ...Hook) {
+	c.hooks.ApiToken = append(c.hooks.ApiToken, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `apitoken.Intercept(f(g(h())))`.
+func (c *ApiTokenClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ApiToken = append(c.inters.ApiToken, interceptors...)
+}
+
+// Create returns a builder for creating a ApiToken entity.
+func (c *ApiTokenClient) Create() *ApiTokenCreate {
+	mutation := newApiTokenMutation(c.config, OpCreate)
+	return &ApiTokenCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ApiToken entities.
+func (c *ApiTokenClient) CreateBulk(builders ...*ApiTokenCreate) *ApiTokenCreateBulk {
+	return &ApiTokenCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ApiTokenClient) MapCreateBulk(slice any, setFunc func(*ApiTokenCreate, int)) *ApiTokenCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ApiTokenCreateBulk{err: fmt.Errorf("calling to ApiTokenClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ApiTokenCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ApiTokenCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ApiToken.
+func (c *ApiTokenClient) Update() *ApiTokenUpdate {
+	mutation := newApiTokenMutation(c.config, OpUpdate)
+	return &ApiTokenUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ApiTokenClient) UpdateOne(_m *ApiToken) *ApiTokenUpdateOne {
+	mutation := newApiTokenMutation(c.config, OpUpdateOne, withApiToken(_m))
+	return &ApiTokenUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ApiTokenClient) UpdateOneID(id int64) *ApiTokenUpdateOne {
+	mutation := newApiTokenMutation(c.config, OpUpdateOne, withApiTokenID(id))
+	return &ApiTokenUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ApiToken.
+func (c *ApiTokenClient) Delete() *ApiTokenDelete {
+	mutation := newApiTokenMutation(c.config, OpDelete)
+	return &ApiTokenDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ApiTokenClient) DeleteOne(_m *ApiToken) *ApiTokenDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ApiTokenClient) DeleteOneID(id int64) *ApiTokenDeleteOne {
+	builder := c.Delete().Where(apitoken.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ApiTokenDeleteOne{builder}
+}
+
+// Query returns a query builder for ApiToken.
+func (c *ApiTokenClient) Query() *ApiTokenQuery {
+	return &ApiTokenQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeApiToken},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ApiToken entity by its id.
+func (c *ApiTokenClient) Get(ctx context.Context, id int64) (*ApiToken, error) {
+	return c.Query().Where(apitoken.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ApiTokenClient) GetX(ctx context.Context, id int64) *ApiToken {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *ApiTokenClient) Hooks() []Hook {
+	hooks := c.hooks.ApiToken
+	return append(hooks[:len(hooks):len(hooks)], apitoken.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *ApiTokenClient) Interceptors() []Interceptor {
+	return c.inters.ApiToken
+}
+
+func (c *ApiTokenClient) mutate(ctx context.Context, m *ApiTokenMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ApiTokenCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ApiTokenUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ApiTokenUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ApiTokenDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ApiToken mutation op: %q", m.Op())
 	}
 }
 
@@ -8180,31 +8324,31 @@ func (c *UserWebauthnCredentialClient) mutate(ctx context.Context, m *UserWebaut
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		Api, ApiAuditLog, Application, AuthorizationCode, DataAccessAuditLog, DictEntry,
-		DictEntryI18n, DictType, DynamicGroup, HookDelivery, IdentityProvider,
-		InternalMessage, InternalMessageCategory, InternalMessageRecipient, Language,
-		LoginAuditLog, LoginPolicy, Menu, MonitorAlertRule, NotificationChannel,
-		NotificationDelivery, NotificationPreference, NotificationRule,
-		NotificationTemplate, OAuthConsent, OperationAuditLog, OrgUnit, Permission,
-		PermissionApi, PermissionAuditLog, PermissionGroup, PermissionMenu,
-		PermissionPolicy, PolicyEvaluationLog, Position, PrivilegeElevation,
-		RelationTuple, RiskEvent, Role, RoleMetadata, RolePermission, ScimExternalID,
-		ScimProvisionTarget, ScimToken, Task, Tenant, User, UserBackupCode,
-		UserCredential, UserIdentity, UserMfaFactor, UserOrgUnit, UserPosition,
-		UserRole, UserWebauthnCredential []ent.Hook
+		Api, ApiAuditLog, ApiToken, Application, AuthorizationCode, DataAccessAuditLog,
+		DictEntry, DictEntryI18n, DictType, DynamicGroup, HookDelivery,
+		IdentityProvider, InternalMessage, InternalMessageCategory,
+		InternalMessageRecipient, Language, LoginAuditLog, LoginPolicy, Menu,
+		MonitorAlertRule, NotificationChannel, NotificationDelivery,
+		NotificationPreference, NotificationRule, NotificationTemplate, OAuthConsent,
+		OperationAuditLog, OrgUnit, Permission, PermissionApi, PermissionAuditLog,
+		PermissionGroup, PermissionMenu, PermissionPolicy, PolicyEvaluationLog,
+		Position, PrivilegeElevation, RelationTuple, RiskEvent, Role, RoleMetadata,
+		RolePermission, ScimExternalID, ScimProvisionTarget, ScimToken, Task, Tenant,
+		User, UserBackupCode, UserCredential, UserIdentity, UserMfaFactor, UserOrgUnit,
+		UserPosition, UserRole, UserWebauthnCredential []ent.Hook
 	}
 	inters struct {
-		Api, ApiAuditLog, Application, AuthorizationCode, DataAccessAuditLog, DictEntry,
-		DictEntryI18n, DictType, DynamicGroup, HookDelivery, IdentityProvider,
-		InternalMessage, InternalMessageCategory, InternalMessageRecipient, Language,
-		LoginAuditLog, LoginPolicy, Menu, MonitorAlertRule, NotificationChannel,
-		NotificationDelivery, NotificationPreference, NotificationRule,
-		NotificationTemplate, OAuthConsent, OperationAuditLog, OrgUnit, Permission,
-		PermissionApi, PermissionAuditLog, PermissionGroup, PermissionMenu,
-		PermissionPolicy, PolicyEvaluationLog, Position, PrivilegeElevation,
-		RelationTuple, RiskEvent, Role, RoleMetadata, RolePermission, ScimExternalID,
-		ScimProvisionTarget, ScimToken, Task, Tenant, User, UserBackupCode,
-		UserCredential, UserIdentity, UserMfaFactor, UserOrgUnit, UserPosition,
-		UserRole, UserWebauthnCredential []ent.Interceptor
+		Api, ApiAuditLog, ApiToken, Application, AuthorizationCode, DataAccessAuditLog,
+		DictEntry, DictEntryI18n, DictType, DynamicGroup, HookDelivery,
+		IdentityProvider, InternalMessage, InternalMessageCategory,
+		InternalMessageRecipient, Language, LoginAuditLog, LoginPolicy, Menu,
+		MonitorAlertRule, NotificationChannel, NotificationDelivery,
+		NotificationPreference, NotificationRule, NotificationTemplate, OAuthConsent,
+		OperationAuditLog, OrgUnit, Permission, PermissionApi, PermissionAuditLog,
+		PermissionGroup, PermissionMenu, PermissionPolicy, PolicyEvaluationLog,
+		Position, PrivilegeElevation, RelationTuple, RiskEvent, Role, RoleMetadata,
+		RolePermission, ScimExternalID, ScimProvisionTarget, ScimToken, Task, Tenant,
+		User, UserBackupCode, UserCredential, UserIdentity, UserMfaFactor, UserOrgUnit,
+		UserPosition, UserRole, UserWebauthnCredential []ent.Interceptor
 	}
 )

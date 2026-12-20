@@ -64,6 +64,8 @@ type AuthenticationService struct {
 	// captchaVerifier 登录人机校验（authenticator.captcha 段；nil/未启用时零开销）。
 	// wiring 构造后注入（SetCaptchaVerifier）。
 	captchaVerifier *captcha.Verifier
+	// apiTokenRepo Scoped 管理 API 令牌仓储（ValidateApiToken 用；wiring 注入）。
+	apiTokenRepo *data.ApiTokenRepo
 	// riskEventRepo 风控判定事件落表（管理面回溯）。为 nil 时跳过落表（兼容单测）。
 	riskEventRepo *data.RiskEventRepo
 	// hookDeliveryRepo 钩子派发记录查询（管理面回溯）。为 nil 时返回空列表。
@@ -494,6 +496,11 @@ func (s *AuthenticationService) SetWebauthnService(w *WebauthnService) {
 // SetCaptchaVerifier 注入登录人机校验器（wiring 构造完成后调用；nil=关闭）。
 func (s *AuthenticationService) SetCaptchaVerifier(v *captcha.Verifier) {
 	s.captchaVerifier = v
+}
+
+// SetApiTokenRepo 注入 API 令牌仓储（ValidateApiToken 鉴权面用）。
+func (s *AuthenticationService) SetApiTokenRepo(r *data.ApiTokenRepo) {
+	s.apiTokenRepo = r
 }
 
 // StartPasskeyLogin Passkey 优先登录第一步：无用户名断言挑战（公开）。

@@ -58,11 +58,11 @@ type DynamicGroupServiceHTTPServer interface {
 
 func RegisterDynamicGroupServiceHTTPServer(s *http.Server, srv DynamicGroupServiceHTTPServer) {
 	r := s.Route("/")
-	r.GET("/admin/v1/dynamic-groups", _DynamicGroupService_List6_HTTP_Handler(srv))
+	r.GET("/admin/v1/dynamic-groups", _DynamicGroupService_List7_HTTP_Handler(srv))
 	r.GET("/admin/v1/dynamic-groups/{id}", _DynamicGroupService_Get7_HTTP_Handler(srv))
-	r.POST("/admin/v1/dynamic-groups", _DynamicGroupService_Create4_HTTP_Handler(srv))
+	r.POST("/admin/v1/dynamic-groups", _DynamicGroupService_Create5_HTTP_Handler(srv))
 	r.PUT("/admin/v1/dynamic-groups/{data.id}", _DynamicGroupService_Update4_HTTP_Handler(srv))
-	r.DELETE("/admin/v1/dynamic-groups/{id}", _DynamicGroupService_Delete4_HTTP_Handler(srv))
+	r.DELETE("/admin/v1/dynamic-groups/{id}", _DynamicGroupService_Delete5_HTTP_Handler(srv))
 	r.POST("/admin/v1/dynamic-groups/{id}/reconcile", _DynamicGroupService_Reconcile0_HTTP_Handler(srv))
 	r.POST("/admin/v1/dynamic-groups/reconcile-all", _DynamicGroupService_ReconcileAll0_HTTP_Handler(srv))
 	r.POST("/admin/v1/dynamic-groups/preview", _DynamicGroupService_Preview0_HTTP_Handler(srv))
@@ -70,7 +70,7 @@ func RegisterDynamicGroupServiceHTTPServer(s *http.Server, srv DynamicGroupServi
 	r.POST("/admin/v1/dynamic-groups/user/{user_id}/reconcile", _DynamicGroupService_ReconcileUser0_HTTP_Handler(srv))
 }
 
-func _DynamicGroupService_List6_HTTP_Handler(srv DynamicGroupServiceHTTPServer) func(ctx http.Context) error {
+func _DynamicGroupService_List7_HTTP_Handler(srv DynamicGroupServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v1.PagingRequest
 		if err := ctx.BindQuery(&in); err != nil {
@@ -111,7 +111,7 @@ func _DynamicGroupService_Get7_HTTP_Handler(srv DynamicGroupServiceHTTPServer) f
 	}
 }
 
-func _DynamicGroupService_Create4_HTTP_Handler(srv DynamicGroupServiceHTTPServer) func(ctx http.Context) error {
+func _DynamicGroupService_Create5_HTTP_Handler(srv DynamicGroupServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v11.CreateDynamicGroupRequest
 		if err := ctx.Bind(&in); err != nil {
@@ -158,7 +158,7 @@ func _DynamicGroupService_Update4_HTTP_Handler(srv DynamicGroupServiceHTTPServer
 	}
 }
 
-func _DynamicGroupService_Delete4_HTTP_Handler(srv DynamicGroupServiceHTTPServer) func(ctx http.Context) error {
+func _DynamicGroupService_Delete5_HTTP_Handler(srv DynamicGroupServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v11.DeleteDynamicGroupRequest
 		if err := ctx.BindQuery(&in); err != nil {

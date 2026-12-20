@@ -39,6 +39,7 @@ const (
 	AuthenticationService_SendInvitationMail_FullMethodName      = "/authentication.service.v1.AuthenticationService/SendInvitationMail"
 	AuthenticationService_RefreshToken_FullMethodName            = "/authentication.service.v1.AuthenticationService/RefreshToken"
 	AuthenticationService_ValidateToken_FullMethodName           = "/authentication.service.v1.AuthenticationService/ValidateToken"
+	AuthenticationService_ValidateApiToken_FullMethodName        = "/authentication.service.v1.AuthenticationService/ValidateApiToken"
 	AuthenticationService_GetAccessTokens_FullMethodName         = "/authentication.service.v1.AuthenticationService/GetAccessTokens"
 	AuthenticationService_RevokeTokenById_FullMethodName         = "/authentication.service.v1.AuthenticationService/RevokeTokenById"
 	AuthenticationService_BlockToken_FullMethodName              = "/authentication.service.v1.AuthenticationService/BlockToken"
@@ -103,6 +104,9 @@ type AuthenticationServiceClient interface {
 	RefreshToken(ctx context.Context, in *LoginRequest, opts ...grpc.CallOption) (*LoginResponse, error)
 	// 验证令牌
 	ValidateToken(ctx context.Context, in *ValidateTokenRequest, opts ...grpc.CallOption) (*ValidateTokenResponse, error)
+	// 验证 Scoped 管理 API 令牌（at_ 前缀 opaque token；SHA-256 摘要命中 +
+	// ENABLED + 未过期才有效）。仅 admin BFF 的 TokenChecker 包装层调用。
+	ValidateApiToken(ctx context.Context, in *ValidateApiTokenRequest, opts ...grpc.CallOption) (*ValidateApiTokenResponse, error)
 	// 获取访问令牌列表
 	GetAccessTokens(ctx context.Context, in *GetAccessTokensRequest, opts ...grpc.CallOption) (*GetAccessTokensResponse, error)
 	// 根据令牌ID撤销令牌
@@ -327,6 +331,16 @@ func (c *authenticationServiceClient) ValidateToken(ctx context.Context, in *Val
 	return out, nil
 }
 
+func (c *authenticationServiceClient) ValidateApiToken(ctx context.Context, in *ValidateApiTokenRequest, opts ...grpc.CallOption) (*ValidateApiTokenResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ValidateApiTokenResponse)
+	err := c.cc.Invoke(ctx, AuthenticationService_ValidateApiToken_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *authenticationServiceClient) GetAccessTokens(ctx context.Context, in *GetAccessTokensRequest, opts ...grpc.CallOption) (*GetAccessTokensResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetAccessTokensResponse)
@@ -542,6 +556,9 @@ type AuthenticationServiceServer interface {
 	RefreshToken(context.Context, *LoginRequest) (*LoginResponse, error)
 	// 验证令牌
 	ValidateToken(context.Context, *ValidateTokenRequest) (*ValidateTokenResponse, error)
+	// 验证 Scoped 管理 API 令牌（at_ 前缀 opaque token；SHA-256 摘要命中 +
+	// ENABLED + 未过期才有效）。仅 admin BFF 的 TokenChecker 包装层调用。
+	ValidateApiToken(context.Context, *ValidateApiTokenRequest) (*ValidateApiTokenResponse, error)
 	// 获取访问令牌列表
 	GetAccessTokens(context.Context, *GetAccessTokensRequest) (*GetAccessTokensResponse, error)
 	// 根据令牌ID撤销令牌
@@ -639,6 +656,9 @@ func (UnimplementedAuthenticationServiceServer) RefreshToken(context.Context, *L
 }
 func (UnimplementedAuthenticationServiceServer) ValidateToken(context.Context, *ValidateTokenRequest) (*ValidateTokenResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ValidateToken not implemented")
+}
+func (UnimplementedAuthenticationServiceServer) ValidateApiToken(context.Context, *ValidateApiTokenRequest) (*ValidateApiTokenResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ValidateApiToken not implemented")
 }
 func (UnimplementedAuthenticationServiceServer) GetAccessTokens(context.Context, *GetAccessTokensRequest) (*GetAccessTokensResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetAccessTokens not implemented")
@@ -1036,6 +1056,24 @@ func _AuthenticationService_ValidateToken_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuthenticationService_ValidateApiToken_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ValidateApiTokenRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthenticationServiceServer).ValidateApiToken(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthenticationService_ValidateApiToken_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthenticationServiceServer).ValidateApiToken(ctx, req.(*ValidateApiTokenRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AuthenticationService_GetAccessTokens_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetAccessTokensRequest)
 	if err := dec(in); err != nil {
@@ -1420,6 +1458,10 @@ var AuthenticationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ValidateToken",
 			Handler:    _AuthenticationService_ValidateToken_Handler,
+		},
+		{
+			MethodName: "ValidateApiToken",
+			Handler:    _AuthenticationService_ValidateApiToken_Handler,
 		},
 		{
 			MethodName: "GetAccessTokens",

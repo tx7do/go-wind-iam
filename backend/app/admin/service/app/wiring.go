@@ -167,6 +167,15 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	authenticationServiceClient := data.NewAuthenticationServiceClient(ctx, discovery)
 	clientType := data.NewClientType()
 	accessTokenChecker := auth.NewTokenChecker(ctx, authenticationServiceClient, clientType)
+	// at_ 前缀 Scoped API 令牌拦截：摘要命中注入机器载体（其余走 JWT 链）
+	accessTokenChecker = service.WrapTokenCheckerWithApiToken(accessTokenChecker,
+		func(ctx context.Context, token string) (*authenticationV1.UserTokenPayload, bool) {
+			resp, err := authenticationServiceClient.ValidateApiToken(ctx, &authenticationV1.ValidateApiTokenRequest{Token: token})
+			if err != nil || resp == nil || !resp.GetValid() {
+				return nil, false
+			}
+			return resp.GetPayload(), true
+		})
 	sseServer := server.NewSseServer(ctx)
 
 	// 钩子派发记录（持久化事实在 core 的 sys_hook_deliveries,经 gRPC 拉取;
@@ -259,6 +268,8 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	userService := service.NewUserService(ctx, userServiceClient, tenantServiceClient, orgUnitServiceClient, positionServiceClient, roleServiceClient, userCredentialServiceClient)
 	userProfileService := service.NewUserProfileService(ctx, userServiceClient, tenantServiceClient, orgUnitServiceClient, positionServiceClient, roleServiceClient, userCredentialServiceClient, authenticationServiceClient, data.NewConsentServiceClient(ctx, discovery))
 	roleService := service.NewRoleService(ctx, authorizerEngine, roleServiceClient, tenantServiceClient)
+	apiTokenServiceClient := data.NewApiTokenServiceClient(ctx, discovery)
+	apiTokenService := service.NewApiTokenService(ctx, apiTokenServiceClient)
 	tenantService := service.NewTenantService(ctx, userServiceClient, userCredentialServiceClient, tenantServiceClient, roleServiceClient)
 	tenantService.SetCaptchaCfgFn(captcha.NewConfigStore(authenticatorConfigPath(ctx)).Load) // 登录页 captcha 配置下发
 	orgUnitService := service.NewOrgUnitService(ctx, orgUnitServiceClient, userServiceClient)
@@ -340,11 +351,22 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	siemForwarder := siemforwarder.New(siemCfg, ctx.GetLogger())
 	siemForwarder.Start()
 
-	restMiddlewares := server.NewRestMiddleware(ctx, accessTokenChecker, authorizerEngine.Engine(), apiAuditLogServiceClient, loginAuditLogServiceClient, siemForwarder)
+	// at_ 令牌的 scope 判定包装：请求 path 命中 scope 集合即放行（scope 条目
+	// 支持 /* 前缀与 * 通配）；非 at_ 请求透传原引擎。
+	authzWithApiToken := service.NewApiTokenScopeAuthorizer(authorizerEngine.Engine(),
+		func(ctx context.Context, token string) ([]string, bool) {
+			resp, err := authenticationServiceClient.ValidateApiToken(ctx, &authenticationV1.ValidateApiTokenRequest{Token: token})
+			if err != nil || resp == nil || !resp.GetValid() {
+				return nil, false
+			}
+			return resp.GetScopes(), true
+		})
+	restMiddlewares := server.NewRestMiddleware(ctx, accessTokenChecker, authzWithApiToken, apiAuditLogServiceClient, loginAuditLogServiceClient, siemForwarder)
 
 	httpServer := server.NewRestServer(ctx, restMiddlewares,
 		accessTokenChecker,
 		userService,
+		apiTokenService,
 		userProfileService,
 		roleService,
 		tenantService,

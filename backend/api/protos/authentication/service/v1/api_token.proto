@@ -1,0 +1,125 @@
+syntax = "proto3";
+
+package authentication.service.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "gnostic/openapi/v3/annotations.proto";
+
+option go_package = "go-wind-iam/api/gen/go/authentication/service/v1;authenticationv1";
+
+// Scoped 管理 API 令牌服务（core 侧实现；admin BFF 的 /admin/v1/api-tokens 转发）。
+// 令牌为一次性明文（at_ 前缀，库内只存 SHA-256 摘要），scope 集合为权限码数组，
+// 鉴权时按「请求 API 的权限码 ∈ scopes」判定。
+service ApiTokenService {
+  // 创建令牌（明文只在响应里返回一次）
+  rpc Create (CreateApiTokenRequest) returns (CreateApiTokenResponse) {}
+
+  // 列出令牌（不含明文/摘要）
+  rpc List (ListApiTokensRequest) returns (ListApiTokensResponse) {}
+
+  // 删除令牌（立即失效）
+  rpc Delete (DeleteApiTokenRequest) returns (google.protobuf.Empty) {}
+
+  // 启/停令牌
+  rpc UpdateStatus (UpdateApiTokenStatusRequest) returns (google.protobuf.Empty) {}
+}
+
+// 令牌视图（不含明文/摘要）
+message ApiToken {
+  int64 id = 1 [
+    json_name = "id",
+    (gnostic.openapi.v3.property) = {description: "令牌ID"}
+  ]; // 令牌ID
+  string name = 2 [
+    json_name = "name",
+    (gnostic.openapi.v3.property) = {description: "令牌名称"}
+  ]; // 令牌名称
+  string token_prefix = 3 [
+    json_name = "tokenPrefix",
+    (gnostic.openapi.v3.property) = {description: "令牌明文前缀片段（辨认用）"}
+  ]; // 令牌明文前缀片段
+  repeated string scopes = 4 [
+    json_name = "scopes",
+    (gnostic.openapi.v3.property) = {description: "授权 scope 集合（权限码）"}
+  ]; // 授权 scope 集合
+  string status = 5 [
+    json_name = "status",
+    (gnostic.openapi.v3.property) = {description: "状态（ENABLED/DISABLED）"}
+  ]; // 状态
+  optional string expires_at = 6 [
+    json_name = "expiresAt",
+    (gnostic.openapi.v3.property) = {description: "过期时间（空=永不过期）"}
+  ]; // 过期时间
+  optional string last_used_at = 7 [
+    json_name = "lastUsedAt",
+    (gnostic.openapi.v3.property) = {description: "最近一次用于鉴权的时间"}
+  ]; // 最近一次用于鉴权的时间
+  string created_at = 8 [
+    json_name = "createdAt",
+    (gnostic.openapi.v3.property) = {description: "创建时间"}
+  ]; // 创建时间
+}
+
+message CreateApiTokenRequest {
+  string name = 1 [
+    json_name = "name",
+    (gnostic.openapi.v3.property) = {description: "令牌名称"}
+  ]; // 令牌名称
+  repeated string scopes = 2 [
+    json_name = "scopes",
+    (gnostic.openapi.v3.property) = {description: "授权 scope 集合（权限码）"}
+  ]; // 授权 scope 集合
+  optional string expires_at = 3 [
+    json_name = "expiresAt",
+    (gnostic.openapi.v3.property) = {description: "过期时间（RFC3339；空=永不过期）"}
+  ]; // 过期时间
+  optional int64 tenant_id = 4 [
+    json_name = "tenantId",
+    (gnostic.openapi.v3.property) = {description: "归属租户（操作者租户，平台管理员可指定）"}
+  ]; // 归属租户
+}
+
+message CreateApiTokenResponse {
+  ApiToken data = 1 [
+    json_name = "data",
+    (gnostic.openapi.v3.property) = {description: "令牌视图"}
+  ]; // 令牌视图
+  // 一次性明文令牌（at_ 前缀；仅本响应可见）
+  string token = 2 [
+    json_name = "token",
+    (gnostic.openapi.v3.property) = {description: "一次性明文令牌"}
+  ]; // 一次性明文令牌
+}
+
+message ListApiTokensRequest {
+  optional int64 tenant_id = 1 [
+    json_name = "tenantId",
+    (gnostic.openapi.v3.property) = {description: "租户ID（平台管理员可指定）"}
+  ]; // 租户ID
+}
+
+message ListApiTokensResponse {
+  repeated ApiToken items = 1 [
+    json_name = "items",
+    (gnostic.openapi.v3.property) = {description: "令牌清单"}
+  ]; // 令牌清单
+}
+
+message DeleteApiTokenRequest {
+  int64 id = 1 [
+    json_name = "id",
+    (gnostic.openapi.v3.property) = {description: "令牌ID"}
+  ]; // 令牌ID
+}
+
+message UpdateApiTokenStatusRequest {
+  int64 id = 1 [
+    json_name = "id",
+    (gnostic.openapi.v3.property) = {description: "令牌ID"}
+  ]; // 令牌ID
+  string status = 2 [
+    json_name = "status",
+    (gnostic.openapi.v3.property) = {description: "目标状态（ENABLED/DISABLED）"}
+  ]; // 目标状态
+}

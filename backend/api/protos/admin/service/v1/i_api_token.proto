@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package admin.service.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "gnostic/openapi/v3/annotations.proto";
+import "authentication/service/v1/api_token.proto";
+
+option go_package = "go-wind-iam/api/gen/go/admin/service/v1;adminservicev1";
+
+// Scoped 管理 API 令牌管理（机器/脚本调用管理 API 用；core 实现，本服务为
+// admin BFF 的 HTTP 门面，message 全部复用 authentication 包定义）。
+service ApiTokenService {
+  // 创建令牌（明文只在响应里返回一次）
+  rpc Create (authentication.service.v1.CreateApiTokenRequest) returns (authentication.service.v1.CreateApiTokenResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/api-tokens"
+      body: "*"
+    };
+  }
+
+  // 列出令牌（不含明文/摘要）
+  rpc List (authentication.service.v1.ListApiTokensRequest) returns (authentication.service.v1.ListApiTokensResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/api-tokens"
+    };
+  }
+
+  // 删除令牌（立即失效）
+  rpc Delete (authentication.service.v1.DeleteApiTokenRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/admin/v1/api-tokens/{id}"
+    };
+  }
+
+  // 启/停令牌
+  rpc UpdateStatus (authentication.service.v1.UpdateApiTokenStatusRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/admin/v1/api-tokens/{id}/status"
+      body: "*"
+    };
+  }
+}

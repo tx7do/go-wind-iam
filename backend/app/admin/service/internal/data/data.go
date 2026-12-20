@@ -162,6 +162,15 @@ func NewMfaServiceClient(ctx *bootstrap.Context, r registry.Discovery) authentic
 	return authenticationV1.NewMFAServiceClient(cli)
 }
 
+func NewApiTokenServiceClient(ctx *bootstrap.Context, r registry.Discovery) authenticationV1.ApiTokenServiceClient {
+	cli, err := rpc.CreateGrpcClient(ctx.Context(), r, serviceid.NewDiscoveryName(serviceid.CoreService), ctx.GetConfig())
+	if err != nil {
+		return nil
+	}
+
+	return authenticationV1.NewApiTokenServiceClient(cli)
+}
+
 func NewApplicationServiceClient(ctx *bootstrap.Context, r registry.Discovery) applicationV1.ApplicationServiceClient {
 	cli, err := rpc.CreateGrpcClient(ctx.Context(), r, serviceid.NewDiscoveryName(serviceid.CoreService), ctx.GetConfig())
 	if err != nil {

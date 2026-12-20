@@ -133,6 +133,7 @@ func NewRestServer(
 	accessTokenChecker auth.AccessTokenChecker,
 
 	userService *service.UserService,
+	apiTokenService *service.ApiTokenService,
 	userProfileService *service.UserProfileService,
 	roleService *service.RoleService,
 	tenantService *service.TenantService,
@@ -214,6 +215,7 @@ func NewRestServer(
 	// 使 401/413 的判定发生在任何 body 读取之前。
 	srv.Handler = requestBodyGuard(accessTokenChecker)(srv.Handler)
 
+	adminV1.RegisterApiTokenServiceHTTPServer(srv, apiTokenService)
 	adminV1.RegisterAuthenticationServiceHTTPServer(srv, authenticationService)
 	adminV1.RegisterLoginPolicyServiceHTTPServer(srv, loginPolicyService)
 	adminV1.RegisterSessionServiceHTTPServer(srv, sessionService)

@@ -35,12 +35,12 @@ type RecycleBinServiceHTTPServer interface {
 
 func RegisterRecycleBinServiceHTTPServer(s *http.Server, srv RecycleBinServiceHTTPServer) {
 	r := s.Route("/")
-	r.GET("/admin/v1/recycle-bin", _RecycleBinService_List24_HTTP_Handler(srv))
+	r.GET("/admin/v1/recycle-bin", _RecycleBinService_List25_HTTP_Handler(srv))
 	r.POST("/admin/v1/recycle-bin/restore", _RecycleBinService_Restore0_HTTP_Handler(srv))
 	r.POST("/admin/v1/recycle-bin/purge", _RecycleBinService_Purge0_HTTP_Handler(srv))
 }
 
-func _RecycleBinService_List24_HTTP_Handler(srv RecycleBinServiceHTTPServer) func(ctx http.Context) error {
+func _RecycleBinService_List25_HTTP_Handler(srv RecycleBinServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in ListRecycleBinRequest
 		if err := ctx.BindQuery(&in); err != nil {

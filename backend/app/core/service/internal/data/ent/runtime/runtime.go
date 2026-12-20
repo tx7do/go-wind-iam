@@ -7,6 +7,7 @@ import (
 	permissionpb "go-wind-iam/api/gen/go/permission/service/v1"
 	"go-wind-iam/app/core/service/internal/data/ent/api"
 	"go-wind-iam/app/core/service/internal/data/ent/apiauditlog"
+	"go-wind-iam/app/core/service/internal/data/ent/apitoken"
 	"go-wind-iam/app/core/service/internal/data/ent/application"
 	"go-wind-iam/app/core/service/internal/data/ent/authorizationcode"
 	"go-wind-iam/app/core/service/internal/data/ent/dataaccessauditlog"
@@ -105,6 +106,84 @@ func init() {
 	apiauditlogDescID := apiauditlogMixinFields0[0].Descriptor()
 	// apiauditlog.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	apiauditlog.IDValidator = apiauditlogDescID.Validators[0].(func(int64) error)
+	apitokenMixin := schema.ApiToken{}.Mixin()
+	apitoken.Policy = privacy.NewPolicies(apitokenMixin[3], schema.ApiToken{})
+	apitoken.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := apitoken.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	apitokenMixinFields0 := apitokenMixin[0].Fields()
+	_ = apitokenMixinFields0
+	apitokenMixinFields3 := apitokenMixin[3].Fields()
+	_ = apitokenMixinFields3
+	apitokenFields := schema.ApiToken{}.Fields()
+	_ = apitokenFields
+	// apitokenDescTenantID is the schema descriptor for tenant_id field.
+	apitokenDescTenantID := apitokenMixinFields3[0].Descriptor()
+	// apitoken.DefaultTenantID holds the default value on creation for the tenant_id field.
+	apitoken.DefaultTenantID = apitokenDescTenantID.Default.(int64)
+	// apitokenDescName is the schema descriptor for name field.
+	apitokenDescName := apitokenFields[0].Descriptor()
+	// apitoken.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	apitoken.NameValidator = func() func(string) error {
+		validators := apitokenDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// apitokenDescTokenHash is the schema descriptor for token_hash field.
+	apitokenDescTokenHash := apitokenFields[1].Descriptor()
+	// apitoken.TokenHashValidator is a validator for the "token_hash" field. It is called by the builders before save.
+	apitoken.TokenHashValidator = func() func(string) error {
+		validators := apitokenDescTokenHash.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(token_hash string) error {
+			for _, fn := range fns {
+				if err := fn(token_hash); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// apitokenDescTokenPrefix is the schema descriptor for token_prefix field.
+	apitokenDescTokenPrefix := apitokenFields[2].Descriptor()
+	// apitoken.TokenPrefixValidator is a validator for the "token_prefix" field. It is called by the builders before save.
+	apitoken.TokenPrefixValidator = func() func(string) error {
+		validators := apitokenDescTokenPrefix.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(token_prefix string) error {
+			for _, fn := range fns {
+				if err := fn(token_prefix); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// apitokenDescID is the schema descriptor for id field.
+	apitokenDescID := apitokenMixinFields0[0].Descriptor()
+	// apitoken.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	apitoken.IDValidator = apitokenDescID.Validators[0].(func(int64) error)
 	applicationMixin := schema.Application{}.Mixin()
 	applicationInters := schema.Application{}.Interceptors()
 	application.Interceptors[0] = applicationInters[0]

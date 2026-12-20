@@ -249,6 +249,17 @@ func (s *redactedAuthenticationServiceServer) ValidateToken(ctx context.Context,
 	return res, err
 }
 
+// ValidateApiToken is the redacted wrapper for the actual AuthenticationServiceServer.ValidateApiToken method
+// Unary RPC
+func (s *redactedAuthenticationServiceServer) ValidateApiToken(ctx context.Context, in *ValidateApiTokenRequest) (*ValidateApiTokenResponse, error) {
+	res, err := s.srv.ValidateApiToken(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
 // GetAccessTokens is the redacted wrapper for the actual AuthenticationServiceServer.GetAccessTokens method
 // Unary RPC
 func (s *redactedAuthenticationServiceServer) GetAccessTokens(ctx context.Context, in *GetAccessTokensRequest) (*GetAccessTokensResponse, error) {
@@ -921,6 +932,30 @@ func (x *ValidateTokenRequest) Redact() string {
 	// Safe field: DpopHtu
 
 	// Safe field: MtlsX5TS256
+	return x.String()
+}
+
+// Redact method implementation for ValidateApiTokenRequest
+func (x *ValidateApiTokenRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Token
+	return x.String()
+}
+
+// Redact method implementation for ValidateApiTokenResponse
+func (x *ValidateApiTokenResponse) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Valid
+
+	// Safe field: Payload
+
+	// Safe field: Scopes
 	return x.String()
 }
 

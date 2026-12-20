@@ -3720,6 +3720,247 @@ var _ interface {
 	ErrorName() string
 } = ValidateTokenRequestValidationError{}
 
+// Validate checks the field values on ValidateApiTokenRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ValidateApiTokenRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ValidateApiTokenRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ValidateApiTokenRequestMultiError, or nil if none found.
+func (m *ValidateApiTokenRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ValidateApiTokenRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Token
+
+	if len(errors) > 0 {
+		return ValidateApiTokenRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// ValidateApiTokenRequestMultiError is an error wrapping multiple validation
+// errors returned by ValidateApiTokenRequest.ValidateAll() if the designated
+// constraints aren't met.
+type ValidateApiTokenRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ValidateApiTokenRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ValidateApiTokenRequestMultiError) AllErrors() []error { return m }
+
+// ValidateApiTokenRequestValidationError is the validation error returned by
+// ValidateApiTokenRequest.Validate if the designated constraints aren't met.
+type ValidateApiTokenRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ValidateApiTokenRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ValidateApiTokenRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ValidateApiTokenRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ValidateApiTokenRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ValidateApiTokenRequestValidationError) ErrorName() string {
+	return "ValidateApiTokenRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ValidateApiTokenRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sValidateApiTokenRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ValidateApiTokenRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ValidateApiTokenRequestValidationError{}
+
+// Validate checks the field values on ValidateApiTokenResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ValidateApiTokenResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ValidateApiTokenResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ValidateApiTokenResponseMultiError, or nil if none found.
+func (m *ValidateApiTokenResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ValidateApiTokenResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Valid
+
+	if m.Payload != nil {
+
+		if all {
+			switch v := interface{}(m.GetPayload()).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, ValidateApiTokenResponseValidationError{
+						field:  "Payload",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, ValidateApiTokenResponseValidationError{
+						field:  "Payload",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(m.GetPayload()).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ValidateApiTokenResponseValidationError{
+					field:  "Payload",
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return ValidateApiTokenResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// ValidateApiTokenResponseMultiError is an error wrapping multiple validation
+// errors returned by ValidateApiTokenResponse.ValidateAll() if the designated
+// constraints aren't met.
+type ValidateApiTokenResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ValidateApiTokenResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ValidateApiTokenResponseMultiError) AllErrors() []error { return m }
+
+// ValidateApiTokenResponseValidationError is the validation error returned by
+// ValidateApiTokenResponse.Validate if the designated constraints aren't met.
+type ValidateApiTokenResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ValidateApiTokenResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ValidateApiTokenResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ValidateApiTokenResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ValidateApiTokenResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ValidateApiTokenResponseValidationError) ErrorName() string {
+	return "ValidateApiTokenResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ValidateApiTokenResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sValidateApiTokenResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ValidateApiTokenResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ValidateApiTokenResponseValidationError{}
+
 // Validate checks the field values on ValidateTokenResponse with the rules
 // defined in the proto definition for this message. If any rules are
 // violated, the first error encountered is returned, or nil if there are no violations.

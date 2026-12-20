@@ -891,6 +891,125 @@ export type auditservicev1_GetApiAuditLogRequest = {
   viewMask?: wellKnownFieldMask;
 };
 
+// Scoped 管理 API 令牌管理（机器/脚本调用管理 API 用；core 实现，本服务为
+// admin BFF 的 HTTP 门面，message 全部复用 authentication 包定义）。
+export interface ApiTokenService {
+  // 创建令牌（明文只在响应里返回一次）
+  Create(
+    request: authenticationservicev1_CreateApiTokenRequest,
+  ): Promise<authenticationservicev1_CreateApiTokenResponse>;
+  // 列出令牌（不含明文/摘要）
+  List(
+    request: authenticationservicev1_ListApiTokensRequest,
+  ): Promise<authenticationservicev1_ListApiTokensResponse>;
+  // 删除令牌（立即失效）
+  Delete(
+    request: authenticationservicev1_DeleteApiTokenRequest,
+  ): Promise<wellKnownEmpty>;
+  // 启/停令牌
+  UpdateStatus(
+    request: authenticationservicev1_UpdateApiTokenStatusRequest,
+  ): Promise<wellKnownEmpty>;
+}
+
+export function createApiTokenServiceClient(
+  transport: ClientTransport,
+): ApiTokenService {
+  return {
+    Create(request) {
+      const path = `/admin/v1/api-tokens`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'ApiTokenService',
+        method: 'Create',
+      }) as Promise<authenticationservicev1_CreateApiTokenResponse>;
+    },
+    List(request) {
+      const path = `/admin/v1/api-tokens`;
+      const body = null;
+      const queryParams: string[] = [];
+      if (request.tenantId) {
+        queryParams.push(
+          `tenantId=${encodeURIComponent(request.tenantId.toString())}`,
+        );
+      }
+      let uri = path;
+      if (queryParams.length > 0) {
+        uri += `?${queryParams.join('&')}`;
+      }
+      return transport.unary(uri, 'GET', body, {
+        service: 'ApiTokenService',
+        method: 'List',
+      }) as Promise<authenticationservicev1_ListApiTokensResponse>;
+    },
+    Delete(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/api-tokens/${request.id}`;
+      const body = null;
+      return transport.unary(path, 'DELETE', body, {
+        service: 'ApiTokenService',
+        method: 'Delete',
+      }) as Promise<wellKnownEmpty>;
+    },
+    UpdateStatus(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/api-tokens/${request.id}/status`;
+      const bodyMap = { ...request } as Record<string, unknown>;
+      delete bodyMap["id"];
+      const body = JSON.stringify(bodyMap);
+      return transport.unary(path, 'POST', body, {
+        service: 'ApiTokenService',
+        method: 'UpdateStatus',
+      }) as Promise<wellKnownEmpty>;
+    },
+  };
+}
+export type authenticationservicev1_CreateApiTokenRequest = {
+  expiresAt?: string;
+  name: string | undefined;
+  scopes: string[] | undefined;
+  tenantId?: string;
+};
+
+export type authenticationservicev1_CreateApiTokenResponse = {
+  data: authenticationservicev1_ApiToken | undefined;
+  // 一次性明文令牌（at_ 前缀；仅本响应可见）
+  token: string | undefined;
+};
+
+// 令牌视图（不含明文/摘要）
+export type authenticationservicev1_ApiToken = {
+  createdAt: string | undefined;
+  expiresAt?: string;
+  id: string | undefined;
+  lastUsedAt?: string;
+  name: string | undefined;
+  scopes: string[] | undefined;
+  status: string | undefined;
+  tokenPrefix: string | undefined;
+};
+
+export type authenticationservicev1_ListApiTokensRequest = {
+  tenantId?: string;
+};
+
+export type authenticationservicev1_ListApiTokensResponse = {
+  items: authenticationservicev1_ApiToken[] | undefined;
+};
+
+export type authenticationservicev1_DeleteApiTokenRequest = {
+  id: string | undefined;
+};
+
+export type authenticationservicev1_UpdateApiTokenStatusRequest = {
+  id: string | undefined;
+  status: string | undefined;
+};
+
 // 接入应用管理服务(OIDC client 注册表的管理面)
 export interface ApplicationService {
   // 获取接入应用列表
@@ -11273,6 +11392,7 @@ export class ApiClient {
   private _adminPortalService?: AdminPortalService;
   private _apiAuditLogService?: ApiAuditLogService;
   private _apiService?: ApiService;
+  private _apiTokenService?: ApiTokenService;
   private _applicationService?: ApplicationService;
   private _authenticationService?: AuthenticationService;
   private _dataAccessAuditLogService?: DataAccessAuditLogService;
@@ -11335,6 +11455,10 @@ export class ApiClient {
 
   get apiService(): ApiService {
     return this._apiService ??= createApiServiceClient(this._transport);
+  }
+
+  get apiTokenService(): ApiTokenService {
+    return this._apiTokenService ??= createApiTokenServiceClient(this._transport);
   }
 
   get applicationService(): ApplicationService {

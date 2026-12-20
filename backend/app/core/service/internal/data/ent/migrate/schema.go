@@ -161,6 +161,41 @@ var (
 			},
 		},
 	}
+	// SysAPITokensColumns holds the columns for the "sys_api_tokens" table.
+	SysAPITokensColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
+		{Name: "created_at", Type: field.TypeTime, Nullable: true, Comment: "创建时间"},
+		{Name: "updated_at", Type: field.TypeTime, Nullable: true, Comment: "更新时间"},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
+		{Name: "remark", Type: field.TypeString, Nullable: true, Comment: "备注"},
+		{Name: "tenant_id", Type: field.TypeInt64, Nullable: true, Comment: "租户ID", Default: 0},
+		{Name: "name", Type: field.TypeString, Size: 128, Comment: "令牌名称（用途说明）"},
+		{Name: "token_hash", Type: field.TypeString, Size: 128, Comment: "令牌 SHA-256 摘要（hex；明文不落库）"},
+		{Name: "token_prefix", Type: field.TypeString, Size: 16, Comment: "令牌明文前缀片段（辨认用，不含可推导明文的完整信息）"},
+		{Name: "scopes", Type: field.TypeJSON, Comment: "授权 scope 集合（权限码数组）"},
+		{Name: "status", Type: field.TypeEnum, Nullable: true, Comment: "令牌状态", Enums: []string{"DISABLED", "ENABLED"}, Default: "ENABLED"},
+		{Name: "expires_at", Type: field.TypeTime, Nullable: true, Comment: "过期时间（空=永不过期）"},
+		{Name: "last_used_at", Type: field.TypeTime, Nullable: true, Comment: "最近一次用于鉴权的时间"},
+	}
+	// SysAPITokensTable holds the schema information for the "sys_api_tokens" table.
+	SysAPITokensTable = &schema.Table{
+		Name:       "sys_api_tokens",
+		Comment:    "Scoped 管理 API 令牌表",
+		Columns:    SysAPITokensColumns,
+		PrimaryKey: []*schema.Column{SysAPITokensColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "idx_sys_api_token_tenant_name",
+				Unique:  false,
+				Columns: []*schema.Column{SysAPITokensColumns[5], SysAPITokensColumns[6]},
+			},
+			{
+				Name:    "idx_sys_api_token_hash",
+				Unique:  true,
+				Columns: []*schema.Column{SysAPITokensColumns[7]},
+			},
+		},
+	}
 	// IamApplicationsColumns holds the columns for the "iam_applications" table.
 	IamApplicationsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
@@ -3200,6 +3235,7 @@ var (
 	Tables = []*schema.Table{
 		SysApisTable,
 		SysAPIAuditLogsTable,
+		SysAPITokensTable,
 		IamApplicationsTable,
 		IamAuthorizationCodesTable,
 		SysDataAccessAuditLogsTable,
@@ -3264,6 +3300,11 @@ func init() {
 	}
 	SysAPIAuditLogsTable.Annotation = &entsql.Annotation{
 		Table:     "sys_api_audit_logs",
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	SysAPITokensTable.Annotation = &entsql.Annotation{
+		Table:     "sys_api_tokens",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

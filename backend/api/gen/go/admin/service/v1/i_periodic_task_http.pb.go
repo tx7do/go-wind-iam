@@ -32,11 +32,11 @@ type PeriodicTaskServiceHTTPServer interface {
 
 func RegisterPeriodicTaskServiceHTTPServer(s *http.Server, srv PeriodicTaskServiceHTTPServer) {
 	r := s.Route("/")
-	r.GET("/admin/v1/periodic-tasks", _PeriodicTaskService_List16_HTTP_Handler(srv))
+	r.GET("/admin/v1/periodic-tasks", _PeriodicTaskService_List17_HTTP_Handler(srv))
 	r.PUT("/admin/v1/periodic-tasks/{name}/enabled", _PeriodicTaskService_SetEnabled0_HTTP_Handler(srv))
 }
 
-func _PeriodicTaskService_List16_HTTP_Handler(srv PeriodicTaskServiceHTTPServer) func(ctx http.Context) error {
+func _PeriodicTaskService_List17_HTTP_Handler(srv PeriodicTaskServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in emptypb.Empty
 		if err := ctx.BindQuery(&in); err != nil {

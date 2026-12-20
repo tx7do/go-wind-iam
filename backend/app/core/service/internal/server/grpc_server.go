@@ -81,6 +81,7 @@ func NewGrpcServer(
 
 	menuService *service.MenuService,
 	apiService *service.ApiService,
+	apiTokenService *service.ApiTokenService,
 	permissionService *service.PermissionService,
 	permissionGroupService *service.PermissionGroupService,
 	permissionAuditLogService *service.PermissionAuditLogService,
@@ -130,6 +131,7 @@ func NewGrpcServer(
 	identityV1.RegisterScimServiceServer(srv, scimService)
 	identityV1.RegisterDirectorySyncServiceServer(srv, directorySyncService)
 	authenticationV1.RegisterMFAServiceServer(srv, mfaService)
+	authenticationV1.RegisterApiTokenServiceServer(srv, apiTokenService)
 	authenticationV1.RegisterUserCredentialServiceServer(srv, userCredentialService)
 
 	dictV1.RegisterDictTypeServiceServer(srv, dictTypeService)

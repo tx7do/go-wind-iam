@@ -43,14 +43,14 @@ type RoleServiceHTTPServer interface {
 
 func RegisterRoleServiceHTTPServer(s *http.Server, srv RoleServiceHTTPServer) {
 	r := s.Route("/")
-	r.GET("/admin/v1/roles", _RoleService_List27_HTTP_Handler(srv))
+	r.GET("/admin/v1/roles", _RoleService_List28_HTTP_Handler(srv))
 	r.GET("/admin/v1/roles/{id}", _RoleService_Get25_HTTP_Handler(srv))
-	r.POST("/admin/v1/roles", _RoleService_Create17_HTTP_Handler(srv))
+	r.POST("/admin/v1/roles", _RoleService_Create18_HTTP_Handler(srv))
 	r.PUT("/admin/v1/roles/{id}", _RoleService_Update18_HTTP_Handler(srv))
-	r.DELETE("/admin/v1/roles/{id}", _RoleService_Delete16_HTTP_Handler(srv))
+	r.DELETE("/admin/v1/roles/{id}", _RoleService_Delete17_HTTP_Handler(srv))
 }
 
-func _RoleService_List27_HTTP_Handler(srv RoleServiceHTTPServer) func(ctx http.Context) error {
+func _RoleService_List28_HTTP_Handler(srv RoleServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v1.PagingRequest
 		if err := ctx.BindQuery(&in); err != nil {
@@ -91,7 +91,7 @@ func _RoleService_Get25_HTTP_Handler(srv RoleServiceHTTPServer) func(ctx http.Co
 	}
 }
 
-func _RoleService_Create17_HTTP_Handler(srv RoleServiceHTTPServer) func(ctx http.Context) error {
+func _RoleService_Create18_HTTP_Handler(srv RoleServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v11.CreateRoleRequest
 		if err := ctx.Bind(&in); err != nil {
@@ -138,7 +138,7 @@ func _RoleService_Update18_HTTP_Handler(srv RoleServiceHTTPServer) func(ctx http
 	}
 }
 
-func _RoleService_Delete16_HTTP_Handler(srv RoleServiceHTTPServer) func(ctx http.Context) error {
+func _RoleService_Delete17_HTTP_Handler(srv RoleServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v11.DeleteRoleRequest
 		if err := ctx.BindQuery(&in); err != nil {

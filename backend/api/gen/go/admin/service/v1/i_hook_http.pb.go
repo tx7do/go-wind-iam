@@ -53,7 +53,7 @@ type HookServiceHTTPServer interface {
 
 func RegisterHookServiceHTTPServer(s *http.Server, srv HookServiceHTTPServer) {
 	r := s.Route("/")
-	r.GET("/admin/v1/hooks", _HookService_List7_HTTP_Handler(srv))
+	r.GET("/admin/v1/hooks", _HookService_List8_HTTP_Handler(srv))
 	r.GET("/admin/v1/hooks/stats", _HookService_Stats0_HTTP_Handler(srv))
 	r.GET("/admin/v1/hooks/history", _HookService_History0_HTTP_Handler(srv))
 	r.GET("/admin/v1/hooks/deliveries", _HookService_ListDeliveries0_HTTP_Handler(srv))
@@ -64,7 +64,7 @@ func RegisterHookServiceHTTPServer(s *http.Server, srv HookServiceHTTPServer) {
 	r.POST("/admin/v1/hooks/toggle", _HookService_Toggle0_HTTP_Handler(srv))
 }
 
-func _HookService_List7_HTTP_Handler(srv HookServiceHTTPServer) func(ctx http.Context) error {
+func _HookService_List8_HTTP_Handler(srv HookServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in emptypb.Empty
 		if err := ctx.BindQuery(&in); err != nil {

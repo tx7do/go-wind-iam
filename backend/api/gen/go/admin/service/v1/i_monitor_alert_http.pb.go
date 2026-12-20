@@ -42,14 +42,14 @@ type MonitorAlertRuleServiceHTTPServer interface {
 
 func RegisterMonitorAlertRuleServiceHTTPServer(s *http.Server, srv MonitorAlertRuleServiceHTTPServer) {
 	r := s.Route("/")
-	r.GET("/admin/v1/monitor-alert-rules", _MonitorAlertRuleService_List13_HTTP_Handler(srv))
-	r.POST("/admin/v1/monitor-alert-rules", _MonitorAlertRuleService_Create9_HTTP_Handler(srv))
+	r.GET("/admin/v1/monitor-alert-rules", _MonitorAlertRuleService_List14_HTTP_Handler(srv))
+	r.POST("/admin/v1/monitor-alert-rules", _MonitorAlertRuleService_Create10_HTTP_Handler(srv))
 	r.PUT("/admin/v1/monitor-alert-rules/{id}", _MonitorAlertRuleService_Update9_HTTP_Handler(srv))
-	r.DELETE("/admin/v1/monitor-alert-rules/{id}", _MonitorAlertRuleService_Delete9_HTTP_Handler(srv))
+	r.DELETE("/admin/v1/monitor-alert-rules/{id}", _MonitorAlertRuleService_Delete10_HTTP_Handler(srv))
 	r.GET("/admin/v1/monitor-alert-rules/status", _MonitorAlertRuleService_Status0_HTTP_Handler(srv))
 }
 
-func _MonitorAlertRuleService_List13_HTTP_Handler(srv MonitorAlertRuleServiceHTTPServer) func(ctx http.Context) error {
+func _MonitorAlertRuleService_List14_HTTP_Handler(srv MonitorAlertRuleServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v1.PagingRequest
 		if err := ctx.BindQuery(&in); err != nil {
@@ -68,7 +68,7 @@ func _MonitorAlertRuleService_List13_HTTP_Handler(srv MonitorAlertRuleServiceHTT
 	}
 }
 
-func _MonitorAlertRuleService_Create9_HTTP_Handler(srv MonitorAlertRuleServiceHTTPServer) func(ctx http.Context) error {
+func _MonitorAlertRuleService_Create10_HTTP_Handler(srv MonitorAlertRuleServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in CreateMonitorAlertRuleRequest
 		if err := ctx.Bind(&in); err != nil {
@@ -115,7 +115,7 @@ func _MonitorAlertRuleService_Update9_HTTP_Handler(srv MonitorAlertRuleServiceHT
 	}
 }
 
-func _MonitorAlertRuleService_Delete9_HTTP_Handler(srv MonitorAlertRuleServiceHTTPServer) func(ctx http.Context) error {
+func _MonitorAlertRuleService_Delete10_HTTP_Handler(srv MonitorAlertRuleServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in DeleteMonitorAlertRuleRequest
 		if err := ctx.BindQuery(&in); err != nil {

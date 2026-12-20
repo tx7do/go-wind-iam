@@ -79,6 +79,10 @@ service AuthenticationService {
   // 验证令牌
   rpc ValidateToken(ValidateTokenRequest) returns (ValidateTokenResponse) {}
 
+  // 验证 Scoped 管理 API 令牌（at_ 前缀 opaque token；SHA-256 摘要命中 +
+  // ENABLED + 未过期才有效）。仅 admin BFF 的 TokenChecker 包装层调用。
+  rpc ValidateApiToken(ValidateApiTokenRequest) returns (ValidateApiTokenResponse) {}
+
   // 获取访问令牌列表
   rpc GetAccessTokens(GetAccessTokensRequest) returns (GetAccessTokensResponse) {}
 
@@ -727,6 +731,40 @@ message ValidateTokenRequest {
 }
 
 // 验证令牌 - 回应
+// 验证 Scoped 管理 API 令牌 - 请求
+message ValidateApiTokenRequest {
+  string token = 1 [
+    json_name = "token",
+    (gnostic.openapi.v3.property) = {
+      description: "at_ 前缀明文令牌"
+    }
+  ]; // at_ 前缀明文令牌
+}
+
+// 验证 Scoped 管理 API 令牌 - 回应（valid=false 时 payload/scopes 为空）
+message ValidateApiTokenResponse {
+  bool valid = 1 [
+    json_name = "valid",
+    (gnostic.openapi.v3.property) = {
+      description: "令牌是否有效"
+    }
+  ]; // 令牌是否有效
+  // 鉴权用的用户载体（tenant/username 标识令牌归属；userId=0 表示机器身份）
+  optional UserTokenPayload payload = 2 [
+    json_name = "payload",
+    (gnostic.openapi.v3.property) = {
+      description: "令牌载体"
+    }
+  ]; // 令牌载体
+  // 授权 scope 集合（权限码）：请求 API 的权限码命中集合即放行
+  repeated string scopes = 3 [
+    json_name = "scopes",
+    (gnostic.openapi.v3.property) = {
+      description: "授权 scope 集合（权限码）"
+    }
+  ]; // 授权 scope 集合
+}
+
 message ValidateTokenResponse {
   optional UserTokenPayload payload = 1 [
     json_name = "payload",

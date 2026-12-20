@@ -278,9 +278,9 @@ Back-Channel Logout、控制台与通知/审计域），其后追加：WebAuthn/
 Passkey 优先登录）、SAML 2.0 SP / OAuth2 联邦登录（社交预设 + HRD）、SCIM 2.0 入站与
 出站供给、LDAP 目录同步、ABAC 条件收窄 / ReBAC 元组、登录风控、白标化、JIT 特权激活、
 软删除回收站、监控告警、OTP 验证码登录（邮箱 / 手机号）、M2M 令牌 / introspection /
-自定义 claims、Device Flow（RFC 8628）、对外 SAML IdP、动态客户端注册（RFC 7591/7592）
-与 Terraform Provider（terraform-provider-gowind）。规划中：CAS、飞书/钉钉/企微目录
-Connector、设备指纹——全部落在既有扩展点上，见
+自定义 claims、Device Flow（RFC 8628）、对外 SAML IdP、动态客户端注册（RFC 7591/7592）、
+Terraform Provider（terraform-provider-gowind）、CAS 3.0 服务端、飞书 / 钉钉 / 企业微信
+目录 Connector 与设备指纹（风控陌生设备判定）。后续候选（未排期）按既有扩展点落地，见
 [docs/README.md](./docs/README.md)。
 
 ## License

@@ -293,9 +293,10 @@ login (social presets + HRD), SCIM 2.0 inbound + outbound provisioning, LDAP dir
 narrowing / ReBAC tuples, login risk scoring, white-labelling, JIT privilege elevation, the
 soft-delete recycle bin, monitoring alerts, OTP code login (email / mobile), M2M tokens /
 introspection / custom claims, device flow (RFC 8628), an outbound SAML IdP, dynamic client
-registration (RFC 7591/7592) and the Terraform provider (terraform-provider-gowind). Planned:
-CAS, Feishu/DingTalk/WeCom directory connectors, device fingerprinting — all landing on the
-existing extension points; see [docs/README.md](./docs/README.md).
+registration (RFC 7591/7592), the Terraform provider (terraform-provider-gowind), a CAS 3.0
+server, Feishu / DingTalk / WeCom directory connectors and device fingerprinting (risk
+new-device detection). Further candidates (unscheduled) will land on the existing extension
+points; see [docs/README.md](./docs/README.md).
 
 ## License
 

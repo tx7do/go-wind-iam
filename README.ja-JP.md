@@ -291,9 +291,10 @@ P0–P8 は提供済み（2 サービス骨格、RBAC + OPA、OIDC プロバイ�
 ログインリスク評価、ホワイトラベル、JIT 特権有効化、ソフトデリートごみ箱、監視アラート、
 OTP 検証コードログイン（メール / 携帯）、M2M トークン / イントロスペクション / カスタム
 クレーム、デバイスフロー（RFC 8628）、SAML IdP（対外）、動的クライアント登録
-（RFC 7591/7592）、Terraform プロバイダー（terraform-provider-gowind）を追加。計画中：CAS、
-Feishu/DingTalk/WeCom ディレクトリ Connector、デバイスフィンガープリント——いずれも
-既存の拡張ポイント上に実装します。詳細は [docs/README.md](./docs/README.md)。
+（RFC 7591/7592）、Terraform プロバイダー（terraform-provider-gowind）、CAS 3.0 サーバー、
+Feishu / DingTalk / 企業微信ディレクトリ Connector、デバイスフィンガープリント（リスク判定の
+未知デバイス検知）を追加。以降の候補（未定）も既存の拡張ポイント上に実装します。
+詳細は [docs/README.md](./docs/README.md)。
 
 ## ライセンス
 

@@ -27,6 +27,7 @@ import (
 	"go-wind-iam/pkg/metadata"
 	"go-wind-iam/pkg/middleware/auth"
 	applogging "go-wind-iam/pkg/middleware/logging"
+	"go-wind-iam/pkg/siemforwarder"
 )
 
 // NewRestMiddleware 创建中间件
@@ -36,6 +37,7 @@ func NewRestMiddleware(
 	authorizer authzEngine.Engine,
 	apiAuditLogServiceClient auditV1.ApiAuditLogServiceClient,
 	loginAuditLogServiceClient auditV1.LoginAuditLogServiceClient,
+	siemForwarder *siemforwarder.Forwarder,
 ) []middleware.Middleware {
 	var ms []middleware.Middleware
 	// 链首 panic 兜底：任何 handler panic 转 500，而非崩掉请求 goroutine
@@ -93,12 +95,16 @@ func NewRestMiddleware(
 
 	ms = append(ms, applogging.Server(
 		applogging.WithWriteApiLogFunc(func(ctx context.Context, data *auditV1.ApiAuditLog) error {
+			// SIEM 外发（旁路）：异步推送到 webhook，失败/丢弃不影响库内审计。
+			siemForwarder.Enqueue("api", data)
 			ctx, _ = metadata.NewContext(ctx, metadata.NewUserOperator(0, 0, 0, identityV1.DataScope_ALL))
 			// TODO 如果系统的负载比较小，可以同步写入数据库，否则，建议使用异步方式，即投递进队列。
 			_, err := apiAuditLogServiceClient.Create(ctx, &auditV1.CreateApiAuditLogRequest{Data: data})
 			return err
 		}),
 		applogging.WithWriteLoginLogFunc(func(ctx context.Context, data *auditV1.LoginAuditLog) error {
+			// SIEM 外发（旁路）：异步推送到 webhook，失败/丢弃不影响库内审计。
+			siemForwarder.Enqueue("login", data)
 			// TODO 如果系统的负载比较小，可以同步写入数据库，否则，建议使用异步方式，即投递进队列。
 			ctx, _ = metadata.NewContext(ctx, metadata.NewUserOperator(0, 0, 0, identityV1.DataScope_ALL))
 			_, err := loginAuditLogServiceClient.Create(ctx, &auditV1.CreateLoginAuditLogRequest{Data: data})

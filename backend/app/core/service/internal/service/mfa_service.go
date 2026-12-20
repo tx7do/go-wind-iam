@@ -1006,12 +1006,21 @@ func (s *MfaService) DisableMFA(ctx context.Context, req *authenticationV1.Disab
 		if s.userCredRepo == nil {
 			return nil, authenticationV1.ErrorInternalServerError("credential verifier unavailable")
 		}
+		// 标识符按 uid 反查用户行——token claims 里 username 字段不保证回填
+		// （MFA verify 签发的 token 在 core 侧解析后 username 可能为空），uid 恒在。
+		var identifier string
+		if u, uerr := s.userRepo.Get(ctx, &identityV1.GetUserRequest{
+			QueryBy: &identityV1.GetUserRequest_Id{Id: operator.GetUserId()},
+		}); uerr == nil && u != nil {
+			identifier = u.GetUsername()
+		}
 		if _, verr := s.userCredRepo.VerifyCredential(ctx, &authenticationV1.VerifyCredentialRequest{
 			IdentityType: authenticationV1.UserCredential_USERNAME,
-			Identifier:   operator.GetUsername(),
+			Identifier:   identifier,
 			Credential:   req.GetPassword(),
 			NeedDecrypt:  false,
 		}); verr != nil {
+			s.log.Warnf("disable mfa password step-up verify failed uid=%d username=%q: %s", operator.GetUserId(), identifier, verr.Error())
 			return nil, authenticationV1.ErrorForbidden("invalid password")
 		}
 	} else {

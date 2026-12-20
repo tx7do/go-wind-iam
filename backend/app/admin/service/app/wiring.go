@@ -21,6 +21,7 @@ import (
 	"go-wind-iam/pkg/middleware/auth"
 	"go-wind-iam/pkg/passwordpolicy"
 	"go-wind-iam/pkg/risk"
+	"go-wind-iam/pkg/siemforwarder"
 	"go-wind-iam/pkg/task"
 )
 
@@ -329,7 +330,15 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 
 	// ═══════════════════════ 四、传输层(internal/server) ═══════════════════════
 
-	restMiddlewares := server.NewRestMiddleware(ctx, accessTokenChecker, authorizerEngine.Engine(), apiAuditLogServiceClient, loginAuditLogServiceClient)
+	// SIEM 审计外发（authenticator.yaml 的 siem 段；endpoint 空=关闭，Forwarder 为
+	// nil 由钩子 nil-safe 跳过）。worker 为进程级常驻 goroutine——不能在 wiring
+	// 返回时 defer Stop（wiring 构建完依赖图即返回，Stop 会停掉全部 worker）。
+	siemCfg := siemforwarder.NewConfigStore(authenticatorConfigPath(ctx)).Load()
+	ctx.NewLoggerHelper("siem/wiring").Infof("siem forwarder load: endpoint=%q path=%s", siemCfg.Endpoint, authenticatorConfigPath(ctx))
+	siemForwarder := siemforwarder.New(siemCfg, ctx.GetLogger())
+	siemForwarder.Start()
+
+	restMiddlewares := server.NewRestMiddleware(ctx, accessTokenChecker, authorizerEngine.Engine(), apiAuditLogServiceClient, loginAuditLogServiceClient, siemForwarder)
 
 	httpServer := server.NewRestServer(ctx, restMiddlewares,
 		accessTokenChecker,

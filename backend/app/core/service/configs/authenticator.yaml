@@ -62,7 +62,6 @@ authenticator:
     enabled: false
     allow_cidrs: []
     deny_cidrs: []
-
   # 密码复杂度策略（管理台「密码策略」页可改，保存立即生效）。
   # 覆盖创建账号 / 修改密码 / 找回密码全部密码写入路径。
   # min_length 下限 6（未配置时按 8 处理）；各 require_* 为字符类要求开关。
@@ -73,12 +72,29 @@ authenticator:
     require_special: false
     require_uppercase: false
     check_leaked: false
+  siem:
+    endpoint: http://127.0.0.1:9998/siem
+    queue_size: 1024
+    secret: e2e-siem-secret
+    timeout: 5s
+    workers: 2
 
-  # OIDC 协议面（issuer / 签名密钥 / DCR 门限）。生产必须显式配置密钥文件。
-  # 密钥轮换过渡期配置示例（主密钥签发 + 上一代仅验证，JWKS 双条目；
-  # 过渡期结束删除 signing_key_prev_file 即完成收尾）：
-  # protocol:
-  #   issuer: "http://localhost:7790"
-  #   signing_key_file: "/etc/gowind/keys/signing-new.pem"
-  #   signing_key_prev_file: "/etc/gowind/keys/signing-old.pem"
-  #   signing_key_kid: "iam-signing-key-2"
+# OIDC 协议面（issuer / 签名密钥 / DCR 门限）。生产必须显式配置密钥文件。
+# 密钥轮换过渡期配置示例（主密钥签发 + 上一代仅验证，JWKS 双条目；
+# 过渡期结束删除 signing_key_prev_file 即完成收尾）：
+# protocol:
+#   issuer: "http://localhost:7790"
+#   signing_key_file: "/etc/gowind/keys/signing-new.pem"
+#   signing_key_prev_file: "/etc/gowind/keys/signing-old.pem"
+#   signing_key_kid: "iam-signing-key-2"
+
+# SIEM 审计外发（admin 启动时装配；endpoint 为空或无本段=关闭）。
+# 登录审计与 API 审计事件异步 POST 到 webhook（kind=login/api，data 为 proto
+# JSON），队列满丢弃不反压业务；secret 非空时带 X-GoWind-Signature: sha256=<hex>
+# 供接收端校验。重启 admin 生效。
+# siem:
+#   endpoint: "https://siem.example.com/ingest/gowind"
+#   secret: ""          # HMAC 签名密钥（可选）
+#   timeout: 5s
+#   queue_size: 1024
+#   workers: 2

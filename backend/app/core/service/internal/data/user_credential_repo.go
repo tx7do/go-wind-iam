@@ -23,6 +23,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent"
 	"go-wind-iam/app/core/service/internal/data/ent/predicate"
 	"go-wind-iam/app/core/service/internal/data/ent/usercredential"
+	auth "go-wind-iam/pkg/middleware/auth"
 
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
@@ -168,7 +169,7 @@ func (r *UserCredentialRepo) CreateWithTx(ctx context.Context, tx *ent.Tx, data 
 
 	if data.Credential != nil {
 		var newCredential string
-		newCredential, err = r.prepareCredential(r.credentialTypeConverter.ToEntity(data.CredentialType), data.GetCredential())
+		newCredential, err = r.prepareCredential(ctx, r.credentialTypeConverter.ToEntity(data.CredentialType), data.GetCredential())
 		if err != nil {
 			// 口令策略（复杂度等）错误原样透传，便于前端给出可操作的提示
 			r.log.Warnf("prepare new credential rejected: %s", err.Error())
@@ -221,7 +222,7 @@ func (r *UserCredentialRepo) Update(ctx context.Context, req *authenticationV1.U
 
 	if req.Data.Credential != nil {
 		var newCredential string
-		newCredential, err = r.prepareCredential(r.credentialTypeConverter.ToEntity(req.Data.CredentialType), req.Data.GetCredential())
+		newCredential, err = r.prepareCredential(ctx, r.credentialTypeConverter.ToEntity(req.Data.CredentialType), req.Data.GetCredential())
 		if err != nil {
 			// 口令策略（复杂度等）错误原样透传，便于前端给出可操作的提示
 			r.log.Warnf("prepare new credential rejected: %s", err.Error())
@@ -448,14 +449,18 @@ func (r *UserCredentialRepo) verifyCredential(credentialType *usercredential.Cre
 	}
 }
 
-func (r *UserCredentialRepo) prepareCredential(credentialType *usercredential.CredentialType, plainCredential string) (string, error) {
+func (r *UserCredentialRepo) prepareCredential(ctx context.Context, credentialType *usercredential.CredentialType, plainCredential string) (string, error) {
 	var newCredential string
 	switch *credentialType {
 	case usercredential.CredentialTypePasswordHash:
 		// 密码策略：哈希前对明文做复杂度校验（覆盖创建/修改/重置全部路径）。
 		// 策略来自 authenticator.yaml 的 password_policy 段（管理台可改，现读现校验），
 		// 未配置时基线=最小长度 8。
-		if violations := passwordpolicy.ValidatePassword(plainCredential); len(violations) > 0 {
+		tenantID := int64(0)
+		if op, opErr := auth.FromContext(ctx); opErr == nil && op != nil {
+			tenantID = int64(op.GetTenantId())
+		}
+		if violations := passwordpolicy.ValidatePasswordForTenant(tenantID, plainCredential); len(violations) > 0 {
 			return "", authenticationV1.ErrorBadRequest(
 				"password policy: %s", strings.Join(violations, "; "))
 		}
@@ -533,7 +538,7 @@ func (r *UserCredentialRepo) ChangeCredential(ctx context.Context, req *authenti
 	// 新凭据必须取 NewCredential 生成；此前误用 OldCredential，
 	// 导致改密后旧密码照旧可用、新密码永不生效
 	var newCredential string
-	newCredential, err = r.prepareCredential(entity.CredentialType, req.GetNewCredential())
+	newCredential, err = r.prepareCredential(ctx, entity.CredentialType, req.GetNewCredential())
 	if err != nil {
 		r.log.Errorf("prepare new credential failed: %s", err.Error())
 		// prepareCredential 产出的是已带原因的 kratos 错误（密码策略违规等），
@@ -599,7 +604,7 @@ func (r *UserCredentialRepo) ResetCredential(ctx context.Context, req *authentic
 	}
 
 	var newCredential string
-	newCredential, err = r.prepareCredential(entity.CredentialType, req.GetNewCredential())
+	newCredential, err = r.prepareCredential(ctx, entity.CredentialType, req.GetNewCredential())
 	if err != nil {
 		r.log.Errorf("prepare new credential failed: %s", err.Error())
 		// prepareCredential 产出的是已带原因的 kratos 错误（密码策略违规等），
@@ -636,7 +641,7 @@ func (r *UserCredentialRepo) UpdatePasswordByUserID(ctx context.Context, userID 
 		return authenticationV1.ErrorBadRequest("invalid user id")
 	}
 
-	hashed, err := r.prepareCredential(trans.Ptr(usercredential.CredentialTypePasswordHash), plainPassword)
+	hashed, err := r.prepareCredential(ctx, trans.Ptr(usercredential.CredentialTypePasswordHash), plainPassword)
 	if err != nil {
 		return err
 	}

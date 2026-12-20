@@ -70,3 +70,4 @@ authenticator:
     require_lowercase: false
     require_special: false
     require_uppercase: false
+    check_leaked: false

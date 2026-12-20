@@ -6,10 +6,15 @@
 package passwordpolicy
 
 import (
+	"crypto/sha1"
+	"encoding/hex"
 	"fmt"
+	"io"
+	"net/http"
 	"os"
 	"strings"
 	"sync"
+	"time"
 	"unicode"
 
 	"gopkg.in/yaml.v3"
@@ -29,7 +34,18 @@ type Policy struct {
 	RequireDigit bool `json:"requireDigit" yaml:"require_digit"`
 	// RequireSpecial 须包含特殊字符（非字母数字）
 	RequireSpecial bool `json:"requireSpecial" yaml:"require_special"`
+	// CheckLeaked 启用 HIBP 泄露库检测（k-anonymity，API Base 可配）
+	CheckLeaked bool `json:"checkLeaked" yaml:"check_leaked"`
 }
+
+// HIBPAPIBase 泄露库查询基地址（默认官方；可用 IAM_HIBP_API_BASE 覆盖，
+// dev 指本地桩验证）。取值形如 https://api.pwnedpasswords.com/range/。
+var HIBPAPIBase = func() string {
+	if v := strings.TrimSpace(os.Getenv("IAM_HIBP_API_BASE")); v != "" {
+		return v
+	}
+	return "https://api.pwnedpasswords.com/range/"
+}()
 
 // Default 返回默认策略（与历史行为一致的宽松基线 + 长度 8）。
 func Default() Policy {
@@ -80,13 +96,58 @@ func (s *ConfigStore) Load() (Policy, error) {
 
 	var doc struct {
 		Authenticator struct {
-			PasswordPolicy Policy `yaml:"password_policy"`
+			PasswordPolicy  Policy           `yaml:"password_policy"`
+			TenantOverrides map[int64]Policy `yaml:"tenant_overrides"`
 		} `yaml:"authenticator"`
 	}
 	if err := yaml.Unmarshal(raw, &doc); err != nil {
 		return Default(), fmt.Errorf("passwordpolicy: parse config file failed: %w", err)
 	}
 	return doc.Authenticator.PasswordPolicy.normalize(), nil
+}
+
+// PolicyForTenant 基础策略 + 租户覆盖合并（覆盖字段非零才生效）。
+func (s *ConfigStore) PolicyForTenant(tenantID int64) Policy {
+	base, err := s.Load()
+	if err != nil {
+		base = Default()
+	}
+	if s == nil || s.path == "" {
+		return base
+	}
+	raw, err := os.ReadFile(s.path)
+	if err != nil {
+		return base
+	}
+	var doc struct {
+		Authenticator struct {
+			TenantOverrides map[int64]Policy `yaml:"tenant_overrides"`
+		} `yaml:"authenticator"`
+	}
+	if err := yaml.Unmarshal(raw, &doc); err != nil {
+		return base
+	}
+	if ov, ok := doc.Authenticator.TenantOverrides[tenantID]; ok {
+		if ov.MinLength > 0 {
+			base.MinLength = ov.MinLength
+		}
+		if ov.RequireUppercase {
+			base.RequireUppercase = true
+		}
+		if ov.RequireLowercase {
+			base.RequireLowercase = true
+		}
+		if ov.RequireDigit {
+			base.RequireDigit = true
+		}
+		if ov.RequireSpecial {
+			base.RequireSpecial = true
+		}
+		if ov.CheckLeaked {
+			base.CheckLeaked = true
+		}
+	}
+	return base.normalize()
 }
 
 // Save 把策略写回配置文件（保留其它配置项与注释；只动 authenticator.password_policy 段）。
@@ -132,13 +193,19 @@ func SetStore(store *ConfigStore) {
 
 // ValidatePassword 用全局 store 校验密码；未注入 store 时按 Default 基线。
 func ValidatePassword(password string) []string {
+	return ValidatePasswordForTenant(0, password)
+}
+
+// ValidatePasswordForTenant 按租户合并策略校验（tenantID<=0 用基础策略）。
+func ValidatePasswordForTenant(tenantID int64, password string) []string {
 	globalMu.RLock()
 	store := globalStore
 	globalMu.RUnlock()
 	if store == nil {
 		return validateAgainst(Default(), password)
 	}
-	return store.Validate(password)
+	policy := store.PolicyForTenant(tenantID)
+	return validateAgainst(policy, password)
 }
 
 // Validate 校验密码复杂度，返回违规项描述（空切片 = 通过）。
@@ -184,5 +251,35 @@ func validateAgainst(p Policy, password string) []string {
 	if p.RequireSpecial && !hasSpecial {
 		violations = append(violations, "special character required")
 	}
+	if p.CheckLeaked && len(violations) == 0 {
+		if leaked := hibpCheckLeaked(password); leaked {
+			violations = append(violations, "password appears in known data breaches")
+		}
+	}
 	return violations
+}
+
+// hibpCheckLeaked Have I Been Pwned k-anonymity 查询：
+// SHA1 全大写前 5 位作前缀，后缀在响应行中计数>0 即泄露。网络错误放行
+// （外部依赖不阻断本地注册/改密；管理台可随时关闭开关）。
+func hibpCheckLeaked(password string) bool {
+	sum := sha1.Sum([]byte(password))
+	hex := strings.ToUpper(hex.EncodeToString(sum[:]))
+	prefix, suffix := hex[:5], hex[5:]
+	client := &http.Client{Timeout: 3 * time.Second}
+	resp, err := client.Get(HIBPAPIBase + prefix)
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		return false
+	}
+	for _, line := range strings.Split(string(body), "\n") {
+		if idx := strings.IndexByte(line, ':'); idx > 0 && strings.TrimSpace(line[:idx]) == suffix {
+			return true
+		}
+	}
+	return false
 }

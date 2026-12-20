@@ -174,6 +174,8 @@ func (x *IdentityProvider) Redact() string {
 
 	// Safe field: SortOrder
 
+	// Safe field: EmailDomains
+
 	// Safe field: CreatedAt
 
 	// Safe field: UpdatedAt
@@ -323,6 +325,8 @@ func (x *CreateProviderRequest) Redact() string {
 	// Safe field: Enabled
 
 	// Safe field: SortOrder
+
+	// Safe field: EmailDomains
 	return x.String()
 }
 
@@ -343,6 +347,8 @@ func (x *UpdateProviderRequest) Redact() string {
 	// Safe field: Enabled
 
 	// Safe field: SortOrder
+
+	// Safe field: EmailDomains
 	return x.String()
 }
 

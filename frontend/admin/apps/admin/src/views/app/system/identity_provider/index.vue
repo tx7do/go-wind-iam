@@ -111,6 +111,8 @@ function openEdit(row: any) {
 async function onSubmitted(payload: {
   config: string;
   displayName: string;
+  emailDomains: string[];
+  emailDomainsText: string;
   enabled: boolean;
   iconUrl: string;
   name: string;
@@ -121,6 +123,7 @@ async function onSubmitted(payload: {
     await updateProviderApi({
       config: payload.config,
       displayName: payload.displayName,
+      emailDomains: payload.emailDomains,
       enabled: payload.enabled,
       iconUrl: payload.iconUrl,
       id: editing.value.id,
@@ -128,7 +131,16 @@ async function onSubmitted(payload: {
     });
     message.success($t('page.identityProvider.updated'));
   } else {
-    await createProviderApi(payload);
+    await createProviderApi({
+      config: payload.config,
+      displayName: payload.displayName,
+      emailDomains: payload.emailDomains,
+      enabled: payload.enabled,
+      iconUrl: payload.iconUrl,
+      name: payload.name,
+      sortOrder: payload.sortOrder,
+      type: payload.type,
+    });
     message.success($t('page.identityProvider.created'));
   }
   drawerOpen.value = false;
@@ -139,6 +151,7 @@ async function onToggleEnabled(row: any, checked: boolean) {
   await updateProviderApi({
     config: row.config,
     displayName: row.displayName,
+    emailDomains: row.emailDomains ?? [],
     enabled: checked,
     iconUrl: row.iconUrl,
     id: row.id,

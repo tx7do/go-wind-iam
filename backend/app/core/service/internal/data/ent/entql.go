@@ -366,17 +366,18 @@ var schemaGraph = func() *sqlgraph.Schema {
 		},
 		Type: "IdentityProvider",
 		Fields: map[string]*sqlgraph.FieldSpec{
-			identityprovider.FieldCreatedAt:   {Type: field.TypeTime, Column: identityprovider.FieldCreatedAt},
-			identityprovider.FieldUpdatedAt:   {Type: field.TypeTime, Column: identityprovider.FieldUpdatedAt},
-			identityprovider.FieldDeletedAt:   {Type: field.TypeTime, Column: identityprovider.FieldDeletedAt},
-			identityprovider.FieldTenantID:    {Type: field.TypeInt64, Column: identityprovider.FieldTenantID},
-			identityprovider.FieldName:        {Type: field.TypeString, Column: identityprovider.FieldName},
-			identityprovider.FieldType:        {Type: field.TypeString, Column: identityprovider.FieldType},
-			identityprovider.FieldDisplayName: {Type: field.TypeString, Column: identityprovider.FieldDisplayName},
-			identityprovider.FieldIconURL:     {Type: field.TypeString, Column: identityprovider.FieldIconURL},
-			identityprovider.FieldConfig:      {Type: field.TypeString, Column: identityprovider.FieldConfig},
-			identityprovider.FieldEnabled:     {Type: field.TypeBool, Column: identityprovider.FieldEnabled},
-			identityprovider.FieldSortOrder:   {Type: field.TypeInt32, Column: identityprovider.FieldSortOrder},
+			identityprovider.FieldCreatedAt:    {Type: field.TypeTime, Column: identityprovider.FieldCreatedAt},
+			identityprovider.FieldUpdatedAt:    {Type: field.TypeTime, Column: identityprovider.FieldUpdatedAt},
+			identityprovider.FieldDeletedAt:    {Type: field.TypeTime, Column: identityprovider.FieldDeletedAt},
+			identityprovider.FieldTenantID:     {Type: field.TypeInt64, Column: identityprovider.FieldTenantID},
+			identityprovider.FieldName:         {Type: field.TypeString, Column: identityprovider.FieldName},
+			identityprovider.FieldType:         {Type: field.TypeString, Column: identityprovider.FieldType},
+			identityprovider.FieldDisplayName:  {Type: field.TypeString, Column: identityprovider.FieldDisplayName},
+			identityprovider.FieldIconURL:      {Type: field.TypeString, Column: identityprovider.FieldIconURL},
+			identityprovider.FieldConfig:       {Type: field.TypeString, Column: identityprovider.FieldConfig},
+			identityprovider.FieldEmailDomains: {Type: field.TypeJSON, Column: identityprovider.FieldEmailDomains},
+			identityprovider.FieldEnabled:      {Type: field.TypeBool, Column: identityprovider.FieldEnabled},
+			identityprovider.FieldSortOrder:    {Type: field.TypeInt32, Column: identityprovider.FieldSortOrder},
 		},
 	}
 	graph.Nodes[11] = &sqlgraph.Node{
@@ -3048,6 +3049,11 @@ func (f *IdentityProviderFilter) WhereIconURL(p entql.StringP) {
 // WhereConfig applies the entql string predicate on the config field.
 func (f *IdentityProviderFilter) WhereConfig(p entql.StringP) {
 	f.Where(p.Field(identityprovider.FieldConfig))
+}
+
+// WhereEmailDomains applies the entql json.RawMessage predicate on the email_domains field.
+func (f *IdentityProviderFilter) WhereEmailDomains(p entql.BytesP) {
+	f.Where(p.Field(identityprovider.FieldEmailDomains))
 }
 
 // WhereEnabled applies the entql bool predicate on the enabled field.

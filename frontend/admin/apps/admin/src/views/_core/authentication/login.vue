@@ -33,7 +33,13 @@ const ssoJumping = ref(false);
 
 /** 身份联邦：登录页展示的外部身份源(社交/OIDC/SAML)。 */
 const federationProviders = ref<
-  { displayName?: string; iconUrl?: string; name?: string; type?: string }[]
+  {
+    displayName?: string;
+    emailDomains?: string[];
+    iconUrl?: string;
+    name?: string;
+    type?: string;
+  }[]
 >([]);
 /** 正在跳转的身份源 name(防重复点击)。 */
 const federationJumping = ref('');
@@ -101,6 +107,21 @@ onMounted(async () => {
  */
 async function onLogin(params: Recordable<any>) {
   if (mfaOperationId.value) return;
+
+  // Home Realm Discovery：登录名是邮箱且后缀命中某身份源的 emailDomains
+  // 时，跳过密码校验直接路由到该身份源（未命中则照常走密码）。
+  const username = String(params.username ?? '');
+  if (username.includes('@') && !federationJumping.value) {
+    const domain = username.split('@')[1]?.toLowerCase();
+    const hit = federationProviders.value.find((p) =>
+      (p.emailDomains ?? []).some((d) => d.toLowerCase() === domain),
+    );
+    if (hit) {
+      await onFederationLogin(hit.name ?? '');
+      return;
+    }
+  }
+
   const resp = await authStore.authLogin({
     ...params,
     rememberDevice: rememberDevice.value,

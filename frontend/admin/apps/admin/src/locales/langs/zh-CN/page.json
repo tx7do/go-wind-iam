@@ -1475,7 +1475,12 @@
     "typeLdap": "LDAP / AD（目录同步）",
     "displayNamePlaceholder": "如 GitHub",
     "iconUrl": "图标 URL",
-    "config": "类型配置（JSON）"
+    "config": "类型配置（JSON）",
+    "preset": "预设模板",
+    "presetPlaceholder": "选择常见身份源一键填充（可留空手填）",
+    "emailDomains": "邮箱域名（自动路由）",
+    "emailDomainsHelp": "Home Realm Discovery：登录名匹配这些后缀时自动跳转到本身份源（逗号分隔，如 corp.example.com）",
+    "emailDomainsPlaceholder": "corp.example.com, subsidiary.example.com"
   },
   "sessionMonitor": {
     "moduleName": "在线会话",

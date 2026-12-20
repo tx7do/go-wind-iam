@@ -63,6 +63,10 @@ func (IdentityProvider) Fields() []ent.Field {
 			MaxLen(8192).
 			Optional(),
 
+		field.JSON("email_domains", []string{}).
+			Comment("邮箱域名→本身份源自动路由（Home Realm Discovery；如 corp.example.com）").
+			Optional(),
+
 		field.Bool("enabled").
 			Comment("是否启用（未启用不在登录页展示）").
 			Default(true),

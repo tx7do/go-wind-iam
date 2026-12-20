@@ -30,6 +30,8 @@ const (
 	FieldIconURL = "icon_url"
 	// FieldConfig holds the string denoting the config field in the database.
 	FieldConfig = "config"
+	// FieldEmailDomains holds the string denoting the email_domains field in the database.
+	FieldEmailDomains = "email_domains"
 	// FieldEnabled holds the string denoting the enabled field in the database.
 	FieldEnabled = "enabled"
 	// FieldSortOrder holds the string denoting the sort_order field in the database.
@@ -50,6 +52,7 @@ var Columns = []string{
 	FieldDisplayName,
 	FieldIconURL,
 	FieldConfig,
+	FieldEmailDomains,
 	FieldEnabled,
 	FieldSortOrder,
 }

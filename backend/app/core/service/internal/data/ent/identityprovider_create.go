@@ -132,6 +132,12 @@ func (_c *IdentityProviderCreate) SetNillableConfig(v *string) *IdentityProvider
 	return _c
 }
 
+// SetEmailDomains sets the "email_domains" field.
+func (_c *IdentityProviderCreate) SetEmailDomains(v []string) *IdentityProviderCreate {
+	_c.mutation.SetEmailDomains(v)
+	return _c
+}
+
 // SetEnabled sets the "enabled" field.
 func (_c *IdentityProviderCreate) SetEnabled(v bool) *IdentityProviderCreate {
 	_c.mutation.SetEnabled(v)
@@ -331,6 +337,10 @@ func (_c *IdentityProviderCreate) createSpec() (*IdentityProvider, *sqlgraph.Cre
 		_spec.SetField(identityprovider.FieldConfig, field.TypeString, value)
 		_node.Config = value
 	}
+	if value, ok := _c.mutation.EmailDomains(); ok {
+		_spec.SetField(identityprovider.FieldEmailDomains, field.TypeJSON, value)
+		_node.EmailDomains = value
+	}
 	if value, ok := _c.mutation.Enabled(); ok {
 		_spec.SetField(identityprovider.FieldEnabled, field.TypeBool, value)
 		_node.Enabled = value
@@ -478,6 +488,24 @@ func (u *IdentityProviderUpsert) UpdateConfig() *IdentityProviderUpsert {
 // ClearConfig clears the value of the "config" field.
 func (u *IdentityProviderUpsert) ClearConfig() *IdentityProviderUpsert {
 	u.SetNull(identityprovider.FieldConfig)
+	return u
+}
+
+// SetEmailDomains sets the "email_domains" field.
+func (u *IdentityProviderUpsert) SetEmailDomains(v []string) *IdentityProviderUpsert {
+	u.Set(identityprovider.FieldEmailDomains, v)
+	return u
+}
+
+// UpdateEmailDomains sets the "email_domains" field to the value that was provided on create.
+func (u *IdentityProviderUpsert) UpdateEmailDomains() *IdentityProviderUpsert {
+	u.SetExcluded(identityprovider.FieldEmailDomains)
+	return u
+}
+
+// ClearEmailDomains clears the value of the "email_domains" field.
+func (u *IdentityProviderUpsert) ClearEmailDomains() *IdentityProviderUpsert {
+	u.SetNull(identityprovider.FieldEmailDomains)
 	return u
 }
 
@@ -673,6 +701,27 @@ func (u *IdentityProviderUpsertOne) UpdateConfig() *IdentityProviderUpsertOne {
 func (u *IdentityProviderUpsertOne) ClearConfig() *IdentityProviderUpsertOne {
 	return u.Update(func(s *IdentityProviderUpsert) {
 		s.ClearConfig()
+	})
+}
+
+// SetEmailDomains sets the "email_domains" field.
+func (u *IdentityProviderUpsertOne) SetEmailDomains(v []string) *IdentityProviderUpsertOne {
+	return u.Update(func(s *IdentityProviderUpsert) {
+		s.SetEmailDomains(v)
+	})
+}
+
+// UpdateEmailDomains sets the "email_domains" field to the value that was provided on create.
+func (u *IdentityProviderUpsertOne) UpdateEmailDomains() *IdentityProviderUpsertOne {
+	return u.Update(func(s *IdentityProviderUpsert) {
+		s.UpdateEmailDomains()
+	})
+}
+
+// ClearEmailDomains clears the value of the "email_domains" field.
+func (u *IdentityProviderUpsertOne) ClearEmailDomains() *IdentityProviderUpsertOne {
+	return u.Update(func(s *IdentityProviderUpsert) {
+		s.ClearEmailDomains()
 	})
 }
 
@@ -1039,6 +1088,27 @@ func (u *IdentityProviderUpsertBulk) UpdateConfig() *IdentityProviderUpsertBulk 
 func (u *IdentityProviderUpsertBulk) ClearConfig() *IdentityProviderUpsertBulk {
 	return u.Update(func(s *IdentityProviderUpsert) {
 		s.ClearConfig()
+	})
+}
+
+// SetEmailDomains sets the "email_domains" field.
+func (u *IdentityProviderUpsertBulk) SetEmailDomains(v []string) *IdentityProviderUpsertBulk {
+	return u.Update(func(s *IdentityProviderUpsert) {
+		s.SetEmailDomains(v)
+	})
+}
+
+// UpdateEmailDomains sets the "email_domains" field to the value that was provided on create.
+func (u *IdentityProviderUpsertBulk) UpdateEmailDomains() *IdentityProviderUpsertBulk {
+	return u.Update(func(s *IdentityProviderUpsert) {
+		s.UpdateEmailDomains()
+	})
+}
+
+// ClearEmailDomains clears the value of the "email_domains" field.
+func (u *IdentityProviderUpsertBulk) ClearEmailDomains() *IdentityProviderUpsertBulk {
+	return u.Update(func(s *IdentityProviderUpsert) {
+		s.ClearEmailDomains()
 	})
 }
 

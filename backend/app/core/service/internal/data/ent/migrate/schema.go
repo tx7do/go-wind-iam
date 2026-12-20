@@ -593,6 +593,7 @@ var (
 		{Name: "display_name", Type: field.TypeString, Nullable: true, Size: 128, Comment: "登录页展示名（如「企业 SSO」「GitHub」）"},
 		{Name: "icon_url", Type: field.TypeString, Nullable: true, Size: 512, Comment: "登录页图标地址"},
 		{Name: "config", Type: field.TypeString, Nullable: true, Size: 8192, Comment: "类型专属配置（JSON）"},
+		{Name: "email_domains", Type: field.TypeJSON, Nullable: true, Comment: "邮箱域名→本身份源自动路由（Home Realm Discovery；如 corp.example.com）"},
 		{Name: "enabled", Type: field.TypeBool, Comment: "是否启用（未启用不在登录页展示）", Default: true},
 		{Name: "sort_order", Type: field.TypeInt32, Comment: "登录页展示排序（升序）", Default: 0},
 	}
@@ -611,7 +612,7 @@ var (
 			{
 				Name:    "idx_sys_identity_provider_enabled",
 				Unique:  false,
-				Columns: []*schema.Column{SysIdentityProvidersColumns[4], SysIdentityProvidersColumns[10]},
+				Columns: []*schema.Column{SysIdentityProvidersColumns[4], SysIdentityProvidersColumns[11]},
 			},
 		},
 	}

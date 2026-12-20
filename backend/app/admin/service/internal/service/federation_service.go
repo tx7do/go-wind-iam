@@ -204,13 +204,14 @@ func (s *FederationService) ListProviders(ctx context.Context, _ *emptypb.Empty)
 // CreateProvider 创建身份源。
 func (s *FederationService) CreateProvider(ctx context.Context, req *adminV1.CreateProviderRequest) (*adminV1.IdentityProvider, error) {
 	resp, err := s.federationServiceClient.CreateProvider(ctx, &identityV1.CreateProviderRequest{
-		Name:        req.GetName(),
-		Type:        req.GetType(),
-		DisplayName: req.GetDisplayName(),
-		IconUrl:     req.GetIconUrl(),
-		Config:      req.GetConfig(),
-		Enabled:     req.GetEnabled(),
-		SortOrder:   req.GetSortOrder(),
+		Name:         req.GetName(),
+		Type:         req.GetType(),
+		DisplayName:  req.GetDisplayName(),
+		IconUrl:      req.GetIconUrl(),
+		Config:       req.GetConfig(),
+		Enabled:      req.GetEnabled(),
+		SortOrder:    req.GetSortOrder(),
+		EmailDomains: req.GetEmailDomains(),
 	})
 	if err != nil {
 		return nil, err
@@ -221,12 +222,13 @@ func (s *FederationService) CreateProvider(ctx context.Context, req *adminV1.Cre
 // UpdateProvider 更新身份源。
 func (s *FederationService) UpdateProvider(ctx context.Context, req *adminV1.UpdateProviderRequest) (*adminV1.IdentityProvider, error) {
 	resp, err := s.federationServiceClient.UpdateProvider(ctx, &identityV1.UpdateProviderRequest{
-		Id:          req.GetId(),
-		DisplayName: req.GetDisplayName(),
-		IconUrl:     req.GetIconUrl(),
-		Config:      req.GetConfig(),
-		Enabled:     req.GetEnabled(),
-		SortOrder:   req.GetSortOrder(),
+		Id:           req.GetId(),
+		DisplayName:  req.GetDisplayName(),
+		IconUrl:      req.GetIconUrl(),
+		Config:       req.GetConfig(),
+		Enabled:      req.GetEnabled(),
+		SortOrder:    req.GetSortOrder(),
+		EmailDomains: req.GetEmailDomains(),
 	})
 	if err != nil {
 		return nil, err
@@ -353,16 +355,17 @@ func toAdminProvider(p *identityV1.IdentityProvider) *adminV1.IdentityProvider {
 		return nil
 	}
 	return &adminV1.IdentityProvider{
-		Id:          p.GetId(),
-		Name:        p.GetName(),
-		Type:        p.GetType(),
-		DisplayName: p.GetDisplayName(),
-		IconUrl:     p.GetIconUrl(),
-		Config:      p.GetConfig(),
-		Enabled:     p.GetEnabled(),
-		SortOrder:   p.GetSortOrder(),
-		CreatedAt:   p.GetCreatedAt(),
-		UpdatedAt:   p.GetUpdatedAt(),
+		Id:           p.GetId(),
+		Name:         p.GetName(),
+		Type:         p.GetType(),
+		DisplayName:  p.GetDisplayName(),
+		IconUrl:      p.GetIconUrl(),
+		EmailDomains: p.GetEmailDomains(),
+		Config:       p.GetConfig(),
+		Enabled:      p.GetEnabled(),
+		SortOrder:    p.GetSortOrder(),
+		CreatedAt:    p.GetCreatedAt(),
+		UpdatedAt:    p.GetUpdatedAt(),
 	}
 }
 

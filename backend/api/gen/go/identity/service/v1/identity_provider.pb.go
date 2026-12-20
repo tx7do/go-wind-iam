@@ -96,7 +96,9 @@ type IdentityProvider struct {
 	// 是否启用
 	Enabled bool `protobuf:"varint,7,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	// 排序(升序)
-	SortOrder     int32                  `protobuf:"varint,8,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
+	SortOrder int32 `protobuf:"varint,8,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
+	// 邮箱域名列表（Home Realm Discovery：登录名匹配这些后缀时自动路由到本身份源）
+	EmailDomains  []string               `protobuf:"bytes,11,rep,name=email_domains,json=emailDomains,proto3" json:"email_domains,omitempty"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -187,6 +189,13 @@ func (x *IdentityProvider) GetSortOrder() int32 {
 		return x.SortOrder
 	}
 	return 0
+}
+
+func (x *IdentityProvider) GetEmailDomains() []string {
+	if x != nil {
+		return x.EmailDomains
+	}
+	return nil
 }
 
 func (x *IdentityProvider) GetCreatedAt() *timestamppb.Timestamp {
@@ -734,6 +743,7 @@ type CreateProviderRequest struct {
 	Config        string                 `protobuf:"bytes,6,opt,name=config,proto3" json:"config,omitempty"`
 	Enabled       bool                   `protobuf:"varint,7,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	SortOrder     int32                  `protobuf:"varint,8,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
+	EmailDomains  []string               `protobuf:"bytes,11,rep,name=email_domains,json=emailDomains,proto3" json:"email_domains,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -824,6 +834,13 @@ func (x *CreateProviderRequest) GetSortOrder() int32 {
 	return 0
 }
 
+func (x *CreateProviderRequest) GetEmailDomains() []string {
+	if x != nil {
+		return x.EmailDomains
+	}
+	return nil
+}
+
 type UpdateProviderRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -832,6 +849,7 @@ type UpdateProviderRequest struct {
 	Config        string                 `protobuf:"bytes,4,opt,name=config,proto3" json:"config,omitempty"`
 	Enabled       bool                   `protobuf:"varint,5,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	SortOrder     int32                  `protobuf:"varint,6,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
+	EmailDomains  []string               `protobuf:"bytes,11,rep,name=email_domains,json=emailDomains,proto3" json:"email_domains,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -906,6 +924,13 @@ func (x *UpdateProviderRequest) GetSortOrder() int32 {
 		return x.SortOrder
 	}
 	return 0
+}
+
+func (x *UpdateProviderRequest) GetEmailDomains() []string {
+	if x != nil {
+		return x.EmailDomains
+	}
+	return nil
 }
 
 type DeleteProviderRequest struct {
@@ -1140,7 +1165,7 @@ var File_identity_service_v1_identity_provider_proto protoreflect.FileDescriptor
 
 const file_identity_service_v1_identity_provider_proto_rawDesc = "" +
 	"\n" +
-	"+identity/service/v1/identity_provider.proto\x12\x13identity.service.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xcf\x02\n" +
+	"+identity/service/v1/identity_provider.proto\x12\x13identity.service.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf4\x02\n" +
 	"\x10IdentityProvider\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -1150,7 +1175,8 @@ const file_identity_service_v1_identity_provider_proto_rawDesc = "" +
 	"\x06config\x18\x06 \x01(\tR\x06config\x12\x18\n" +
 	"\aenabled\x18\a \x01(\bR\aenabled\x12\x1d\n" +
 	"\n" +
-	"sort_order\x18\b \x01(\x05R\tsortOrder\x129\n" +
+	"sort_order\x18\b \x01(\x05R\tsortOrder\x12#\n" +
+	"\remail_domains\x18\v \x03(\tR\femailDomains\x129\n" +
 	"\n" +
 	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
@@ -1210,7 +1236,7 @@ const file_identity_service_v1_identity_provider_proto_rawDesc = "" +
 	"\x10mfa_operation_id\x18\n" +
 	" \x01(\tR\x0emfaOperationId\x12!\n" +
 	"\fredirect_uri\x18\v \x01(\tR\vredirectUri\x12!\n" +
-	"\fuser_created\x18\f \x01(\bR\vuserCreated\"\xeb\x01\n" +
+	"\fuser_created\x18\f \x01(\bR\vuserCreated\"\x90\x02\n" +
 	"\x15CreateProviderRequest\x12\x1b\n" +
 	"\ttenant_id\x18\x01 \x01(\x03R\btenantId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -1220,7 +1246,8 @@ const file_identity_service_v1_identity_provider_proto_rawDesc = "" +
 	"\x06config\x18\x06 \x01(\tR\x06config\x12\x18\n" +
 	"\aenabled\x18\a \x01(\bR\aenabled\x12\x1d\n" +
 	"\n" +
-	"sort_order\x18\b \x01(\x05R\tsortOrder\"\xb6\x01\n" +
+	"sort_order\x18\b \x01(\x05R\tsortOrder\x12#\n" +
+	"\remail_domains\x18\v \x03(\tR\femailDomains\"\xdb\x01\n" +
 	"\x15UpdateProviderRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12!\n" +
 	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12\x19\n" +
@@ -1228,7 +1255,8 @@ const file_identity_service_v1_identity_provider_proto_rawDesc = "" +
 	"\x06config\x18\x04 \x01(\tR\x06config\x12\x18\n" +
 	"\aenabled\x18\x05 \x01(\bR\aenabled\x12\x1d\n" +
 	"\n" +
-	"sort_order\x18\x06 \x01(\x05R\tsortOrder\"'\n" +
+	"sort_order\x18\x06 \x01(\x05R\tsortOrder\x12#\n" +
+	"\remail_domains\x18\v \x03(\tR\femailDomains\"'\n" +
 	"\x15DeleteProviderRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\"@\n" +
 	"\x1dListProviderIdentitiesRequest\x12\x1f\n" +

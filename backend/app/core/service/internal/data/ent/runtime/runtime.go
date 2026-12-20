@@ -453,11 +453,11 @@ func init() {
 	// identityprovider.ConfigValidator is a validator for the "config" field. It is called by the builders before save.
 	identityprovider.ConfigValidator = identityproviderDescConfig.Validators[0].(func(string) error)
 	// identityproviderDescEnabled is the schema descriptor for enabled field.
-	identityproviderDescEnabled := identityproviderFields[5].Descriptor()
+	identityproviderDescEnabled := identityproviderFields[6].Descriptor()
 	// identityprovider.DefaultEnabled holds the default value on creation for the enabled field.
 	identityprovider.DefaultEnabled = identityproviderDescEnabled.Default.(bool)
 	// identityproviderDescSortOrder is the schema descriptor for sort_order field.
-	identityproviderDescSortOrder := identityproviderFields[6].Descriptor()
+	identityproviderDescSortOrder := identityproviderFields[7].Descriptor()
 	// identityprovider.DefaultSortOrder holds the default value on creation for the sort_order field.
 	identityprovider.DefaultSortOrder = identityproviderDescSortOrder.Default.(int32)
 	// identityproviderDescID is the schema descriptor for id field.

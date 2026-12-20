@@ -12,6 +12,7 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 )
 
@@ -126,6 +127,24 @@ func (_u *IdentityProviderUpdate) SetNillableConfig(v *string) *IdentityProvider
 // ClearConfig clears the value of the "config" field.
 func (_u *IdentityProviderUpdate) ClearConfig() *IdentityProviderUpdate {
 	_u.mutation.ClearConfig()
+	return _u
+}
+
+// SetEmailDomains sets the "email_domains" field.
+func (_u *IdentityProviderUpdate) SetEmailDomains(v []string) *IdentityProviderUpdate {
+	_u.mutation.SetEmailDomains(v)
+	return _u
+}
+
+// AppendEmailDomains appends value to the "email_domains" field.
+func (_u *IdentityProviderUpdate) AppendEmailDomains(v []string) *IdentityProviderUpdate {
+	_u.mutation.AppendEmailDomains(v)
+	return _u
+}
+
+// ClearEmailDomains clears the value of the "email_domains" field.
+func (_u *IdentityProviderUpdate) ClearEmailDomains() *IdentityProviderUpdate {
+	_u.mutation.ClearEmailDomains()
 	return _u
 }
 
@@ -270,6 +289,17 @@ func (_u *IdentityProviderUpdate) sqlSave(ctx context.Context) (_node int, err e
 	if _u.mutation.ConfigCleared() {
 		_spec.ClearField(identityprovider.FieldConfig, field.TypeString)
 	}
+	if value, ok := _u.mutation.EmailDomains(); ok {
+		_spec.SetField(identityprovider.FieldEmailDomains, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedEmailDomains(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, identityprovider.FieldEmailDomains, value)
+		})
+	}
+	if _u.mutation.EmailDomainsCleared() {
+		_spec.ClearField(identityprovider.FieldEmailDomains, field.TypeJSON)
+	}
 	if value, ok := _u.mutation.Enabled(); ok {
 		_spec.SetField(identityprovider.FieldEnabled, field.TypeBool, value)
 	}
@@ -398,6 +428,24 @@ func (_u *IdentityProviderUpdateOne) SetNillableConfig(v *string) *IdentityProvi
 // ClearConfig clears the value of the "config" field.
 func (_u *IdentityProviderUpdateOne) ClearConfig() *IdentityProviderUpdateOne {
 	_u.mutation.ClearConfig()
+	return _u
+}
+
+// SetEmailDomains sets the "email_domains" field.
+func (_u *IdentityProviderUpdateOne) SetEmailDomains(v []string) *IdentityProviderUpdateOne {
+	_u.mutation.SetEmailDomains(v)
+	return _u
+}
+
+// AppendEmailDomains appends value to the "email_domains" field.
+func (_u *IdentityProviderUpdateOne) AppendEmailDomains(v []string) *IdentityProviderUpdateOne {
+	_u.mutation.AppendEmailDomains(v)
+	return _u
+}
+
+// ClearEmailDomains clears the value of the "email_domains" field.
+func (_u *IdentityProviderUpdateOne) ClearEmailDomains() *IdentityProviderUpdateOne {
+	_u.mutation.ClearEmailDomains()
 	return _u
 }
 
@@ -571,6 +619,17 @@ func (_u *IdentityProviderUpdateOne) sqlSave(ctx context.Context) (_node *Identi
 	}
 	if _u.mutation.ConfigCleared() {
 		_spec.ClearField(identityprovider.FieldConfig, field.TypeString)
+	}
+	if value, ok := _u.mutation.EmailDomains(); ok {
+		_spec.SetField(identityprovider.FieldEmailDomains, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedEmailDomains(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, identityprovider.FieldEmailDomains, value)
+		})
+	}
+	if _u.mutation.EmailDomainsCleared() {
+		_spec.ClearField(identityprovider.FieldEmailDomains, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.Enabled(); ok {
 		_spec.SetField(identityprovider.FieldEnabled, field.TypeBool, value)

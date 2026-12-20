@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"go-wind-iam/app/core/service/internal/data/ent/identityprovider"
 	"strings"
@@ -36,6 +37,8 @@ type IdentityProvider struct {
 	IconURL string `json:"icon_url,omitempty"`
 	// 类型专属配置（JSON）
 	Config string `json:"config,omitempty"`
+	// 邮箱域名→本身份源自动路由（Home Realm Discovery；如 corp.example.com）
+	EmailDomains []string `json:"email_domains,omitempty"`
 	// 是否启用（未启用不在登录页展示）
 	Enabled bool `json:"enabled,omitempty"`
 	// 登录页展示排序（升序）
@@ -48,6 +51,8 @@ func (*IdentityProvider) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case identityprovider.FieldEmailDomains:
+			values[i] = new([]byte)
 		case identityprovider.FieldEnabled:
 			values[i] = new(sql.NullBool)
 		case identityprovider.FieldID, identityprovider.FieldTenantID, identityprovider.FieldSortOrder:
@@ -135,6 +140,14 @@ func (_m *IdentityProvider) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Config = value.String
 			}
+		case identityprovider.FieldEmailDomains:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field email_domains", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.EmailDomains); err != nil {
+					return fmt.Errorf("unmarshal field email_domains: %w", err)
+				}
+			}
 		case identityprovider.FieldEnabled:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field enabled", values[i])
@@ -217,6 +230,9 @@ func (_m *IdentityProvider) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("config=")
 	builder.WriteString(_m.Config)
+	builder.WriteString(", ")
+	builder.WriteString("email_domains=")
+	builder.WriteString(fmt.Sprintf("%v", _m.EmailDomains))
 	builder.WriteString(", ")
 	builder.WriteString("enabled=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Enabled))

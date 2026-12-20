@@ -2649,6 +2649,8 @@ export type IdentityProvider = {
   createdAt: undefined | wellKnownTimestamp;
   // 展示名称
   displayName: string | undefined;
+  // 邮箱域名列表（Home Realm Discovery：登录名匹配这些后缀时自动路由到本身份源）
+  emailDomains: string[] | undefined;
   // 是否启用
   enabled: boolean | undefined;
   // 图标 URL
@@ -2706,6 +2708,7 @@ export type AuthorizeFederationResponse = {
 export type CreateProviderRequest = {
   config: string | undefined;
   displayName: string | undefined;
+  emailDomains: string[] | undefined;
   enabled: boolean | undefined;
   iconUrl: string | undefined;
   //
@@ -2721,6 +2724,7 @@ export type CreateProviderRequest = {
 export type UpdateProviderRequest = {
   config: string | undefined;
   displayName: string | undefined;
+  emailDomains: string[] | undefined;
   enabled: boolean | undefined;
   iconUrl: string | undefined;
   //

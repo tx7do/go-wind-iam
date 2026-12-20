@@ -664,6 +664,16 @@ func ConfigContainsFold(v string) predicate.IdentityProvider {
 	return predicate.IdentityProvider(sql.FieldContainsFold(FieldConfig, v))
 }
 
+// EmailDomainsIsNil applies the IsNil predicate on the "email_domains" field.
+func EmailDomainsIsNil() predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldIsNull(FieldEmailDomains))
+}
+
+// EmailDomainsNotNil applies the NotNil predicate on the "email_domains" field.
+func EmailDomainsNotNil() predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldNotNull(FieldEmailDomains))
+}
+
 // EnabledEQ applies the EQ predicate on the "enabled" field.
 func EnabledEQ(v bool) predicate.IdentityProvider {
 	return predicate.IdentityProvider(sql.FieldEQ(FieldEnabled, v))

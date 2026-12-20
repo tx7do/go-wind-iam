@@ -15833,26 +15833,28 @@ func (m *HookDeliveryMutation) ResetEdge(name string) error {
 // IdentityProviderMutation represents an operation that mutates the IdentityProvider nodes in the graph.
 type IdentityProviderMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *int64
-	created_at    *time.Time
-	updated_at    *time.Time
-	deleted_at    *time.Time
-	tenant_id     *int64
-	addtenant_id  *int64
-	name          *string
-	_type         *string
-	display_name  *string
-	icon_url      *string
-	_config       *string
-	enabled       *bool
-	sort_order    *int32
-	addsort_order *int32
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*IdentityProvider, error)
-	predicates    []predicate.IdentityProvider
+	op                  Op
+	typ                 string
+	id                  *int64
+	created_at          *time.Time
+	updated_at          *time.Time
+	deleted_at          *time.Time
+	tenant_id           *int64
+	addtenant_id        *int64
+	name                *string
+	_type               *string
+	display_name        *string
+	icon_url            *string
+	_config             *string
+	email_domains       *[]string
+	appendemail_domains []string
+	enabled             *bool
+	sort_order          *int32
+	addsort_order       *int32
+	clearedFields       map[string]struct{}
+	done                bool
+	oldValue            func(context.Context) (*IdentityProvider, error)
+	predicates          []predicate.IdentityProvider
 }
 
 var _ ent.Mutation = (*IdentityProviderMutation)(nil)
@@ -16395,6 +16397,71 @@ func (m *IdentityProviderMutation) ResetConfig() {
 	delete(m.clearedFields, identityprovider.FieldConfig)
 }
 
+// SetEmailDomains sets the "email_domains" field.
+func (m *IdentityProviderMutation) SetEmailDomains(s []string) {
+	m.email_domains = &s
+	m.appendemail_domains = nil
+}
+
+// EmailDomains returns the value of the "email_domains" field in the mutation.
+func (m *IdentityProviderMutation) EmailDomains() (r []string, exists bool) {
+	v := m.email_domains
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEmailDomains returns the old "email_domains" field's value of the IdentityProvider entity.
+// If the IdentityProvider object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IdentityProviderMutation) OldEmailDomains(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEmailDomains is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEmailDomains requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEmailDomains: %w", err)
+	}
+	return oldValue.EmailDomains, nil
+}
+
+// AppendEmailDomains adds s to the "email_domains" field.
+func (m *IdentityProviderMutation) AppendEmailDomains(s []string) {
+	m.appendemail_domains = append(m.appendemail_domains, s...)
+}
+
+// AppendedEmailDomains returns the list of values that were appended to the "email_domains" field in this mutation.
+func (m *IdentityProviderMutation) AppendedEmailDomains() ([]string, bool) {
+	if len(m.appendemail_domains) == 0 {
+		return nil, false
+	}
+	return m.appendemail_domains, true
+}
+
+// ClearEmailDomains clears the value of the "email_domains" field.
+func (m *IdentityProviderMutation) ClearEmailDomains() {
+	m.email_domains = nil
+	m.appendemail_domains = nil
+	m.clearedFields[identityprovider.FieldEmailDomains] = struct{}{}
+}
+
+// EmailDomainsCleared returns if the "email_domains" field was cleared in this mutation.
+func (m *IdentityProviderMutation) EmailDomainsCleared() bool {
+	_, ok := m.clearedFields[identityprovider.FieldEmailDomains]
+	return ok
+}
+
+// ResetEmailDomains resets all changes to the "email_domains" field.
+func (m *IdentityProviderMutation) ResetEmailDomains() {
+	m.email_domains = nil
+	m.appendemail_domains = nil
+	delete(m.clearedFields, identityprovider.FieldEmailDomains)
+}
+
 // SetEnabled sets the "enabled" field.
 func (m *IdentityProviderMutation) SetEnabled(b bool) {
 	m.enabled = &b
@@ -16521,7 +16588,7 @@ func (m *IdentityProviderMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *IdentityProviderMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 12)
 	if m.created_at != nil {
 		fields = append(fields, identityprovider.FieldCreatedAt)
 	}
@@ -16548,6 +16615,9 @@ func (m *IdentityProviderMutation) Fields() []string {
 	}
 	if m._config != nil {
 		fields = append(fields, identityprovider.FieldConfig)
+	}
+	if m.email_domains != nil {
+		fields = append(fields, identityprovider.FieldEmailDomains)
 	}
 	if m.enabled != nil {
 		fields = append(fields, identityprovider.FieldEnabled)
@@ -16581,6 +16651,8 @@ func (m *IdentityProviderMutation) Field(name string) (ent.Value, bool) {
 		return m.IconURL()
 	case identityprovider.FieldConfig:
 		return m.Config()
+	case identityprovider.FieldEmailDomains:
+		return m.EmailDomains()
 	case identityprovider.FieldEnabled:
 		return m.Enabled()
 	case identityprovider.FieldSortOrder:
@@ -16612,6 +16684,8 @@ func (m *IdentityProviderMutation) OldField(ctx context.Context, name string) (e
 		return m.OldIconURL(ctx)
 	case identityprovider.FieldConfig:
 		return m.OldConfig(ctx)
+	case identityprovider.FieldEmailDomains:
+		return m.OldEmailDomains(ctx)
 	case identityprovider.FieldEnabled:
 		return m.OldEnabled(ctx)
 	case identityprovider.FieldSortOrder:
@@ -16687,6 +16761,13 @@ func (m *IdentityProviderMutation) SetField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetConfig(v)
+		return nil
+	case identityprovider.FieldEmailDomains:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEmailDomains(v)
 		return nil
 	case identityprovider.FieldEnabled:
 		v, ok := value.(bool)
@@ -16780,6 +16861,9 @@ func (m *IdentityProviderMutation) ClearedFields() []string {
 	if m.FieldCleared(identityprovider.FieldConfig) {
 		fields = append(fields, identityprovider.FieldConfig)
 	}
+	if m.FieldCleared(identityprovider.FieldEmailDomains) {
+		fields = append(fields, identityprovider.FieldEmailDomains)
+	}
 	return fields
 }
 
@@ -16815,6 +16899,9 @@ func (m *IdentityProviderMutation) ClearField(name string) error {
 	case identityprovider.FieldConfig:
 		m.ClearConfig()
 		return nil
+	case identityprovider.FieldEmailDomains:
+		m.ClearEmailDomains()
+		return nil
 	}
 	return fmt.Errorf("unknown IdentityProvider nullable field %s", name)
 }
@@ -16849,6 +16936,9 @@ func (m *IdentityProviderMutation) ResetField(name string) error {
 		return nil
 	case identityprovider.FieldConfig:
 		m.ResetConfig()
+		return nil
+	case identityprovider.FieldEmailDomains:
+		m.ResetEmailDomains()
 		return nil
 	case identityprovider.FieldEnabled:
 		m.ResetEnabled()

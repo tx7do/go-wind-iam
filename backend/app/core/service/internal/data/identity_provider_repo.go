@@ -45,6 +45,7 @@ type IdentityProvider struct {
 	DisplayName string
 	IconURL     string
 	Config      string
+	EmailDomains []string
 	Enabled     bool
 	SortOrder   int32
 	CreatedAt   time.Time
@@ -63,6 +64,7 @@ func (r *IdentityProviderRepo) toView(row *ent.IdentityProvider) *IdentityProvid
 		DisplayName: row.DisplayName,
 		IconURL:     row.IconURL,
 		Config:      row.Config,
+		EmailDomains: row.EmailDomains,
 		Enabled:     row.Enabled,
 		SortOrder:   row.SortOrder,
 		CreatedAt:   derefTime(row.CreatedAt),
@@ -158,6 +160,7 @@ func (r *IdentityProviderRepo) Create(ctx context.Context, p *IdentityProvider) 
 		SetDisplayName(p.DisplayName).
 		SetIconURL(p.IconURL).
 		SetConfig(p.Config).
+		SetEmailDomains(p.EmailDomains).
 		SetEnabled(p.Enabled).
 		SetSortOrder(p.SortOrder).
 		Save(ctx)

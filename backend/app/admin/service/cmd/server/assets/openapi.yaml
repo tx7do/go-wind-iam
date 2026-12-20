@@ -8968,6 +8968,11 @@ components:
                     type: integer
                     description: 排序(升序)
                     format: int32
+                emailDomains:
+                    type: array
+                    items:
+                        type: string
+                    description: 邮箱域名列表（Home Realm Discovery：登录名匹配这些后缀时自动路由到本身份源）
                 createdAt:
                     type: string
                     format: date-time

@@ -107,6 +107,7 @@ func toIdentityProviderProto(p *data.IdentityProvider) *identityV1.IdentityProvi
 		DisplayName: p.DisplayName,
 		IconUrl:     p.IconURL,
 		Config:      p.Config,
+		EmailDomains: p.EmailDomains,
 		Enabled:     p.Enabled,
 		SortOrder:   p.SortOrder,
 		CreatedAt:   timeToTimestamp(p.CreatedAt),
@@ -413,6 +414,7 @@ func (s *FederationService) CreateProvider(ctx context.Context, req *identityV1.
 		DisplayName: firstNonEmptyStr(req.GetDisplayName(), req.GetName()),
 		IconURL:     req.GetIconUrl(),
 		Config:      req.GetConfig(),
+		EmailDomains: req.GetEmailDomains(),
 		Enabled:     req.GetEnabled(),
 		SortOrder:   req.GetSortOrder(),
 	})
@@ -439,6 +441,7 @@ func (s *FederationService) UpdateProvider(ctx context.Context, req *identityV1.
 	existing.DisplayName = firstNonEmptyStr(req.GetDisplayName(), existing.DisplayName)
 	existing.IconURL = req.GetIconUrl()
 	existing.Config = firstNonEmptyStr(req.GetConfig(), existing.Config)
+	existing.EmailDomains = req.GetEmailDomains()
 	existing.Enabled = req.GetEnabled()
 	existing.SortOrder = req.GetSortOrder()
 

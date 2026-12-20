@@ -1472,7 +1472,12 @@
     "typeLdap": "LDAP / AD (directory sync)",
     "displayNamePlaceholder": "e.g. GitHub",
     "iconUrl": "Icon URL",
-    "config": "Type Config (JSON)"
+    "config": "Type Config (JSON)",
+    "preset": "Preset",
+    "presetPlaceholder": "Pick a common provider to prefill (or configure manually)",
+    "emailDomains": "Email Domains (auto-routing)",
+    "emailDomainsHelp": "Home Realm Discovery: login names matching these suffixes are routed to this provider automatically (comma separated, e.g. corp.example.com)",
+    "emailDomainsPlaceholder": "corp.example.com, subsidiary.example.com"
   },
   "sessionMonitor": {
     "moduleName": "Online Sessions",

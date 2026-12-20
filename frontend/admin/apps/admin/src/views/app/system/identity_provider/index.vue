@@ -48,6 +48,19 @@ const typeColor: Record<string, string> = {
   saml: 'purple',
 };
 
+// 协议类型展示名（小写枚举 → 惯例写法），未知值回退原文
+const typeLabel: Record<string, string> = {
+  ldap: 'LDAP',
+  oauth2: 'OAuth 2.0',
+  oidc: 'OIDC',
+  saml: 'SAML',
+};
+
+function typeToName(type?: string): string {
+  if (!type) return '-';
+  return typeLabel[type] ?? type;
+}
+
 async function loadProviders() {
   loading.value = true;
   try {
@@ -138,7 +151,7 @@ onMounted(loadProviders);
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'type'">
             <Tag :color="typeColor[record.type] ?? 'default'">
-              {{ record.type }}
+              {{ typeToName(record.type) }}
             </Tag>
           </template>
           <template v-else-if="column.key === 'enabled'">

@@ -25,6 +25,16 @@ import PermissionPolicyDrawer from './permission-policy-drawer.vue';
 
 const { mutateAsync: deletePolicy } = useDeletePermissionPolicy();
 
+// 策略引擎展示名（CASBIN/OPA/CEL/SQL 枚举 → 本地化文案）
+const POLICY_ENGINES = ['CASBIN', 'OPA', 'CEL', 'SQL'] as const;
+
+function policyEngineToName(engine?: string): string {
+  if (!engine) return '-';
+  return POLICY_ENGINES.includes(engine as any)
+    ? $t(`page.permissionPolicy.engine.${engine}`)
+    : engine;
+}
+
 const formOptions: VbenFormProps = {
   collapsed: false,
   showCollapseButton: false,
@@ -44,12 +54,10 @@ const formOptions: VbenFormProps = {
       fieldName: 'policyEngine',
       label: $t('page.permissionPolicy.policyEngine'),
       componentProps: {
-        options: [
-          { label: 'CASBIN', value: 'CASBIN' },
-          { label: 'OPA', value: 'OPA' },
-          { label: 'CEL', value: 'CEL' },
-          { label: 'SQL', value: 'SQL' },
-        ],
+        options: POLICY_ENGINES.map((value) => ({
+          label: policyEngineToName(value),
+          value,
+        })),
         placeholder: $t('ui.placeholder.select'),
         allowClear: true,
       },
@@ -82,7 +90,8 @@ const gridOptions: VxeGridProps<PermissionPolicy> = {
     {
       title: $t('page.permissionPolicy.policyEngine'),
       field: 'policyEngine',
-      width: 120,
+      formatter: ({ cellValue }) => policyEngineToName(cellValue),
+      width: 140,
     },
     {
       title: $t('page.permissionPolicy.definition'),
@@ -193,7 +202,11 @@ function buildRowActions(): TableAction[] {
       </template>
       <template #status="{ row }">
         <a-tag :color="row.status === 'ON' ? 'green' : 'default'">
-          {{ row.status }}
+          {{
+            row.status === 'ON'
+              ? $t('page.permissionPolicy.on')
+              : $t('page.permissionPolicy.off')
+          }}
         </a-tag>
       </template>
       <template #action="{ row }">

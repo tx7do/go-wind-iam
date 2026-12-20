@@ -10,6 +10,7 @@ import { Card, Descriptions, DescriptionsItem, Tag } from 'ant-design-vue';
 import {
   permissionAuditLogActionToColor,
   permissionAuditLogActionToName,
+  permissionAuditLogTargetTypeToName,
 } from '#/api';
 import { $t } from '#/locales';
 
@@ -18,19 +19,20 @@ const row = ref<auditservicev1_PermissionAuditLog>();
 const [Drawer, drawerApi] = useVbenDrawer({
   footer: false,
   onOpenChange(isOpen: boolean) {
-    if (isOpen) {
-      row.value =
-        drawerApi.getData<{ row: auditservicev1_PermissionAuditLog }>()?.row;
-    } else {
-      row.value = undefined;
-    }
+    row.value = isOpen
+      ? drawerApi.getData<{ row: auditservicev1_PermissionAuditLog }>()?.row
+      : undefined;
   },
 });
 </script>
 
 <template>
   <Drawer
-    :title="$t('ui.modal.view', { moduleName: $t('page.permissionAuditLog.moduleName') })"
+    :title="
+      $t('ui.modal.view', {
+        moduleName: $t('page.permissionAuditLog.moduleName'),
+      })
+    "
     class="w-full max-w-[800px]"
   >
     <div class="audit-detail">
@@ -41,9 +43,9 @@ const [Drawer, drawerApi] = useVbenDrawer({
           }}</span>
         </template>
         <Descriptions :column="2" bordered>
-          <DescriptionsItem
-            :label="$t('page.permissionAuditLog.createdAt')"
-          >{{ row?.createdAt || '-' }}</DescriptionsItem>
+          <DescriptionsItem :label="$t('page.permissionAuditLog.createdAt')">
+            {{ row?.createdAt || '-' }}
+          </DescriptionsItem>
           <DescriptionsItem :label="$t('page.permissionAuditLog.action')">
             <Tag
               v-if="row?.action"
@@ -53,33 +55,33 @@ const [Drawer, drawerApi] = useVbenDrawer({
             </Tag>
             <span v-else>-</span>
           </DescriptionsItem>
-          <DescriptionsItem
-            :label="$t('page.permissionAuditLog.targetType')"
-          >{{ row?.targetType || '-' }}</DescriptionsItem>
-          <DescriptionsItem
-            :label="$t('page.permissionAuditLog.targetId')"
-          >{{ row?.targetId || '-' }}</DescriptionsItem>
-          <DescriptionsItem
-            :label="$t('page.permissionAuditLog.targetName')"
-          >{{ row?.targetName || '-' }}</DescriptionsItem>
-          <DescriptionsItem
-            :label="$t('page.permissionAuditLog.operatorId')"
-          >{{ row?.operatorId ?? '-' }}</DescriptionsItem>
-          <DescriptionsItem
-            :label="$t('page.permissionAuditLog.operatorName')"
-          >{{ row?.operatorName || '-' }}</DescriptionsItem>
-          <DescriptionsItem
-            :label="$t('page.permissionAuditLog.tenantId')"
-          >{{ row?.tenantId ?? '-' }}</DescriptionsItem>
-          <DescriptionsItem
-            :label="$t('page.permissionAuditLog.ipAddress')"
-          >{{ row?.ipAddress || '-' }}</DescriptionsItem>
-          <DescriptionsItem
-            :label="$t('page.permissionAuditLog.reason')"
-          >{{ row?.reason || '-' }}</DescriptionsItem>
-          <DescriptionsItem
-            :label="$t('page.permissionAuditLog.requestId')"
-          >{{ row?.requestId || '-' }}</DescriptionsItem>
+          <DescriptionsItem :label="$t('page.permissionAuditLog.targetType')">
+            {{ permissionAuditLogTargetTypeToName(row?.targetType) }}
+          </DescriptionsItem>
+          <DescriptionsItem :label="$t('page.permissionAuditLog.targetId')">
+            {{ row?.targetId || '-' }}
+          </DescriptionsItem>
+          <DescriptionsItem :label="$t('page.permissionAuditLog.targetName')">
+            {{ row?.targetName || '-' }}
+          </DescriptionsItem>
+          <DescriptionsItem :label="$t('page.permissionAuditLog.operatorId')">
+            {{ row?.operatorId ?? '-' }}
+          </DescriptionsItem>
+          <DescriptionsItem :label="$t('page.permissionAuditLog.operatorName')">
+            {{ row?.operatorName || '-' }}
+          </DescriptionsItem>
+          <DescriptionsItem :label="$t('page.permissionAuditLog.tenantId')">
+            {{ row?.tenantId ?? '-' }}
+          </DescriptionsItem>
+          <DescriptionsItem :label="$t('page.permissionAuditLog.ipAddress')">
+            {{ row?.ipAddress || '-' }}
+          </DescriptionsItem>
+          <DescriptionsItem :label="$t('page.permissionAuditLog.reason')">
+            {{ row?.reason || '-' }}
+          </DescriptionsItem>
+          <DescriptionsItem :label="$t('page.permissionAuditLog.requestId')">
+            {{ row?.requestId || '-' }}
+          </DescriptionsItem>
         </Descriptions>
       </Card>
 
@@ -108,14 +110,10 @@ const [Drawer, drawerApi] = useVbenDrawer({
           }}</span>
         </template>
         <Descriptions :column="1" bordered>
-          <DescriptionsItem
-            :label="$t('page.permissionAuditLog.logHash')"
-          >
+          <DescriptionsItem :label="$t('page.permissionAuditLog.logHash')">
             <span class="hash-text">{{ row?.logHash || '-' }}</span>
           </DescriptionsItem>
-          <DescriptionsItem
-            :label="$t('page.permissionAuditLog.signature')"
-          >
+          <DescriptionsItem :label="$t('page.permissionAuditLog.signature')">
             <span class="hash-text">{{ row?.signature || '-' }}</span>
           </DescriptionsItem>
         </Descriptions>

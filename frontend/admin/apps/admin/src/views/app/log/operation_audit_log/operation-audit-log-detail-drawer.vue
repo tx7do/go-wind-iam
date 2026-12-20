@@ -10,6 +10,7 @@ import { Card, Descriptions, DescriptionsItem, Tag } from 'ant-design-vue';
 import {
   operationAuditLogActionToColor,
   operationAuditLogActionToName,
+  operationAuditLogResourceTypeToName,
   successToColor,
 } from '#/api';
 import { $t } from '#/locales';
@@ -19,17 +20,22 @@ const row = ref<auditservicev1_OperationAuditLog>();
 const [Drawer, drawerApi] = useVbenDrawer({
   footer: false,
   onOpenChange(isOpen: boolean) {
-    if (isOpen) {
-      row.value = drawerApi.getData<{ row: auditservicev1_OperationAuditLog }>()?.row;
-    } else {
-      row.value = undefined;
-    }
+    row.value = isOpen
+      ? drawerApi.getData<{ row: auditservicev1_OperationAuditLog }>()?.row
+      : undefined;
   },
 });
 </script>
 
 <template>
-  <Drawer :title="$t('ui.modal.view', { moduleName: $t('page.operationAuditLog.moduleName') })" class="w-full max-w-[800px]">
+  <Drawer
+    :title="
+      $t('ui.modal.view', {
+        moduleName: $t('page.operationAuditLog.moduleName'),
+      })
+    "
+    class="w-full max-w-[800px]"
+  >
     <div class="audit-detail">
       <Card class="mb-4">
         <template #title>
@@ -38,9 +44,9 @@ const [Drawer, drawerApi] = useVbenDrawer({
           }}</span>
         </template>
         <Descriptions :column="2" bordered>
-          <DescriptionsItem
-            :label="$t('page.operationAuditLog.createdAt')"
-          >{{ row?.createdAt || '-' }}</DescriptionsItem>
+          <DescriptionsItem :label="$t('page.operationAuditLog.createdAt')">
+            {{ row?.createdAt || '-' }}
+          </DescriptionsItem>
           <DescriptionsItem :label="$t('page.operationAuditLog.action')">
             <Tag
               v-if="row?.action"
@@ -50,12 +56,12 @@ const [Drawer, drawerApi] = useVbenDrawer({
             </Tag>
             <span v-else>-</span>
           </DescriptionsItem>
-          <DescriptionsItem
-            :label="$t('page.operationAuditLog.resourceType')"
-          >{{ row?.resourceType || '-' }}</DescriptionsItem>
-          <DescriptionsItem
-            :label="$t('page.operationAuditLog.resourceId')"
-          >{{ row?.resourceId || '-' }}</DescriptionsItem>
+          <DescriptionsItem :label="$t('page.operationAuditLog.resourceType')">
+            {{ operationAuditLogResourceTypeToName(row?.resourceType) }}
+          </DescriptionsItem>
+          <DescriptionsItem :label="$t('page.operationAuditLog.resourceId')">
+            {{ row?.resourceId || '-' }}
+          </DescriptionsItem>
           <DescriptionsItem :label="$t('page.operationAuditLog.success')">
             <Tag :color="successToColor(row?.success ?? false)">
               {{
@@ -67,34 +73,34 @@ const [Drawer, drawerApi] = useVbenDrawer({
           </DescriptionsItem>
           <DescriptionsItem
             :label="$t('page.operationAuditLog.sensitiveLevel')"
-          >{{ row?.sensitiveLevel || '-' }}</DescriptionsItem>
-          <DescriptionsItem
-            :label="$t('page.operationAuditLog.username')"
-          >{{ row?.username || '-' }}</DescriptionsItem>
-          <DescriptionsItem
-            :label="$t('page.operationAuditLog.userId')"
-          >{{ row?.userId ?? '-' }}</DescriptionsItem>
-          <DescriptionsItem
-            :label="$t('page.operationAuditLog.tenantName')"
-          >{{ row?.tenantName || '-' }}</DescriptionsItem>
-          <DescriptionsItem
-            :label="$t('page.operationAuditLog.ipAddress')"
-          >{{ row?.ipAddress || '-' }}</DescriptionsItem>
-          <DescriptionsItem
-            :label="$t('page.operationAuditLog.geoLocation')"
           >
+            {{ row?.sensitiveLevel || '-' }}
+          </DescriptionsItem>
+          <DescriptionsItem :label="$t('page.operationAuditLog.username')">
+            {{ row?.username || '-' }}
+          </DescriptionsItem>
+          <DescriptionsItem :label="$t('page.operationAuditLog.userId')">
+            {{ row?.userId ?? '-' }}
+          </DescriptionsItem>
+          <DescriptionsItem :label="$t('page.operationAuditLog.tenantName')">
+            {{ row?.tenantName || '-' }}
+          </DescriptionsItem>
+          <DescriptionsItem :label="$t('page.operationAuditLog.ipAddress')">
+            {{ row?.ipAddress || '-' }}
+          </DescriptionsItem>
+          <DescriptionsItem :label="$t('page.operationAuditLog.geoLocation')">
             {{ row?.geoLocation?.province || '' }}
             {{ row?.geoLocation?.city || '' }}
           </DescriptionsItem>
-          <DescriptionsItem
-            :label="$t('page.operationAuditLog.failureReason')"
-          >{{ row?.failureReason || '-' }}</DescriptionsItem>
-          <DescriptionsItem
-            :label="$t('page.operationAuditLog.traceId')"
-          >{{ row?.traceId || '-' }}</DescriptionsItem>
-          <DescriptionsItem
-            :label="$t('page.operationAuditLog.requestId')"
-          >{{ row?.requestId || '-' }}</DescriptionsItem>
+          <DescriptionsItem :label="$t('page.operationAuditLog.failureReason')">
+            {{ row?.failureReason || '-' }}
+          </DescriptionsItem>
+          <DescriptionsItem :label="$t('page.operationAuditLog.traceId')">
+            {{ row?.traceId || '-' }}
+          </DescriptionsItem>
+          <DescriptionsItem :label="$t('page.operationAuditLog.requestId')">
+            {{ row?.requestId || '-' }}
+          </DescriptionsItem>
         </Descriptions>
       </Card>
 
@@ -123,12 +129,12 @@ const [Drawer, drawerApi] = useVbenDrawer({
           }}</span>
         </template>
         <Descriptions :column="1" bordered>
-          <DescriptionsItem
-            :label="$t('page.operationAuditLog.logHash')"
-          >{{ row?.logHash || '-' }}</DescriptionsItem>
-          <DescriptionsItem
-            :label="$t('page.operationAuditLog.signature')"
-          >{{ row?.signature || '-' }}</DescriptionsItem>
+          <DescriptionsItem :label="$t('page.operationAuditLog.logHash')">
+            {{ row?.logHash || '-' }}
+          </DescriptionsItem>
+          <DescriptionsItem :label="$t('page.operationAuditLog.signature')">
+            {{ row?.signature || '-' }}
+          </DescriptionsItem>
         </Descriptions>
       </Card>
     </div>

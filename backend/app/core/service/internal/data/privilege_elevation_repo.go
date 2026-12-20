@@ -26,6 +26,11 @@ type PrivilegeElevationRepo struct {
 
 	mapper *mapper.CopierMapper[permissionV1.PrivilegeElevation, ent.PrivilegeElevation]
 
+	// ent 的 status 是字符串枚举列，proto 侧是枚举字段：copier 无法直接拷贝，
+	// 必须注册枚举转换器，否则 List 出来的行 status 恒为 STATUS_UNSPECIFIED
+	// （toProto 手动转换的路径不受影响，但 List 走 copier）。
+	statusConverter *mapper.EnumTypeConverter[permissionV1.PrivilegeElevation_Status, privilegeelevation.Status]
+
 	repository *entCrud.Repository[
 		ent.PrivilegeElevationQuery, ent.PrivilegeElevationSelect,
 		ent.PrivilegeElevationCreate, ent.PrivilegeElevationCreateBulk,
@@ -46,6 +51,9 @@ func NewPrivilegeElevationRepo(ctx *bootstrap.Context, entClient *entCrud.EntCli
 		log:       ctx.NewLoggerHelper("privilege-elevation/repo/core-service"),
 		entClient: entClient,
 		mapper:    mapper.NewCopierMapper[permissionV1.PrivilegeElevation, ent.PrivilegeElevation](),
+		statusConverter: mapper.NewEnumTypeConverter[permissionV1.PrivilegeElevation_Status, privilegeelevation.Status](
+			permissionV1.PrivilegeElevation_Status_name, permissionV1.PrivilegeElevation_Status_value,
+		),
 	}
 	repo.init()
 	return repo
@@ -63,6 +71,8 @@ func (r *PrivilegeElevationRepo) init() {
 
 	r.mapper.AppendConverters(copierutil.NewTimeStringConverterPair())
 	r.mapper.AppendConverters(copierutil.NewTimeTimestamppbConverterPair())
+
+	r.mapper.AppendConverters(r.statusConverter.NewConverterPair())
 }
 
 func (r *PrivilegeElevationRepo) List(ctx context.Context, req *paginationV1.PagingRequest) (*permissionV1.ListPrivilegeElevationResponse, error) {

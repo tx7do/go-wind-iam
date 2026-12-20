@@ -37,6 +37,13 @@ const statusColor: Record<string, string> = {
   EXPIRED: 'default',
 };
 
+/** 激活状态展示名（PENDING/APPROVED/... 枚举 → 本地化文案，未知值回退原文） */
+function statusToName(status?: string): string {
+  if (!status) return '-';
+  const key = `enum.privilegeElevation.status.${status}`;
+  return $t(key) === key ? status : $t(key);
+}
+
 const formOptions: VbenFormProps = {
   collapsed: false,
   showCollapseButton: false,
@@ -56,13 +63,10 @@ const formOptions: VbenFormProps = {
       fieldName: 'status',
       label: $t('page.privilegeElevation.status'),
       componentProps: {
-        options: [
-          { label: 'PENDING', value: 'PENDING' },
-          { label: 'APPROVED', value: 'APPROVED' },
-          { label: 'REJECTED', value: 'REJECTED' },
-          { label: 'REVOKED', value: 'REVOKED' },
-          { label: 'EXPIRED', value: 'EXPIRED' },
-        ],
+        options: Object.keys(statusColor).map((value) => ({
+          label: statusToName(value),
+          value,
+        })),
         placeholder: $t('ui.placeholder.select'),
         allowClear: true,
       },
@@ -266,7 +270,7 @@ function buildRowActions(): TableAction[] {
       </template>
       <template #status="{ row }">
         <a-tag :color="statusColor[row.status] ?? 'default'">
-          {{ row.status }}
+          {{ statusToName(row.status) }}
         </a-tag>
       </template>
       <template #action="{ row }">

@@ -1186,11 +1186,17 @@
     "expireResult": "{expired} elevation(s) expired",
     "expireFailed": "Scan failed"
   },
-  "permissionPolicy": {
-    "moduleName": "Condition Policy",
-    "permissionId": "Permission ID",
-    "policyEngine": "Policy Engine",
-    "definition": "Definition",
+    "permissionPolicy": {
+      "moduleName": "Condition Policy",
+      "permissionId": "Permission ID",
+      "policyEngine": "Policy Engine",
+      "engine": {
+        "CASBIN": "Casbin Engine",
+        "OPA": "OPA Engine",
+        "CEL": "CEL Expression",
+        "SQL": "SQL Rule"
+      },
+      "definition": "Definition",
     "definitionPlaceholder": "ABAC condition expression or rego policy",
     "evalOrder": "Eval Order",
     "version": "Version",

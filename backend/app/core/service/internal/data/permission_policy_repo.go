@@ -28,6 +28,12 @@ type PermissionPolicyRepo struct {
 
 	mapper *mapper.CopierMapper[permissionV1.PermissionPolicy, ent.PermissionPolicy]
 
+	// ent 的 engine/status 是字符串枚举列，proto 侧是枚举字段：copier 无法直接拷贝，
+	// 必须注册枚举转换器，否则 List 出来的行恒为 UNSPECIFIED（Get/ListAllEnabled 走
+	// toProto 手动转换不受影响）。
+	engineConverter *mapper.EnumTypeConverter[permissionV1.PermissionPolicy_PolicyEngine, permissionpolicy.PolicyEngine]
+	statusConverter *mapper.EnumTypeConverter[permissionV1.PermissionPolicy_Status, permissionpolicy.Status]
+
 	repository *entCrud.Repository[
 		ent.PermissionPolicyQuery, ent.PermissionPolicySelect,
 		ent.PermissionPolicyCreate, ent.PermissionPolicyCreateBulk,
@@ -43,6 +49,12 @@ func NewPermissionPolicyRepo(ctx *bootstrap.Context, entClient *entCrud.EntClien
 		log:       ctx.NewLoggerHelper("permission-policy/repo/core-service"),
 		entClient: entClient,
 		mapper:    mapper.NewCopierMapper[permissionV1.PermissionPolicy, ent.PermissionPolicy](),
+		engineConverter: mapper.NewEnumTypeConverter[permissionV1.PermissionPolicy_PolicyEngine, permissionpolicy.PolicyEngine](
+			permissionV1.PermissionPolicy_PolicyEngine_name, permissionV1.PermissionPolicy_PolicyEngine_value,
+		),
+		statusConverter: mapper.NewEnumTypeConverter[permissionV1.PermissionPolicy_Status, permissionpolicy.Status](
+			permissionV1.PermissionPolicy_Status_name, permissionV1.PermissionPolicy_Status_value,
+		),
 	}
 
 	repo.init()
@@ -62,6 +74,9 @@ func (r *PermissionPolicyRepo) init() {
 
 	r.mapper.AppendConverters(copierutil.NewTimeStringConverterPair())
 	r.mapper.AppendConverters(copierutil.NewTimeTimestamppbConverterPair())
+
+	r.mapper.AppendConverters(r.engineConverter.NewConverterPair())
+	r.mapper.AppendConverters(r.statusConverter.NewConverterPair())
 }
 
 func (r *PermissionPolicyRepo) Count(ctx context.Context, whereCond []func(s *sql.Selector)) (int, error) {

@@ -164,6 +164,26 @@
       "EXPORT": "Export",
       "IMPORT": "Import",
       "OTHER": "Other"
+    },
+    "resourceType": {
+      "user": "User",
+      "role": "Role",
+      "permission": "Permission",
+      "permission_policy": "Condition Policy",
+      "permission_group": "Permission Group",
+      "privilege_elevation": "Privilege Elevation",
+      "application": "Application",
+      "login_policy": "Login Policy",
+      "tenant": "Tenant",
+      "org_unit": "Org Unit",
+      "position": "Position",
+      "menu": "Menu",
+      "api": "API",
+      "dict": "Dictionary",
+      "directory_sync": "Directory Sync",
+      "internal_message": "Internal Message",
+      "notification": "Notification",
+      "identity_provider": "Identity Provider"
     }
   },
   "dataAccessAuditLog": {
@@ -212,6 +232,35 @@
       "RESUME": "Resume Permission",
       "ROLLBACK": "Rollback Change",
       "OTHER": "Other"
+    },
+    "targetType": {
+      "user": "User",
+      "role": "Role",
+      "permission": "Permission",
+      "permission_policy": "Condition Policy",
+      "permission_group": "Permission Group",
+      "privilege_elevation": "Privilege Elevation",
+      "application": "Application",
+      "login_policy": "Login Policy",
+      "tenant": "Tenant",
+      "org_unit": "Org Unit",
+      "position": "Position",
+      "menu": "Menu",
+      "api": "API",
+      "dict": "Dictionary",
+      "directory_sync": "Directory Sync",
+      "internal_message": "Internal Message",
+      "notification": "Notification",
+      "identity_provider": "Identity Provider"
+    }
+  },
+  "privilegeElevation": {
+    "status": {
+      "PENDING": "Pending",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "REVOKED": "Revoked",
+      "EXPIRED": "Expired"
     }
   },
   "internalMessage": {

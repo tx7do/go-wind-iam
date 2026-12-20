@@ -15,6 +15,8 @@ import { useQuery, type UseQueryOptions } from '@tanstack/vue-query';
 import { apiClient } from '#/api/client';
 import { queryClient } from '#/plugins/vue-query';
 
+import { operationAuditLogResourceTypeToName } from './operation-audit-log';
+
 const t = i18n.global.t;
 
 // ==============================
@@ -30,7 +32,8 @@ export function useListPermissionAuditLogs(
 ) {
   return useQuery({
     queryKey: ['listPermissionAuditLogs', query],
-    queryFn: () => apiClient.permissionAuditLogService.List(query.toRawParams()),
+    queryFn: () =>
+      apiClient.permissionAuditLogService.List(query.toRawParams()),
     ...options,
   });
 }
@@ -38,7 +41,8 @@ export function useListPermissionAuditLogs(
 export async function fetchListPermissionAuditLogs(params: PaginationQuery) {
   return queryClient.fetchQuery({
     queryKey: ['listPermissionAuditLogs', params],
-    queryFn: () => apiClient.permissionAuditLogService.List(params.toRawParams()),
+    queryFn: () =>
+      apiClient.permissionAuditLogService.List(params.toRawParams()),
     staleTime: 0,
     retry: 0,
   });
@@ -115,4 +119,10 @@ export function permissionAuditLogActionToName(
   const values = permissionAuditLogActionList.value;
   const matchedItem = values.find((item) => item.value === action);
   return matchedItem ? matchedItem.label : '';
+}
+
+// 目标类型与操作审计的 resourceType 共用同一组值与翻译（enum.*.resourceType.*），
+// 复用操作审计侧的实现，避免两份映射漂移。
+export function permissionAuditLogTargetTypeToName(targetType?: string) {
+  return operationAuditLogResourceTypeToName(targetType);
 }

@@ -38,7 +38,8 @@ export function useListOperationAuditLogs(
 export async function fetchListOperationAuditLogs(params: PaginationQuery) {
   return queryClient.fetchQuery({
     queryKey: ['listOperationAuditLogs', params],
-    queryFn: () => apiClient.operationAuditLogService.List(params.toRawParams()),
+    queryFn: () =>
+      apiClient.operationAuditLogService.List(params.toRawParams()),
     staleTime: 0,
     retry: 0,
   });
@@ -95,4 +96,39 @@ export function operationAuditLogActionToName(action: OperationActionType) {
   const values = operationAuditLogActionList.value;
   const matchedItem = values.find((item) => item.value === action);
   return matchedItem ? matchedItem.label : '';
+}
+
+// ==============================
+// 资源类型展示名
+// resourceType（操作审计）与 targetType（权限审计）共用同一组自由字符串值
+// （user/role/permission_policy/...，见 sys_operation_audit_logs 落库值）。
+// 已知值走 enum.*.resourceType 本地化，未知值回退原文（前向兼容新资源类型）。
+// ==============================
+
+const AUDIT_RESOURCE_TYPE_KEYS = new Set([
+  'api',
+  'application',
+  'dict',
+  'directory_sync',
+  'identity_provider',
+  'internal_message',
+  'login_policy',
+  'menu',
+  'notification',
+  'org_unit',
+  'permission',
+  'permission_group',
+  'permission_policy',
+  'position',
+  'privilege_elevation',
+  'role',
+  'tenant',
+  'user',
+]);
+
+export function operationAuditLogResourceTypeToName(resourceType?: string) {
+  if (!resourceType) return '-';
+  return AUDIT_RESOURCE_TYPE_KEYS.has(resourceType)
+    ? t(`enum.operationAuditLog.resourceType.${resourceType}`)
+    : resourceType;
 }

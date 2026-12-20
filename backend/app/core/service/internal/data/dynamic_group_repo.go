@@ -32,6 +32,10 @@ type DynamicGroupRepo struct {
 
 	mapper *mapper.CopierMapper[permissionV1.DynamicGroup, ent.DynamicGroup]
 
+	// ent 的 status 是字符串枚举列，proto 侧是枚举字段：copier 无法直接拷贝，
+	// 必须注册枚举转换器，否则 List 出来的行 status 恒为 DISABLED(0)。
+	statusConverter *mapper.EnumTypeConverter[permissionV1.DynamicGroup_Status, dynamicgroup.Status]
+
 	repository *entCrud.Repository[
 		ent.DynamicGroupQuery, ent.DynamicGroupSelect,
 		ent.DynamicGroupCreate, ent.DynamicGroupCreateBulk,
@@ -52,6 +56,9 @@ func NewDynamicGroupRepo(ctx *bootstrap.Context, entClient *entCrud.EntClient[*e
 		log:       ctx.NewLoggerHelper("dynamic-group/repo/core-service"),
 		entClient: entClient,
 		mapper:    mapper.NewCopierMapper[permissionV1.DynamicGroup, ent.DynamicGroup](),
+		statusConverter: mapper.NewEnumTypeConverter[permissionV1.DynamicGroup_Status, dynamicgroup.Status](
+			permissionV1.DynamicGroup_Status_name, permissionV1.DynamicGroup_Status_value,
+		),
 	}
 
 	repo.init()
@@ -71,6 +78,8 @@ func (r *DynamicGroupRepo) init() {
 
 	r.mapper.AppendConverters(copierutil.NewTimeStringConverterPair())
 	r.mapper.AppendConverters(copierutil.NewTimeTimestamppbConverterPair())
+
+	r.mapper.AppendConverters(r.statusConverter.NewConverterPair())
 }
 
 func (r *DynamicGroupRepo) List(ctx context.Context, req *paginationV1.PagingRequest) (*permissionV1.ListDynamicGroupResponse, error) {

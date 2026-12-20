@@ -164,6 +164,26 @@
       "EXPORT": "导出",
       "IMPORT": "导入",
       "OTHER": "其他"
+    },
+    "resourceType": {
+      "user": "用户",
+      "role": "角色",
+      "permission": "权限点",
+      "permission_policy": "条件策略",
+      "permission_group": "权限分组",
+      "privilege_elevation": "特权激活",
+      "application": "接入应用",
+      "login_policy": "登录策略",
+      "tenant": "租户",
+      "org_unit": "组织单元",
+      "position": "职位",
+      "menu": "菜单",
+      "api": "API",
+      "dict": "字典",
+      "directory_sync": "目录同步",
+      "internal_message": "站内消息",
+      "notification": "通知配置",
+      "identity_provider": "身份源"
     }
   },
   "dataAccessAuditLog": {
@@ -212,6 +232,35 @@
       "RESUME": "恢复权限",
       "ROLLBACK": "回滚变更",
       "OTHER": "其他"
+    },
+    "targetType": {
+      "user": "用户",
+      "role": "角色",
+      "permission": "权限点",
+      "permission_policy": "条件策略",
+      "permission_group": "权限分组",
+      "privilege_elevation": "特权激活",
+      "application": "接入应用",
+      "login_policy": "登录策略",
+      "tenant": "租户",
+      "org_unit": "组织单元",
+      "position": "职位",
+      "menu": "菜单",
+      "api": "API",
+      "dict": "字典",
+      "directory_sync": "目录同步",
+      "internal_message": "站内消息",
+      "notification": "通知配置",
+      "identity_provider": "身份源"
+    }
+  },
+  "privilegeElevation": {
+    "status": {
+      "PENDING": "待审批",
+      "APPROVED": "已批准",
+      "REJECTED": "已驳回",
+      "REVOKED": "已撤销",
+      "EXPIRED": "已到期"
     }
   },
   "internalMessage": {

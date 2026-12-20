@@ -1,14 +1,14 @@
 <script lang="ts" setup>
 import type { VxeGridProps } from '#/adapter/vxe-table';
+import type { TableAction } from '#/components/TableActions.vue';
 
 import { h, ref } from 'vue';
 
 import { Page, useVbenDrawer, type VbenFormProps } from '@vben/common-ui';
 import { LucideEye } from '@vben/icons';
 
-import dayjs from 'dayjs';
-
 import { message } from 'ant-design-vue';
+import dayjs from 'dayjs';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
@@ -17,12 +17,12 @@ import {
   permissionAuditLogActionList,
   permissionAuditLogActionToColor,
   permissionAuditLogActionToName,
+  permissionAuditLogTargetTypeToName,
   serverExportFile,
 } from '#/api';
+import TableActions from '#/components/TableActions.vue';
 import { type auditservicev1_PermissionAuditLog as PermissionAuditLog } from '#/generated/api/admin/service/v1';
 import { $t } from '#/locales';
-import TableActions from '#/components/TableActions.vue';
-import type { TableAction } from '#/components/TableActions.vue';
 import { downloadTableFile } from '#/utils/csv';
 
 import PermissionAuditLogDetailDrawer from './permission-audit-log-detail-drawer.vue';
@@ -151,7 +151,12 @@ const gridOptions: VxeGridProps<PermissionAuditLog> = {
       slots: { default: 'action' },
       width: 80,
     },
-    { title: $t('page.permissionAuditLog.targetType'), field: 'targetType' },
+    {
+      title: $t('page.permissionAuditLog.targetType'),
+      field: 'targetType',
+      formatter: ({ cellValue }) =>
+        permissionAuditLogTargetTypeToName(cellValue),
+    },
     { title: $t('page.permissionAuditLog.targetName'), field: 'targetName' },
     { title: $t('page.permissionAuditLog.reason'), field: 'reason' },
     {
@@ -191,7 +196,6 @@ async function handleServerExport() {
   }
 }
 
-
 const exporting = ref(false);
 
 const [Grid] = useVbenVxeGrid({ gridOptions, formOptions });
@@ -205,7 +209,7 @@ function handleView(row: PermissionAuditLog) {
   drawerApi.open();
 }
 
-async function handleExportAll(info: { key: string | number }) {
+async function handleExportAll(info: { key: number | string }) {
   const format = String(info.key);
   if (format === 'server-xlsx') {
     await handleServerExport();
@@ -215,7 +219,7 @@ async function handleExportAll(info: { key: string | number }) {
   exporting.value = true;
   try {
     const pageSize = 1000;
-    const maxRows = 10000;
+    const maxRows = 10_000;
     const rows: any[] = [];
     for (let p = 1; rows.length < maxRows; p++) {
       const resp = await fetchListPermissionAuditLogs(
@@ -234,7 +238,12 @@ async function handleExportAll(info: { key: string | number }) {
       .filter((c) => c.field)
       .map((c) => ({ title: c.title as string, key: c.field as string }));
     const sliced = rows.slice(0, maxRows);
-    await downloadTableFile(format, `permission-audit-logs-${Date.now()}`, cols, sliced);
+    await downloadTableFile(
+      format,
+      `permission-audit-logs-${Date.now()}`,
+      cols,
+      sliced,
+    );
     message.success($t('ui.export.success', { count: sliced.length }));
   } catch (error: any) {
     // 原始错误必须留在控制台：翻译文案不含原因
@@ -244,7 +253,6 @@ async function handleExportAll(info: { key: string | number }) {
     exporting.value = false;
   }
 }
-
 
 /* 操作列描述符：单详情钮（定式由 TableActions 统一执行） */
 function buildRowActions(): TableAction[] {
@@ -264,13 +272,21 @@ function buildRowActions(): TableAction[] {
     <Grid :table-title="$t('menu.log.permissionAuditLog')">
       <template #toolbar-tools>
         <a-dropdown class="mr-2">
-          <a-button :loading="exporting">{{ $t('ui.button.exportAll') }}</a-button>
+          <a-button :loading="exporting">
+            {{ $t('ui.button.exportAll') }}
+          </a-button>
           <template #overlay>
             <a-menu @click="handleExportAll">
-              <a-menu-item key="csv">{{ $t('ui.button.exportFormatCsv') }}</a-menu-item>
-              <a-menu-item key="xlsx">{{ $t('ui.button.exportFormatXlsx') }}</a-menu-item>
+              <a-menu-item key="csv">
+                {{ $t('ui.button.exportFormatCsv') }}
+              </a-menu-item>
+              <a-menu-item key="xlsx">
+                {{ $t('ui.button.exportFormatXlsx') }}
+              </a-menu-item>
               <a-menu-divider />
-              <a-menu-item key="server-xlsx">{{ $t('page.auditExport.serverFull') }}</a-menu-item>
+              <a-menu-item key="server-xlsx">
+                {{ $t('page.auditExport.serverFull') }}
+              </a-menu-item>
             </a-menu>
           </template>
         </a-dropdown>
@@ -284,6 +300,6 @@ function buildRowActions(): TableAction[] {
         <TableActions :row="row" :actions="buildRowActions()" />
       </template>
     </Grid>
-  <Drawer />
+    <Drawer />
   </Page>
 </template>

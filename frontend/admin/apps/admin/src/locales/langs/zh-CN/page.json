@@ -1189,11 +1189,17 @@
     "expireResult": "回收了 {expired} 条到期激活",
     "expireFailed": "扫描失败"
   },
-  "permissionPolicy": {
-    "moduleName": "条件策略",
-    "permissionId": "权限点 ID",
-    "policyEngine": "策略引擎",
-    "definition": "策略定义",
+    "permissionPolicy": {
+      "moduleName": "条件策略",
+      "permissionId": "权限点 ID",
+      "policyEngine": "策略引擎",
+      "engine": {
+        "CASBIN": "Casbin 策略引擎",
+        "OPA": "OPA 策略引擎",
+        "CEL": "CEL 表达式",
+        "SQL": "SQL 规则"
+      },
+      "definition": "策略定义",
     "definitionPlaceholder": "ABAC 条件表达式或 rego 策略",
     "evalOrder": "求值顺序",
     "version": "版本",

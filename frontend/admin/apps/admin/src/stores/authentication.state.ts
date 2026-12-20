@@ -25,6 +25,7 @@ import { $t } from '#/locales';
 import { queryClient } from '#/plugins/vue-query';
 import { router } from '#/router';
 import { globalSSEClient } from '#/transport/sse';
+import { getDeviceFingerprint } from '#/utils/device-fingerprint';
 
 type RefreshTokenFunc = () => Promise<string> | string;
 
@@ -97,6 +98,7 @@ export const useAuthStore = defineStore('auth', () => {
       const resp = await completePasskeyLoginApi({
         operationId: params.operationId,
         responseJson: params.responseJson,
+        deviceId: getDeviceFingerprint() || undefined,
       });
 
       const mfaOperationId = (resp as any)?.mfa_operation_id || undefined;
@@ -130,6 +132,7 @@ export const useAuthStore = defineStore('auth', () => {
         code: params.code,
         client_type: 'ADMIN',
         device_token: deviceToken,
+        device_id: getDeviceFingerprint(),
       } as never);
 
       const mfaOperationId = (resp as any)?.mfa_operation_id || undefined;
@@ -283,6 +286,7 @@ export const useAuthStore = defineStore('auth', () => {
         grant_type: 'password',
         remember_device: Boolean(params.rememberDevice),
         device_token: deviceToken,
+        device_id: getDeviceFingerprint(),
       });
 
       // 服务端要求二次验证时不签发令牌，只回 operation_id；

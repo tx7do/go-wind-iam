@@ -179,6 +179,7 @@ SPAs use `@go-wind-iam/iam-sdk` (authorization code + PKCE, silent renewal); det
 | Login policies | Manage login restriction policies: target users, restriction type, mode, value and reason |
 | Session management | Centralized sessions with online session listing and per-session force logout |
 | Login risk scoring | Scoring-based risk policies (editable in the console, hot-reloaded), with a queryable risk event ledger |
+| Device fingerprint | A persistent device ID is reported with each login; the risk engine's "new device" check compares fingerprints first (UA only as fallback) and links with trusted-device tokens (skips MFA on hit) |
 | Privilege elevation | JIT / PIM-style on-demand activation of privileged roles; auto-revoked on expiry, with reminders before it |
 | Passkey-first login | Usernameless primary entry on the login page (discoverable credential user lookup) with sign-count anti-cloning |
 | Password policy | Hot-reloadable strength rules; HIBP breach check (k-anonymity, fail-open on network errors); tenant-level policy overrides |

@@ -173,6 +173,12 @@ SPA 用 `@go-wind-iam/iam-sdk`（授权码 + PKCE，静默续期）；细节见
 | 令牌交换 | RFC 8693 Token Exchange：以一枚已验签的 access_token 换取目标 audience 的令牌，支持 refresh_token 交换 |
 | Back-Channel Logout | 会话注销经 back-channel 通知全部接入应用，集中会话一并失效 |
 | 联邦登录 | 上游 IdP 联邦：OIDC / OAuth2（GitHub / GitLab / Google 等社交登录）/ SAML 2.0 SP，回调验签后账号匹配或自动建号 |
+| M2M / 令牌自检 | client_credentials 机器对机器令牌（sub=client_id）；RFC 7662 introspection（access/refresh 双通道）；应用级自定义 claims 注入 id_token / access_token（协议保留键不覆盖） |
+| Device Flow | RFC 8628 设备授权流（智能电视 / CLI / 无键盘设备）：设备发码 → 内置验证页批准 → 轮询换令牌，slow_down 节流 |
+| 对外 SAML IdP | SP-Initiated SSO：应用配置 saml_config_json 即注册 SP，AuthnRequest 校验 + ACS 在册校验（防混淆），RSA-SHA256 签名断言回 POST；/saml/v2/metadata 暴露 IdP 元数据 |
+| 动态客户端注册 | RFC 7591 /oauth2/v2/register 自助注册客户端（initial access token 可选门禁）；RFC 7592 registration_access_token 读 / 改 / 删 |
+| 社交登录预设 + HRD | 主流身份源（GitHub / Google / Gitee / Casdoor / Keycloak / Entra ID）端点与字段映射一键填充；登录名邮箱后缀命中身份源域名即自动路由 |
+| OTP 验证码登录 | 邮箱 / 手机号收码验证码登录，走完整登录状态机（风控 / MFA / 网络策略同路径）；验证码缓存失败计数防暴力 |
 
 ### 登录与身份鉴别
 
@@ -185,6 +191,9 @@ SPA 用 `@go-wind-iam/iam-sdk`（授权码 + PKCE，静默续期）；细节见
 | 会话管理 | 会话集中管理，支持查看在线会话与单会话强制下线 |
 | 登录风控 | 评分型风控策略（管理台可改、热更新生效），风险事件台账可查询 |
 | 特权激活 | JIT / PIM 式特权角色按需激活，激活到期自动回收，到期前提醒 |
+| Passkey 优先登录 | 登录页无用户名主入口（discoverable credential 反查用户），签名计数防克隆 |
+| 密码策略 | 可配置强度策略热更新；HIBP 泄露库检测（k-anonymity，网络失败放行）；租户级策略覆盖 |
+| IP 网络策略 | 登录入口 allow / deny CIDR（deny 命中或 allow 未命中即拒，配置读失败 fail-open） |
 
 ### 组织与授权
 
@@ -197,6 +206,9 @@ SPA 用 `@go-wind-iam/iam-sdk`（授权码 + PKCE，静默续期）；细节见
 | ReBAC 关系元组 | 关系元组管理，批量导入 / 导出与按对象反向查询 |
 | 动态用户组 | 规则引擎驱动的用户组，成员按规则自动进出组 |
 | 接入应用 | OIDC / OAuth2 客户端（接入应用）注册与管理 |
+| 用户自定义属性 | sys_users JSON 属性列，管理台 / API 可读写，应用按需读取（Auth0 user_metadata 同类） |
+| 我的授权应用 | 用户自助查看与吊销对第三方应用的授权（consent 底座） |
+| 软删除回收站 | 用户 / 角色 / 租户 / 应用软删统一回收，可恢复与彻底删除；唯一索引部分化防同名重建冲突 |
 
 ### 目录与同步
 
@@ -231,6 +243,9 @@ SPA 用 `@go-wind-iam/iam-sdk`（授权码 + PKCE，静默续期）；细节见
 | 字典 / 语言 / 接口 | 数据字典（大类 + 小类）、多语言管理、接口清单管理 |
 | 个人中心 | 个人信息与凭证管理、密码修改 |
 | 控制台门户 | 导航菜单、权限码与初始上下文聚合下发 |
+| Terraform Provider | terraform-provider-gowind：gowind_application 资源与数据源（client_id 签发只读、secret 一次性入状态、import 按 client_id） |
+| 监控告警 | 指标告警规则（周期扫描），邮件 / 短信 / Webhook / 站内信四渠道投递，台账可查 |
+| OIDC 集成调试器 | 应用级调试抽屉：服务端走真实协议链（建码 → 兑令牌 → userinfo → claims 解码）时间线呈现 |
 
 ---
 
@@ -251,14 +266,18 @@ SPA 用 `@go-wind-iam/iam-sdk`（授权码 + PKCE，静默续期）；细节见
 | [project_structure.md](./docs/project_structure.md) | 项目结构：产品定位、接缝边界、仓库结构、数据模型与实施路线图 |
 | [backend/AGENTS.md](./backend/AGENTS.md) | 后端开发规范：分层、契约管线、CRUD 流程与提交前自查 |
 | [sdk/README.md](./sdk/README.md) | SDK 规范：各端选型、共同契约、接入速览 |
+| [terraform-provider-gowind/README.md](./terraform-provider-gowind/README.md) | Terraform Provider： Gowind 接入应用即代码（资源 / 数据源 / 用法示例） |
 
 ## 路线图
 
 P0–P8 已交付（双服务骨架、RBAC + OPA、OIDC Provider、refresh 旋转 + TOTP、两套 SDK、
-Back-Channel Logout、控制台与通知/审计域），其后追加：WebAuthn/Passkey、SAML 2.0 SP /
-OAuth2 联邦登录、SCIM 2.0 入站与出站供给、LDAP 目录同步、ABAC 条件收窄 / ReBAC 元组、
-登录风控、白标化、JIT 特权激活。规划中：CAS、飞书/钉钉/企微目录 Connector、设备指纹——
-全部落在既有扩展点上，见
+Back-Channel Logout、控制台与通知/审计域），其后追加：WebAuthn/Passkey（含无用户名
+Passkey 优先登录）、SAML 2.0 SP / OAuth2 联邦登录（社交预设 + HRD）、SCIM 2.0 入站与
+出站供给、LDAP 目录同步、ABAC 条件收窄 / ReBAC 元组、登录风控、白标化、JIT 特权激活、
+软删除回收站、监控告警、OTP 验证码登录（邮箱 / 手机号）、M2M 令牌 / introspection /
+自定义 claims、Device Flow（RFC 8628）、对外 SAML IdP、动态客户端注册（RFC 7591/7592）
+与 Terraform Provider（terraform-provider-gowind）。规划中：CAS、飞书/钉钉/企微目录
+Connector、设备指纹——全部落在既有扩展点上，见
 [docs/README.md](./docs/README.md)。
 
 ## License

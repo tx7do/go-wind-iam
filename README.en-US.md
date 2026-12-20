@@ -161,6 +161,12 @@ SPAs use `@go-wind-iam/iam-sdk` (authorization code + PKCE, silent renewal); det
 | Token exchange | RFC 8693 Token Exchange: swap a verified access_token for a token on the target audience; refresh_token exchange supported |
 | Back-channel logout | Logout notifications reach every integrated app over the back channel, and the centralized session is revoked with them |
 | Federated login | Upstream IdPs: OIDC / OAuth2 (GitHub / GitLab / Google and other social logins) / SAML 2.0 SP — after callback signature verification, accounts are matched or auto-provisioned |
+| M2M / token introspection | `client_credentials` machine-to-machine tokens (sub=client_id); RFC 7662 introspection (access/refresh); application-level custom claims injected into id_token / access_token (reserved keys never overwritten) |
+| Device flow | RFC 8628 device authorization (smart TV / CLI / input-constrained devices): device requests a code → user approves on the built-in verification page → device polls for tokens, with slow_down throttling |
+| Outbound SAML IdP | SP-initiated SSO: an application with `saml_config_json` is a registered SP — AuthnRequest validation, ACS allow-listing (anti-confusion), RSA-SHA256 signed assertions via auto-POST; IdP metadata at /saml/v2/metadata |
+| Dynamic client registration | RFC 7591 self-service client registration at /oauth2/v2/register (optional initial access token gate); RFC 7592 read/update/delete with the registration access token |
+| Social login presets + HRD | One-click endpoint/claim-mapping presets for mainstream IdPs (GitHub / Google / Gitee / Casdoor / Keycloak / Entra ID); a login name whose email suffix matches an IdP domain is routed there automatically |
+| OTP code login | Email / mobile verification-code login running the full login state machine (risk / MFA / network policy on the same path); failure-count throttling in the code cache |
 
 ### Login & identity assurance
 
@@ -173,6 +179,9 @@ SPAs use `@go-wind-iam/iam-sdk` (authorization code + PKCE, silent renewal); det
 | Session management | Centralized sessions with online session listing and per-session force logout |
 | Login risk scoring | Scoring-based risk policies (editable in the console, hot-reloaded), with a queryable risk event ledger |
 | Privilege elevation | JIT / PIM-style on-demand activation of privileged roles; auto-revoked on expiry, with reminders before it |
+| Passkey-first login | Usernameless primary entry on the login page (discoverable credential user lookup) with sign-count anti-cloning |
+| Password policy | Hot-reloadable strength rules; HIBP breach check (k-anonymity, fail-open on network errors); tenant-level policy overrides |
+| IP network policy | Allow / deny CIDR at the login entry (deny hit or allow miss rejects; fail-open when config read fails) |
 
 ### Organization & authorization
 
@@ -185,6 +194,9 @@ SPAs use `@go-wind-iam/iam-sdk` (authorization code + PKCE, silent renewal); det
 | ReBAC relation tuples | Relation tuple management with batch import / export and reverse queries by object |
 | Dynamic groups | Rule-engine-driven user groups; members join and leave automatically as rules evaluate |
 | Client applications | Registration and management of OIDC / OAuth2 clients (integrated apps) |
+| User custom attributes | JSON attribute column on sys_users, writable via console/API, consumable by apps (similar to Auth0 user_metadata) |
+| My authorized apps | Users can view and revoke their own third-party app grants (consent-based) |
+| Soft-delete recycle bin | Unified recycle bin for users / roles / tenants / applications with restore and hard delete; partial unique indexes prevent same-name rebuild conflicts |
 
 ### Directory & sync
 
@@ -219,6 +231,9 @@ SPAs use `@go-wind-iam/iam-sdk` (authorization code + PKCE, silent renewal); det
 | Dicts / languages / APIs | Data dictionaries (types + entries), language management, API registry |
 | Personal center | Profile and credential management, password change |
 | Console portal | Aggregated delivery of navigation menus, permission codes and initial context |
+| Terraform provider | terraform-provider-gowind: gowind_application resource & data source (server-issued client_id, one-time secret stored in state, import by client_id) |
+| Monitoring alerts | Metric alert rules (periodic scan) delivered over email / SMS / webhook / in-app message, with a delivery ledger |
+| OIDC integration debugger | Per-app debug drawer: the server runs the real protocol chain (code issue → token exchange → userinfo → claims decode) as a timeline |
 
 ---
 
@@ -239,6 +254,7 @@ Entry point: [docs/README.md](./docs/README.md)
 | [project_structure.md](./docs/project_structure.md) | Project structure: positioning, seam boundaries, repository layout, data model and roadmap |
 | [backend/AGENTS.md](./backend/AGENTS.md) | Backend conventions: layering, contract pipeline, CRUD workflow and pre-commit checklist |
 | [sdk/README.md](./sdk/README.md) | SDK conventions: per-language choices, shared contract, integration overview |
+| [terraform-provider-gowind/README.md](./terraform-provider-gowind/README.md) | Terraform provider: GoWind applications as code (resource / data source / usage examples) |
 
 ## Screenshots
 
@@ -269,10 +285,14 @@ Entry point: [docs/README.md](./docs/README.md)
 
 P0–P8 have shipped (dual-service skeleton, RBAC + OPA, OIDC provider, refresh rotation + TOTP,
 both SDKs, back-channel logout, console plus notification/audit domains), followed by
-WebAuthn/Passkey, SAML 2.0 SP / OAuth2 federated login, SCIM 2.0 inbound + outbound provisioning,
-LDAP directory sync, ABAC narrowing / ReBAC tuples, login risk scoring, white-labelling and JIT
-privilege elevation. Planned: CAS, Feishu/DingTalk/WeCom directory connectors, device
-fingerprinting — all landing on the existing extension points; see [docs/README.md](./docs/README.md).
+WebAuthn/Passkey (including the usernameless passkey-first entry), SAML 2.0 SP / OAuth2 federated
+login (social presets + HRD), SCIM 2.0 inbound + outbound provisioning, LDAP directory sync, ABAC
+narrowing / ReBAC tuples, login risk scoring, white-labelling, JIT privilege elevation, the
+soft-delete recycle bin, monitoring alerts, OTP code login (email / mobile), M2M tokens /
+introspection / custom claims, device flow (RFC 8628), an outbound SAML IdP, dynamic client
+registration (RFC 7591/7592) and the Terraform provider (terraform-provider-gowind). Planned:
+CAS, Feishu/DingTalk/WeCom directory connectors, device fingerprinting — all landing on the
+existing extension points; see [docs/README.md](./docs/README.md).
 
 ## License
 

@@ -158,6 +158,12 @@ SPA は `@go-wind-iam/iam-sdk`（認可コード + PKCE、サイレント更新�
 | トークン交換 | RFC 8693 Token Exchange：検証済みの access_token を対象 audience のトークンと交換。refresh_token 交換にも対応 |
 | バックチャネルログアウト | ログアウトはバックチャネル経由で全接続アプリへ通知され、集中セッションも同時に失効 |
 | フェデレーションログイン | 上流 IdP：OIDC / OAuth2（GitHub / GitLab / Google などのソーシャルログイン）/ SAML 2.0 SP。コールバック検証後、アカウント照合または自動作成 |
+| M2M / トークンイントロスペクション | client_credentials によるマシンツーマシントークン（sub=client_id）。RFC 7662 イントロスペクション（access/refresh 両対応）。アプリ単位のカスタムクレームを id_token / access_token に注入（プロトコル予約キーは上書きしない） |
+| デバイスフロー | RFC 8628 デバイス認可フロー（スマート TV / CLI / 入力制約デバイス）：デバイスがコード取得 → 内蔵検証ページで承認 → ポーリングでトークン交換。slow_down 制御付き |
+| SAML IdP（対外） | SP-Initiated SSO：アプリの saml_config_json 設定で SP 登録。AuthnRequest 検証と ACS 在冊チェック（混同防止）、RSA-SHA256 署名アサーションを自動 POST で返却。IdP メタデータは /saml/v2/metadata |
+| 動的クライアント登録 | RFC 7591 /oauth2/v2/register によるセルフサービス登録（初期アクセストークンによる門限は任意）。RFC 7592 の registration_access_token で参照 / 更新 / 削除 |
+| ソーシャルログイン設定 + HRD | 主要 IdP（GitHub / Google / Gitee / Casdoor / Keycloak / Entra ID）のエンドポイントとマッピングをワンクリック投入。メールドメイン一致で自動ルーティング |
+| OTP 検証コードログイン | メール / 携帯番号の検証コードログイン。完全なログインステートマシン（リスク / MFA / ネットワークポリシー同一経路）。コードキャッシュの失敗カウントで総当たりを抑制 |
 
 ### ログインと本人認証
 
@@ -170,6 +176,9 @@ SPA は `@go-wind-iam/iam-sdk`（認可コード + PKCE、サイレント更新�
 | セッション管理 | セッション集中管理。オンラインセッション一覧とセッション単位の強制ログアウトに対応 |
 | ログインリスク評価 | スコア型リスクポリシー（管理画面から変更可、ホットリロード）。リスクイベント台帳を照会可能 |
 | 特権有効化 | JIT / PIM 方式の特権ロール必要時有効化。期限で自動失効、期限前にリマインド |
+| Passkey ファーストログイン | ログインページのユーザー名不要エントリ（discoverable credential でユーザー逆引き）。署名カウンタによるクローン防止 |
+| パスワードポリシー | 強度ポリシーのホットリロード。HIBP 流出パスワード検査（k-anonymity、通信失敗時は通過）。テナント単位の上書き設定 |
+| IP ネットワークポリシー | ログイン入口の allow / deny CIDR（deny 一致または allow 不一致で拒否、設定読取失敗時は通過） |
 
 ### 組織と認可
 
@@ -182,6 +191,9 @@ SPA は `@go-wind-iam/iam-sdk`（認可コード + PKCE、サイレント更新�
 | ReBAC 関係タプル | 関係タプル管理。一括インポート / エクスポート、オブジェクト単位の逆引き照会 |
 | 動的グループ | ルールエンジン駆動のユーザーグループ。ルール評価に応じてメンバーが自動的に出入り |
 | 接続アプリ | OIDC / OAuth2 クライアント（接続アプリ）の登録と管理 |
+| ユーザー拡張属性 | sys_users の JSON 属性カラム。管理画面 / API で読み書きし、アプリは必要に応じて参照（Auth0 user_metadata 相当） |
+| 自分の認可アプリ | ユーザーがサードパーティアプリへの認可を自己照会・取り消し（consent 基盤） |
+| ソフトデリートごみ箱 | ユーザー / ロール / テナント / アプリを集中ごみ箱で復元・完全削除。部分ユニーク索引で同名再構築の衝突を防止 |
 
 ### ディレクトリと同期
 
@@ -216,6 +228,9 @@ SPA は `@go-wind-iam/iam-sdk`（認可コード + PKCE、サイレント更新�
 | 辞書 / 言語 / API | データ辞書（大分類 + 小分類）、多言語管理、API 台帳管理 |
 | 個人センター | 個人プロフィールと認証情報管理、パスワード変更 |
 | コンソールポータル | ナビゲーションメニュー、権限コード、初期コンテキストの一括配信 |
+| Terraform プロバイダー | terraform-provider-gowind：gowind_application リソースとデータソース（client_id はサーバー発行、secret は一度だけ state に保存、client_id で import） |
+| 監視アラート | 指標アラートルール（定期スキャン）をメール / SMS / Webhook / サイト内メッセージの 4 チャネルへ配信。配信台帳を照会可能 |
+| OIDC 統合デバッガー | アプリ単位のデバッグドロワー：サーバーが実プロトコルチェーン（コード発行 → トークン交換 → userinfo → クレーム デコード）をタイムライン表示 |
 
 ---
 
@@ -236,6 +251,7 @@ SPA は `@go-wind-iam/iam-sdk`（認可コード + PKCE、サイレント更新�
 | [project_structure.md](./docs/project_structure.md) | プロジェクト構造：位置づけ、接縫境界、リポジトリ構成、データモデル、ロードマップ |
 | [backend/AGENTS.md](./backend/AGENTS.md) | バックエンド規約：レイヤリング、契約パイプライン、CRUD 手順、コミット前チェック |
 | [sdk/README.md](./sdk/README.md) | SDK 規約：各言語の選定、共通契約、接続の概観 |
+| [terraform-provider-gowind/README.md](./terraform-provider-gowind/README.md) | Terraform プロバイダー：GoWind 接続アプリのコード化（リソース / データソース / 使用例） |
 
 ## スクリーンショット
 
@@ -266,9 +282,13 @@ SPA は `@go-wind-iam/iam-sdk`（認可コード + PKCE、サイレント更新�
 
 P0–P8 は提供済み（2 サービス骨格、RBAC + OPA、OIDC プロバイダー、リフレッシュ
 ローテーション + TOTP、両 SDK、バックチャネルログアウト、コンソールおよび通知・
-監査ドメイン）。その後、WebAuthn/Passkey、SAML 2.0 SP / OAuth2 フェデレーションログイン、
-SCIM 2.0 インバウンドとアウトバウンド供給、LDAP ディレクトリ同期、ABAC 条件絞り込み /
-ReBAC タプル、ログインリスク評価、ホワイトラベル、JIT 特権有効化を追加。計画中：CAS、
+監査ドメイン）。その後、WebAuthn/Passkey（ユーザー名不要の Passkey ファーストログインを
+含む）、SAML 2.0 SP / OAuth2 フェデレーションログイン（ソーシャル設定 + HRD）、SCIM 2.0
+インバウンドとアウトバウンド供給、LDAP ディレクトリ同期、ABAC 条件絞り込み / ReBAC タプル、
+ログインリスク評価、ホワイトラベル、JIT 特権有効化、ソフトデリートごみ箱、監視アラート、
+OTP 検証コードログイン（メール / 携帯）、M2M トークン / イントロスペクション / カスタム
+クレーム、デバイスフロー（RFC 8628）、SAML IdP（対外）、動的クライアント登録
+（RFC 7591/7592）、Terraform プロバイダー（terraform-provider-gowind）を追加。計画中：CAS、
 Feishu/DingTalk/WeCom ディレクトリ Connector、デバイスフィンガープリント——いずれも
 既存の拡張ポイント上に実装します。詳細は [docs/README.md](./docs/README.md)。
 

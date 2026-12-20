@@ -104,6 +104,19 @@ func (a *Authorizer) ResetPolicies(ctx context.Context) error {
 		return err
 	}
 
+	// 路径模板规范化：运行时 mux 模板用 proto 字段名（{user_id}），
+	// OpenAPI→sys_apis 策略快照链用 json_name（{userId}），两种拼写并存
+	// 会让逐字匹配恒不命中——装载前统一折算成 snake_case。
+	// 关系元组不走 path 语义，跳过。
+	for subject, apis := range result {
+		if subject == ZanzibarTuplesKey {
+			continue
+		}
+		for i := range apis {
+			apis[i].Path = CanonicalizePathTemplate(apis[i].Path)
+		}
+	}
+
 	// ABAC 条件索引：每次重载策略时随 Provider 结果重建（携带各策略的
 	// cache_ttl,供包装层的结果缓存使用）。
 	conds := NewConditionIndex()

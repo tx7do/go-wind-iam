@@ -30,7 +30,9 @@ func processAuthz(
 	var htr *http.Transport
 	var ok bool
 	if htr, ok = tr.(*http.Transport); ok {
-		path = authzEngine.Resource(htr.PathTemplate())
+		// 与策略快照装载侧同形：mux 模板的 {param} 统一折算 snake_case
+		// （历史路由 proto 字段名/OpenAPI json_name 拼写并存，见 authorizer.CanonicalizePathTemplate）。
+		path = authzEngine.Resource(authorizer.CanonicalizePathTemplate(htr.PathTemplate()))
 		action = authzEngine.Action(htr.Request().Method)
 	}
 

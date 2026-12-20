@@ -31,6 +31,7 @@ func NewProtocolServer(
 	ctx *bootstrap.Context,
 	oidcService *service.OidcService,
 	brandingService *service.BrandingService,
+	samlIdpService *service.SamlIdpService,
 ) *kratoshttp.Server {
 	cfg := ctx.GetConfig()
 
@@ -59,6 +60,33 @@ func NewProtocolServer(
 	}
 
 	r := srv.Route("/")
+
+	// ── SAML IdP（对外;协议端点,登录回环见 handleLogin 的 saml_sso 分支）──
+	r.GET("saml/v2/metadata", func(ctx kratoshttp.Context) error {
+		raw, err := samlIdpService.MetadataXML()
+		if err != nil {
+			oidcLib.WriteError(ctx.Response(), oidcLib.NewProtocolError(oidcLib.ErrServerError, "metadata failed", 500))
+			return nil
+		}
+		ctx.Response().Header().Set("Content-Type", "application/samlmetadata+xml")
+		ctx.Response().Header().Set("Cache-Control", "public, max-age=3600")
+		_, _ = ctx.Response().Write(raw)
+		return nil
+	})
+	r.GET("saml/v2/sso", func(ctx kratoshttp.Context) error {
+		samlIdpService.NewIdPHandler().ServeSSO(ctx.Response(), ctx.Request())
+		return nil
+	})
+	r.POST("saml/v2/sso", func(ctx kratoshttp.Context) error {
+		// POST binding：kratos 的 Form() 惰性读体，这里 CrewJam 直接读 r.PostForm；
+		// 先解析表单再交给 IdP。
+		if err := ctx.Request().ParseForm(); err != nil {
+			oidcLib.WriteError(ctx.Response(), oidcLib.NewProtocolError(oidcLib.ErrInvalidRequest, "bad form", 400))
+			return nil
+		}
+		samlIdpService.NewIdPHandler().ServeSSO(ctx.Response(), ctx.Request())
+		return nil
+	})
 
 	// ── Discovery / JWKS ──
 	r.GET(strings.TrimPrefix(oidcLib.PathDiscovery, "/"), func(ctx kratoshttp.Context) error {
@@ -432,9 +460,9 @@ func handleLogin(ctx kratoshttp.Context, oidcService *service.OidcService, brand
 		return ctx.Form().Get(key)
 	}
 
-	// ── Device Flow 批准链(RFC 8628 §3.3):设备批准页无会话时 302 到本登录页,
-	// 查询串只有 user_code(无 client_id/redirect_uri 授权链参数)——登录成功
-	// 直接回设备批准页,不走 authorize 发码链。
+	// ── Device Flow 批准链(RFC 8628 §3.3)/SAML IdP 登录回环:两条「无 authorize
+	// 参数、登录成功后回原端点续走」的链路共用本前置分支。
+	// user_code: 登录成功回设备批准页;saml_sso=1: 登录成功回 /saml/v2/sso。
 	if uc := getParam("user_code"); uc != "" {
 		username := ctx.Form().Get("username")
 		password := ctx.Form().Get("password")
@@ -472,6 +500,49 @@ func handleLogin(ctx kratoshttp.Context, oidcService *service.OidcService, brand
 			SameSite: nethttp.SameSiteLaxMode,
 		})
 		ctx.Response().Header().Set("Location", oidcLib.PathDevice+"?user_code="+url.QueryEscape(uc))
+		ctx.Response().WriteHeader(nethttp.StatusFound)
+		return nil
+	}
+
+	// ── SAML IdP 登录回环:无会话访问 /saml/v2/sso 时 302 到登录页并带
+	// saml_sso=1 标记,查询串(SAMLRequest/RelayState/Sig…)原样接力;登录成功
+	// 种 OIDC 会话后直接回 SSO 端点续走断言签发,不走 authorize 发码链。
+	if getParam("saml_sso") == "1" {
+		username := ctx.Form().Get("username")
+		password := ctx.Form().Get("password")
+		mfaCode := ctx.Form().Get("mfa_code")
+
+		userID, mfaRequired, lerr := oidcService.VerifyLoginForm(ctx, username, password, mfaCode)
+		if lerr != nil {
+			const msg = "用户名、密码或动态码错误，或账号无权访问"
+			if mfaCode != "" {
+				return renderMfaLoginPage(ctx, brandingService, ensureMfaParam(ctx.Request().URL.RawQuery, true), username, password, msg)
+			}
+			return renderLoginPage(ctx, brandingService, ctx.Request().URL.RawQuery, msg)
+		}
+		if mfaRequired {
+			return renderMfaLoginPage(ctx, brandingService, ensureMfaParam(ctx.Request().URL.RawQuery, true), username, password, "")
+		}
+
+		sid, serr := oidcService.CreateSession(ctx, userID, 0, username, service.SessionMeta{
+			UserAgent:  ctx.Request().Header.Get("User-Agent"),
+			IP:         clientIP(ctx),
+			AuthMethod: authMethodLabel(mfaCode != ""),
+		})
+		if serr != nil {
+			oidcLib.WriteError(ctx.Response(), oidcLib.NewProtocolError(oidcLib.ErrServerError, "create session failed", nethttp.StatusInternalServerError))
+			return nil
+		}
+		nethttp.SetCookie(ctx.Response(), &nethttp.Cookie{
+			Name:     sessionCookieName,
+			Value:    sid,
+			Path:     "/",
+			MaxAge:   int((8 * time.Hour).Seconds()),
+			HttpOnly: true,
+			Secure:   cookieSecure(),
+			SameSite: nethttp.SameSiteLaxMode,
+		})
+		ctx.Response().Header().Set("Location", "/saml/v2/sso?"+ctx.Request().URL.RawQuery)
 		ctx.Response().WriteHeader(nethttp.StatusFound)
 		return nil
 	}

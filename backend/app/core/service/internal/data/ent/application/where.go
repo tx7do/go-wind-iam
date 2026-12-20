@@ -134,6 +134,11 @@ func CustomClaimsJSON(v string) predicate.Application {
 	return predicate.Application(sql.FieldEQ(FieldCustomClaimsJSON, v))
 }
 
+// SamlConfigJSON applies equality check predicate on the "saml_config_json" field. It's identical to SamlConfigJSONEQ.
+func SamlConfigJSON(v string) predicate.Application {
+	return predicate.Application(sql.FieldEQ(FieldSamlConfigJSON, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Application {
 	return predicate.Application(sql.FieldEQ(FieldCreatedAt, v))
@@ -1107,6 +1112,81 @@ func CustomClaimsJSONEqualFold(v string) predicate.Application {
 // CustomClaimsJSONContainsFold applies the ContainsFold predicate on the "custom_claims_json" field.
 func CustomClaimsJSONContainsFold(v string) predicate.Application {
 	return predicate.Application(sql.FieldContainsFold(FieldCustomClaimsJSON, v))
+}
+
+// SamlConfigJSONEQ applies the EQ predicate on the "saml_config_json" field.
+func SamlConfigJSONEQ(v string) predicate.Application {
+	return predicate.Application(sql.FieldEQ(FieldSamlConfigJSON, v))
+}
+
+// SamlConfigJSONNEQ applies the NEQ predicate on the "saml_config_json" field.
+func SamlConfigJSONNEQ(v string) predicate.Application {
+	return predicate.Application(sql.FieldNEQ(FieldSamlConfigJSON, v))
+}
+
+// SamlConfigJSONIn applies the In predicate on the "saml_config_json" field.
+func SamlConfigJSONIn(vs ...string) predicate.Application {
+	return predicate.Application(sql.FieldIn(FieldSamlConfigJSON, vs...))
+}
+
+// SamlConfigJSONNotIn applies the NotIn predicate on the "saml_config_json" field.
+func SamlConfigJSONNotIn(vs ...string) predicate.Application {
+	return predicate.Application(sql.FieldNotIn(FieldSamlConfigJSON, vs...))
+}
+
+// SamlConfigJSONGT applies the GT predicate on the "saml_config_json" field.
+func SamlConfigJSONGT(v string) predicate.Application {
+	return predicate.Application(sql.FieldGT(FieldSamlConfigJSON, v))
+}
+
+// SamlConfigJSONGTE applies the GTE predicate on the "saml_config_json" field.
+func SamlConfigJSONGTE(v string) predicate.Application {
+	return predicate.Application(sql.FieldGTE(FieldSamlConfigJSON, v))
+}
+
+// SamlConfigJSONLT applies the LT predicate on the "saml_config_json" field.
+func SamlConfigJSONLT(v string) predicate.Application {
+	return predicate.Application(sql.FieldLT(FieldSamlConfigJSON, v))
+}
+
+// SamlConfigJSONLTE applies the LTE predicate on the "saml_config_json" field.
+func SamlConfigJSONLTE(v string) predicate.Application {
+	return predicate.Application(sql.FieldLTE(FieldSamlConfigJSON, v))
+}
+
+// SamlConfigJSONContains applies the Contains predicate on the "saml_config_json" field.
+func SamlConfigJSONContains(v string) predicate.Application {
+	return predicate.Application(sql.FieldContains(FieldSamlConfigJSON, v))
+}
+
+// SamlConfigJSONHasPrefix applies the HasPrefix predicate on the "saml_config_json" field.
+func SamlConfigJSONHasPrefix(v string) predicate.Application {
+	return predicate.Application(sql.FieldHasPrefix(FieldSamlConfigJSON, v))
+}
+
+// SamlConfigJSONHasSuffix applies the HasSuffix predicate on the "saml_config_json" field.
+func SamlConfigJSONHasSuffix(v string) predicate.Application {
+	return predicate.Application(sql.FieldHasSuffix(FieldSamlConfigJSON, v))
+}
+
+// SamlConfigJSONIsNil applies the IsNil predicate on the "saml_config_json" field.
+func SamlConfigJSONIsNil() predicate.Application {
+	return predicate.Application(sql.FieldIsNull(FieldSamlConfigJSON))
+}
+
+// SamlConfigJSONNotNil applies the NotNil predicate on the "saml_config_json" field.
+func SamlConfigJSONNotNil() predicate.Application {
+	return predicate.Application(sql.FieldNotNull(FieldSamlConfigJSON))
+}
+
+// SamlConfigJSONEqualFold applies the EqualFold predicate on the "saml_config_json" field.
+func SamlConfigJSONEqualFold(v string) predicate.Application {
+	return predicate.Application(sql.FieldEqualFold(FieldSamlConfigJSON, v))
+}
+
+// SamlConfigJSONContainsFold applies the ContainsFold predicate on the "saml_config_json" field.
+func SamlConfigJSONContainsFold(v string) predicate.Application {
+	return predicate.Application(sql.FieldContainsFold(FieldSamlConfigJSON, v))
 }
 
 // And groups predicates with the AND operator between them.

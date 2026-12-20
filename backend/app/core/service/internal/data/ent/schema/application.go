@@ -84,6 +84,11 @@ func (Application) Fields() []ent.Field {
 			Optional().
 			Nillable(),
 
+		field.Text("saml_config_json").
+			Comment("SAML SP 配置(JSON object 文本;spEntityId/acsUrl/nameIdFormat;本系统作为 SAML IdP 对该 SP 签发断言)").
+			Optional().
+			Nillable(),
+
 	}
 }
 

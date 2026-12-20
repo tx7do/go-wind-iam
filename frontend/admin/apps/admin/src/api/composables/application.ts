@@ -1,8 +1,8 @@
 import type {
   applicationservicev1_CreateApplicationRequest,
+  applicationservicev1_CreateApplicationResponse,
   applicationservicev1_DebugOidcFlowRequest,
   applicationservicev1_DebugOidcFlowResponse,
-  applicationservicev1_CreateApplicationResponse,
   applicationservicev1_DeleteApplicationRequest,
   applicationservicev1_ListApplicationResponse,
   applicationservicev1_ResetClientSecretRequest,
@@ -111,10 +111,13 @@ export function useResetClientSecret(
 }
 
 // 预置授权类型 / scope 候选（列表允许自定义追加，proto 是自由字符串数组）
+// saml：标记本应用为 SAML SP（配合 samlConfigJson 使用，非 OAuth grant）
 export const APPLICATION_GRANT_TYPES = [
   'authorization_code',
   'refresh_token',
   'client_credentials',
+  'device_code',
+  'saml',
 ] as const;
 
 export const APPLICATION_SCOPES = [

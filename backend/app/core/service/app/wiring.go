@@ -390,7 +390,17 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		dynamicGroupService, privilegeElevationService, directorySyncService, monitorAlertService, periodicStore)
 
 	brandingService := service.NewBrandingService(ctx, tenantRepo)
-	protocolServer := server.NewProtocolServer(ctx, oidcService, brandingService)
+
+	// 对外 SAML IdP：签名私钥复用 OIDC JWT 签名密钥（同一 PEM），证书未配置时
+	// 从该私钥自签派生；应用行 saml_config_json 注册 SP。
+	samlIdpService, samlIdpErr := service.NewSamlIdpService(
+		ctx.NewLoggerHelper("saml-idp/core-service"),
+		oidcService, applicationRepo, issuer, signingKeyPEM, nil)
+	if samlIdpErr != nil {
+		rollback()
+		return nil, nil, samlIdpErr
+	}
+	protocolServer := server.NewProtocolServer(ctx, oidcService, brandingService, samlIdpService)
 
 	// 健康/指标端点（/healthz /readyz /metrics）：挂在协议端口的手写路由上，
 	// 不依赖认证，供 K8s 探针与 Prometheus 抓取。

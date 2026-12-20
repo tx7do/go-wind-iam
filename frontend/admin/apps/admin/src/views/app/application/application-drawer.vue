@@ -43,9 +43,19 @@ const form = reactive({
   scopes: ['openid'] as string[],
   backchannelLogoutUri: '',
   customClaimsJson: '' as string,
+  samlConfigJson: '' as string,
   status: 'ON',
   remark: '',
 });
+
+/** 是否 SAML SP 应用（授权类型含 saml 标记时展示 SAML 配置段） */
+const isSamlApp = computed(() => form.grantTypes.includes('saml'));
+
+// JSON 占位串放 script（模板里字符串字面量 v-bind 会撞 vue/no-useless-v-bind
+// 与 vue/html-quotes 的双规则夹击）
+const customClaimsPlaceholder = '{ "dept": "platform", "tier": 3 }';
+const samlConfigPlaceholder =
+  '{ "spEntityId": "demo-sp", "acsUrl": "https://app.example.com/saml/acs" }';
 
 const title = computed(() =>
   createMode.value
@@ -122,6 +132,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
           r && data?.create === false ? [...(r.scopes ?? [])] : ['openid'],
         backchannelLogoutUri: r?.backchannelLogoutUri ?? '',
         customClaimsJson: r?.customClaimsJson ?? '',
+        samlConfigJson: r?.samlConfigJson ?? '',
         status: r?.status ?? 'ON',
         remark: r?.remark ?? '',
       });
@@ -154,6 +165,26 @@ function validate(): boolean {
       return false;
     }
   }
+  if (isSamlApp.value) {
+    // SAML SP 配置：spEntityId 与 acsUrl 必填，格式校验
+    const sc = form.samlConfigJson.trim();
+    if (!sc) {
+      message.error($t('page.application.samlRequired'));
+      return false;
+    }
+    try {
+      const parsed = JSON.parse(sc);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('not an object');
+      }
+      if (!parsed.spEntityId || !parsed.acsUrl) {
+        throw new Error('missing fields');
+      }
+    } catch {
+      message.error($t('page.application.samlInvalid'));
+      return false;
+    }
+  }
   return true;
 }
 
@@ -168,6 +199,9 @@ async function handleSave() {
     scopes: form.scopes,
     backchannelLogoutUri: form.backchannelLogoutUri,
     customClaimsJson: form.customClaimsJson.trim() || undefined,
+    samlConfigJson: isSamlApp.value
+      ? form.samlConfigJson.trim() || undefined
+      : undefined,
     status: form.status,
     remark: form.remark,
   };
@@ -193,6 +227,8 @@ async function handleSave() {
           'grantTypes',
           'scopes',
           'backchannelLogoutUri',
+          'customClaimsJson',
+          'samlConfigJson',
           'status',
           'remark',
         ]),
@@ -309,9 +345,31 @@ async function handleSave() {
         >
           <a-textarea
             v-model:value="form.customClaimsJson"
-            :placeholder="'{ &quot;dept&quot;: &quot;platform&quot;, &quot;tier&quot;: 3 }'"
+            :placeholder="customClaimsPlaceholder"
             :rows="3"
           />
+        </a-form-item>
+
+        <!-- SAML SP 配置：授权类型勾选 saml 标记时出现（本系统作为 IdP 对该 SP 签发断言） -->
+        <a-form-item
+          v-if="isSamlApp"
+          :help="$t('page.application.samlHint')"
+          :label="$t('page.application.samlConfig')"
+        >
+          <a-textarea
+            v-model:value="form.samlConfigJson"
+            :placeholder="samlConfigPlaceholder"
+            :rows="4"
+          />
+          <div
+            v-if="!createMode && issuerBase.trim()"
+            class="text-muted-foreground mt-1 text-xs"
+          >
+            IdP 元数据:
+            <code class="font-mono">
+              {{ issuerBase.trim().replace(/\/+$/, '') }}/saml/v2/metadata
+            </code>
+          </div>
         </a-form-item>
 
         <a-form-item :label="$t('ui.table.status')">
@@ -341,7 +399,9 @@ async function handleSave() {
             >
               <a-input
                 :value="issuerBase"
-                :placeholder="$t('page.application.integration.issuerPlaceholder')"
+                :placeholder="
+                  $t('page.application.integration.issuerPlaceholder')
+                "
                 @change="(e: any) => onIssuerInput(e.target.value)"
               />
             </a-form-item>

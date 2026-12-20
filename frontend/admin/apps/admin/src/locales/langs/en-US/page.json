@@ -924,7 +924,9 @@
     "grantTypeDesc": {
       "authorization_code": "Authorization Code (standard web / mobile flow)",
       "refresh_token": "Refresh Token (renew access_token)",
-      "client_credentials": "Client Credentials (server-to-server)"
+      "client_credentials": "Client Credentials (server-to-server)",
+      "device_code": "Device flow RFC 8628 (smart TV / CLI / input-constrained devices)",
+      "saml": "SAML SP marker (this system acts as SAML IdP issuing assertions, see SAML config below)"
     },
     "scopes": "Requestable Scopes",
     "scopesHint": "Always include openid; add others as needed. Custom scopes allowed",
@@ -990,6 +992,10 @@
     },
     "customClaims": "Custom Claims (JSON)",
     "customClaimsHint": "Merged into the id_token / access_token issued to this app (protocol-reserved keys are not overridden); leave empty to disable",
+    "samlConfig": "SAML SP Config",
+    "samlHint": "JSON object: spEntityId (must match the SP AuthnRequest Issuer) and acsUrl (assertion consumer URL) are required; nameIdFormat optional. IdP metadata: {issuer}/saml/v2/metadata",
+    "samlRequired": "Marked as SAML SP — fill in the SAML config",
+    "samlInvalid": "SAML config must be a valid JSON object containing spEntityId and acsUrl",
     "invalidClaimsJson": "Custom claims must be a valid JSON object"
   },
   "session": {

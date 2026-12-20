@@ -104,6 +104,11 @@ message Application {
     (gnostic.openapi.v3.property) = {description: "自定义 claims 注入(JSON object 文本;键值对并入该应用的 id_token/access_token,协议保留键不覆盖)"}
   ];  // 自定义 claims
 
+  optional string saml_config_json = 16 [
+    json_name = "samlConfigJson",
+    (gnostic.openapi.v3.property) = {description: "SAML SP 配置(JSON object 文本;spEntityId/acsUrl/nameIdFormat;本系统作为 SAML IdP 对该 SP 签发断言)"}
+  ];  // SAML SP 配置
+
   optional string backchannel_logout_uri = 14 [
     json_name = "backchannelLogoutUri",
     (gnostic.openapi.v3.property) = {description: "Back-Channel Logout 通知地址（用户登出时服务端向此地址 POST logout_token）"}

@@ -940,7 +940,9 @@
     "grantTypeDesc": {
       "authorization_code": "授权码模式（Web / 移动应用标准流程）",
       "refresh_token": "刷新令牌（续期 access_token）",
-      "client_credentials": "客户端凭证（纯服务端 API 调用）"
+      "client_credentials": "客户端凭证（纯服务端 API 调用）",
+      "device_code": "设备授权流 RFC 8628（智能电视 / CLI / 无键盘设备）",
+      "saml": "SAML SP 标记（本系统作为 SAML IdP 对其签发断言，配合下方 SAML 配置）"
     },
     "scopes": "可申请 Scope",
     "scopesHint": "openid 必含，其余按需开放；可输入自定义 scope",
@@ -1006,7 +1008,11 @@
     },
     "customClaims": "自定义 claims（JSON）",
     "customClaimsHint": "键值对并入该应用签发的 id_token / access_token（协议保留键不覆盖）；留空不注入",
-    "invalidClaimsJson": "自定义 claims 必须是合法的 JSON 对象"
+    "invalidClaimsJson": "自定义 claims 必须是合法的 JSON 对象",
+    "samlConfig": "SAML SP 配置",
+    "samlHint": "JSON object：spEntityId（SP 实体 ID，与 SP 的 AuthnRequest Issuer 一致）与 acsUrl（断言消费地址）必填；nameIdFormat 可省略。IdP 元数据地址：{issuer}/saml/v2/metadata",
+    "samlRequired": "已标记为 SAML SP，请填写 SAML 配置",
+    "samlInvalid": "SAML 配置必须是合法 JSON 对象且包含 spEntityId 与 acsUrl"
   },
   "session": {
     "moduleName": "会话管理",

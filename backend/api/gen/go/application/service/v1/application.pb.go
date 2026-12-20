@@ -43,6 +43,7 @@ type Application struct {
 	Description          *string                `protobuf:"bytes,11,opt,name=description,proto3,oneof" json:"description,omitempty"`                                                 // 描述
 	Status               *string                `protobuf:"bytes,12,opt,name=status,proto3,oneof" json:"status,omitempty"`                                                           // 状态
 	CustomClaimsJson     *string                `protobuf:"bytes,15,opt,name=custom_claims_json,json=customClaimsJson,proto3,oneof" json:"custom_claims_json,omitempty"`             // 自定义 claims
+	SamlConfigJson       *string                `protobuf:"bytes,16,opt,name=saml_config_json,json=samlConfigJson,proto3,oneof" json:"saml_config_json,omitempty"`                   // SAML SP 配置
 	BackchannelLogoutUri *string                `protobuf:"bytes,14,opt,name=backchannel_logout_uri,json=backchannelLogoutUri,proto3,oneof" json:"backchannel_logout_uri,omitempty"` // 登出通知地址
 	Remark               *string                `protobuf:"bytes,13,opt,name=remark,proto3,oneof" json:"remark,omitempty"`                                                           // 备注
 	CreatedBy            *int64                 `protobuf:"varint,100,opt,name=created_by,json=createdBy,proto3,oneof" json:"created_by,omitempty"`                                  // 创建者ID
@@ -171,6 +172,13 @@ func (x *Application) GetStatus() string {
 func (x *Application) GetCustomClaimsJson() string {
 	if x != nil && x.CustomClaimsJson != nil {
 		return *x.CustomClaimsJson
+	}
+	return ""
+}
+
+func (x *Application) GetSamlConfigJson() string {
+	if x != nil && x.SamlConfigJson != nil {
+		return *x.SamlConfigJson
 	}
 	return ""
 }
@@ -942,7 +950,7 @@ var File_application_service_v1_application_proto protoreflect.FileDescriptor
 
 const file_application_service_v1_application_proto_rawDesc = "" +
 	"\n" +
-	"(application/service/v1/application.proto\x12\x16application.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1epagination/v1/pagination.proto\"\xea\r\n" +
+	"(application/service/v1/application.proto\x12\x16application.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1epagination/v1/pagination.proto\"\xa8\x0f\n" +
 	"\vApplication\x12#\n" +
 	"\x02id\x18\x01 \x01(\x03B\x0e\xbaG\v\x92\x02\b应用IDH\x00R\x02id\x88\x01\x01\x12G\n" +
 	"\ttenant_id\x18\x02 \x01(\x03B%\xbaG\"\x92\x02\x1f归属租户ID（0=平台级）H\x01R\btenantId\x88\x01\x01\x128\n" +
@@ -960,20 +968,21 @@ const file_application_service_v1_application_proto_rawDesc = "" +
 	"应用LogoH\x06R\alogoUrl\x88\x01\x01\x129\n" +
 	"\vdescription\x18\v \x01(\tB\x12\xbaG\x0f\x92\x02\f应用描述H\aR\vdescription\x88\x01\x01\x125\n" +
 	"\x06status\x18\f \x01(\tB\x18\xbaG\x15\x92\x02\x12状态（ON/OFF）H\bR\x06status\x88\x01\x01\x12\xaf\x01\n" +
-	"\x12custom_claims_json\x18\x0f \x01(\tB|\xbaGy\x92\x02v自定义 claims 注入(JSON object 文本;键值对并入该应用的 id_token/access_token,协议保留键不覆盖)H\tR\x10customClaimsJson\x88\x01\x01\x12\x9d\x01\n" +
-	"\x16backchannel_logout_uri\x18\x0e \x01(\tBb\xbaG_\x92\x02\\Back-Channel Logout 通知地址（用户登出时服务端向此地址 POST logout_token）H\n" +
-	"R\x14backchannelLogoutUri\x88\x01\x01\x12)\n" +
-	"\x06remark\x18\r \x01(\tB\f\xbaG\t\x92\x02\x06备注H\vR\x06remark\x88\x01\x01\x125\n" +
+	"\x12custom_claims_json\x18\x0f \x01(\tB|\xbaGy\x92\x02v自定义 claims 注入(JSON object 文本;键值对并入该应用的 id_token/access_token,协议保留键不覆盖)H\tR\x10customClaimsJson\x88\x01\x01\x12\xa6\x01\n" +
+	"\x10saml_config_json\x18\x10 \x01(\tBw\xbaGt\x92\x02qSAML SP 配置(JSON object 文本;spEntityId/acsUrl/nameIdFormat;本系统作为 SAML IdP 对该 SP 签发断言)H\n" +
+	"R\x0esamlConfigJson\x88\x01\x01\x12\x9d\x01\n" +
+	"\x16backchannel_logout_uri\x18\x0e \x01(\tBb\xbaG_\x92\x02\\Back-Channel Logout 通知地址（用户登出时服务端向此地址 POST logout_token）H\vR\x14backchannelLogoutUri\x88\x01\x01\x12)\n" +
+	"\x06remark\x18\r \x01(\tB\f\xbaG\t\x92\x02\x06备注H\fR\x06remark\x88\x01\x01\x125\n" +
 	"\n" +
-	"created_by\x18d \x01(\x03B\x11\xbaG\x0e\x92\x02\v创建者IDH\fR\tcreatedBy\x88\x01\x01\x125\n" +
+	"created_by\x18d \x01(\x03B\x11\xbaG\x0e\x92\x02\v创建者IDH\rR\tcreatedBy\x88\x01\x01\x125\n" +
 	"\n" +
-	"updated_by\x18e \x01(\x03B\x11\xbaG\x0e\x92\x02\v更新者IDH\rR\tupdatedBy\x88\x01\x01\x12S\n" +
+	"updated_by\x18e \x01(\x03B\x11\xbaG\x0e\x92\x02\v更新者IDH\x0eR\tupdatedBy\x88\x01\x01\x12S\n" +
 	"\n" +
-	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\x0eR\tcreatedAt\x88\x01\x01\x12S\n" +
+	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\x0fR\tcreatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\x0fR\tupdatedAt\x88\x01\x01\x12S\n" +
+	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\x10R\tupdatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x10R\tdeletedAt\x88\x01\x01B\x05\n" +
+	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x11R\tdeletedAt\x88\x01\x01B\x05\n" +
 	"\x03_idB\f\n" +
 	"\n" +
 	"_tenant_idB\x0e\n" +
@@ -985,7 +994,8 @@ const file_application_service_v1_application_proto_rawDesc = "" +
 	"\t_logo_urlB\x0e\n" +
 	"\f_descriptionB\t\n" +
 	"\a_statusB\x15\n" +
-	"\x13_custom_claims_jsonB\x19\n" +
+	"\x13_custom_claims_jsonB\x13\n" +
+	"\x11_saml_config_jsonB\x19\n" +
 	"\x17_backchannel_logout_uriB\t\n" +
 	"\a_remarkB\r\n" +
 	"\v_created_byB\r\n" +

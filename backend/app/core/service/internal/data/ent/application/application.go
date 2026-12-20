@@ -50,6 +50,8 @@ const (
 	FieldStatus = "status"
 	// FieldCustomClaimsJSON holds the string denoting the custom_claims_json field in the database.
 	FieldCustomClaimsJSON = "custom_claims_json"
+	// FieldSamlConfigJSON holds the string denoting the saml_config_json field in the database.
+	FieldSamlConfigJSON = "saml_config_json"
 	// Table holds the table name of the application in the database.
 	Table = "iam_applications"
 )
@@ -76,6 +78,7 @@ var Columns = []string{
 	FieldDescription,
 	FieldStatus,
 	FieldCustomClaimsJSON,
+	FieldSamlConfigJSON,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -195,4 +198,9 @@ func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 // ByCustomClaimsJSON orders the results by the custom_claims_json field.
 func ByCustomClaimsJSON(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCustomClaimsJSON, opts...).ToFunc()
+}
+
+// BySamlConfigJSON orders the results by the saml_config_json field.
+func BySamlConfigJSON(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSamlConfigJSON, opts...).ToFunc()
 }

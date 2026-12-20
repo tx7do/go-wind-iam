@@ -364,6 +364,26 @@ func (_u *ApplicationUpdate) ClearCustomClaimsJSON() *ApplicationUpdate {
 	return _u
 }
 
+// SetSamlConfigJSON sets the "saml_config_json" field.
+func (_u *ApplicationUpdate) SetSamlConfigJSON(v string) *ApplicationUpdate {
+	_u.mutation.SetSamlConfigJSON(v)
+	return _u
+}
+
+// SetNillableSamlConfigJSON sets the "saml_config_json" field if the given value is not nil.
+func (_u *ApplicationUpdate) SetNillableSamlConfigJSON(v *string) *ApplicationUpdate {
+	if v != nil {
+		_u.SetSamlConfigJSON(*v)
+	}
+	return _u
+}
+
+// ClearSamlConfigJSON clears the value of the "saml_config_json" field.
+func (_u *ApplicationUpdate) ClearSamlConfigJSON() *ApplicationUpdate {
+	_u.mutation.ClearSamlConfigJSON()
+	return _u
+}
+
 // Mutation returns the ApplicationMutation object of the builder.
 func (_u *ApplicationUpdate) Mutation() *ApplicationMutation {
 	return _u.mutation
@@ -542,6 +562,12 @@ func (_u *ApplicationUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if _u.mutation.CustomClaimsJSONCleared() {
 		_spec.ClearField(application.FieldCustomClaimsJSON, field.TypeString)
+	}
+	if value, ok := _u.mutation.SamlConfigJSON(); ok {
+		_spec.SetField(application.FieldSamlConfigJSON, field.TypeString, value)
+	}
+	if _u.mutation.SamlConfigJSONCleared() {
+		_spec.ClearField(application.FieldSamlConfigJSON, field.TypeString)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -899,6 +925,26 @@ func (_u *ApplicationUpdateOne) ClearCustomClaimsJSON() *ApplicationUpdateOne {
 	return _u
 }
 
+// SetSamlConfigJSON sets the "saml_config_json" field.
+func (_u *ApplicationUpdateOne) SetSamlConfigJSON(v string) *ApplicationUpdateOne {
+	_u.mutation.SetSamlConfigJSON(v)
+	return _u
+}
+
+// SetNillableSamlConfigJSON sets the "saml_config_json" field if the given value is not nil.
+func (_u *ApplicationUpdateOne) SetNillableSamlConfigJSON(v *string) *ApplicationUpdateOne {
+	if v != nil {
+		_u.SetSamlConfigJSON(*v)
+	}
+	return _u
+}
+
+// ClearSamlConfigJSON clears the value of the "saml_config_json" field.
+func (_u *ApplicationUpdateOne) ClearSamlConfigJSON() *ApplicationUpdateOne {
+	_u.mutation.ClearSamlConfigJSON()
+	return _u
+}
+
 // Mutation returns the ApplicationMutation object of the builder.
 func (_u *ApplicationUpdateOne) Mutation() *ApplicationMutation {
 	return _u.mutation
@@ -1107,6 +1153,12 @@ func (_u *ApplicationUpdateOne) sqlSave(ctx context.Context) (_node *Application
 	}
 	if _u.mutation.CustomClaimsJSONCleared() {
 		_spec.ClearField(application.FieldCustomClaimsJSON, field.TypeString)
+	}
+	if value, ok := _u.mutation.SamlConfigJSON(); ok {
+		_spec.SetField(application.FieldSamlConfigJSON, field.TypeString, value)
+	}
+	if _u.mutation.SamlConfigJSONCleared() {
+		_spec.ClearField(application.FieldSamlConfigJSON, field.TypeString)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Application{config: _u.config}

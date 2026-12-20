@@ -166,6 +166,8 @@ func (x *Application) Redact() string {
 
 	// Safe field: CustomClaimsJson
 
+	// Safe field: SamlConfigJson
+
 	// Safe field: BackchannelLogoutUri
 
 	// Safe field: Remark

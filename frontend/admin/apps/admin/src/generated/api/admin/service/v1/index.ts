@@ -1137,6 +1137,7 @@ export type applicationservicev1_Application = {
   name?: string;
   redirectUris: string[] | undefined;
   remark?: string;
+  samlConfigJson?: string;
   scopes: string[] | undefined;
   status?: string;
   tenantId?: string;
@@ -10772,6 +10773,11 @@ export function createUserServiceClient(
           `email=${encodeURIComponent(request.email.toString())}`,
         );
       }
+      if (request.mobile) {
+        queryParams.push(
+          `mobile=${encodeURIComponent(request.mobile.toString())}`,
+        );
+      }
       if (request.viewMask) {
         queryParams.push(
           `viewMask=${encodeURIComponent(request.viewMask.toString())}`,
@@ -10803,6 +10809,11 @@ export function createUserServiceClient(
       if (request.email) {
         queryParams.push(
           `email=${encodeURIComponent(request.email.toString())}`,
+        );
+      }
+      if (request.mobile) {
+        queryParams.push(
+          `mobile=${encodeURIComponent(request.mobile.toString())}`,
         );
       }
       if (request.viewMask) {
@@ -10950,6 +10961,7 @@ export type identityservicev1_ListUserResponse = {
 export type identityservicev1_GetUserRequest = {
   email?: string;
   id?: string;
+  mobile?: string;
   username?: string;
   viewMask?: wellKnownFieldMask;
 };

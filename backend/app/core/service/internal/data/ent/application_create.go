@@ -248,6 +248,20 @@ func (_c *ApplicationCreate) SetNillableCustomClaimsJSON(v *string) *Application
 	return _c
 }
 
+// SetSamlConfigJSON sets the "saml_config_json" field.
+func (_c *ApplicationCreate) SetSamlConfigJSON(v string) *ApplicationCreate {
+	_c.mutation.SetSamlConfigJSON(v)
+	return _c
+}
+
+// SetNillableSamlConfigJSON sets the "saml_config_json" field if the given value is not nil.
+func (_c *ApplicationCreate) SetNillableSamlConfigJSON(v *string) *ApplicationCreate {
+	if v != nil {
+		_c.SetSamlConfigJSON(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *ApplicationCreate) SetID(v int64) *ApplicationCreate {
 	_c.mutation.SetID(v)
@@ -452,6 +466,10 @@ func (_c *ApplicationCreate) createSpec() (*Application, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.CustomClaimsJSON(); ok {
 		_spec.SetField(application.FieldCustomClaimsJSON, field.TypeString, value)
 		_node.CustomClaimsJSON = &value
+	}
+	if value, ok := _c.mutation.SamlConfigJSON(); ok {
+		_spec.SetField(application.FieldSamlConfigJSON, field.TypeString, value)
+		_node.SamlConfigJSON = &value
 	}
 	return _node, _spec
 }
@@ -802,6 +820,24 @@ func (u *ApplicationUpsert) UpdateCustomClaimsJSON() *ApplicationUpsert {
 // ClearCustomClaimsJSON clears the value of the "custom_claims_json" field.
 func (u *ApplicationUpsert) ClearCustomClaimsJSON() *ApplicationUpsert {
 	u.SetNull(application.FieldCustomClaimsJSON)
+	return u
+}
+
+// SetSamlConfigJSON sets the "saml_config_json" field.
+func (u *ApplicationUpsert) SetSamlConfigJSON(v string) *ApplicationUpsert {
+	u.Set(application.FieldSamlConfigJSON, v)
+	return u
+}
+
+// UpdateSamlConfigJSON sets the "saml_config_json" field to the value that was provided on create.
+func (u *ApplicationUpsert) UpdateSamlConfigJSON() *ApplicationUpsert {
+	u.SetExcluded(application.FieldSamlConfigJSON)
+	return u
+}
+
+// ClearSamlConfigJSON clears the value of the "saml_config_json" field.
+func (u *ApplicationUpsert) ClearSamlConfigJSON() *ApplicationUpsert {
+	u.SetNull(application.FieldSamlConfigJSON)
 	return u
 }
 
@@ -1203,6 +1239,27 @@ func (u *ApplicationUpsertOne) UpdateCustomClaimsJSON() *ApplicationUpsertOne {
 func (u *ApplicationUpsertOne) ClearCustomClaimsJSON() *ApplicationUpsertOne {
 	return u.Update(func(s *ApplicationUpsert) {
 		s.ClearCustomClaimsJSON()
+	})
+}
+
+// SetSamlConfigJSON sets the "saml_config_json" field.
+func (u *ApplicationUpsertOne) SetSamlConfigJSON(v string) *ApplicationUpsertOne {
+	return u.Update(func(s *ApplicationUpsert) {
+		s.SetSamlConfigJSON(v)
+	})
+}
+
+// UpdateSamlConfigJSON sets the "saml_config_json" field to the value that was provided on create.
+func (u *ApplicationUpsertOne) UpdateSamlConfigJSON() *ApplicationUpsertOne {
+	return u.Update(func(s *ApplicationUpsert) {
+		s.UpdateSamlConfigJSON()
+	})
+}
+
+// ClearSamlConfigJSON clears the value of the "saml_config_json" field.
+func (u *ApplicationUpsertOne) ClearSamlConfigJSON() *ApplicationUpsertOne {
+	return u.Update(func(s *ApplicationUpsert) {
+		s.ClearSamlConfigJSON()
 	})
 }
 
@@ -1770,6 +1827,27 @@ func (u *ApplicationUpsertBulk) UpdateCustomClaimsJSON() *ApplicationUpsertBulk 
 func (u *ApplicationUpsertBulk) ClearCustomClaimsJSON() *ApplicationUpsertBulk {
 	return u.Update(func(s *ApplicationUpsert) {
 		s.ClearCustomClaimsJSON()
+	})
+}
+
+// SetSamlConfigJSON sets the "saml_config_json" field.
+func (u *ApplicationUpsertBulk) SetSamlConfigJSON(v string) *ApplicationUpsertBulk {
+	return u.Update(func(s *ApplicationUpsert) {
+		s.SetSamlConfigJSON(v)
+	})
+}
+
+// UpdateSamlConfigJSON sets the "saml_config_json" field to the value that was provided on create.
+func (u *ApplicationUpsertBulk) UpdateSamlConfigJSON() *ApplicationUpsertBulk {
+	return u.Update(func(s *ApplicationUpsert) {
+		s.UpdateSamlConfigJSON()
+	})
+}
+
+// ClearSamlConfigJSON clears the value of the "saml_config_json" field.
+func (u *ApplicationUpsertBulk) ClearSamlConfigJSON() *ApplicationUpsertBulk {
+	return u.Update(func(s *ApplicationUpsert) {
+		s.ClearSamlConfigJSON()
 	})
 }
 

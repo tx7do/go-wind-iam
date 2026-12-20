@@ -3951,6 +3951,7 @@ type ApplicationMutation struct {
 	description            *string
 	status                 *string
 	custom_claims_json     *string
+	saml_config_json       *string
 	clearedFields          map[string]struct{}
 	done                   bool
 	oldValue               func(context.Context) (*Application, error)
@@ -5016,6 +5017,55 @@ func (m *ApplicationMutation) ResetCustomClaimsJSON() {
 	delete(m.clearedFields, application.FieldCustomClaimsJSON)
 }
 
+// SetSamlConfigJSON sets the "saml_config_json" field.
+func (m *ApplicationMutation) SetSamlConfigJSON(s string) {
+	m.saml_config_json = &s
+}
+
+// SamlConfigJSON returns the value of the "saml_config_json" field in the mutation.
+func (m *ApplicationMutation) SamlConfigJSON() (r string, exists bool) {
+	v := m.saml_config_json
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSamlConfigJSON returns the old "saml_config_json" field's value of the Application entity.
+// If the Application object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApplicationMutation) OldSamlConfigJSON(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSamlConfigJSON is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSamlConfigJSON requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSamlConfigJSON: %w", err)
+	}
+	return oldValue.SamlConfigJSON, nil
+}
+
+// ClearSamlConfigJSON clears the value of the "saml_config_json" field.
+func (m *ApplicationMutation) ClearSamlConfigJSON() {
+	m.saml_config_json = nil
+	m.clearedFields[application.FieldSamlConfigJSON] = struct{}{}
+}
+
+// SamlConfigJSONCleared returns if the "saml_config_json" field was cleared in this mutation.
+func (m *ApplicationMutation) SamlConfigJSONCleared() bool {
+	_, ok := m.clearedFields[application.FieldSamlConfigJSON]
+	return ok
+}
+
+// ResetSamlConfigJSON resets all changes to the "saml_config_json" field.
+func (m *ApplicationMutation) ResetSamlConfigJSON() {
+	m.saml_config_json = nil
+	delete(m.clearedFields, application.FieldSamlConfigJSON)
+}
+
 // Where appends a list predicates to the ApplicationMutation builder.
 func (m *ApplicationMutation) Where(ps ...predicate.Application) {
 	m.predicates = append(m.predicates, ps...)
@@ -5050,7 +5100,7 @@ func (m *ApplicationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ApplicationMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 20)
 	if m.created_at != nil {
 		fields = append(fields, application.FieldCreatedAt)
 	}
@@ -5108,6 +5158,9 @@ func (m *ApplicationMutation) Fields() []string {
 	if m.custom_claims_json != nil {
 		fields = append(fields, application.FieldCustomClaimsJSON)
 	}
+	if m.saml_config_json != nil {
+		fields = append(fields, application.FieldSamlConfigJSON)
+	}
 	return fields
 }
 
@@ -5154,6 +5207,8 @@ func (m *ApplicationMutation) Field(name string) (ent.Value, bool) {
 		return m.Status()
 	case application.FieldCustomClaimsJSON:
 		return m.CustomClaimsJSON()
+	case application.FieldSamlConfigJSON:
+		return m.SamlConfigJSON()
 	}
 	return nil, false
 }
@@ -5201,6 +5256,8 @@ func (m *ApplicationMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldStatus(ctx)
 	case application.FieldCustomClaimsJSON:
 		return m.OldCustomClaimsJSON(ctx)
+	case application.FieldSamlConfigJSON:
+		return m.OldSamlConfigJSON(ctx)
 	}
 	return nil, fmt.Errorf("unknown Application field %s", name)
 }
@@ -5343,6 +5400,13 @@ func (m *ApplicationMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetCustomClaimsJSON(v)
 		return nil
+	case application.FieldSamlConfigJSON:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSamlConfigJSON(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Application field %s", name)
 }
@@ -5457,6 +5521,9 @@ func (m *ApplicationMutation) ClearedFields() []string {
 	if m.FieldCleared(application.FieldCustomClaimsJSON) {
 		fields = append(fields, application.FieldCustomClaimsJSON)
 	}
+	if m.FieldCleared(application.FieldSamlConfigJSON) {
+		fields = append(fields, application.FieldSamlConfigJSON)
+	}
 	return fields
 }
 
@@ -5503,6 +5570,9 @@ func (m *ApplicationMutation) ClearField(name string) error {
 		return nil
 	case application.FieldCustomClaimsJSON:
 		m.ClearCustomClaimsJSON()
+		return nil
+	case application.FieldSamlConfigJSON:
+		m.ClearSamlConfigJSON()
 		return nil
 	}
 	return fmt.Errorf("unknown Application nullable field %s", name)
@@ -5568,6 +5638,9 @@ func (m *ApplicationMutation) ResetField(name string) error {
 		return nil
 	case application.FieldCustomClaimsJSON:
 		m.ResetCustomClaimsJSON()
+		return nil
+	case application.FieldSamlConfigJSON:
+		m.ResetSamlConfigJSON()
 		return nil
 	}
 	return fmt.Errorf("unknown Application field %s", name)

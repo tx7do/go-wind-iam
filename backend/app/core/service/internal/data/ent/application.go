@@ -57,7 +57,9 @@ type Application struct {
 	Status *string `json:"status,omitempty"`
 	// 自定义 claims 注入(JSON object 文本;键值对并入该应用的 id_token/access_token,协议保留键不覆盖)
 	CustomClaimsJSON *string `json:"custom_claims_json,omitempty"`
-	selectValues     sql.SelectValues
+	// SAML SP 配置(JSON object 文本;spEntityId/acsUrl/nameIdFormat;本系统作为 SAML IdP 对该 SP 签发断言)
+	SamlConfigJSON *string `json:"saml_config_json,omitempty"`
+	selectValues   sql.SelectValues
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -69,7 +71,7 @@ func (*Application) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case application.FieldID, application.FieldCreatedBy, application.FieldUpdatedBy, application.FieldDeletedBy, application.FieldTenantID:
 			values[i] = new(sql.NullInt64)
-		case application.FieldRemark, application.FieldName, application.FieldClientID, application.FieldClientSecretHash, application.FieldBackchannelLogoutURI, application.FieldLogoURL, application.FieldDescription, application.FieldStatus, application.FieldCustomClaimsJSON:
+		case application.FieldRemark, application.FieldName, application.FieldClientID, application.FieldClientSecretHash, application.FieldBackchannelLogoutURI, application.FieldLogoURL, application.FieldDescription, application.FieldStatus, application.FieldCustomClaimsJSON, application.FieldSamlConfigJSON:
 			values[i] = new(sql.NullString)
 		case application.FieldCreatedAt, application.FieldUpdatedAt, application.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -228,6 +230,13 @@ func (_m *Application) assignValues(columns []string, values []any) error {
 				_m.CustomClaimsJSON = new(string)
 				*_m.CustomClaimsJSON = value.String
 			}
+		case application.FieldSamlConfigJSON:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field saml_config_json", values[i])
+			} else if value.Valid {
+				_m.SamlConfigJSON = new(string)
+				*_m.SamlConfigJSON = value.String
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -346,6 +355,11 @@ func (_m *Application) String() string {
 	builder.WriteString(", ")
 	if v := _m.CustomClaimsJSON; v != nil {
 		builder.WriteString("custom_claims_json=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.SamlConfigJSON; v != nil {
+		builder.WriteString("saml_config_json=")
 		builder.WriteString(*v)
 	}
 	builder.WriteByte(')')

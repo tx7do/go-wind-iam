@@ -252,6 +252,40 @@ const [BaseForm, baseFormApi] = useVbenForm({
         allowClear: true,
       },
     },
+
+    {
+      // 自定义属性：JSON object 文本（proto 侧为 string，直通拷贝入库）
+      component: 'Textarea',
+      fieldName: 'extraAttributes',
+      label: $t('page.user.table.extraAttributes'),
+      componentProps: {
+        placeholder: '{"dept_level": "P5", "tags": ["demo"]}',
+        rows: 3,
+        allowClear: true,
+      },
+      help: $t('page.user.extraAttrs.hint'),
+      rules: z
+        .string()
+        .refine(
+          (val) => {
+            const s = (val ?? '').trim();
+            if (!s) return true; // 空值允许（等价清空）
+            try {
+              const parsed = JSON.parse(s);
+              return (
+                typeof parsed === 'object' &&
+                parsed !== null &&
+                !Array.isArray(parsed)
+              );
+            } catch {
+              return false;
+            }
+          },
+          { message: $t('page.user.extraAttrs.invalid') },
+        )
+        .optional()
+        .or(z.literal('')),
+    },
   ],
 });
 
@@ -277,10 +311,25 @@ const [Drawer, drawerApi] = useVbenDrawer({
       // proto CreateUserRequest.password 是顶层字段，放在 data 里会被后端当成未设置，
       // 用户填写的密码会被静默丢弃走默认密码。
       // 注意 rest 变量不能叫 data，会遮蔽外层抽屉的 data ref
-      const { password, ...userData } = values;
+      const { password, extraAttributes, ...userData } = values;
+
+      // 自定义属性提交规整：空串→null（配合 updateMask 置 NULL 语义）、
+      // 有值则压缩为紧凑 JSON（校验已保证必为合法 object）
+      let normalizedExtra: null | string = null;
+      const trimmed = (extraAttributes ?? '').trim();
+      if (trimmed) {
+        normalizedExtra = JSON.stringify(JSON.parse(trimmed));
+      }
+
       await (data.value?.create
-        ? createUser({ data: userData as any, password })
-        : updateUser({ id: data.value.row.id, values: userData }));
+        ? createUser({
+            data: { ...userData, extraAttributes: normalizedExtra } as any,
+            password,
+          })
+        : updateUser({
+            id: data.value.row.id,
+            values: { ...userData, extraAttributes: normalizedExtra },
+          }));
 
       notification.success({
         message: data.value?.create
@@ -309,6 +358,18 @@ const [Drawer, drawerApi] = useVbenDrawer({
       if (data.value.row !== undefined) {
         if (data.value?.row?.orgUnitId !== undefined) {
           data.value.row.orgUnitId = data.value?.row?.orgUnitId.toString();
+        }
+        // 自定义属性为 JSON 文本，格式化缩进便于编辑
+        if (data.value?.row?.extraAttributes) {
+          try {
+            data.value.row.extraAttributes = JSON.stringify(
+              JSON.parse(data.value.row.extraAttributes),
+              null,
+              2,
+            );
+          } catch {
+            // 非法历史数据原样展示，交给校验规则提示
+          }
         }
         baseFormApi.setValues(data.value?.row);
       }

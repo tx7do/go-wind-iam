@@ -455,6 +455,7 @@ func (r *userRepo) CreateWithTx(ctx context.Context, tx *ent.Tx, data *identityV
 		SetNillableAddress(data.Address).
 		SetNillableDescription(data.Description).
 		SetNillableRemark(data.Remark).
+		SetNillableExtraAttributes(data.ExtraAttributes).
 		SetNillableLastLoginAt(timeutil.TimestamppbToTime(data.LastLoginAt)).
 		SetNillableLockedUntil(timeutil.TimestamppbToTime(data.LockedUntil)).
 		SetNillableLastLoginIP(data.LastLoginIp).
@@ -609,6 +610,7 @@ func (r *userRepo) Update(ctx context.Context, req *identityV1.UpdateUserRequest
 				SetNillableAddress(req.Data.Address).
 				SetNillableDescription(req.Data.Description).
 				SetNillableRemark(req.Data.Remark).
+				SetNillableExtraAttributes(req.Data.ExtraAttributes).
 				SetNillableLastLoginAt(timeutil.TimestamppbToTime(req.Data.LastLoginAt)).
 				SetNillableLockedUntil(timeutil.TimestamppbToTime(req.Data.LockedUntil)).
 				SetNillableLastLoginIP(req.Data.LastLoginIp).

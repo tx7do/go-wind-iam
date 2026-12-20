@@ -46,6 +46,25 @@ const hasAvatar = computed(() => Boolean(data.value?.avatar));
 const emailBound = computed(() => Boolean(data.value?.email));
 const mobileBound = computed(() => Boolean(data.value?.mobile));
 
+/** 自定义属性（管理员维护，本人只读展示）：解析 JSON object 文本为键值对 */
+const extraAttrsEntries = computed<[string, unknown][]>(() => {
+  const raw = (data.value as any)?.extraAttributes;
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(String(raw));
+    if (
+      typeof parsed === 'object' &&
+      parsed !== null &&
+      !Array.isArray(parsed)
+    ) {
+      return Object.entries(parsed);
+    }
+  } catch {
+    // 非法数据不渲染明细
+  }
+  return [];
+});
+
 const [BaseForm, baseFormApi] = useVbenForm({
   showDefaultActions: false,
   commonConfig: {
@@ -289,6 +308,29 @@ reload();
               </div>
               <div class="text-muted-foreground mt-2 text-xs">
                 可在「账号绑定」中修改邮箱（需验证码确认）
+              </div>
+            </div>
+
+            <div
+              v-if="extraAttrsEntries.length > 0"
+              class="contact-status mt-6"
+            >
+              <div class="mb-2 font-medium">
+                {{ $t('page.user.table.extraAttributes') }}
+              </div>
+              <div
+                v-for="[key, value] in extraAttrsEntries"
+                :key="key"
+                class="mt-1 flex flex-wrap items-baseline gap-2 text-sm"
+              >
+                <span class="text-muted-foreground">{{ key }}</span>
+                <span class="min-w-0 break-all">
+                  {{
+                    typeof value === 'object'
+                      ? JSON.stringify(value)
+                      : String(value)
+                  }}
+                </span>
               </div>
             </div>
           </div>

@@ -440,7 +440,13 @@
       "orgUnitId": "所属组织",
       "positionId": "所属岗位",
       "workId": "工号",
-      "status": "状态"
+      "status": "状态",
+      "extraAttributes": "自定义属性"
+    },
+    "extraAttrs": {
+      "hint": "JSON object 文本（形如 {\"dept_level\":\"P5\"}），管理台/API 可读写，应用按需读取",
+      "invalid": "必须是合法的 JSON 对象（{...}），不能是数组或标量",
+      "empty": "未设置自定义属性"
     },
     "button": {
       "create": "创建账号",

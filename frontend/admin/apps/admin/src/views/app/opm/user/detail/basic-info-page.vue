@@ -7,14 +7,33 @@ import { formatDateTime } from '@vben/utils';
 
 import { Avatar, Descriptions, DescriptionsItem } from 'ant-design-vue';
 
-import { type identityservicev1_User as User } from '#/generated/api/admin/service/v1';
 import { fetchUser, genderToColor, genderToName } from '#/api';
+import { type identityservicev1_User as User } from '#/generated/api/admin/service/v1';
 import { getCharColor, getRandomColor } from '#/utils/color';
 
 const props = defineProps({
   userId: { type: Number, default: undefined },
 });
 const data = ref<User>();
+
+// 自定义属性（JSON object 文本）解析为键值对，非法/为空时不渲染
+const extraAttrsEntries = computed<[string, unknown][]>(() => {
+  const raw = (data.value as any)?.extraAttributes;
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(String(raw));
+    if (
+      typeof parsed === 'object' &&
+      parsed !== null &&
+      !Array.isArray(parsed)
+    ) {
+      return Object.entries(parsed);
+    }
+  } catch {
+    // 非法数据不渲染明细
+  }
+  return [];
+});
 
 // 获取首字母（默认用'?'）
 const getFirstChar = computed(() => {
@@ -138,6 +157,22 @@ reload();
         </DescriptionsItem>
         <DescriptionsItem :label="$t('page.user.detail.desc.lastLoginIp')">
           {{ data?.lastLoginIp }}
+        </DescriptionsItem>
+        <DescriptionsItem
+          v-if="extraAttrsEntries.length > 0"
+          :label="$t('page.user.table.extraAttributes')"
+          :span="2"
+        >
+          <a-tag
+            v-for="[key, value] in extraAttrsEntries"
+            :key="key"
+            class="mb-1 mr-1"
+          >
+            {{ key }} =
+            {{
+              typeof value === 'object' ? JSON.stringify(value) : String(value)
+            }}
+          </a-tag>
         </DescriptionsItem>
       </Descriptions>
     </div>

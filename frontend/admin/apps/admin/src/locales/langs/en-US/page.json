@@ -440,7 +440,13 @@
       "orgUnitId": "Organization",
       "positionId": "Position",
       "workId": "Employee ID",
-      "status": "Status"
+      "status": "Status",
+      "extraAttributes": "Custom Attributes"
+    },
+    "extraAttrs": {
+      "hint": "JSON object text (e.g. {\"dept_level\":\"P5\"}); editable via console/API, consumable by applications",
+      "invalid": "Must be a valid JSON object ({...}), not an array or scalar",
+      "empty": "No custom attributes set"
     },
     "button": {
       "create": "Create Account",

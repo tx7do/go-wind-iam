@@ -942,7 +942,8 @@
       "refresh_token": "刷新令牌（续期 access_token）",
       "client_credentials": "客户端凭证（纯服务端 API 调用）",
       "device_code": "设备授权流 RFC 8628（智能电视 / CLI / 无键盘设备）",
-      "saml": "SAML SP 标记（本系统作为 SAML IdP 对其签发断言，配合下方 SAML 配置）"
+      "saml": "SAML SP 标记（本系统作为 SAML IdP 对其签发断言，配合下方 SAML 配置）",
+      "cas": "CAS 接入（本系统作为 CAS Server；redirect_uris 作为 service 白名单）"
     },
     "scopes": "可申请 Scope",
     "scopesHint": "openid 必含，其余按需开放；可输入自定义 scope",

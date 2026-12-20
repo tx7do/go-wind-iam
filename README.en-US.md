@@ -165,6 +165,7 @@ SPAs use `@go-wind-iam/iam-sdk` (authorization code + PKCE, silent renewal); det
 | Device flow | RFC 8628 device authorization (smart TV / CLI / input-constrained devices): device requests a code → user approves on the built-in verification page → device polls for tokens, with slow_down throttling |
 | Outbound SAML IdP | SP-initiated SSO: an application with `saml_config_json` is a registered SP — AuthnRequest validation, ACS allow-listing (anti-confusion), RSA-SHA256 signed assertions via auto-POST; IdP metadata at /saml/v2/metadata |
 | Dynamic client registration | RFC 7591 self-service client registration at /oauth2/v2/register (optional initial access token gate); RFC 7592 read/update/delete with the registration access token |
+| CAS server | Apereo CAS 3.0: /cas/login (built-in login-page loopback) / validate / serviceValidate / p3/serviceValidate (attributes: uid, tenant_id, roles) / proxyValidate / logout; the service allow-list reuses registered applications, STs are one-shot with a 10s TTL |
 | Social login presets + HRD | One-click endpoint/claim-mapping presets for mainstream IdPs (GitHub / Google / Gitee / Casdoor / Keycloak / Entra ID); a login name whose email suffix matches an IdP domain is routed there automatically |
 | OTP code login | Email / mobile verification-code login running the full login state machine (risk / MFA / network policy on the same path); failure-count throttling in the code cache |
 

@@ -177,6 +177,7 @@ SPA 用 `@go-wind-iam/iam-sdk`（授权码 + PKCE，静默续期）；细节见
 | Device Flow | RFC 8628 设备授权流（智能电视 / CLI / 无键盘设备）：设备发码 → 内置验证页批准 → 轮询换令牌，slow_down 节流 |
 | 对外 SAML IdP | SP-Initiated SSO：应用配置 saml_config_json 即注册 SP，AuthnRequest 校验 + ACS 在册校验（防混淆），RSA-SHA256 签名断言回 POST；/saml/v2/metadata 暴露 IdP 元数据 |
 | 动态客户端注册 | RFC 7591 /oauth2/v2/register 自助注册客户端（initial access token 可选门禁）；RFC 7592 registration_access_token 读 / 改 / 删 |
+| CAS 服务端 | Apereo CAS 3.0：/cas/login（内置登录页回环）/ validate / serviceValidate / p3/serviceValidate（属性：uid、tenant_id、roles）/ proxyValidate / logout；service 复用接入应用白名单，ST 一次性 10s 取即删 |
 | 社交登录预设 + HRD | 主流身份源（GitHub / Google / Gitee / Casdoor / Keycloak / Entra ID）端点与字段映射一键填充；登录名邮箱后缀命中身份源域名即自动路由 |
 | OTP 验证码登录 | 邮箱 / 手机号收码验证码登录，走完整登录状态机（风控 / MFA / 网络策略同路径）；验证码缓存失败计数防暴力 |
 

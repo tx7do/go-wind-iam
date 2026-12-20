@@ -3,10 +3,12 @@ package server
 import (
 	"encoding/json"
 	"fmt"
+	"html"
 	"net"
 	nethttp "net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -180,6 +182,134 @@ func NewProtocolServer(
 		}
 		if err := oidcService.DeleteDynamicClientRegistration(ctx, vars["client_id"]); err != nil {
 			dcrWriteErr(ctx, 400, err.Error())
+			return nil
+		}
+		ctx.Response().WriteHeader(nethttp.StatusNoContent)
+		return nil
+	})
+
+	// ── CAS 3.0 协议服务端（Apereo CAS Server Protocol;协议端点 carve-out）──
+	// service 白名单=接入应用（grant_types 含 cas，redirect_uris 命中）。
+	// 登录回环：无会话 302 内置登录页带 cas=1 标记（handleLogin 分支送回）。
+	casRenderFailure := func(ctx kratoshttp.Context, locator, reason string) {
+		xmlBody := fmt.Sprintf(`<cas:serviceResponse xmlns:cas="http://www.yale.edu/tp/cas">
+<cas:authenticationFailure code="%s">%s</cas:authenticationFailure>
+</cas:serviceResponse>
+`, html.EscapeString(locator), html.EscapeString(reason))
+		ctx.Response().Header().Set("Content-Type", "text/xml; charset=utf-8")
+		ctx.Response().Header().Set("Cache-Control", "no-store")
+		ctx.Response().WriteHeader(nethttp.StatusOK)
+		_, _ = ctx.Response().Write([]byte(xmlBody))
+	}
+	casRenderSuccess := func(ctx kratoshttp.Context, username, attrsHTML string) {
+		xmlBody := fmt.Sprintf(`<cas:serviceResponse xmlns:cas="http://www.yale.edu/tp/cas">
+<cas:authenticationSuccess>
+<cas:user>%s</cas:user>
+%s</cas:authenticationSuccess>
+</cas:serviceResponse>
+`, html.EscapeString(username), attrsHTML)
+		ctx.Response().Header().Set("Content-Type", "text/xml; charset=utf-8")
+		ctx.Response().Header().Set("Cache-Control", "no-store")
+		ctx.Response().WriteHeader(nethttp.StatusOK)
+		_, _ = ctx.Response().Write([]byte(xmlBody))
+	}
+	casHasSession := func(ctx kratoshttp.Context) *service.OidcSession {
+		if c, err := ctx.Request().Cookie(sessionCookieName); err == nil {
+			return oidcService.GetSession(ctx, c.Value)
+		}
+		return nil
+	}
+
+	// /cas/login：认证入口。有会话直接发票；无会话 302 登录页（cas=1 接力）。
+	r.GET("cas/login", func(ctx kratoshttp.Context) error {
+		svcURL := ctx.Request().URL.Query().Get("service")
+		if svcURL == "" || !oidcService.CasServiceAllowed(ctx, svcURL) {
+			dcrWriteErr(ctx, 400, "service not registered")
+			return nil
+		}
+		if sess := casHasSession(ctx); sess != nil {
+			ticket, terr := oidcService.CreateCasServiceTicket(ctx, sess.UserID, sess.TenantID, sess.Username, svcURL)
+			if terr != nil {
+				dcrWriteErr(ctx, 500, "ticket issue failed")
+				return nil
+			}
+			ctx.Response().Header().Set("Location", svcURL+"?ticket="+url.QueryEscape(ticket))
+			ctx.Response().WriteHeader(nethttp.StatusFound)
+			return nil
+		}
+		ctx.Response().Header().Set("Location", oidcLib.PathLogin+"?cas=1&"+ctx.Request().URL.RawQuery)
+		ctx.Response().WriteHeader(nethttp.StatusFound)
+		return nil
+	})
+
+	// /cas/validate（CAS 1.0，text/plain）：成功 `yes\n<user>\n`；其余 `no\n\n`。
+	r.GET("cas/validate", func(ctx kratoshttp.Context) error {
+		q := ctx.Request().URL.Query()
+		ctx.Response().Header().Set("Content-Type", "text/plain; charset=utf-8")
+		ctx.Response().Header().Set("Cache-Control", "no-store")
+		if q.Get("service") == "" || q.Get("ticket") == "" {
+			_, _ = ctx.Response().Write([]byte(service.CasAuthnFailureBody))
+			return nil
+		}
+		rec, err := oidcService.ValidateCasServiceTicket(ctx, q.Get("ticket"), q.Get("service"))
+		if err != nil {
+			_, _ = ctx.Response().Write([]byte(service.CasAuthnFailureBody))
+			return nil
+		}
+		_, _ = ctx.Response().Write([]byte("yes\n" + rec.Username + "\n"))
+		return nil
+	})
+
+	// serviceValidate / proxyValidate / p3/serviceValidate（CAS 2.0/3.0 XML）。
+	// 本系统只发 ST：proxyValidate 按 ST 同路处理；p3 追加属性块。
+	casServiceValidate := func(ctx kratoshttp.Context, p3 bool) error {
+		q := ctx.Request().URL.Query()
+		svcURL, ticket := q.Get("service"), q.Get("ticket")
+		if svcURL == "" || ticket == "" {
+			casRenderFailure(ctx, service.CasValidateLocatorIr, "service and ticket are required")
+			return nil
+		}
+		rec, err := oidcService.ValidateCasServiceTicket(ctx, ticket, svcURL)
+		if err == service.ErrCasMismatch {
+			casRenderFailure(ctx, service.CasValidateLocatorSv, "service does not match the ticket")
+			return nil
+		}
+		if err != nil {
+			casRenderFailure(ctx, service.CasValidateLocatorTx, fmt.Sprintf("ticket %s is not recognized", ticket))
+			return nil
+		}
+		var attrs strings.Builder
+		if p3 {
+			attrs.WriteString(fmt.Sprintf("<cas:uid>%s</cas:uid>\n", html.EscapeString(strconv.FormatInt(rec.UserID, 10))))
+			attrs.WriteString(fmt.Sprintf("<cas:tenant_id>%s</cas:tenant_id>\n", html.EscapeString(strconv.FormatInt(rec.TenantID, 10))))
+			for _, rc := range oidcService.ListRoleCodesFor(ctx, rec.UserID) {
+				attrs.WriteString(fmt.Sprintf("<cas:roles>%s</cas:roles>\n", html.EscapeString(rc)))
+			}
+		}
+		casRenderSuccess(ctx, rec.Username, attrs.String())
+		return nil
+	}
+	r.GET("cas/serviceValidate", func(ctx kratoshttp.Context) error { return casServiceValidate(ctx, false) })
+	r.GET("cas/proxyValidate", func(ctx kratoshttp.Context) error { return casServiceValidate(ctx, false) })
+	r.GET("cas/p3/serviceValidate", func(ctx kratoshttp.Context) error { return casServiceValidate(ctx, true) })
+
+	// /cas/logout：清 OIDC 会话 cookie（可选 ?service= 回跳白名单地址）。
+	r.GET("cas/logout", func(ctx kratoshttp.Context) error {
+		if c, err := ctx.Request().Cookie(sessionCookieName); err == nil && c.Value != "" {
+			_ = oidcService.RevokeSession(ctx, c.Value)
+		}
+		nethttp.SetCookie(ctx.Response(), &nethttp.Cookie{
+			Name:     sessionCookieName,
+			Value:    "",
+			Path:     "/",
+			MaxAge:   -1,
+			HttpOnly: true,
+			Secure:   cookieSecure(),
+			SameSite: nethttp.SameSiteLaxMode,
+		})
+		if to := ctx.Request().URL.Query().Get("service"); to != "" && oidcService.CasServiceAllowed(ctx, to) {
+			ctx.Response().Header().Set("Location", to)
+			ctx.Response().WriteHeader(nethttp.StatusFound)
 			return nil
 		}
 		ctx.Response().WriteHeader(nethttp.StatusNoContent)
@@ -641,6 +771,49 @@ func handleLogin(ctx kratoshttp.Context, oidcService *service.OidcService, brand
 			SameSite: nethttp.SameSiteLaxMode,
 		})
 		ctx.Response().Header().Set("Location", "/saml/v2/sso?"+ctx.Request().URL.RawQuery)
+		ctx.Response().WriteHeader(nethttp.StatusFound)
+		return nil
+	}
+
+	// ── CAS 登录回环:无会话访问 /cas/login 时 302 到登录页并带 cas=1 标记,
+	// 查询串(service/…)原样接力;登录成功种 OIDC 会话后直接回 CAS 登录端点
+	// 续走 ST 签发,不走 authorize 发码链。
+	if getParam("cas") == "1" {
+		username := ctx.Form().Get("username")
+		password := ctx.Form().Get("password")
+		mfaCode := ctx.Form().Get("mfa_code")
+
+		userID, mfaRequired, lerr := oidcService.VerifyLoginForm(ctx, username, password, mfaCode)
+		if lerr != nil {
+			const msg = "用户名、密码或动态码错误，或账号无权访问"
+			if mfaCode != "" {
+				return renderMfaLoginPage(ctx, brandingService, ensureMfaParam(ctx.Request().URL.RawQuery, true), username, password, msg)
+			}
+			return renderLoginPage(ctx, brandingService, ctx.Request().URL.RawQuery, msg)
+		}
+		if mfaRequired {
+			return renderMfaLoginPage(ctx, brandingService, ensureMfaParam(ctx.Request().URL.RawQuery, true), username, password, "")
+		}
+
+		sid, serr := oidcService.CreateSession(ctx, userID, 0, username, service.SessionMeta{
+			UserAgent:  ctx.Request().Header.Get("User-Agent"),
+			IP:         clientIP(ctx),
+			AuthMethod: authMethodLabel(mfaCode != ""),
+		})
+		if serr != nil {
+			oidcLib.WriteError(ctx.Response(), oidcLib.NewProtocolError(oidcLib.ErrServerError, "create session failed", nethttp.StatusInternalServerError))
+			return nil
+		}
+		nethttp.SetCookie(ctx.Response(), &nethttp.Cookie{
+			Name:     sessionCookieName,
+			Value:    sid,
+			Path:     "/",
+			MaxAge:   int((8 * time.Hour).Seconds()),
+			HttpOnly: true,
+			Secure:   cookieSecure(),
+			SameSite: nethttp.SameSiteLaxMode,
+		})
+		ctx.Response().Header().Set("Location", "/cas/login?"+ctx.Request().URL.RawQuery)
 		ctx.Response().WriteHeader(nethttp.StatusFound)
 		return nil
 	}

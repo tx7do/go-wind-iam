@@ -162,6 +162,7 @@ SPA は `@go-wind-iam/iam-sdk`（認可コード + PKCE、サイレント更新�
 | デバイスフロー | RFC 8628 デバイス認可フロー（スマート TV / CLI / 入力制約デバイス）：デバイスがコード取得 → 内蔵検証ページで承認 → ポーリングでトークン交換。slow_down 制御付き |
 | SAML IdP（対外） | SP-Initiated SSO：アプリの saml_config_json 設定で SP 登録。AuthnRequest 検証と ACS 在冊チェック（混同防止）、RSA-SHA256 署名アサーションを自動 POST で返却。IdP メタデータは /saml/v2/metadata |
 | 動的クライアント登録 | RFC 7591 /oauth2/v2/register によるセルフサービス登録（初期アクセストークンによる門限は任意）。RFC 7592 の registration_access_token で参照 / 更新 / 削除 |
+| CAS サーバー | Apereo CAS 3.0：/cas/login（内蔵ログインページのループバック）/ validate / serviceValidate / p3/serviceValidate（属性：uid、tenant_id、roles）/ proxyValidate / logout。service 許可リストは登録済みアプリを流用し、ST は 10 秒の使い切り方式 |
 | ソーシャルログイン設定 + HRD | 主要 IdP（GitHub / Google / Gitee / Casdoor / Keycloak / Entra ID）のエンドポイントとマッピングをワンクリック投入。メールドメイン一致で自動ルーティング |
 | OTP 検証コードログイン | メール / 携帯番号の検証コードログイン。完全なログインステートマシン（リスク / MFA / ネットワークポリシー同一経路）。コードキャッシュの失敗カウントで総当たりを抑制 |
 

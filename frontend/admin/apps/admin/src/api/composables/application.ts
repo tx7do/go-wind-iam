@@ -118,6 +118,7 @@ export const APPLICATION_GRANT_TYPES = [
   'client_credentials',
   'device_code',
   'saml',
+  'cas',
 ] as const;
 
 export const APPLICATION_SCOPES = [

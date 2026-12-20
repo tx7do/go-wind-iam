@@ -926,7 +926,8 @@
       "refresh_token": "Refresh Token (renew access_token)",
       "client_credentials": "Client Credentials (server-to-server)",
       "device_code": "Device flow RFC 8628 (smart TV / CLI / input-constrained devices)",
-      "saml": "SAML SP marker (this system acts as SAML IdP issuing assertions, see SAML config below)"
+      "saml": "SAML SP marker (this system acts as SAML IdP issuing assertions, see SAML config below)",
+      "cas": "CAS integration (this system acts as CAS Server; redirect_uris double as the service allow-list)"
     },
     "scopes": "Requestable Scopes",
     "scopesHint": "Always include openid; add others as needed. Custom scopes allowed",

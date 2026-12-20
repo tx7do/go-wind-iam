@@ -9,6 +9,7 @@ package adminpb
 import (
 	context "context"
 	v1 "go-wind-iam/api/gen/go/identity/service/v1"
+	v11 "go-wind-iam/api/gen/go/monitor/service/v1"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
@@ -21,14 +22,16 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	UserProfileService_GetUser_FullMethodName        = "/admin.service.v1.UserProfileService/GetUser"
-	UserProfileService_UpdateUser_FullMethodName     = "/admin.service.v1.UserProfileService/UpdateUser"
-	UserProfileService_ChangePassword_FullMethodName = "/admin.service.v1.UserProfileService/ChangePassword"
-	UserProfileService_UploadAvatar_FullMethodName   = "/admin.service.v1.UserProfileService/UploadAvatar"
-	UserProfileService_DeleteAvatar_FullMethodName   = "/admin.service.v1.UserProfileService/DeleteAvatar"
-	UserProfileService_BindContact_FullMethodName    = "/admin.service.v1.UserProfileService/BindContact"
-	UserProfileService_VerifyContact_FullMethodName  = "/admin.service.v1.UserProfileService/VerifyContact"
-	UserProfileService_CloseAccount_FullMethodName   = "/admin.service.v1.UserProfileService/CloseAccount"
+	UserProfileService_GetUser_FullMethodName               = "/admin.service.v1.UserProfileService/GetUser"
+	UserProfileService_UpdateUser_FullMethodName            = "/admin.service.v1.UserProfileService/UpdateUser"
+	UserProfileService_ChangePassword_FullMethodName        = "/admin.service.v1.UserProfileService/ChangePassword"
+	UserProfileService_UploadAvatar_FullMethodName          = "/admin.service.v1.UserProfileService/UploadAvatar"
+	UserProfileService_DeleteAvatar_FullMethodName          = "/admin.service.v1.UserProfileService/DeleteAvatar"
+	UserProfileService_BindContact_FullMethodName           = "/admin.service.v1.UserProfileService/BindContact"
+	UserProfileService_VerifyContact_FullMethodName         = "/admin.service.v1.UserProfileService/VerifyContact"
+	UserProfileService_CloseAccount_FullMethodName          = "/admin.service.v1.UserProfileService/CloseAccount"
+	UserProfileService_ListMyAuthorizedApps_FullMethodName  = "/admin.service.v1.UserProfileService/ListMyAuthorizedApps"
+	UserProfileService_RevokeMyAuthorizedApp_FullMethodName = "/admin.service.v1.UserProfileService/RevokeMyAuthorizedApp"
 )
 
 // UserProfileServiceClient is the client API for UserProfileService service.
@@ -53,6 +56,10 @@ type UserProfileServiceClient interface {
 	VerifyContact(ctx context.Context, in *v1.VerifyContactRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 注销当前账号（状态置为 CLOSED，吊销令牌与会话）
 	CloseAccount(ctx context.Context, in *v1.CloseAccountRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// 我的授权应用：列出本人对第三方应用的授权同意
+	ListMyAuthorizedApps(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*v11.ListMyAuthorizedAppsResponse, error)
+	// 撤销本人对某应用的授权（下次授权重新询问）
+	RevokeMyAuthorizedApp(ctx context.Context, in *v11.RevokeMyAuthorizedAppRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type userProfileServiceClient struct {
@@ -143,6 +150,26 @@ func (c *userProfileServiceClient) CloseAccount(ctx context.Context, in *v1.Clos
 	return out, nil
 }
 
+func (c *userProfileServiceClient) ListMyAuthorizedApps(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*v11.ListMyAuthorizedAppsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v11.ListMyAuthorizedAppsResponse)
+	err := c.cc.Invoke(ctx, UserProfileService_ListMyAuthorizedApps_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *userProfileServiceClient) RevokeMyAuthorizedApp(ctx context.Context, in *v11.RevokeMyAuthorizedAppRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, UserProfileService_RevokeMyAuthorizedApp_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // UserProfileServiceServer is the server API for UserProfileService service.
 // All implementations must embed UnimplementedUserProfileServiceServer
 // for forward compatibility.
@@ -165,6 +192,10 @@ type UserProfileServiceServer interface {
 	VerifyContact(context.Context, *v1.VerifyContactRequest) (*emptypb.Empty, error)
 	// 注销当前账号（状态置为 CLOSED，吊销令牌与会话）
 	CloseAccount(context.Context, *v1.CloseAccountRequest) (*emptypb.Empty, error)
+	// 我的授权应用：列出本人对第三方应用的授权同意
+	ListMyAuthorizedApps(context.Context, *emptypb.Empty) (*v11.ListMyAuthorizedAppsResponse, error)
+	// 撤销本人对某应用的授权（下次授权重新询问）
+	RevokeMyAuthorizedApp(context.Context, *v11.RevokeMyAuthorizedAppRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedUserProfileServiceServer()
 }
 
@@ -198,6 +229,12 @@ func (UnimplementedUserProfileServiceServer) VerifyContact(context.Context, *v1.
 }
 func (UnimplementedUserProfileServiceServer) CloseAccount(context.Context, *v1.CloseAccountRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method CloseAccount not implemented")
+}
+func (UnimplementedUserProfileServiceServer) ListMyAuthorizedApps(context.Context, *emptypb.Empty) (*v11.ListMyAuthorizedAppsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListMyAuthorizedApps not implemented")
+}
+func (UnimplementedUserProfileServiceServer) RevokeMyAuthorizedApp(context.Context, *v11.RevokeMyAuthorizedAppRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method RevokeMyAuthorizedApp not implemented")
 }
 func (UnimplementedUserProfileServiceServer) mustEmbedUnimplementedUserProfileServiceServer() {}
 func (UnimplementedUserProfileServiceServer) testEmbeddedByValue()                            {}
@@ -364,6 +401,42 @@ func _UserProfileService_CloseAccount_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _UserProfileService_ListMyAuthorizedApps_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserProfileServiceServer).ListMyAuthorizedApps(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UserProfileService_ListMyAuthorizedApps_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserProfileServiceServer).ListMyAuthorizedApps(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _UserProfileService_RevokeMyAuthorizedApp_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v11.RevokeMyAuthorizedAppRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserProfileServiceServer).RevokeMyAuthorizedApp(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UserProfileService_RevokeMyAuthorizedApp_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserProfileServiceServer).RevokeMyAuthorizedApp(ctx, req.(*v11.RevokeMyAuthorizedAppRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // UserProfileService_ServiceDesc is the grpc.ServiceDesc for UserProfileService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -402,6 +475,14 @@ var UserProfileService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CloseAccount",
 			Handler:    _UserProfileService_CloseAccount_Handler,
+		},
+		{
+			MethodName: "ListMyAuthorizedApps",
+			Handler:    _UserProfileService_ListMyAuthorizedApps_Handler,
+		},
+		{
+			MethodName: "RevokeMyAuthorizedApp",
+			Handler:    _UserProfileService_RevokeMyAuthorizedApp_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

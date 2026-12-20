@@ -7,6 +7,7 @@ import (
 	context "context"
 	redact "github.com/menta2k/protoc-gen-redact/v3/redact/v3"
 	identitypb "go-wind-iam/api/gen/go/identity/service/v1"
+	monitorpb "go-wind-iam/api/gen/go/monitor/service/v1"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
@@ -21,6 +22,7 @@ var (
 	_ codes.Code
 	_ status.Status
 	_ emptypb.Empty
+	_ monitorpb.AuthorizedApp
 	_ identitypb.User
 )
 
@@ -123,6 +125,28 @@ func (s *redactedUserProfileServiceServer) VerifyContact(ctx context.Context, in
 // Unary RPC
 func (s *redactedUserProfileServiceServer) CloseAccount(ctx context.Context, in *identitypb.CloseAccountRequest) (*emptypb.Empty, error) {
 	res, err := s.srv.CloseAccount(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// ListMyAuthorizedApps is the redacted wrapper for the actual UserProfileServiceServer.ListMyAuthorizedApps method
+// Unary RPC
+func (s *redactedUserProfileServiceServer) ListMyAuthorizedApps(ctx context.Context, in *emptypb.Empty) (*monitorpb.ListMyAuthorizedAppsResponse, error) {
+	res, err := s.srv.ListMyAuthorizedApps(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// RevokeMyAuthorizedApp is the redacted wrapper for the actual UserProfileServiceServer.RevokeMyAuthorizedApp method
+// Unary RPC
+func (s *redactedUserProfileServiceServer) RevokeMyAuthorizedApp(ctx context.Context, in *monitorpb.RevokeMyAuthorizedAppRequest) (*emptypb.Empty, error) {
+	res, err := s.srv.RevokeMyAuthorizedApp(ctx, in)
 	if !s.bypass.CheckInternal(ctx) {
 		// Apply redaction to the response
 		redact.Apply(res)

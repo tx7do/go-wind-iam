@@ -2772,6 +2772,35 @@ paths:
                 "200":
                     description: OK
                     content: {}
+    /admin/v1/me/authorized-apps:
+        get:
+            tags:
+                - UserProfileService
+            description: 我的授权应用：列出本人对第三方应用的授权同意
+            operationId: UserProfileService_ListMyAuthorizedApps
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListMyAuthorizedAppsResponse'
+    /admin/v1/me/authorized-apps/revoke:
+        post:
+            tags:
+                - UserProfileService
+            description: 撤销本人对某应用的授权（下次授权重新询问）
+            operationId: UserProfileService_RevokeMyAuthorizedApp
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RevokeMyAuthorizedAppRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
     /admin/v1/me/avatar:
         post:
             tags:
@@ -7641,6 +7670,24 @@ components:
                     type: string
                     description: 防 CSRF 状态码,回调时原样带回
             description: 发起联邦登录 - 回应
+        AuthorizedApp:
+            type: object
+            properties:
+                clientId:
+                    type: string
+                appName:
+                    type: string
+                    description: 应用展示名
+                logoUrl:
+                    type: string
+                    description: 应用 Logo
+                scope:
+                    type: string
+                    description: 已授权 scope（空格分隔）
+                grantedAt:
+                    type: string
+                    format: date-time
+            description: 一条已授权应用记录（用户 × 应用 的同意）
         BatchCreateLanguagesRequest:
             type: object
             properties:
@@ -8011,6 +8058,10 @@ components:
                 sortOrder:
                     type: integer
                     format: int32
+                emailDomains:
+                    type: array
+                    items:
+                        type: string
             description: 创建身份源 - 请求
         CreateProvisionTargetRequest:
             type: object
@@ -9463,6 +9514,13 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/MonitorAlertRule'
+        ListMyAuthorizedAppsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/AuthorizedApp'
         ListMyNotificationCategoriesResponse:
             type: object
             properties:
@@ -11735,6 +11793,11 @@ components:
                 userId:
                     type: string
                     description: 用户ID
+        RevokeMyAuthorizedAppRequest:
+            type: object
+            properties:
+                clientId:
+                    type: string
         RevokePrivilegeElevationRequest:
             type: object
             properties:
@@ -12859,6 +12922,10 @@ components:
                 sortOrder:
                     type: integer
                     format: int32
+                emailDomains:
+                    type: array
+                    items:
+                        type: string
             description: 更新身份源 - 请求
         UpdateRelationTupleRequest:
             type: object

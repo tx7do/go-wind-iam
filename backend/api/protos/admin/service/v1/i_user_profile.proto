@@ -4,6 +4,7 @@ package admin.service.v1;
 
 import "google/api/annotations.proto";
 import "google/protobuf/empty.proto";
+import "monitor/service/v1/consent.proto";
 
 import "identity/service/v1/user.proto";
 
@@ -65,6 +66,21 @@ service UserProfileService {
   rpc CloseAccount(identity.service.v1.CloseAccountRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {
       post: "/admin/v1/me/close"
+      body: "*"
+    };
+  }
+
+  // 我的授权应用：列出本人对第三方应用的授权同意
+  rpc ListMyAuthorizedApps(google.protobuf.Empty) returns (monitor.service.v1.ListMyAuthorizedAppsResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/me/authorized-apps"
+    };
+  }
+
+  // 撤销本人对某应用的授权（下次授权重新询问）
+  rpc RevokeMyAuthorizedApp(monitor.service.v1.RevokeMyAuthorizedAppRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/admin/v1/me/authorized-apps/revoke"
       body: "*"
     };
   }

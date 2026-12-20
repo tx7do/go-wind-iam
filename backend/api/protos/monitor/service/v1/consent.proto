@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package monitor.service.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "gnostic/openapi/v3/annotations.proto";
+
+option (gnostic.openapi.v3.document) = {
+  info: {
+    title: "授权同意管理";
+    description: "用户对第三方应用授权同意的自助查询与撤销（core 内部 gRPC，管理台经 BFF 代理访问）";
+    version: "1.0.0";
+  };
+};
+
+// 一条已授权应用记录（用户 × 应用 的同意）
+message AuthorizedApp {
+  string client_id = 1 [json_name = "clientId"];
+  // 应用展示名
+  string app_name = 2 [json_name = "appName"];
+  // 应用 Logo
+  string logo_url = 3 [json_name = "logoUrl"];
+  // 已授权 scope（空格分隔）
+  string scope = 4 [json_name = "scope"];
+  google.protobuf.Timestamp granted_at = 100 [json_name = "grantedAt"];
+}
+
+service ConsentService {
+  // 列出我的已授权应用（操作者=本人）
+  rpc ListMyAuthorizedApps (google.protobuf.Empty) returns (ListMyAuthorizedAppsResponse) {}
+  // 撤销对某应用的授权（操作者=本人；下次授权重新询问）
+  rpc RevokeMyAuthorizedApp (RevokeMyAuthorizedAppRequest) returns (google.protobuf.Empty) {}
+}
+
+message ListMyAuthorizedAppsResponse {
+  repeated AuthorizedApp items = 1 [json_name = "items"];
+}
+
+message RevokeMyAuthorizedAppRequest {
+  string client_id = 1 [json_name = "clientId"];
+}

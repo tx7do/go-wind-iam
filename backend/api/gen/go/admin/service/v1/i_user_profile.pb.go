@@ -8,6 +8,7 @@ package adminpb
 
 import (
 	v1 "go-wind-iam/api/gen/go/identity/service/v1"
+	v11 "go-wind-iam/api/gen/go/monitor/service/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -27,7 +28,7 @@ var File_admin_service_v1_i_user_profile_proto protoreflect.FileDescriptor
 
 const file_admin_service_v1_i_user_profile_proto_rawDesc = "" +
 	"\n" +
-	"%admin/service/v1/i_user_profile.proto\x12\x10admin.service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1eidentity/service/v1/user.proto2\x88\a\n" +
+	"%admin/service/v1/i_user_profile.proto\x12\x10admin.service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a monitor/service/v1/consent.proto\x1a\x1eidentity/service/v1/user.proto2\xa5\t\n" +
 	"\x12UserProfileService\x12R\n" +
 	"\aGetUser\x12\x16.google.protobuf.Empty\x1a\x19.identity.service.v1.User\"\x14\x82\xd3\xe4\x93\x02\x0e\x12\f/admin/v1/me\x12e\n" +
 	"\n" +
@@ -37,42 +38,50 @@ const file_admin_service_v1_i_user_profile_proto_rawDesc = "" +
 	"\fDeleteAvatar\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\"\x1b\x82\xd3\xe4\x93\x02\x15*\x13/admin/v1/me/avatar\x12o\n" +
 	"\vBindContact\x12'.identity.service.v1.BindContactRequest\x1a\x16.google.protobuf.Empty\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/admin/v1/me/contact\x12z\n" +
 	"\rVerifyContact\x12).identity.service.v1.VerifyContactRequest\x1a\x16.google.protobuf.Empty\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/admin/v1/me/contact/verify\x12o\n" +
-	"\fCloseAccount\x12(.identity.service.v1.CloseAccountRequest\x1a\x16.google.protobuf.Empty\"\x1d\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/admin/v1/me/closeB\xbc\x01\n" +
+	"\fCloseAccount\x12(.identity.service.v1.CloseAccountRequest\x1a\x16.google.protobuf.Empty\"\x1d\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/admin/v1/me/close\x12\x86\x01\n" +
+	"\x14ListMyAuthorizedApps\x12\x16.google.protobuf.Empty\x1a0.monitor.service.v1.ListMyAuthorizedAppsResponse\"$\x82\xd3\xe4\x93\x02\x1e\x12\x1c/admin/v1/me/authorized-apps\x12\x91\x01\n" +
+	"\x15RevokeMyAuthorizedApp\x120.monitor.service.v1.RevokeMyAuthorizedAppRequest\x1a\x16.google.protobuf.Empty\".\x82\xd3\xe4\x93\x02(:\x01*\"#/admin/v1/me/authorized-apps/revokeB\xbc\x01\n" +
 	"\x14com.admin.service.v1B\x11IUserProfileProtoP\x01Z/go-wind-iam/api/gen/go/admin/service/v1;adminpb\xa2\x02\x03ASX\xaa\x02\x10Admin.Service.V1\xca\x02\x10Admin\\Service\\V1\xe2\x02\x1cAdmin\\Service\\V1\\GPBMetadata\xea\x02\x12Admin::Service::V1b\x06proto3"
 
 var file_admin_service_v1_i_user_profile_proto_goTypes = []any{
-	(*emptypb.Empty)(nil),            // 0: google.protobuf.Empty
-	(*v1.UpdateUserRequest)(nil),     // 1: identity.service.v1.UpdateUserRequest
-	(*v1.ChangePasswordRequest)(nil), // 2: identity.service.v1.ChangePasswordRequest
-	(*v1.UploadAvatarRequest)(nil),   // 3: identity.service.v1.UploadAvatarRequest
-	(*v1.BindContactRequest)(nil),    // 4: identity.service.v1.BindContactRequest
-	(*v1.VerifyContactRequest)(nil),  // 5: identity.service.v1.VerifyContactRequest
-	(*v1.CloseAccountRequest)(nil),   // 6: identity.service.v1.CloseAccountRequest
-	(*v1.User)(nil),                  // 7: identity.service.v1.User
-	(*v1.UploadAvatarResponse)(nil),  // 8: identity.service.v1.UploadAvatarResponse
+	(*emptypb.Empty)(nil),                    // 0: google.protobuf.Empty
+	(*v1.UpdateUserRequest)(nil),             // 1: identity.service.v1.UpdateUserRequest
+	(*v1.ChangePasswordRequest)(nil),         // 2: identity.service.v1.ChangePasswordRequest
+	(*v1.UploadAvatarRequest)(nil),           // 3: identity.service.v1.UploadAvatarRequest
+	(*v1.BindContactRequest)(nil),            // 4: identity.service.v1.BindContactRequest
+	(*v1.VerifyContactRequest)(nil),          // 5: identity.service.v1.VerifyContactRequest
+	(*v1.CloseAccountRequest)(nil),           // 6: identity.service.v1.CloseAccountRequest
+	(*v11.RevokeMyAuthorizedAppRequest)(nil), // 7: monitor.service.v1.RevokeMyAuthorizedAppRequest
+	(*v1.User)(nil),                          // 8: identity.service.v1.User
+	(*v1.UploadAvatarResponse)(nil),          // 9: identity.service.v1.UploadAvatarResponse
+	(*v11.ListMyAuthorizedAppsResponse)(nil), // 10: monitor.service.v1.ListMyAuthorizedAppsResponse
 }
 var file_admin_service_v1_i_user_profile_proto_depIdxs = []int32{
-	0, // 0: admin.service.v1.UserProfileService.GetUser:input_type -> google.protobuf.Empty
-	1, // 1: admin.service.v1.UserProfileService.UpdateUser:input_type -> identity.service.v1.UpdateUserRequest
-	2, // 2: admin.service.v1.UserProfileService.ChangePassword:input_type -> identity.service.v1.ChangePasswordRequest
-	3, // 3: admin.service.v1.UserProfileService.UploadAvatar:input_type -> identity.service.v1.UploadAvatarRequest
-	0, // 4: admin.service.v1.UserProfileService.DeleteAvatar:input_type -> google.protobuf.Empty
-	4, // 5: admin.service.v1.UserProfileService.BindContact:input_type -> identity.service.v1.BindContactRequest
-	5, // 6: admin.service.v1.UserProfileService.VerifyContact:input_type -> identity.service.v1.VerifyContactRequest
-	6, // 7: admin.service.v1.UserProfileService.CloseAccount:input_type -> identity.service.v1.CloseAccountRequest
-	7, // 8: admin.service.v1.UserProfileService.GetUser:output_type -> identity.service.v1.User
-	0, // 9: admin.service.v1.UserProfileService.UpdateUser:output_type -> google.protobuf.Empty
-	0, // 10: admin.service.v1.UserProfileService.ChangePassword:output_type -> google.protobuf.Empty
-	8, // 11: admin.service.v1.UserProfileService.UploadAvatar:output_type -> identity.service.v1.UploadAvatarResponse
-	0, // 12: admin.service.v1.UserProfileService.DeleteAvatar:output_type -> google.protobuf.Empty
-	0, // 13: admin.service.v1.UserProfileService.BindContact:output_type -> google.protobuf.Empty
-	0, // 14: admin.service.v1.UserProfileService.VerifyContact:output_type -> google.protobuf.Empty
-	0, // 15: admin.service.v1.UserProfileService.CloseAccount:output_type -> google.protobuf.Empty
-	8, // [8:16] is the sub-list for method output_type
-	0, // [0:8] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	0,  // 0: admin.service.v1.UserProfileService.GetUser:input_type -> google.protobuf.Empty
+	1,  // 1: admin.service.v1.UserProfileService.UpdateUser:input_type -> identity.service.v1.UpdateUserRequest
+	2,  // 2: admin.service.v1.UserProfileService.ChangePassword:input_type -> identity.service.v1.ChangePasswordRequest
+	3,  // 3: admin.service.v1.UserProfileService.UploadAvatar:input_type -> identity.service.v1.UploadAvatarRequest
+	0,  // 4: admin.service.v1.UserProfileService.DeleteAvatar:input_type -> google.protobuf.Empty
+	4,  // 5: admin.service.v1.UserProfileService.BindContact:input_type -> identity.service.v1.BindContactRequest
+	5,  // 6: admin.service.v1.UserProfileService.VerifyContact:input_type -> identity.service.v1.VerifyContactRequest
+	6,  // 7: admin.service.v1.UserProfileService.CloseAccount:input_type -> identity.service.v1.CloseAccountRequest
+	0,  // 8: admin.service.v1.UserProfileService.ListMyAuthorizedApps:input_type -> google.protobuf.Empty
+	7,  // 9: admin.service.v1.UserProfileService.RevokeMyAuthorizedApp:input_type -> monitor.service.v1.RevokeMyAuthorizedAppRequest
+	8,  // 10: admin.service.v1.UserProfileService.GetUser:output_type -> identity.service.v1.User
+	0,  // 11: admin.service.v1.UserProfileService.UpdateUser:output_type -> google.protobuf.Empty
+	0,  // 12: admin.service.v1.UserProfileService.ChangePassword:output_type -> google.protobuf.Empty
+	9,  // 13: admin.service.v1.UserProfileService.UploadAvatar:output_type -> identity.service.v1.UploadAvatarResponse
+	0,  // 14: admin.service.v1.UserProfileService.DeleteAvatar:output_type -> google.protobuf.Empty
+	0,  // 15: admin.service.v1.UserProfileService.BindContact:output_type -> google.protobuf.Empty
+	0,  // 16: admin.service.v1.UserProfileService.VerifyContact:output_type -> google.protobuf.Empty
+	0,  // 17: admin.service.v1.UserProfileService.CloseAccount:output_type -> google.protobuf.Empty
+	10, // 18: admin.service.v1.UserProfileService.ListMyAuthorizedApps:output_type -> monitor.service.v1.ListMyAuthorizedAppsResponse
+	0,  // 19: admin.service.v1.UserProfileService.RevokeMyAuthorizedApp:output_type -> google.protobuf.Empty
+	10, // [10:20] is the sub-list for method output_type
+	0,  // [0:10] is the sub-list for method input_type
+	0,  // [0:0] is the sub-list for extension type_name
+	0,  // [0:0] is the sub-list for extension extendee
+	0,  // [0:0] is the sub-list for field type_name
 }
 
 func init() { file_admin_service_v1_i_user_profile_proto_init() }

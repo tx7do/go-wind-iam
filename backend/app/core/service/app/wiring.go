@@ -18,6 +18,7 @@ import (
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	"go-wind-iam/pkg/directory"
 	"go-wind-iam/pkg/hook"
+	networkpolicy "go-wind-iam/pkg/networkpolicy"
 	oidcLib "go-wind-iam/pkg/oidc"
 	"go-wind-iam/pkg/passwordpolicy"
 	"go-wind-iam/pkg/risk"
@@ -273,6 +274,8 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		issuer, tokener)
 
 	applicationService.SetOidcService(oidcService) // OIDC 集成调试器走真实协议链
+	// 授权同意自助管理（我的授权应用；依赖 oidcService）
+	consentService := service.NewConsentService(ctx, oidcService)
 	// authenticationService 依赖 oidcService(会话管理面读会话域),故置于其后
 	transactionalMailer := &service.TransactionMailer{TemplateRepo: notificationTemplateRepo}
 	authenticationService := service.NewAuthenticationService(ctx, authenticator, userCredentialRepo, userRepo, roleRepo, mfaChallengeCache, trustedDeviceCache, loginLockoutCache, mfaFactorRepo, tenantRepo, permissionRepo, oidcService, verificationCodeCache, notificationChannelRepo, transactionalMailer)
@@ -361,6 +364,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		dataAccessAuditLogService,
 		monitorAlertService,
 		recycleBinService,
+		consentService,
 		// register:grpc-arg ── 新模块服务实参在此行后追加(make register 工具锚点,勿删)
 	)
 	if err != nil {
@@ -374,6 +378,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	// 密码策略（configs/authenticator.yaml 的 password_policy 段）：
 	// 数据层密码写入咽喉点每次现读现校验，管理台保存后立即生效。
 	passwordpolicy.SetStore(passwordpolicy.NewConfigStore(authenticatorConfigPath(ctx)))
+	networkpolicy.SetStore(networkpolicy.NewConfigStore(authenticatorConfigPath(ctx)))
 	dynamicGroupService.SetPeriodicStore(periodicStore)
 	privilegeElevationService.SetPeriodicStore(periodicStore)
 	directorySyncService.SetPeriodicStore(periodicStore)

@@ -10945,6 +10945,14 @@ export interface UserProfileService {
   CloseAccount(
     request: identityservicev1_CloseAccountRequest,
   ): Promise<wellKnownEmpty>;
+  // 我的授权应用：列出本人对第三方应用的授权同意
+  ListMyAuthorizedApps(
+    request: wellKnownEmpty,
+  ): Promise<monitorservicev1_ListMyAuthorizedAppsResponse>;
+  // 撤销本人对某应用的授权（下次授权重新询问）
+  RevokeMyAuthorizedApp(
+    request: monitorservicev1_RevokeMyAuthorizedAppRequest,
+  ): Promise<wellKnownEmpty>;
 }
 
 export function createUserProfileServiceClient(
@@ -11015,6 +11023,22 @@ export function createUserProfileServiceClient(
         method: 'CloseAccount',
       }) as Promise<wellKnownEmpty>;
     },
+    ListMyAuthorizedApps(_request) {
+      const path = `/admin/v1/me/authorized-apps`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'UserProfileService',
+        method: 'ListMyAuthorizedApps',
+      }) as Promise<monitorservicev1_ListMyAuthorizedAppsResponse>;
+    },
+    RevokeMyAuthorizedApp(request) {
+      const path = `/admin/v1/me/authorized-apps/revoke`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'UserProfileService',
+        method: 'RevokeMyAuthorizedApp',
+      }) as Promise<wellKnownEmpty>;
+    },
   };
 }
 // 修改用户密码（需要验证旧密码） - 请求
@@ -11075,6 +11099,26 @@ export type identityservicev1_CloseAccountRequest = {
   // 注销时填写的备注（可选）
   remark?: string;
   userId: string | undefined;
+};
+
+export type monitorservicev1_ListMyAuthorizedAppsResponse = {
+  items: monitorservicev1_AuthorizedApp[] | undefined;
+};
+
+// 一条已授权应用记录（用户 × 应用 的同意）
+export type monitorservicev1_AuthorizedApp = {
+  // 应用展示名
+  appName: string | undefined;
+  clientId: string | undefined;
+  grantedAt: undefined | wellKnownTimestamp;
+  // 应用 Logo
+  logoUrl: string | undefined;
+  // 已授权 scope（空格分隔）
+  scope: string | undefined;
+};
+
+export type monitorservicev1_RevokeMyAuthorizedAppRequest = {
+  clientId: string | undefined;
 };
 
 export class ApiClient {

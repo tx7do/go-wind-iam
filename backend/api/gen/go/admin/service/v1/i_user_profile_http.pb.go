@@ -11,6 +11,7 @@ import (
 	http "github.com/go-kratos/kratos/v2/transport/http"
 	binding "github.com/go-kratos/kratos/v2/transport/http/binding"
 	v1 "go-wind-iam/api/gen/go/identity/service/v1"
+	v11 "go-wind-iam/api/gen/go/monitor/service/v1"
 	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
@@ -26,6 +27,8 @@ const OperationUserProfileServiceChangePassword = "/admin.service.v1.UserProfile
 const OperationUserProfileServiceCloseAccount = "/admin.service.v1.UserProfileService/CloseAccount"
 const OperationUserProfileServiceDeleteAvatar = "/admin.service.v1.UserProfileService/DeleteAvatar"
 const OperationUserProfileServiceGetUser = "/admin.service.v1.UserProfileService/GetUser"
+const OperationUserProfileServiceListMyAuthorizedApps = "/admin.service.v1.UserProfileService/ListMyAuthorizedApps"
+const OperationUserProfileServiceRevokeMyAuthorizedApp = "/admin.service.v1.UserProfileService/RevokeMyAuthorizedApp"
 const OperationUserProfileServiceUpdateUser = "/admin.service.v1.UserProfileService/UpdateUser"
 const OperationUserProfileServiceUploadAvatar = "/admin.service.v1.UserProfileService/UploadAvatar"
 const OperationUserProfileServiceVerifyContact = "/admin.service.v1.UserProfileService/VerifyContact"
@@ -41,6 +44,10 @@ type UserProfileServiceHTTPServer interface {
 	DeleteAvatar(context.Context, *emptypb.Empty) (*emptypb.Empty, error)
 	// GetUser 获取用户资料
 	GetUser(context.Context, *emptypb.Empty) (*v1.User, error)
+	// ListMyAuthorizedApps 我的授权应用：列出本人对第三方应用的授权同意
+	ListMyAuthorizedApps(context.Context, *emptypb.Empty) (*v11.ListMyAuthorizedAppsResponse, error)
+	// RevokeMyAuthorizedApp 撤销本人对某应用的授权（下次授权重新询问）
+	RevokeMyAuthorizedApp(context.Context, *v11.RevokeMyAuthorizedAppRequest) (*emptypb.Empty, error)
 	// UpdateUser 更新用户资料
 	UpdateUser(context.Context, *v1.UpdateUserRequest) (*emptypb.Empty, error)
 	// UploadAvatar 上传头像
@@ -59,6 +66,8 @@ func RegisterUserProfileServiceHTTPServer(s *http.Server, srv UserProfileService
 	r.POST("/admin/v1/me/contact", _UserProfileService_BindContact0_HTTP_Handler(srv))
 	r.POST("/admin/v1/me/contact/verify", _UserProfileService_VerifyContact0_HTTP_Handler(srv))
 	r.POST("/admin/v1/me/close", _UserProfileService_CloseAccount0_HTTP_Handler(srv))
+	r.GET("/admin/v1/me/authorized-apps", _UserProfileService_ListMyAuthorizedApps0_HTTP_Handler(srv))
+	r.POST("/admin/v1/me/authorized-apps/revoke", _UserProfileService_RevokeMyAuthorizedApp0_HTTP_Handler(srv))
 }
 
 func _UserProfileService_GetUser0_HTTP_Handler(srv UserProfileServiceHTTPServer) func(ctx http.Context) error {
@@ -231,6 +240,47 @@ func _UserProfileService_CloseAccount0_HTTP_Handler(srv UserProfileServiceHTTPSe
 	}
 }
 
+func _UserProfileService_ListMyAuthorizedApps0_HTTP_Handler(srv UserProfileServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in emptypb.Empty
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationUserProfileServiceListMyAuthorizedApps)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.ListMyAuthorizedApps(ctx, req.(*emptypb.Empty))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*v11.ListMyAuthorizedAppsResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _UserProfileService_RevokeMyAuthorizedApp0_HTTP_Handler(srv UserProfileServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in v11.RevokeMyAuthorizedAppRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationUserProfileServiceRevokeMyAuthorizedApp)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.RevokeMyAuthorizedApp(ctx, req.(*v11.RevokeMyAuthorizedAppRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*emptypb.Empty)
+		return ctx.Result(200, reply)
+	}
+}
+
 type UserProfileServiceHTTPClient interface {
 	// BindContact 绑定手机号码/邮箱
 	BindContact(ctx context.Context, req *v1.BindContactRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
@@ -242,6 +292,10 @@ type UserProfileServiceHTTPClient interface {
 	DeleteAvatar(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// GetUser 获取用户资料
 	GetUser(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *v1.User, err error)
+	// ListMyAuthorizedApps 我的授权应用：列出本人对第三方应用的授权同意
+	ListMyAuthorizedApps(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *v11.ListMyAuthorizedAppsResponse, err error)
+	// RevokeMyAuthorizedApp 撤销本人对某应用的授权（下次授权重新询问）
+	RevokeMyAuthorizedApp(ctx context.Context, req *v11.RevokeMyAuthorizedAppRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// UpdateUser 更新用户资料
 	UpdateUser(ctx context.Context, req *v1.UpdateUserRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// UploadAvatar 上传头像
@@ -322,6 +376,34 @@ func (c *UserProfileServiceHTTPClientImpl) GetUser(ctx context.Context, in *empt
 	opts = append(opts, http.Operation(OperationUserProfileServiceGetUser))
 	opts = append(opts, http.PathTemplate(pattern))
 	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ListMyAuthorizedApps 我的授权应用：列出本人对第三方应用的授权同意
+func (c *UserProfileServiceHTTPClientImpl) ListMyAuthorizedApps(ctx context.Context, in *emptypb.Empty, opts ...http.CallOption) (*v11.ListMyAuthorizedAppsResponse, error) {
+	var out v11.ListMyAuthorizedAppsResponse
+	pattern := "/admin/v1/me/authorized-apps"
+	path := binding.EncodeURL(pattern, in, true)
+	opts = append(opts, http.Operation(OperationUserProfileServiceListMyAuthorizedApps))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// RevokeMyAuthorizedApp 撤销本人对某应用的授权（下次授权重新询问）
+func (c *UserProfileServiceHTTPClientImpl) RevokeMyAuthorizedApp(ctx context.Context, in *v11.RevokeMyAuthorizedAppRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
+	var out emptypb.Empty
+	pattern := "/admin/v1/me/authorized-apps/revoke"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationUserProfileServiceRevokeMyAuthorizedApp))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
 	if err != nil {
 		return nil, err
 	}

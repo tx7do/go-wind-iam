@@ -61,6 +61,16 @@ func NewRecycleBinServiceClient(ctx *bootstrap.Context, r registry.Discovery) mo
 	return monitorV1.NewRecycleBinServiceClient(cli)
 }
 
+// NewConsentServiceClient 授权同意自助管理的 core gRPC 客户端（BFF 代理用）。
+func NewConsentServiceClient(ctx *bootstrap.Context, r registry.Discovery) monitorV1.ConsentServiceClient {
+	cli, err := rpc.CreateGrpcClient(ctx.Context(), r, serviceid.NewDiscoveryName(serviceid.CoreService), ctx.GetConfig())
+	if err != nil {
+		return nil
+	}
+
+	return monitorV1.NewConsentServiceClient(cli)
+}
+
 // NewMonitorAlertServiceClient 监控告警规则的 core gRPC 客户端（BFF 代理用）。
 func NewMonitorAlertServiceClient(ctx *bootstrap.Context, r registry.Discovery) monitorV1.MonitorAlertRuleServiceClient {
 	cli, err := rpc.CreateGrpcClient(ctx.Context(), r, serviceid.NewDiscoveryName(serviceid.CoreService), ctx.GetConfig())

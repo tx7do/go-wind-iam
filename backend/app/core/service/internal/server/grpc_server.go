@@ -96,6 +96,7 @@ func NewGrpcServer(
 	dataAccessAuditLogService *service.DataAccessAuditLogService,
 	monitorAlertService *service.MonitorAlertService,
 	recycleBinService *service.RecycleBinService,
+	consentService *service.ConsentService,
 
 	// register:grpc-param ── 新模块服务形参在此行后追加(make register 工具锚点,勿删)
 ) (*grpc.Server, error) {
@@ -160,6 +161,7 @@ func NewGrpcServer(
 
 	monitorV1.RegisterMonitorAlertRuleServiceServer(srv, monitorAlertService)
 	monitorV1.RegisterRecycleBinServiceServer(srv, recycleBinService)
+	monitorV1.RegisterConsentServiceServer(srv, consentService)
 
 	// register:grpc-route ── 新模块服务路由在此行后注册(make register 工具锚点,勿删)
 

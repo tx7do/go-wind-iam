@@ -14,6 +14,7 @@ import (
 	adminV1 "go-wind-iam/api/gen/go/admin/service/v1"
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
+	monitorV1 "go-wind-iam/api/gen/go/monitor/service/v1"
 	permissionV1 "go-wind-iam/api/gen/go/permission/service/v1"
 
 	"go-wind-iam/pkg/middleware/auth"
@@ -34,6 +35,7 @@ type UserProfileService struct {
 	userCredentialServiceClient authenticationV1.UserCredentialServiceClient
 
 	authenticationServiceClient authenticationV1.AuthenticationServiceClient
+	consentClient              monitorV1.ConsentServiceClient
 }
 
 func NewUserProfileService(
@@ -45,6 +47,7 @@ func NewUserProfileService(
 	roleServiceClient permissionV1.RoleServiceClient,
 	userCredentialServiceClient authenticationV1.UserCredentialServiceClient,
 	authenticationServiceClient authenticationV1.AuthenticationServiceClient,
+	consentClient monitorV1.ConsentServiceClient,
 ) *UserProfileService {
 	return &UserProfileService{
 		log:                         ctx.NewLoggerHelper("user-profile/service/admin-service"),
@@ -55,6 +58,7 @@ func NewUserProfileService(
 		roleServiceClient:           roleServiceClient,
 		userCredentialServiceClient: userCredentialServiceClient,
 		authenticationServiceClient: authenticationServiceClient,
+		consentClient:              consentClient,
 	}
 }
 
@@ -330,4 +334,22 @@ func (s *UserProfileService) updateAvatar(ctx context.Context, userID int64, ava
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"id", "avatar", "updated_by"}},
 	})
 	return err
+}
+
+// ListMyAuthorizedApps 我的授权应用：本人对第三方应用的授权同意列表。
+func (s *UserProfileService) ListMyAuthorizedApps(ctx context.Context, _ *emptypb.Empty) (*monitorV1.ListMyAuthorizedAppsResponse, error) {
+	if _, err := auth.FromContext(ctx); err != nil {
+		return nil, err
+	}
+
+	return s.consentClient.ListMyAuthorizedApps(ctx, &emptypb.Empty{})
+}
+
+// RevokeMyAuthorizedApp 撤销本人对某应用的授权。
+func (s *UserProfileService) RevokeMyAuthorizedApp(ctx context.Context, req *monitorV1.RevokeMyAuthorizedAppRequest) (*emptypb.Empty, error) {
+	if _, err := auth.FromContext(ctx); err != nil {
+		return nil, err
+	}
+
+	return s.consentClient.RevokeMyAuthorizedApp(ctx, req)
 }

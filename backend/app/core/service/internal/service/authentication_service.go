@@ -31,6 +31,7 @@ import (
 	"go-wind-iam/pkg/metadata"
 	"go-wind-iam/pkg/middleware/auth"
 	"go-wind-iam/pkg/netutil"
+	networkpolicy "go-wind-iam/pkg/networkpolicy"
 	"go-wind-iam/pkg/risk"
 )
 
@@ -481,7 +482,14 @@ func (s *AuthenticationService) issueMfaChallenge(
 // doGrantTypePassword 处理授权类型 - 密码
 func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *authenticationV1.LoginRequest) (*authenticationV1.LoginResponse, error) {
 	username := req.GetUsername()
-	clientIP := netutil.ClientIPFromContext(ctx)
+	clientIP := clientIPFromContext(ctx)
+
+	// 网络访问策略：deny 命中 / allow 未命中即拒（authenticator.yaml
+	// network_policy 段，管理可改现读现生效；未装配/未启用全放行）。
+	if nperr := networkpolicy.CheckLoginIP(clientIP); nperr != nil {
+		s.log.Warnf("login blocked by network policy: ip=%s username=%s", clientIP, req.GetUsername())
+		return nil, authenticationV1.ErrorForbidden("login from this network is not allowed")
+	}
 	policy := s.authenticator.LockoutPolicy()
 
 	// 账号维度按用户名计数，登录名不区分租户（登录请求不带租户），故用 tenantID=0。

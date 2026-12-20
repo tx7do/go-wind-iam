@@ -1624,5 +1624,14 @@
     "typeTenant": "Tenant",
     "typeApplication": "Application",
     "hint": "Deleting users / roles / tenants / applications is a soft delete (recoverable); restore clears the deletion marks, while Delete Forever performs a real hard delete and is rejected when dependent data exists."
+  },
+  "authorizedApps": {
+    "tabName": "Authorized Apps",
+    "empty": "No third-party apps authorized yet",
+    "grantedAt": "Granted at",
+    "revoke": "Revoke",
+    "revokeConfirm": "Revoke authorization for \"{name}\"? The app will have to ask again next time",
+    "revokeSuccess": "Authorization for \"{name}\" revoked",
+    "hint": "After revocation, existing access tokens remain valid until they expire naturally, but the app must ask for consent again on its next authorization."
   }
 }

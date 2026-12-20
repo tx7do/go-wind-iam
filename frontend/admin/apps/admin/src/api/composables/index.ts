@@ -42,6 +42,7 @@ export * from './session';
 export * from './session-monitor';
 export * from './monitor-alert';
 export * from './recycle-bin';
+export * from './consent';
 export * from './shared';
 export * from './task';
 export * from './tenant';

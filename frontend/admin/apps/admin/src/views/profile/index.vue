@@ -8,6 +8,7 @@ import EditPasswordPage from './edit-password-page.vue';
 import MsgNotifyPage from './msg-notify-page.vue';
 import SecureSettingPage from './secure-setting-page.vue';
 import SessionPage from './session-page.vue';
+import AuthorizedAppsPage from './authorized-apps-page.vue';
 
 const settingList = [
   {
@@ -39,6 +40,11 @@ const settingList = [
     key: '6',
     name: '登录设备',
     component: SessionPage,
+  },
+  {
+    key: '7',
+    name: $t('page.authorizedApps.tabName'),
+    component: AuthorizedAppsPage,
   },
 ];
 </script>

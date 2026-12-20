@@ -158,6 +158,11 @@ func (s *OidcService) ClientDisplayName(ctx context.Context, clientID string) st
 	return clientID
 }
 
+// ApplicationRepo 暴露应用仓储（consent 自助管理反查应用展示信息用）。
+func (s *OidcService) ApplicationRepo() *data.ApplicationRepo {
+	return s.applicationRepo
+}
+
 // GrantConsent 记录用户同意（授权页点「同意」后调用）。
 func (s *OidcService) GrantConsent(ctx context.Context, tenantID, userID int64, clientID, scope string) error {
 	return s.consentRepo.Grant(ctx, tenantID, userID, clientID, scope)

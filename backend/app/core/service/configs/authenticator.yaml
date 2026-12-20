@@ -55,6 +55,12 @@ authenticator:
   hooks:
     enabled: true
     hooks_json: ""
+  # 登录网络访问策略（IP 白/黑名单；enabled=false 全放行）
+  network_policy:
+    enabled: false
+    allow_cidrs: []
+    deny_cidrs: []
+
   # 密码复杂度策略（管理台「密码策略」页可改，保存立即生效）。
   # 覆盖创建账号 / 修改密码 / 找回密码全部密码写入路径。
   # min_length 下限 6（未配置时按 8 处理）；各 require_* 为字符类要求开关。

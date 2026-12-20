@@ -14,7 +14,6 @@ import { $t } from '@vben/locales';
 import {
   Alert,
   Button,
-  Card,
   Drawer,
   Form,
   FormItem,
@@ -78,6 +77,7 @@ function orgUnitName(id: string | undefined) {
 
 const gridOptions: VxeGridProps<ProvisionTarget> = {
   toolbarConfig: { custom: true, refresh: true, zoom: true },
+  height: 'auto',
   pagerConfig: { enabled: false },
   rowConfig: { isHover: true, keyField: 'id' },
   stripe: true,
@@ -259,9 +259,9 @@ function buildRowActions(row: Record<string, any>): TableAction[] {
 </script>
 
 <template>
-  <Page :title="$t('page.provisionTargets.moduleName')">
-    <Card>
-      <p class="text-muted-foreground mb-3 text-sm">
+  <Page :title="$t('page.provisionTargets.moduleName')" auto-content-height>
+    <div class="flex h-full min-h-0 flex-col gap-3">
+      <p class="text-muted-foreground text-sm">
         {{ $t('page.provisionTargets.description') }}
       </p>
 
@@ -275,6 +275,7 @@ function buildRowActions(row: Record<string, any>): TableAction[] {
         @close="lastPush = null"
       />
 
+      <div class="min-h-0 flex-1">
       <Grid>
         <template #toolbar-tools>
           <TableAddButton
@@ -309,7 +310,8 @@ function buildRowActions(row: Record<string, any>): TableAction[] {
           <TableActions :row="row" :actions="buildRowActions(row)" />
         </template>
       </Grid>
-    </Card>
+      </div>
+    </div>
 
     <Drawer
       :open="drawerOpen"

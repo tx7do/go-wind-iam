@@ -107,6 +107,7 @@ const overrideGridOptions: VxeGridProps<{
   observeOnly?: boolean;
   tenantId: string;
 }> = {
+  height: 'auto',
   toolbarConfig: {
     custom: false,
     export: false,

@@ -57,6 +57,7 @@ async function loadAll() {
 
 // ── 持久化派发记录 ──
 const deliveryGridOptions: VxeGridProps<HookDeliveryRow> = {
+  height: 'auto',
   toolbarConfig: {
     custom: false,
     export: false,

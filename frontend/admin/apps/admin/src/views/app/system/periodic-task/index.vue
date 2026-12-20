@@ -9,8 +9,6 @@ import { LucideRefreshCw } from '@vben/icons';
 
 import {
   Alert,
-  Button,
-  Card,
   notification,
   Popconfirm,
   Switch,
@@ -30,6 +28,7 @@ const editable = ref(true);
 
 const gridOptions: VxeGridProps<PeriodicTask> = {
   toolbarConfig: { custom: true, zoom: true },
+  height: 'auto',
   pagerConfig: { enabled: false },
   rowConfig: { isHover: true, keyField: 'name' },
   stripe: true,
@@ -95,23 +94,23 @@ onMounted(load);
 
 <template>
   <Page auto-content-height>
-    <div class="flex h-full flex-col gap-3">
-      <Card :loading="loading" :title="$t('page.periodicTask.moduleName')">
-        <template #extra>
-          <Button @click="load">
-            <LucideRefreshCw class="mr-1" />
-            {{ $t('page.periodicTask.refresh') }}
-          </Button>
-        </template>
+    <div class="flex h-full min-h-0 flex-col gap-3">
+      <Alert
+        :message="$t('page.periodicTask.tip')"
+        show-icon
+        type="info"
+      />
 
-        <Alert
-          class="mb-4"
-          :message="$t('page.periodicTask.tip')"
-          show-icon
-          type="info"
-        />
-
-        <Grid>
+      <div class="min-h-0 flex-1">
+        <Grid :table-title="$t('page.periodicTask.moduleName')">
+          <template #toolbar-tools>
+            <a-button @click="load">
+              <template #icon>
+                <LucideRefreshCw />
+              </template>
+              {{ $t('page.periodicTask.refresh') }}
+            </a-button>
+          </template>
           <template #name="{ row }">
             <div class="flex items-center gap-2">
               <span class="font-medium">{{ row.name }}</span>
@@ -140,7 +139,7 @@ onMounted(load);
             <Switch v-else :checked="row.enabled" disabled size="small" />
           </template>
         </Grid>
-      </Card>
+      </div>
     </div>
   </Page>
 </template>

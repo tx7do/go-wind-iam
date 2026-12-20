@@ -11,7 +11,6 @@ import { $t } from '@vben/locales';
 import {
   Alert,
   Button,
-  Card,
   DatePicker,
   Drawer,
   Form,
@@ -69,6 +68,7 @@ function statusTag(t: Record<string, any>): { color: string; text: string } {
 
 const gridOptions: VxeGridProps<ScimToken> = {
   toolbarConfig: { custom: true, refresh: true, zoom: true },
+  height: 'auto',
   pagerConfig: { enabled: false },
   rowConfig: { isHover: true, keyField: 'id' },
   stripe: true,
@@ -187,9 +187,9 @@ const plainTokenHint = computed(
 </script>
 
 <template>
-  <Page :title="$t('page.scim.moduleName')">
-    <Card>
-      <p class="text-muted-foreground mb-3 text-sm">
+  <Page :title="$t('page.scim.moduleName')" auto-content-height>
+    <div class="flex h-full min-h-0 flex-col gap-3">
+      <p class="text-muted-foreground text-sm">
         {{
           $t('page.scim.description', {
             groups: '/scim/v2/Groups',
@@ -219,6 +219,7 @@ const plainTokenHint = computed(
         </template>
       </Alert>
 
+      <div class="min-h-0 flex-1">
       <Grid>
         <template #toolbar-tools>
           <TableAddButton :text="$t('page.scim.add')" @click="openCreate" />
@@ -242,7 +243,8 @@ const plainTokenHint = computed(
           <TableActions :row="row" :actions="buildRowActions()" />
         </template>
       </Grid>
-    </Card>
+      </div>
+    </div>
 
     <Drawer
       :open="drawerOpen"

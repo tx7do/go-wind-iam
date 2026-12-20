@@ -7,7 +7,7 @@ import { h, ref } from 'vue';
 import { Page } from '@vben/common-ui';
 import { LucideFilePenLine, LucideTrash2 } from '@vben/icons';
 
-import { Card, message, Switch, Tag } from 'ant-design-vue';
+import { message, Switch, Tag } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
@@ -49,6 +49,7 @@ function typeToName(type?: string): string {
 
 const gridOptions: VxeGridProps<IdentityProvider> = {
   toolbarConfig: { custom: true, refresh: true, zoom: true },
+  height: 'auto',
   pagerConfig: { enabled: false },
   rowConfig: { isHover: true, keyField: 'id' },
   stripe: true,
@@ -179,12 +180,13 @@ function buildRowActions(): TableAction[] {
 </script>
 
 <template>
-  <Page :title="$t('page.identityProvider.moduleName')">
-    <Card>
-      <p class="text-muted-foreground mb-3 text-sm">
+  <Page :title="$t('page.identityProvider.moduleName')" auto-content-height>
+    <div class="flex h-full min-h-0 flex-col gap-3">
+      <p class="text-muted-foreground text-sm">
         {{ $t('page.identityProvider.description') }}
       </p>
 
+      <div class="min-h-0 flex-1">
       <Grid>
         <template #toolbar-tools>
           <TableAddButton
@@ -207,7 +209,8 @@ function buildRowActions(): TableAction[] {
           <TableActions :row="row" :actions="buildRowActions()" />
         </template>
       </Grid>
-    </Card>
+      </div>
+    </div>
 
     <ProviderDrawer
       v-model:open="drawerOpen"

@@ -140,6 +140,18 @@ const system: RouteRecordRaw[] = [
         },
         component: () => import('#/views/app/system/risk/index.vue'),
       },
+      {
+        // 在线会话监控：全量在线会话 + 强制下线（平台管理员专属）
+        path: '/system/sessions',
+        name: 'SessionMonitor',
+        meta: {
+          order: 8,
+          icon: 'lucide:monitor-check',
+          title: $t('menu.system.sessions'),
+          authority: ['sys:platform_admin'],
+        },
+        component: () => import('#/views/app/system/session_monitor/index.vue'),
+      },
     ],
   },
 ];

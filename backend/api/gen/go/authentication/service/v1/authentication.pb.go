@@ -617,6 +617,7 @@ func (x *RevokeOAuthConsentRequest) GetClientId() string {
 // 会话条目(OIDC 浏览器会话;字段来自 core 的 Redis 会话元数据)
 type OidcSessionItem struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
+	UserId     int64                  `protobuf:"varint,100,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	SessionId  string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
 	Username   string                 `protobuf:"bytes,2,opt,name=username,proto3" json:"username,omitempty"`
 	UserAgent  string                 `protobuf:"bytes,3,opt,name=user_agent,json=userAgent,proto3" json:"user_agent,omitempty"`
@@ -659,6 +660,13 @@ func (x *OidcSessionItem) ProtoReflect() protoreflect.Message {
 // Deprecated: Use OidcSessionItem.ProtoReflect.Descriptor instead.
 func (*OidcSessionItem) Descriptor() ([]byte, []int) {
 	return file_authentication_service_v1_authentication_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *OidcSessionItem) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
 }
 
 func (x *OidcSessionItem) GetSessionId() string {
@@ -725,8 +733,12 @@ func (x *OidcSessionItem) GetLocation() string {
 }
 
 type ListOidcSessionsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	UserId int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// all=true 时忽略 user_id,返回全量在线会话(管理面"在线会话监控"专用,按最后活跃倒序)
+	All *bool `protobuf:"varint,2,opt,name=all,proto3,oneof" json:"all,omitempty"`
+	// 返回条数上限(all=true 时生效,默认 500)
+	Limit         *int32 `protobuf:"varint,3,opt,name=limit,proto3,oneof" json:"limit,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -764,6 +776,20 @@ func (*ListOidcSessionsRequest) Descriptor() ([]byte, []int) {
 func (x *ListOidcSessionsRequest) GetUserId() int64 {
 	if x != nil {
 		return x.UserId
+	}
+	return 0
+}
+
+func (x *ListOidcSessionsRequest) GetAll() bool {
+	if x != nil && x.All != nil {
+		return *x.All
+	}
+	return false
+}
+
+func (x *ListOidcSessionsRequest) GetLimit() int32 {
+	if x != nil && x.Limit != nil {
+		return *x.Limit
 	}
 	return 0
 }
@@ -3435,8 +3461,9 @@ const file_authentication_service_v1_authentication_proto_rawDesc = "" +
 	"\x05items\x18\x01 \x03(\v2+.authentication.service.v1.OAuthConsentItemR\x05items\"Q\n" +
 	"\x19RevokeOAuthConsentRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x1b\n" +
-	"\tclient_id\x18\x02 \x01(\tR\bclientId\"\xcb\x02\n" +
-	"\x0fOidcSessionItem\x12\x1d\n" +
+	"\tclient_id\x18\x02 \x01(\tR\bclientId\"\xe4\x02\n" +
+	"\x0fOidcSessionItem\x12\x17\n" +
+	"\auser_id\x18d \x01(\x03R\x06userId\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1a\n" +
 	"\busername\x18\x02 \x01(\tR\busername\x12\x1d\n" +
@@ -3450,9 +3477,13 @@ const file_authentication_service_v1_authentication_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x127\n" +
 	"\tlast_seen\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\blastSeen\x12\x1a\n" +
-	"\blocation\x18\t \x01(\tR\blocation\"2\n" +
+	"\blocation\x18\t \x01(\tR\blocation\"v\n" +
 	"\x17ListOidcSessionsRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\x03R\x06userId\"\\\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x15\n" +
+	"\x03all\x18\x02 \x01(\bH\x00R\x03all\x88\x01\x01\x12\x19\n" +
+	"\x05limit\x18\x03 \x01(\x05H\x01R\x05limit\x88\x01\x01B\x06\n" +
+	"\x04_allB\b\n" +
+	"\x06_limit\"\\\n" +
 	"\x18ListOidcSessionsResponse\x12@\n" +
 	"\x05items\x18\x01 \x03(\v2*.authentication.service.v1.OidcSessionItemR\x05items\"R\n" +
 	"\x18RevokeOidcSessionRequest\x12\x17\n" +
@@ -3961,6 +3992,7 @@ func file_authentication_service_v1_authentication_proto_init() {
 		return
 	}
 	file_authentication_service_v1_user_token_proto_init()
+	file_authentication_service_v1_authentication_proto_msgTypes[8].OneofWrappers = []any{}
 	file_authentication_service_v1_authentication_proto_msgTypes[24].OneofWrappers = []any{}
 	file_authentication_service_v1_authentication_proto_msgTypes[25].OneofWrappers = []any{
 		(*LoginRequest_Username)(nil),

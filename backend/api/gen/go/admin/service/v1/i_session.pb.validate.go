@@ -58,6 +58,8 @@ func (m *Session) validate(all bool) error {
 
 	// no validation rules for SessionId
 
+	// no validation rules for UserId
+
 	// no validation rules for Username
 
 	// no validation rules for UserAgent
@@ -340,6 +342,112 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = ListSessionsResponseValidationError{}
+
+// Validate checks the field values on RevokeAnySessionRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *RevokeAnySessionRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on RevokeAnySessionRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// RevokeAnySessionRequestMultiError, or nil if none found.
+func (m *RevokeAnySessionRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *RevokeAnySessionRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for SessionId
+
+	// no validation rules for UserId
+
+	if len(errors) > 0 {
+		return RevokeAnySessionRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// RevokeAnySessionRequestMultiError is an error wrapping multiple validation
+// errors returned by RevokeAnySessionRequest.ValidateAll() if the designated
+// constraints aren't met.
+type RevokeAnySessionRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m RevokeAnySessionRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m RevokeAnySessionRequestMultiError) AllErrors() []error { return m }
+
+// RevokeAnySessionRequestValidationError is the validation error returned by
+// RevokeAnySessionRequest.Validate if the designated constraints aren't met.
+type RevokeAnySessionRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e RevokeAnySessionRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e RevokeAnySessionRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e RevokeAnySessionRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e RevokeAnySessionRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e RevokeAnySessionRequestValidationError) ErrorName() string {
+	return "RevokeAnySessionRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e RevokeAnySessionRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sRevokeAnySessionRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = RevokeAnySessionRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = RevokeAnySessionRequestValidationError{}
 
 // Validate checks the field values on RevokeSessionRequest with the rules
 // defined in the proto definition for this message. If any rules are

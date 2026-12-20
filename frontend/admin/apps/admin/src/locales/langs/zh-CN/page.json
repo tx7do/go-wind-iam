@@ -1448,5 +1448,19 @@
     "displayNamePlaceholder": "如 GitHub",
     "iconUrl": "图标 URL",
     "config": "类型配置（JSON）"
+  },
+  "sessionMonitor": {
+    "moduleName": "在线会话",
+    "username": "账号",
+    "ip": "IP 地址",
+    "location": "地理位置",
+    "authMethod": "认证方式",
+    "clientIds": "已授权应用",
+    "userAgent": "终端信息",
+    "createdAt": "登录时间",
+    "lastSeen": "最后活跃",
+    "revoke": "强制下线",
+    "revokeConfirm": "强制下线「{username}」的该会话？该会话的刷新令牌立即失效，并通知其已授权应用。",
+    "hint": "最多展示最近活跃的 500 条在线会话；强制下线会连带吊销该会话签发的刷新令牌并 back-channel 通知已授权应用。"
   }
 }

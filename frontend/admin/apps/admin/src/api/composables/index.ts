@@ -38,6 +38,7 @@ export * from './role';
 export * from './scim';
 export * from './server-export';
 export * from './session';
+export * from './session-monitor';
 export * from './shared';
 export * from './task';
 export * from './tenant';

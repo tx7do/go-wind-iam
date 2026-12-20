@@ -53,7 +53,8 @@
     "directorySync": "入向目录同步",
     "periodicTask": "周期任务",
     "hook": "事件钩子（Hook）",
-    "riskPolicy": "风控策略"
+    "riskPolicy": "风控策略",
+    "sessions": "在线会话"
   },
   "log": {
     "moduleName": "日志审计",

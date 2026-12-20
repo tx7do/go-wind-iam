@@ -23,6 +23,8 @@ const (
 	SessionService_ListMySessions_FullMethodName            = "/admin.service.v1.SessionService/ListMySessions"
 	SessionService_RevokeMySession_FullMethodName           = "/admin.service.v1.SessionService/RevokeMySession"
 	SessionService_RevokeOtherSessions_FullMethodName       = "/admin.service.v1.SessionService/RevokeOtherSessions"
+	SessionService_ListAllSessions_FullMethodName           = "/admin.service.v1.SessionService/ListAllSessions"
+	SessionService_RevokeAnySession_FullMethodName          = "/admin.service.v1.SessionService/RevokeAnySession"
 	SessionService_ListUserSessions_FullMethodName          = "/admin.service.v1.SessionService/ListUserSessions"
 	SessionService_RevokeUserSessions_FullMethodName        = "/admin.service.v1.SessionService/RevokeUserSessions"
 	SessionService_ListMyTrustedDevices_FullMethodName      = "/admin.service.v1.SessionService/ListMyTrustedDevices"
@@ -50,6 +52,10 @@ type SessionServiceClient interface {
 	RevokeMySession(ctx context.Context, in *RevokeSessionRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 踢出我的其他全部会话(保留当前这台)
 	RevokeOtherSessions(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*RevokeSessionsResponse, error)
+	// 全量在线会话(管理面"在线会话监控",平台管理员专属;按最后活跃倒序,上限 500)
+	ListAllSessions(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*ListSessionsResponse, error)
+	// 强制下线任一会话(平台管理员;走 core RevokeOidcSession,连带 refresh 失效 + back-channel 通知)
+	RevokeAnySession(ctx context.Context, in *RevokeAnySessionRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 某用户的会话(管理员代管)
 	ListUserSessions(ctx context.Context, in *ListUserSessionsRequest, opts ...grpc.CallOption) (*ListSessionsResponse, error)
 	// 踢出某用户的全部会话(管理员代管,含强制下线)
@@ -102,6 +108,26 @@ func (c *sessionServiceClient) RevokeOtherSessions(ctx context.Context, in *empt
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(RevokeSessionsResponse)
 	err := c.cc.Invoke(ctx, SessionService_RevokeOtherSessions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionServiceClient) ListAllSessions(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*ListSessionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListSessionsResponse)
+	err := c.cc.Invoke(ctx, SessionService_ListAllSessions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionServiceClient) RevokeAnySession(ctx context.Context, in *RevokeAnySessionRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, SessionService_RevokeAnySession_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -214,6 +240,10 @@ type SessionServiceServer interface {
 	RevokeMySession(context.Context, *RevokeSessionRequest) (*emptypb.Empty, error)
 	// 踢出我的其他全部会话(保留当前这台)
 	RevokeOtherSessions(context.Context, *emptypb.Empty) (*RevokeSessionsResponse, error)
+	// 全量在线会话(管理面"在线会话监控",平台管理员专属;按最后活跃倒序,上限 500)
+	ListAllSessions(context.Context, *emptypb.Empty) (*ListSessionsResponse, error)
+	// 强制下线任一会话(平台管理员;走 core RevokeOidcSession,连带 refresh 失效 + back-channel 通知)
+	RevokeAnySession(context.Context, *RevokeAnySessionRequest) (*emptypb.Empty, error)
 	// 某用户的会话(管理员代管)
 	ListUserSessions(context.Context, *ListUserSessionsRequest) (*ListSessionsResponse, error)
 	// 踢出某用户的全部会话(管理员代管,含强制下线)
@@ -250,6 +280,12 @@ func (UnimplementedSessionServiceServer) RevokeMySession(context.Context, *Revok
 }
 func (UnimplementedSessionServiceServer) RevokeOtherSessions(context.Context, *emptypb.Empty) (*RevokeSessionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RevokeOtherSessions not implemented")
+}
+func (UnimplementedSessionServiceServer) ListAllSessions(context.Context, *emptypb.Empty) (*ListSessionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListAllSessions not implemented")
+}
+func (UnimplementedSessionServiceServer) RevokeAnySession(context.Context, *RevokeAnySessionRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method RevokeAnySession not implemented")
 }
 func (UnimplementedSessionServiceServer) ListUserSessions(context.Context, *ListUserSessionsRequest) (*ListSessionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListUserSessions not implemented")
@@ -349,6 +385,42 @@ func _SessionService_RevokeOtherSessions_Handler(srv interface{}, ctx context.Co
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SessionServiceServer).RevokeOtherSessions(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SessionService_ListAllSessions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).ListAllSessions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_ListAllSessions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).ListAllSessions(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SessionService_RevokeAnySession_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RevokeAnySessionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).RevokeAnySession(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_RevokeAnySession_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).RevokeAnySession(ctx, req.(*RevokeAnySessionRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -533,6 +605,14 @@ var SessionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RevokeOtherSessions",
 			Handler:    _SessionService_RevokeOtherSessions_Handler,
+		},
+		{
+			MethodName: "ListAllSessions",
+			Handler:    _SessionService_ListAllSessions_Handler,
+		},
+		{
+			MethodName: "RevokeAnySession",
+			Handler:    _SessionService_RevokeAnySession_Handler,
 		},
 		{
 			MethodName: "ListUserSessions",

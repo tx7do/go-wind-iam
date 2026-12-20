@@ -858,6 +858,8 @@ func (m *OidcSessionItem) validate(all bool) error {
 
 	var errors []error
 
+	// no validation rules for UserId
+
 	// no validation rules for SessionId
 
 	// no validation rules for Username
@@ -1029,6 +1031,14 @@ func (m *ListOidcSessionsRequest) validate(all bool) error {
 	var errors []error
 
 	// no validation rules for UserId
+
+	if m.All != nil {
+		// no validation rules for All
+	}
+
+	if m.Limit != nil {
+		// no validation rules for Limit
+	}
 
 	if len(errors) > 0 {
 		return ListOidcSessionsRequestMultiError(errors)

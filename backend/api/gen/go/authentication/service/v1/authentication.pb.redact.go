@@ -473,6 +473,8 @@ func (x *OidcSessionItem) Redact() string {
 		return ""
 	}
 
+	// Safe field: UserId
+
 	// Safe field: SessionId
 
 	// Safe field: Username
@@ -500,6 +502,10 @@ func (x *ListOidcSessionsRequest) Redact() string {
 	}
 
 	// Safe field: UserId
+
+	// Safe field: All
+
+	// Safe field: Limit
 	return x.String()
 }
 

@@ -1445,5 +1445,19 @@
     "displayNamePlaceholder": "e.g. GitHub",
     "iconUrl": "Icon URL",
     "config": "Type Config (JSON)"
+  },
+  "sessionMonitor": {
+    "moduleName": "Online Sessions",
+    "username": "Account",
+    "ip": "IP Address",
+    "location": "Location",
+    "authMethod": "Auth Method",
+    "clientIds": "Authorized Apps",
+    "userAgent": "Client Info",
+    "createdAt": "Login Time",
+    "lastSeen": "Last Seen",
+    "revoke": "Force Offline",
+    "revokeConfirm": "Force offline this session of \"{username}\"? Its refresh tokens are revoked immediately and authorized apps are notified.",
+    "hint": "Shows up to the 500 most recently active online sessions. Force-offline also revokes refresh tokens issued by the session and back-channel notifies authorized apps."
   }
 }

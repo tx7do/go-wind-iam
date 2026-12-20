@@ -20,12 +20,14 @@ var _ = binding.EncodeURL
 
 const _ = http.SupportPackageIsVersion1
 
+const OperationSessionServiceListAllSessions = "/admin.service.v1.SessionService/ListAllSessions"
 const OperationSessionServiceListMyConsents = "/admin.service.v1.SessionService/ListMyConsents"
 const OperationSessionServiceListMySessions = "/admin.service.v1.SessionService/ListMySessions"
 const OperationSessionServiceListMyTrustedDevices = "/admin.service.v1.SessionService/ListMyTrustedDevices"
 const OperationSessionServiceListUserSessions = "/admin.service.v1.SessionService/ListUserSessions"
 const OperationSessionServiceListUserTrustedDevices = "/admin.service.v1.SessionService/ListUserTrustedDevices"
 const OperationSessionServiceRevokeAllMyTrustedDevices = "/admin.service.v1.SessionService/RevokeAllMyTrustedDevices"
+const OperationSessionServiceRevokeAnySession = "/admin.service.v1.SessionService/RevokeAnySession"
 const OperationSessionServiceRevokeMyConsent = "/admin.service.v1.SessionService/RevokeMyConsent"
 const OperationSessionServiceRevokeMySession = "/admin.service.v1.SessionService/RevokeMySession"
 const OperationSessionServiceRevokeMyTrustedDevice = "/admin.service.v1.SessionService/RevokeMyTrustedDevice"
@@ -34,6 +36,8 @@ const OperationSessionServiceRevokeUserSessions = "/admin.service.v1.SessionServ
 const OperationSessionServiceRevokeUserTrustedDevices = "/admin.service.v1.SessionService/RevokeUserTrustedDevices"
 
 type SessionServiceHTTPServer interface {
+	// ListAllSessions 全量在线会话(管理面"在线会话监控",平台管理员专属;按最后活跃倒序,上限 500)
+	ListAllSessions(context.Context, *emptypb.Empty) (*ListSessionsResponse, error)
 	// ListMyConsents 我的已授权应用(OIDC consent)
 	ListMyConsents(context.Context, *emptypb.Empty) (*ListConsentsResponse, error)
 	// ListMySessions 我的登录设备(最近活跃在前)
@@ -46,6 +50,8 @@ type SessionServiceHTTPServer interface {
 	ListUserTrustedDevices(context.Context, *ListUserTrustedDevicesRequest) (*ListTrustedDevicesResponse, error)
 	// RevokeAllMyTrustedDevices 撤销我的全部信任设备
 	RevokeAllMyTrustedDevices(context.Context, *emptypb.Empty) (*RevokeTrustedDevicesResponse, error)
+	// RevokeAnySession 强制下线任一会话(平台管理员;走 core RevokeOidcSession,连带 refresh 失效 + back-channel 通知)
+	RevokeAnySession(context.Context, *RevokeAnySessionRequest) (*emptypb.Empty, error)
 	// RevokeMyConsent 撤销我的某应用授权(下次授权重新询问)
 	RevokeMyConsent(context.Context, *RevokeConsentRequest) (*emptypb.Empty, error)
 	// RevokeMySession 踢出指定会话(自己的)
@@ -65,6 +71,8 @@ func RegisterSessionServiceHTTPServer(s *http.Server, srv SessionServiceHTTPServ
 	r.GET("/admin/v1/sessions", _SessionService_ListMySessions0_HTTP_Handler(srv))
 	r.DELETE("/admin/v1/sessions/{id}", _SessionService_RevokeMySession0_HTTP_Handler(srv))
 	r.POST("/admin/v1/sessions/revoke-others", _SessionService_RevokeOtherSessions0_HTTP_Handler(srv))
+	r.GET("/admin/v1/sessions:all", _SessionService_ListAllSessions0_HTTP_Handler(srv))
+	r.POST("/admin/v1/sessions/{session_id}/revoke", _SessionService_RevokeAnySession0_HTTP_Handler(srv))
 	r.GET("/admin/v1/users/{id}/sessions", _SessionService_ListUserSessions0_HTTP_Handler(srv))
 	r.POST("/admin/v1/users/{id}/sessions/revoke", _SessionService_RevokeUserSessions0_HTTP_Handler(srv))
 	r.GET("/admin/v1/trusted-devices", _SessionService_ListMyTrustedDevices0_HTTP_Handler(srv))
@@ -135,6 +143,50 @@ func _SessionService_RevokeOtherSessions0_HTTP_Handler(srv SessionServiceHTTPSer
 			return err
 		}
 		reply := out.(*RevokeSessionsResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _SessionService_ListAllSessions0_HTTP_Handler(srv SessionServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in emptypb.Empty
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationSessionServiceListAllSessions)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.ListAllSessions(ctx, req.(*emptypb.Empty))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*ListSessionsResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _SessionService_RevokeAnySession0_HTTP_Handler(srv SessionServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in RevokeAnySessionRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindVars(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationSessionServiceRevokeAnySession)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.RevokeAnySession(ctx, req.(*RevokeAnySessionRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*emptypb.Empty)
 		return ctx.Result(200, reply)
 	}
 }
@@ -338,6 +390,8 @@ func _SessionService_RevokeMyConsent0_HTTP_Handler(srv SessionServiceHTTPServer)
 }
 
 type SessionServiceHTTPClient interface {
+	// ListAllSessions 全量在线会话(管理面"在线会话监控",平台管理员专属;按最后活跃倒序,上限 500)
+	ListAllSessions(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *ListSessionsResponse, err error)
 	// ListMyConsents 我的已授权应用(OIDC consent)
 	ListMyConsents(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *ListConsentsResponse, err error)
 	// ListMySessions 我的登录设备(最近活跃在前)
@@ -350,6 +404,8 @@ type SessionServiceHTTPClient interface {
 	ListUserTrustedDevices(ctx context.Context, req *ListUserTrustedDevicesRequest, opts ...http.CallOption) (rsp *ListTrustedDevicesResponse, err error)
 	// RevokeAllMyTrustedDevices 撤销我的全部信任设备
 	RevokeAllMyTrustedDevices(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *RevokeTrustedDevicesResponse, err error)
+	// RevokeAnySession 强制下线任一会话(平台管理员;走 core RevokeOidcSession,连带 refresh 失效 + back-channel 通知)
+	RevokeAnySession(ctx context.Context, req *RevokeAnySessionRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// RevokeMyConsent 撤销我的某应用授权(下次授权重新询问)
 	RevokeMyConsent(ctx context.Context, req *RevokeConsentRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// RevokeMySession 踢出指定会话(自己的)
@@ -370,6 +426,20 @@ type SessionServiceHTTPClientImpl struct {
 
 func NewSessionServiceHTTPClient(client *http.Client) SessionServiceHTTPClient {
 	return &SessionServiceHTTPClientImpl{client}
+}
+
+// ListAllSessions 全量在线会话(管理面"在线会话监控",平台管理员专属;按最后活跃倒序,上限 500)
+func (c *SessionServiceHTTPClientImpl) ListAllSessions(ctx context.Context, in *emptypb.Empty, opts ...http.CallOption) (*ListSessionsResponse, error) {
+	var out ListSessionsResponse
+	pattern := "/admin/v1/sessions:all"
+	path := binding.EncodeURL(pattern, in, true)
+	opts = append(opts, http.Operation(OperationSessionServiceListAllSessions))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
 // ListMyConsents 我的已授权应用(OIDC consent)
@@ -448,6 +518,20 @@ func (c *SessionServiceHTTPClientImpl) RevokeAllMyTrustedDevices(ctx context.Con
 	pattern := "/admin/v1/trusted-devices/revoke-all"
 	path := binding.EncodeURL(pattern, in, false)
 	opts = append(opts, http.Operation(OperationSessionServiceRevokeAllMyTrustedDevices))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// RevokeAnySession 强制下线任一会话(平台管理员;走 core RevokeOidcSession,连带 refresh 失效 + back-channel 通知)
+func (c *SessionServiceHTTPClientImpl) RevokeAnySession(ctx context.Context, in *RevokeAnySessionRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
+	var out emptypb.Empty
+	pattern := "/admin/v1/sessions/{session_id}/revoke"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationSessionServiceRevokeAnySession))
 	opts = append(opts, http.PathTemplate(pattern))
 	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
 	if err != nil {

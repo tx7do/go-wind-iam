@@ -979,6 +979,31 @@ func (s *AuthenticationService) ListOidcSessions(ctx context.Context, req *authe
 	if s.oidcService == nil {
 		return &authenticationV1.ListOidcSessionsResponse{}, nil
 	}
+	// 全量在线会话(管理面"在线会话监控"):忽略 user_id,SCAN 全局并按最后活跃倒序
+	if req.GetAll() {
+		limit := int(req.GetLimit())
+		if limit <= 0 {
+			limit = 500
+		}
+		views := s.oidcService.ListAllSessions(ctx, limit)
+		items := make([]*authenticationV1.OidcSessionItem, 0, len(views))
+		for _, v := range views {
+			items = append(items, &authenticationV1.OidcSessionItem{
+				SessionId:  v.SessionID,
+				UserId:     v.Session.UserID,
+				Username:   v.Session.Username,
+				UserAgent:  v.Session.UserAgent,
+				Ip:         v.Session.IP,
+				AuthMethod: v.Session.AuthMethod,
+				ClientIds:  v.Session.ClientIDs,
+				CreatedAt:  timestamppb.New(v.Session.CreatedAt),
+				LastSeen:   timestamppb.New(v.Session.LastSeen),
+				Location:   formatLocation(v.Session.Location),
+			})
+		}
+		return &authenticationV1.ListOidcSessionsResponse{Items: items}, nil
+	}
+
 	tenantID, err := s.tenantOfUser(ctx, req.GetUserId())
 	if err != nil {
 		return nil, err

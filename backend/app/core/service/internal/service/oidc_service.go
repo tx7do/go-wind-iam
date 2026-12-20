@@ -579,6 +579,50 @@ func (s *OidcService) ListSessions(ctx context.Context, tenantID, userID int64) 
 	return views
 }
 
+// ListAllSessions 全量在线会话(管理面"在线会话监控"用):
+// SCAN 遍历主 key(iam:oidc:sess:*,不含 sessidx 索引)逐个读会话,
+// 按最后活跃倒序返回最多 limit 条。全局视图用,与按用户的 ListSessions 并行。
+func (s *OidcService) ListAllSessions(ctx context.Context, limit int) []SessionView {
+	if limit <= 0 {
+		limit = 500
+	}
+	var sids []string
+	var cursor uint64
+	for {
+		batch, next, err := s.redisClient.Scan(ctx, cursor, "iam:oidc:sess:*", 200).Result()
+		if err != nil {
+			break
+		}
+		sids = append(sids, batch...)
+		cursor = next
+		if cursor == 0 || len(sids) >= limit*4 {
+			break
+		}
+	}
+
+	// SCAN 返回的是完整 key（含 iam:oidc:sess: 前缀），剥前缀得到会话 ID
+	const sessionKeyPrefix = "iam:oidc:sess:"
+	views := make([]SessionView, 0, len(sids))
+	for _, key := range sids {
+		sid := strings.TrimPrefix(key, sessionKeyPrefix)
+		sess := s.GetSession(ctx, sid)
+		if sess == nil {
+			continue
+		}
+		views = append(views, SessionView{SessionID: sid, Session: *sess})
+	}
+	// 最后活跃倒序
+	for i := 1; i < len(views); i++ {
+		for j := i; j > 0 && views[j].Session.LastSeen.After(views[j-1].Session.LastSeen); j-- {
+			views[j], views[j-1] = views[j-1], views[j]
+		}
+	}
+	if len(views) > limit {
+		views = views[:limit]
+	}
+	return views
+}
+
 // SessionView 会话列表项(带会话 ID,供踢出定位)。
 type SessionView struct {
 	SessionID string

@@ -9032,11 +9032,20 @@ export type Session = {
   location: string | undefined;
   sessionId: string | undefined;
   userAgent: string | undefined;
+  // 会话归属用户 ID(全局监控页强制下线定位用)
+  userId: string | undefined;
   username: string | undefined;
 };
 
 export type ListSessionsResponse = {
   items: Session[] | undefined;
+};
+
+export type RevokeAnySessionRequest = {
+  // 会话 ID
+  sessionId: string | undefined;
+  // 会话归属用户 ID
+  userId: string | undefined;
 };
 
 export type RevokeSessionRequest = {
@@ -9127,6 +9136,14 @@ export interface SessionService {
   RevokeOtherSessions(
     request: wellKnownEmpty,
   ): Promise<RevokeSessionsResponse>;
+  // 全量在线会话(管理面"在线会话监控",平台管理员专属;按最后活跃倒序,上限 500)
+  ListAllSessions(
+    request: wellKnownEmpty,
+  ): Promise<ListSessionsResponse>;
+  // 强制下线任一会话(平台管理员;走 core RevokeOidcSession,连带 refresh 失效 + back-channel 通知)
+  RevokeAnySession(
+    request: RevokeAnySessionRequest,
+  ): Promise<wellKnownEmpty>;
   // 某用户的会话(管理员代管)
   ListUserSessions(
     request: ListUserSessionsRequest,
@@ -9195,6 +9212,27 @@ export function createSessionServiceClient(
         service: 'SessionService',
         method: 'RevokeOtherSessions',
       }) as Promise<RevokeSessionsResponse>;
+    },
+    ListAllSessions(_request) {
+      const path = `/admin/v1/sessions:all`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'SessionService',
+        method: 'ListAllSessions',
+      }) as Promise<ListSessionsResponse>;
+    },
+    RevokeAnySession(request) {
+      if (request.sessionId === undefined || request.sessionId === null) {
+        throw new Error('missing required field request.session_id');
+      }
+      const path = `/admin/v1/sessions/${request.sessionId}/revoke`;
+      const bodyMap = { ...request } as Record<string, unknown>;
+      delete bodyMap["sessionId"];
+      const body = JSON.stringify(bodyMap);
+      return transport.unary(path, 'POST', body, {
+        service: 'SessionService',
+        method: 'RevokeAnySession',
+      }) as Promise<wellKnownEmpty>;
     },
     ListUserSessions(request) {
       if (request.id === undefined || request.id === null) {

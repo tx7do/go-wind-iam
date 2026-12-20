@@ -172,6 +172,7 @@ message RevokeOAuthConsentRequest {
 
 // 会话条目(OIDC 浏览器会话;字段来自 core 的 Redis 会话元数据)
 message OidcSessionItem {
+  int64 user_id = 100 [json_name = "userId"];
   string session_id = 1 [json_name = "sessionId"];
   string username = 2 [json_name = "username"];
   string user_agent = 3 [json_name = "userAgent"];
@@ -186,6 +187,10 @@ message OidcSessionItem {
 
 message ListOidcSessionsRequest {
   int64 user_id = 1 [json_name = "userId"];
+  // all=true 时忽略 user_id,返回全量在线会话(管理面"在线会话监控"专用,按最后活跃倒序)
+  optional bool all = 2 [json_name = "all"];
+  // 返回条数上限(all=true 时生效,默认 500)
+  optional int32 limit = 3 [json_name = "limit"];
 }
 
 message ListOidcSessionsResponse {

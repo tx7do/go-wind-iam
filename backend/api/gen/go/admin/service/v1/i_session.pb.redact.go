@@ -77,6 +77,28 @@ func (s *redactedSessionServiceServer) RevokeOtherSessions(ctx context.Context, 
 	return res, err
 }
 
+// ListAllSessions is the redacted wrapper for the actual SessionServiceServer.ListAllSessions method
+// Unary RPC
+func (s *redactedSessionServiceServer) ListAllSessions(ctx context.Context, in *emptypb.Empty) (*ListSessionsResponse, error) {
+	res, err := s.srv.ListAllSessions(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
+// RevokeAnySession is the redacted wrapper for the actual SessionServiceServer.RevokeAnySession method
+// Unary RPC
+func (s *redactedSessionServiceServer) RevokeAnySession(ctx context.Context, in *RevokeAnySessionRequest) (*emptypb.Empty, error) {
+	res, err := s.srv.RevokeAnySession(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
 // ListUserSessions is the redacted wrapper for the actual SessionServiceServer.ListUserSessions method
 // Unary RPC
 func (s *redactedSessionServiceServer) ListUserSessions(ctx context.Context, in *ListUserSessionsRequest) (*ListSessionsResponse, error) {
@@ -184,6 +206,8 @@ func (x *Session) Redact() string {
 
 	// Safe field: SessionId
 
+	// Safe field: UserId
+
 	// Safe field: Username
 
 	// Safe field: UserAgent
@@ -211,6 +235,18 @@ func (x *ListSessionsResponse) Redact() string {
 	}
 
 	// Safe field: Items
+	return x.String()
+}
+
+// Redact method implementation for RevokeAnySessionRequest
+func (x *RevokeAnySessionRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: SessionId
+
+	// Safe field: UserId
 	return x.String()
 }
 

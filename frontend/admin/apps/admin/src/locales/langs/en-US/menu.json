@@ -53,7 +53,8 @@
     "directorySync": "Inbound Directory Sync",
     "periodicTask": "Periodic Tasks",
     "hook": "Event Hooks",
-    "riskPolicy": "Risk Policy"
+    "riskPolicy": "Risk Policy",
+    "sessions": "Online Sessions"
   },
   "log": {
     "moduleName": "Audit Logs",

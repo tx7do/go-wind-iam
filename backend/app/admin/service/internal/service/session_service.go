@@ -5,6 +5,7 @@ import (
 
 	"github.com/go-kratos/kratos/v2/log"
 	kratosTransport "github.com/go-kratos/kratos/v2/transport"
+	"github.com/tx7do/go-utils/trans"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 	"google.golang.org/protobuf/types/known/emptypb"
 
@@ -96,6 +97,47 @@ func (s *SessionService) RevokeOtherSessions(ctx context.Context, _ *emptypb.Emp
 		return nil, err
 	}
 	return &adminV1.RevokeSessionsResponse{Revoked: resp.GetRevoked()}, nil
+}
+
+// ListAllSessions 全量在线会话(平台管理员"在线会话监控"页):
+// 透传 core 的 all=true 分支,按最后活跃倒序返回(上限 500)。
+func (s *SessionService) ListAllSessions(ctx context.Context, _ *emptypb.Empty) (*adminV1.ListSessionsResponse, error) {
+	if err := requirePlatformAdmin(ctx, s.log, "session monitoring"); err != nil {
+		return nil, err
+	}
+
+	resp, err := s.authenticationServiceClient.ListOidcSessions(ctx, &authenticationV1.ListOidcSessionsRequest{
+		All:   trans.Ptr(true),
+		Limit: trans.Ptr(int32(500)),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	items := make([]*adminV1.Session, 0, len(resp.GetItems()))
+	for _, it := range resp.GetItems() {
+		items = append(items, toAdminSession(it, ""))
+	}
+	return &adminV1.ListSessionsResponse{Items: items}, nil
+}
+
+// RevokeAnySession 强制下线任一会话(平台管理员):
+// 走 core RevokeOidcSession(连带 refresh 失效 + back-channel 通知已授权应用)。
+func (s *SessionService) RevokeAnySession(ctx context.Context, req *adminV1.RevokeAnySessionRequest) (*emptypb.Empty, error) {
+	if err := requirePlatformAdmin(ctx, s.log, "session monitoring"); err != nil {
+		return nil, err
+	}
+	if req.GetSessionId() == "" || req.GetUserId() <= 0 {
+		return nil, adminV1.ErrorBadRequest("session_id and user_id are required")
+	}
+
+	if _, err := s.authenticationServiceClient.RevokeOidcSession(ctx, &authenticationV1.RevokeOidcSessionRequest{
+		UserId:    req.GetUserId(),
+		SessionId: req.GetSessionId(),
+	}); err != nil {
+		return nil, err
+	}
+	return &emptypb.Empty{}, nil
 }
 
 // ListUserSessions 管理员查看某用户的会话。
@@ -297,6 +339,7 @@ const currentSessionHeader = "X-Session-Id"
 func toAdminSession(it *authenticationV1.OidcSessionItem, current string) *adminV1.Session {
 	return &adminV1.Session{
 		SessionId:  it.GetSessionId(),
+		UserId:     it.GetUserId(),
 		Username:   it.GetUsername(),
 		UserAgent:  it.GetUserAgent(),
 		Ip:         it.GetIp(),

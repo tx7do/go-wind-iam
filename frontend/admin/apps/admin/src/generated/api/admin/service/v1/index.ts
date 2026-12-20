@@ -1129,6 +1129,7 @@ export type applicationservicev1_Application = {
   customClaimsJson?: string;
   deletedAt?: wellKnownTimestamp;
   description?: string;
+  frontchannelLogoutUri?: string;
   grantTypes: string[] | undefined;
   // 注意：client_secret 哈希存储，不随 Get 返回；重置走 ResetClientSecret。
   hasClientSecret?: boolean;

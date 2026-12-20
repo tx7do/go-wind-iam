@@ -25,6 +25,9 @@ type DiscoveryDocument struct {
 	RegistrationEndpoint string `json:"registration_endpoint,omitempty"`
 	// 推送授权请求（RFC 9126）。
 	PushedAuthorizationRequestEndpoint string `json:"pushed_authorization_request_endpoint,omitempty"`
+	// Front-Channel Logout（OIDC Front-Channel Logout 1.0）。
+	FrontchannelLogoutSupported         bool `json:"frontchannel_logout_supported,omitempty"`
+	FrontchannelLogoutSessionSupported  bool `json:"frontchannel_logout_session_supported,omitempty"`
 
 	// TokenExchange / RFC 8693 扩展声明。
 	TokenEndpointAuthMethodsSupported []string `json:"token_endpoint_auth_methods_supported,omitempty"`
@@ -81,6 +84,8 @@ func NewDiscoveryDocument(issuer string) *DiscoveryDocument {
 		DeviceAuthorizationEndpoint:       issuer + PathDevice,
 		RegistrationEndpoint:              issuer + PathRegister,
 		PushedAuthorizationRequestEndpoint: issuer + PathPAR,
+		FrontchannelLogoutSupported:        true,
+		FrontchannelLogoutSessionSupported: true,
 		TokenEndpointAuthMethodsSupported: []string{"client_secret_post", "client_secret_basic"},
 		TokenExchangeSupported:            true,
 		TokenTypesSupported:               []string{TokenTypeAccessToken},

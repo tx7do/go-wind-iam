@@ -42,7 +42,7 @@ const autoExpandParent = ref<boolean>(true);
 const searchValue = ref<string>('');
 const selectedKeys = ref<(number | string)[]>([]);
 
-const [, drawerApi] = useVbenDrawer({ connectedComponent: RoleDrawer });
+const [Drawer, drawerApi] = useVbenDrawer({ connectedComponent: RoleDrawer });
 
 const { mutateAsync: updateRole } = useUpdateRole();
 
@@ -87,8 +87,9 @@ function buildTree() {
 async function load() {
   loading.value = true;
   try {
+    const { PaginationQuery } = await import('#/transport/rest');
     const resp = await fetchListRoles(
-      new (await import('#/transport/rest')).PaginationQuery({
+      new PaginationQuery({
         paging: { page: 1, pageSize: 500 },
       }),
     );

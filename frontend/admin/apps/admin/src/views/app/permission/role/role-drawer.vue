@@ -1,16 +1,27 @@
 <script lang="ts" setup>
-import { computed, ref } from 'vue';
+import { computed, markRaw, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
-import { useFormCloseGuard } from '#/composables/use-form-close-guard';
 import { $t } from '@vben/locales';
 
 import { Modal, notification } from 'ant-design-vue';
 
 import { useVbenForm, z } from '#/adapter/form';
+import {
+  buildPermissionTree,
+  fetchGetRole,
+  fetchListPermissionGroups,
+  fetchListPermissions,
+  fetchListRoles,
+  PaginationQuery,
+  statusList,
+  useCreateRole,
+  useUpdateRole,
+} from '#/api';
+import { useFormCloseGuard } from '#/composables/use-form-close-guard';
 import { type permissionservicev1_PermissionGroup as PermissionGroup } from '#/generated/api/admin/service/v1';
-import { buildPermissionTree, fetchGetRole, fetchListPermissionGroups, fetchListPermissions, fetchListRoles, PaginationQuery, statusList, useCreateRole, useUpdateRole } from '#/api';
 import { filterNumbers } from '#/utils';
+
 import PermissionCheckTree from '../permission/permission-check-tree.vue';
 
 const { mutateAsync: createRole } = useCreateRole();
@@ -104,20 +115,25 @@ function filterPermissionSourceByCap(
   permissions: any[],
   capIds: null | number[] | undefined,
 ): { groups: any[]; permissions: any[] } {
-  if (!capIds || capIds.length === 0) return { groups: permsGroups, permissions };
+  if (!capIds || capIds.length === 0)
+    return { groups: permsGroups, permissions };
   const cap = new Set(capIds.map(Number));
   const kept = (permissions || []).filter((p) => cap.has(Number(p.id)));
   const filterGroups = (list: any[]): any[] =>
     (list || [])
       .map((g) => ({ ...g, children: filterGroups(g.children || []) }))
       .filter(
-        (g) => g.children.length > 0 || kept.some((p) => String(p.groupId) === String(g.id)),
+        (g) =>
+          g.children.length > 0 ||
+          kept.some((p) => String(p.groupId) === String(g.id)),
       );
   return { groups: filterGroups(permsGroups), permissions: kept };
 }
 
 /** 按父角色上限集重建权限树；返回本次生效的 cap（拉取失败按全量展示，后端保存兜底） */
-async function rebuildPermTree(parentId: null | number): Promise<null | number[]> {
+async function rebuildPermTree(
+  parentId: null | number,
+): Promise<null | number[]> {
   const src = permTreeSource.value;
   if (!src) return null;
   let cap: null | number[] = null;
@@ -125,14 +141,18 @@ async function rebuildPermTree(parentId: null | number): Promise<null | number[]
     try {
       const parent = await fetchGetRole({ id: String(parentId) });
       cap = ((parent as any)?.permissions ?? [])
-        .map((v: any) => Number(v))
+        .map(Number)
         .filter((v: any) => Number.isFinite(v));
     } catch (error) {
       console.error('load parent role permission cap failed', error);
     }
   }
   permCapIds.value = cap;
-  const filtered = filterPermissionSourceByCap(src.groups, src.permissions, cap);
+  const filtered = filterPermissionSourceByCap(
+    src.groups,
+    src.permissions,
+    cap,
+  );
   permTreeData.value =
     filtered.groups.length === 0 && filtered.permissions.length > 0
       ? filtered.permissions.map((p) => ({
@@ -141,20 +161,6 @@ async function rebuildPermTree(parentId: null | number): Promise<null | number[]
         }))
       : buildPermissionTree(filtered.groups, filtered.permissions);
   return cap;
-}
-
-/** 切换父角色：重建权限树并把已勾权限收敛到新 cap 内 */
-async function handleParentChange(pid: number) {
-  const cap = await rebuildPermTree(pid || null);
-  if (pid && cap) {
-    const cur = await baseFormApi.getValues();
-    if (Array.isArray(cur?.permissions)) {
-      await baseFormApi.setFieldValue(
-        'permissions',
-        cur.permissions.filter((k: any) => typeof k === 'number' && cap!.includes(Number(k))),
-      );
-    }
-  }
 }
 
 /** 加载父角色候选下拉（启用角色全集，排除自身及后代） */
@@ -187,7 +193,10 @@ async function loadPermTree() {
       new PaginationQuery({ formValues: { status: 'ON' } }),
     );
     // 仅装载全量数据源，渲染树由 rebuildPermTree 按 cap 过滤生成
-    permTreeSource.value = { groups: groups.value, permissions: permData.items ?? [] };
+    permTreeSource.value = {
+      groups: groups.value,
+      permissions: permData.items ?? [],
+    };
   } catch (error) {
     console.error('load permission tree failed', error);
     permTreeSource.value = null;
@@ -241,7 +250,7 @@ const [BaseForm, baseFormApi] = useVbenForm({
         .string()
         .min(1, { message: $t('ui.formRules.required') })
         .refine(
-          (v) => !/^(platform:|template:)/.test(v) && v !== 'tenant:manager',
+          (v) => !/^(?:platform:|template:)/.test(v) && v !== 'tenant:manager',
           { message: $t('page.role.reservedCode') },
         ),
     },
@@ -302,12 +311,13 @@ const [BaseForm, baseFormApi] = useVbenForm({
     {
       // 分配权限：复用权限点抽屉的 PermissionCheckTree（受控 treeData，父角色
       // 切换时可按上限集重建）；hideLabel 通栏铺满，段头由组件 title 承担。
-      component: PermissionCheckTree,
+      // markRaw：schema 是响应式对象，组件对象进响应式会触发 Vue 性能告警。
+      component: markRaw(PermissionCheckTree),
       fieldName: 'permissions',
       hideLabel: true,
       componentProps: () => ({
         title: $t('page.role.permissions'),
-        hint: permCapIds.value != null ? $t('page.role.permCapHint') : '',
+        hint: permCapIds.value === null ? '' : $t('page.role.permCapHint'),
         treeData: permTreeData.value,
         loading: permTreeLoading.value,
         emptyText: $t('common.noData'),
@@ -326,11 +336,20 @@ const [BaseForm, baseFormApi] = useVbenForm({
         options: [
           { label: $t('page.role.fieldPerm.field.email'), value: 'email' },
           { label: $t('page.role.fieldPerm.field.mobile'), value: 'mobile' },
-          { label: $t('page.role.fieldPerm.field.telephone'), value: 'telephone' },
+          {
+            label: $t('page.role.fieldPerm.field.telephone'),
+            value: 'telephone',
+          },
           { label: $t('page.role.fieldPerm.field.address'), value: 'address' },
           { label: $t('page.role.fieldPerm.field.region'), value: 'region' },
-          { label: $t('page.role.fieldPerm.field.lastLoginAt'), value: 'lastLoginAt' },
-          { label: $t('page.role.fieldPerm.field.lastLoginIp'), value: 'lastLoginIp' },
+          {
+            label: $t('page.role.fieldPerm.field.lastLoginAt'),
+            value: 'lastLoginAt',
+          },
+          {
+            label: $t('page.role.fieldPerm.field.lastLoginIp'),
+            value: 'lastLoginIp',
+          },
         ],
       },
     },
@@ -351,6 +370,22 @@ const [BaseForm, baseFormApi] = useVbenForm({
   ],
 });
 
+/** 切换父角色：重建权限树并把已勾权限收敛到新 cap 内（放 baseFormApi 声明之后） */
+async function handleParentChange(pid: number) {
+  const cap = await rebuildPermTree(pid || null);
+  if (pid && cap) {
+    const cur = await baseFormApi.getValues();
+    if (Array.isArray(cur?.permissions)) {
+      await baseFormApi.setFieldValue(
+        'permissions',
+        cur.permissions.filter(
+          (k: any) => typeof k === 'number' && cap!.includes(Number(k)),
+        ),
+      );
+    }
+  }
+}
+
 // 关闭守卫：遮罩/ESC/X/取消统一，脏数据先确认（docs/form_drawer_close_guard.md）
 const closeGuard = useFormCloseGuard(baseFormApi);
 
@@ -361,7 +396,6 @@ const [Drawer, drawerApi] = useVbenDrawer({
   },
 
   async onConfirm() {
-
     // 保存收敛确认：编辑模式下超出父角色上限（树上不可见）的存量勾选会被剥离，
     // 先向操作者确认（编辑时校验语义的前端引导；后端亦有子集校验兜底）。
     if (!data.value?.create && permCapIds.value) {
@@ -375,7 +409,9 @@ const [Drawer, drawerApi] = useVbenDrawer({
         const confirmed = await new Promise<boolean>((resolve) => {
           Modal.confirm({
             title: $t('page.role.permTrimConfirmTitle'),
-            content: $t('page.role.permTrimConfirmContent', { count: outOfCap.length }),
+            content: $t('page.role.permTrimConfirmContent', {
+              count: outOfCap.length,
+            }),
             okText: $t('common.confirm'),
             cancelText: $t('common.cancel'),
             onOk: () => resolve(true),
@@ -440,7 +476,6 @@ const [Drawer, drawerApi] = useVbenDrawer({
     delete finalValues.userHiddenFields;
     delete finalValues.roleHiddenFields;
 
-
     try {
       await (data.value?.create
         ? createRole(finalValues)
@@ -482,7 +517,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
           : [];
       };
       await baseFormApi.setValues({
-        ...(row ?? {}),
+        ...row,
         userHiddenFields: findHiddenFields('User'),
         roleHiddenFields: findHiddenFields('Role'),
       });
@@ -490,11 +525,18 @@ const [Drawer, drawerApi] = useVbenDrawer({
       // 分配权限勾选树（打开抽屉时拉取，对齐权限点抽屉），随后按初始父角色
       // （编辑回填值）收窄，并把超出上限的存量勾选收敛为提交所见即所得。
       await Promise.all([loadPermTree(), loadRoleTreeOptions()]);
-      const initialParentId = data.value?.create ? 0 : Number(row?.parentId || 0);
+      const initialParentId = data.value?.create
+        ? 0
+        : Number(row?.parentId || 0);
       await rebuildPermTree(initialParentId || null);
-      if (!data.value?.create && permCapIds.value && Array.isArray(row?.permissions)) {
+      if (
+        !data.value?.create &&
+        permCapIds.value &&
+        Array.isArray(row?.permissions)
+      ) {
         const eff = row.permissions.filter(
-          (id: any) => typeof id === 'number' && permCapIds.value!.includes(Number(id)),
+          (id: any) =>
+            typeof id === 'number' && permCapIds.value!.includes(Number(id)),
         );
         await baseFormApi.setFieldValue('permissions', eff);
       }

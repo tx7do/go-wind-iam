@@ -341,7 +341,9 @@ func (s *WebauthnService) FinishDiscoverableLogin(ctx context.Context, tenantID 
 	}
 
 	handler := func(rawID, userHandle []byte) (webauthn.User, error) {
-		credData, uid, utid, cerr := s.repo.GetByCredentialID(ctx, string(rawID))
+		// 库里凭据 ID 存的是 base64url 文本（EncodeCredentialID），rawID 是原始
+		// 二进制——直接 string() 当查询值会产生非法 UTF-8 字节序列打爆 SQL
+		credData, uid, utid, cerr := s.repo.GetByCredentialID(ctx, data.EncodeCredentialID(rawID))
 		if cerr != nil || credData == nil {
 			return nil, fmt.Errorf("unknown credential")
 		}
@@ -359,13 +361,14 @@ func (s *WebauthnService) FinishDiscoverableLogin(ctx context.Context, tenantID 
 		return 0, "", fmt.Errorf("assertion validation failed")
 	}
 
-	credData, uid, _, lerr := s.repo.GetByCredentialID(ctx, string(cred.ID))
+	credID := data.EncodeCredentialID(cred.ID)
+	credData, uid, _, lerr := s.repo.GetByCredentialID(ctx, credID)
 	if lerr != nil || credData == nil {
 		return 0, "", fmt.Errorf("credential not found")
 	}
-	_ = s.repo.UpdateAfterAssertion(ctx, string(cred.ID), cred.Authenticator.SignCount)
+	_ = s.repo.UpdateAfterAssertion(ctx, credID, cred.Authenticator.SignCount)
 
-	return uid, string(cred.ID), nil
+	return uid, credID, nil
 }
 
 // FinishLogin 校验断言响应，成功返回凭据 ID。

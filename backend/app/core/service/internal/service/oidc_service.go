@@ -742,6 +742,8 @@ type TokenRequest struct {
 	AccessToken string
 	// DeviceCode RFC 8628 设备授权码（token 端点轮询用）。
 	DeviceCode string
+	// AuthReqID CIBA 请求 ID（token 端点轮询用，OpenID CIBA Core §7.3.1）。
+	AuthReqID string
 
 	// RFC 8693 Token Exchange 字段。
 	SubjectToken       string

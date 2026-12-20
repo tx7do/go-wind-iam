@@ -21,6 +21,10 @@ type DiscoveryDocument struct {
 	IntrospectionEndpoint       string `json:"introspection_endpoint,omitempty"`
 	DeviceAuthorizationEndpoint string `json:"device_authorization_endpoint,omitempty"`
 
+	// CIBA（OpenID Client Initiated Backchannel Authentication Core 1.0）。
+	BackchannelAuthenticationEndpoint    string   `json:"backchannel_authentication_endpoint,omitempty"`
+	BackchannelTokenDeliveryModesSupported []string `json:"backchannel_token_delivery_modes_supported,omitempty"`
+
 	// 动态客户端注册（RFC 7591/7592）。
 	RegistrationEndpoint string `json:"registration_endpoint,omitempty"`
 	// 推送授权请求（RFC 9126）。
@@ -49,6 +53,10 @@ const (
 	PathRegister = "/oauth2/v2/register"
 	// PathPAR 推送授权请求端点(RFC 9126)。
 	PathPAR = "/oauth2/v2/par"
+	// PathCiba CIBA 后通道认证端点(OpenID CIBA Core;backchannel_authentication_endpoint)。
+	PathCiba = "/oauth2/v2/bc-authorize"
+	// PathCibaApproval CIBA 用户确认页(非协议端点;login_hint 用户以已登录会话批准/拒绝)。
+	PathCibaApproval = "/oauth2/v2/ciba"
 	// PathDevice 设备授权码验证/批准页(RFC 8628 §3.3)。
 	PathDevice  = "/oauth2/v2/device"
 	PathLogout  = "/oauth2/v2/logout"  // RP 发起的单点登出(front-channel 简化版)
@@ -80,9 +88,11 @@ func NewDiscoveryDocument(issuer string) *DiscoveryDocument {
 		ScopesSupported:                  SupportedScopes(),
 		CodeChallengeMethodsSupported:    SupportedCodeChallengeMethods(),
 
-		IntrospectionEndpoint:             issuer + PathIntrospection,
-		DeviceAuthorizationEndpoint:       issuer + PathDevice,
-		RegistrationEndpoint:              issuer + PathRegister,
+		IntrospectionEndpoint:              issuer + PathIntrospection,
+		DeviceAuthorizationEndpoint:        issuer + PathDevice,
+		RegistrationEndpoint:               issuer + PathRegister,
+		BackchannelAuthenticationEndpoint:  issuer + PathCiba,
+		BackchannelTokenDeliveryModesSupported: []string{"poll"},
 		PushedAuthorizationRequestEndpoint: issuer + PathPAR,
 		FrontchannelLogoutSupported:        true,
 		FrontchannelLogoutSessionSupported: true,

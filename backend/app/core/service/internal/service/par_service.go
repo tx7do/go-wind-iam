@@ -11,6 +11,8 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	oidcLib "go-wind-iam/pkg/oidc"
+
+	"go-wind-iam/app/core/service/internal/data/ent"
 )
 
 // ═══════════════ 推送授权请求 RFC 9126（PAR） ═══════════════
@@ -29,16 +31,16 @@ const (
 	parExpiresInSec  = int(parTTL / time.Second)
 )
 
-// authorizeClientAuth PAR/token 共用的客户端认证：返回 (app 存在且可用, 认证通过)。
+// authorizeClientApp PAR/CIBA 共用的客户端认证：返回 (app, 认证通过)。
 // 认证语义：带 secret 则比对（basic/post 两形态由调用方解好传入）；不带 secret
 // 视为 public client 形态——仅当应用本身无 secret hash 时放行。
-func (s *OidcService) authorizeClientOK(ctx context.Context, clientID, clientSecret string) bool {
+func (s *OidcService) authorizeClientApp(ctx context.Context, clientID, clientSecret string) (*ent.Application, bool) {
 	app, err := s.applicationRepo.GetByClientID(ctx, clientID)
 	if err != nil || app == nil {
-		return false
+		return nil, false
 	}
 	if app.Status != nil && *app.Status != "ON" {
-		return false
+		return nil, false
 	}
 	storedHash := ""
 	if app.ClientSecretHash != nil {
@@ -47,9 +49,15 @@ func (s *OidcService) authorizeClientOK(ctx context.Context, clientID, clientSec
 	trimmed := strings.TrimSpace(clientSecret)
 	if trimmed == "" {
 		// public client：应用必须本来就没有 secret
-		return storedHash == ""
+		return app, storedHash == ""
 	}
-	return sha256HexSecret(trimmed) == storedHash
+	return app, sha256HexSecret(trimmed) == storedHash
+}
+
+// authorizeClientOK PAR 的布尔形态包装（存在且认证通过）。
+func (s *OidcService) authorizeClientOK(ctx context.Context, clientID, clientSecret string) bool {
+	_, ok := s.authorizeClientApp(ctx, clientID, clientSecret)
+	return ok
 }
 
 // basicClientCredentials 从 Authorization: Basic 头解 client_id/client_secret。

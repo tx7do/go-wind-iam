@@ -29,6 +29,8 @@ const (
 	GrantTypeClientCredentials = "client_credentials"
 	// GrantTypeDeviceCode 设备授权码轮询(RFC 8628 §3.4)。
 	GrantTypeDeviceCode = "urn:ietf:params:oauth:grant-type:device_code"
+	// GrantTypeCiba CIBA 后通道授权轮询(OpenID CIBA Core §7.3.1)。
+	GrantTypeCiba = "urn:openid:params:grant-type:ciba"
 )
 
 // ResponseType / CodeChallengeMethod 常量
@@ -64,6 +66,7 @@ func SupportedGrantTypes() []string {
 		GrantTypeRefreshToken,
 		GrantTypeClientCredentials,
 		GrantTypeDeviceCode,
+		GrantTypeCiba,
 		GrantTypeTokenExchange,
 	}
 }

@@ -408,6 +408,7 @@ func NewProtocolServer(
 			CodeVerifier: form.Get("code_verifier"),
 			RefreshToken: form.Get("refresh_token"),
 			DeviceCode:   form.Get("device_code"),
+			AuthReqID:    form.Get("auth_req_id"),
 
 			// RFC 8693 Token Exchange
 			SubjectToken:       form.Get("subject_token"),
@@ -422,6 +423,17 @@ func NewProtocolServer(
 			resp, derr := oidcService.PollDeviceFlow(ctx, req.DeviceCode)
 			if derr != nil {
 				oidcLib.WriteError(ctx.Response(), derr)
+				return nil
+			}
+			oidcLib.WriteTokenResponse(ctx.Response(), resp)
+			return nil
+		}
+
+		// ── CIBA 轮询（OpenID CIBA Core §7.3.1;grant_type 固定 URN）──
+		if req.GrantType == oidcLib.GrantTypeCiba {
+			resp, cerr := oidcService.PollCiba(ctx, req.AuthReqID)
+			if cerr != nil {
+				oidcLib.WriteError(ctx.Response(), cerr)
 				return nil
 			}
 			oidcLib.WriteTokenResponse(ctx.Response(), resp)
@@ -533,6 +545,100 @@ func NewProtocolServer(
 			msg = "Device denied. You may close this window."
 		}
 		html := renderDeviceResultPage(msg)
+		ctx.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
+		ctx.Response().WriteHeader(nethttp.StatusOK)
+		_, _ = ctx.Response().Write([]byte(html))
+		return nil
+	})
+
+	// ── CIBA 后通道授权（OpenID CIBA Core）──
+	// bc-authorize:client 认证 + login_hint 定位用户 → auth_req_id(poll 投递);
+	// 确认页:login_hint 本人在已登录会话里批准/拒绝;token 端点轮询见上。
+	r.POST(strings.TrimPrefix(oidcLib.PathCiba, "/"), func(ctx kratoshttp.Context) error {
+		form := ctx.Form()
+		clientID, clientSecret := form.Get("client_id"), form.Get("client_secret")
+		// client_secret_basic 同样支持(与 token/PAR 端点同款)
+		if clientID == "" || form.Get("client_secret") == "" {
+			if id, sec, ok := basicClientCredentials(ctx.Request().Header.Get("Authorization")); ok {
+				if clientID == "" {
+					clientID = id
+				}
+				if form.Get("client_secret") == "" {
+					clientSecret = sec
+				}
+			}
+		}
+		start, perr := oidcService.StartCiba(ctx, clientID, clientSecret, form)
+		if perr != nil {
+			oidcLib.WriteError(ctx.Response(), perr)
+			return nil
+		}
+		ctx.Response().Header().Set("Content-Type", "application/json")
+		ctx.Response().Header().Set("Cache-Control", "no-store")
+		return ctx.JSON(nethttp.StatusOK, start)
+	})
+
+	// ── CIBA 确认页(非协议端点;需会话,且为 login_hint 本人)──
+	r.GET(strings.TrimPrefix(oidcLib.PathCibaApproval, "/"), func(ctx kratoshttp.Context) error {
+		authReqID := ctx.Request().URL.Query().Get("auth_req_id")
+		var sess *service.OidcSession
+		if c, err := ctx.Request().Cookie(sessionCookieName); err == nil {
+			sess = oidcService.GetSession(ctx, c.Value)
+		}
+		if sess == nil {
+			// 无会话:跳登录页带回 auth_req_id(登录后重进本页,回环见 handleLogin 的 ciba 分支)
+			ctx.Response().Header().Set("Location", oidcLib.PathLogin+"?ciba="+url.QueryEscape(authReqID))
+			ctx.Response().WriteHeader(nethttp.StatusFound)
+			return nil
+		}
+		appName, scope, bindingMessage, perr := oidcService.CibaApprovalInfo(ctx, authReqID, sess.UserID)
+		if perr != nil {
+			html := renderCibaErrorPage("Authorization request not found, expired, or not addressed to you.")
+			ctx.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
+			ctx.Response().Header().Set("Cache-Control", "no-store")
+			ctx.Response().WriteHeader(nethttp.StatusOK)
+			_, _ = ctx.Response().Write([]byte(html))
+			return nil
+		}
+		html := renderCibaApprovePage(sess.Username, appName, scope, bindingMessage, authReqID)
+		ctx.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
+		ctx.Response().Header().Set("Cache-Control", "no-store")
+		ctx.Response().WriteHeader(nethttp.StatusOK)
+		_, _ = ctx.Response().Write([]byte(html))
+		return nil
+	})
+
+	r.POST(strings.TrimPrefix(oidcLib.PathCibaApproval+"/approve", "/"), func(ctx kratoshttp.Context) error {
+		form := ctx.Form()
+		authReqID, action := form.Get("auth_req_id"), form.Get("action")
+		var sess *service.OidcSession
+		if c, err := ctx.Request().Cookie(sessionCookieName); err == nil {
+			sess = oidcService.GetSession(ctx, c.Value)
+		}
+		if sess == nil {
+			ctx.Response().Header().Set("Location", oidcLib.PathCibaApproval+"?auth_req_id="+url.QueryEscape(authReqID))
+			ctx.Response().WriteHeader(nethttp.StatusFound)
+			return nil
+		}
+		var err error
+		if action == "deny" {
+			err = oidcService.DenyCiba(ctx, authReqID, sess.UserID)
+		} else {
+			roleCodes := oidcService.ListRoleCodesFor(ctx, sess.UserID)
+			err = oidcService.ApproveCiba(ctx, authReqID, sess.UserID, sess.TenantID, roleCodes)
+		}
+		if err != nil {
+			html := renderCibaErrorPage(err.Error())
+			ctx.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
+			ctx.Response().WriteHeader(nethttp.StatusOK)
+			_, _ = ctx.Response().Write([]byte(html))
+			return nil
+		}
+		msg := "Authorization approved. The client will receive tokens on its next poll."
+		if action == "deny" {
+			msg = "Authorization denied. The client will be informed on its next poll."
+		}
+		html := renderCibaResultPage(msg)
 		ctx.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
 		ctx.Response().WriteHeader(nethttp.StatusOK)
 		_, _ = ctx.Response().Write([]byte(html))
@@ -791,10 +897,23 @@ func handleLogin(ctx kratoshttp.Context, oidcService *service.OidcService, brand
 		return ctx.Form().Get(key)
 	}
 
-	// ── Device Flow 批准链(RFC 8628 §3.3)/SAML IdP 登录回环:两条「无 authorize
-	// 参数、登录成功后回原端点续走」的链路共用本前置分支。
-	// user_code: 登录成功回设备批准页;saml_sso=1: 登录成功回 /saml/v2/sso。
-	if uc := getParam("user_code"); uc != "" {
+	// ── 协议端点登录回环:Device Flow(RFC 8628 §3.3)/SAML IdP/CAS/CIBA 四条
+	// 「无 authorize 参数、登录成功后回原端点续走」的链路共用本前置分支。
+	// 回跳映射:user_code → 设备批准页;saml_sso=1 → /saml/v2/sso(查询串
+	// SAMLRequest/RelayState/Sig… 原样接力);cas=1 → /cas/login;
+	// ciba=<auth_req_id> → CIBA 确认页。均不走 authorize 发码链。
+	var backURL string
+	switch {
+	case getParam("user_code") != "":
+		backURL = oidcLib.PathDevice + "?user_code=" + url.QueryEscape(getParam("user_code"))
+	case getParam("saml_sso") == "1":
+		backURL = "/saml/v2/sso?" + ctx.Request().URL.RawQuery
+	case getParam("cas") == "1":
+		backURL = "/cas/login?" + ctx.Request().URL.RawQuery
+	case getParam("ciba") != "":
+		backURL = oidcLib.PathCibaApproval + "?auth_req_id=" + url.QueryEscape(getParam("ciba"))
+	}
+	if backURL != "" {
 		username := ctx.Form().Get("username")
 		password := ctx.Form().Get("password")
 		mfaCode := ctx.Form().Get("mfa_code")
@@ -830,93 +949,7 @@ func handleLogin(ctx kratoshttp.Context, oidcService *service.OidcService, brand
 			Secure:   cookieSecure(),
 			SameSite: nethttp.SameSiteLaxMode,
 		})
-		ctx.Response().Header().Set("Location", oidcLib.PathDevice+"?user_code="+url.QueryEscape(uc))
-		ctx.Response().WriteHeader(nethttp.StatusFound)
-		return nil
-	}
-
-	// ── SAML IdP 登录回环:无会话访问 /saml/v2/sso 时 302 到登录页并带
-	// saml_sso=1 标记,查询串(SAMLRequest/RelayState/Sig…)原样接力;登录成功
-	// 种 OIDC 会话后直接回 SSO 端点续走断言签发,不走 authorize 发码链。
-	if getParam("saml_sso") == "1" {
-		username := ctx.Form().Get("username")
-		password := ctx.Form().Get("password")
-		mfaCode := ctx.Form().Get("mfa_code")
-
-		userID, mfaRequired, lerr := oidcService.VerifyLoginForm(ctx, username, password, mfaCode)
-		if lerr != nil {
-			const msg = "用户名、密码或动态码错误，或账号无权访问"
-			if mfaCode != "" {
-				return renderMfaLoginPage(ctx, brandingService, ensureMfaParam(ctx.Request().URL.RawQuery, true), username, password, msg)
-			}
-			return renderLoginPage(ctx, brandingService, ctx.Request().URL.RawQuery, msg)
-		}
-		if mfaRequired {
-			return renderMfaLoginPage(ctx, brandingService, ensureMfaParam(ctx.Request().URL.RawQuery, true), username, password, "")
-		}
-
-		sid, serr := oidcService.CreateSession(ctx, userID, 0, username, service.SessionMeta{
-			UserAgent:  ctx.Request().Header.Get("User-Agent"),
-			IP:         clientIP(ctx),
-			AuthMethod: authMethodLabel(mfaCode != ""),
-		})
-		if serr != nil {
-			oidcLib.WriteError(ctx.Response(), oidcLib.NewProtocolError(oidcLib.ErrServerError, "create session failed", nethttp.StatusInternalServerError))
-			return nil
-		}
-		nethttp.SetCookie(ctx.Response(), &nethttp.Cookie{
-			Name:     sessionCookieName,
-			Value:    sid,
-			Path:     "/",
-			MaxAge:   int((8 * time.Hour).Seconds()),
-			HttpOnly: true,
-			Secure:   cookieSecure(),
-			SameSite: nethttp.SameSiteLaxMode,
-		})
-		ctx.Response().Header().Set("Location", "/saml/v2/sso?"+ctx.Request().URL.RawQuery)
-		ctx.Response().WriteHeader(nethttp.StatusFound)
-		return nil
-	}
-
-	// ── CAS 登录回环:无会话访问 /cas/login 时 302 到登录页并带 cas=1 标记,
-	// 查询串(service/…)原样接力;登录成功种 OIDC 会话后直接回 CAS 登录端点
-	// 续走 ST 签发,不走 authorize 发码链。
-	if getParam("cas") == "1" {
-		username := ctx.Form().Get("username")
-		password := ctx.Form().Get("password")
-		mfaCode := ctx.Form().Get("mfa_code")
-
-		userID, mfaRequired, lerr := oidcService.VerifyLoginForm(ctx, username, password, mfaCode)
-		if lerr != nil {
-			const msg = "用户名、密码或动态码错误，或账号无权访问"
-			if mfaCode != "" {
-				return renderMfaLoginPage(ctx, brandingService, ensureMfaParam(ctx.Request().URL.RawQuery, true), username, password, msg)
-			}
-			return renderLoginPage(ctx, brandingService, ctx.Request().URL.RawQuery, msg)
-		}
-		if mfaRequired {
-			return renderMfaLoginPage(ctx, brandingService, ensureMfaParam(ctx.Request().URL.RawQuery, true), username, password, "")
-		}
-
-		sid, serr := oidcService.CreateSession(ctx, userID, 0, username, service.SessionMeta{
-			UserAgent:  ctx.Request().Header.Get("User-Agent"),
-			IP:         clientIP(ctx),
-			AuthMethod: authMethodLabel(mfaCode != ""),
-		})
-		if serr != nil {
-			oidcLib.WriteError(ctx.Response(), oidcLib.NewProtocolError(oidcLib.ErrServerError, "create session failed", nethttp.StatusInternalServerError))
-			return nil
-		}
-		nethttp.SetCookie(ctx.Response(), &nethttp.Cookie{
-			Name:     sessionCookieName,
-			Value:    sid,
-			Path:     "/",
-			MaxAge:   int((8 * time.Hour).Seconds()),
-			HttpOnly: true,
-			Secure:   cookieSecure(),
-			SameSite: nethttp.SameSiteLaxMode,
-		})
-		ctx.Response().Header().Set("Location", "/cas/login?"+ctx.Request().URL.RawQuery)
+		ctx.Response().Header().Set("Location", backURL)
 		ctx.Response().WriteHeader(nethttp.StatusFound)
 		return nil
 	}

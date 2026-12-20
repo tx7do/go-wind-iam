@@ -18,7 +18,10 @@ const (
 	ErrExpiredToken         = "expired_token"
 	ErrAuthorizationPending = "authorization_pending"
 	ErrSlowDown             = "slow_down"
-	ErrServerError          = "server_error"
+	// ErrUnknownUserID CIBA bc-authorize 错误码（OpenID CIBA Core §7.3.3）：
+	// login_hint 无法解析到有效用户。
+	ErrUnknownUserID = "unknown_user_id"
+	ErrServerError   = "server_error"
 	// ErrInteractionRequired prompt=none 但需要用户交互（如同意授权）时返回
 	ErrInteractionRequired = "interaction_required"
 	// ErrInvalidToken RFC 6750 资源端点错误码：令牌无效或持有者绑定不满足

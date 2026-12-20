@@ -78,6 +78,12 @@ func (Application) Fields() []ent.Field {
 			Comment("状态（ON/OFF；string 与 DTO 直通，非管理枚举域）").
 			Default("ON").
 			Nillable(),
+
+		field.Text("custom_claims_json").
+			Comment("自定义 claims 注入(JSON object 文本;键值对并入该应用的 id_token/access_token,协议保留键不覆盖)").
+			Optional().
+			Nillable(),
+
 	}
 }
 
@@ -104,10 +110,11 @@ func (Application) Mixin() []ent.Mixin {
 // Indexes of the Application.
 func (Application) Indexes() []ent.Index {
 	return []ent.Index{
-		// client_id 是协议身份键，全局唯一
+		// client_id 是协议身份键，全局唯一（仅存活行——软删行不阻塞重建）
 		index.Fields("client_id").
 			Unique().
-			StorageKey("uix_iam_application_client_id"),
+			StorageKey("uix_iam_application_client_id").
+			Annotations(entsql.IndexWhere("deleted_at IS NULL")),
 
 		// 按租户过滤应用列表
 		index.Fields("tenant_id").

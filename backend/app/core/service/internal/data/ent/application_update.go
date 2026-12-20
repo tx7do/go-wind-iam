@@ -344,6 +344,26 @@ func (_u *ApplicationUpdate) SetNillableStatus(v *string) *ApplicationUpdate {
 	return _u
 }
 
+// SetCustomClaimsJSON sets the "custom_claims_json" field.
+func (_u *ApplicationUpdate) SetCustomClaimsJSON(v string) *ApplicationUpdate {
+	_u.mutation.SetCustomClaimsJSON(v)
+	return _u
+}
+
+// SetNillableCustomClaimsJSON sets the "custom_claims_json" field if the given value is not nil.
+func (_u *ApplicationUpdate) SetNillableCustomClaimsJSON(v *string) *ApplicationUpdate {
+	if v != nil {
+		_u.SetCustomClaimsJSON(*v)
+	}
+	return _u
+}
+
+// ClearCustomClaimsJSON clears the value of the "custom_claims_json" field.
+func (_u *ApplicationUpdate) ClearCustomClaimsJSON() *ApplicationUpdate {
+	_u.mutation.ClearCustomClaimsJSON()
+	return _u
+}
+
 // Mutation returns the ApplicationMutation object of the builder.
 func (_u *ApplicationUpdate) Mutation() *ApplicationMutation {
 	return _u.mutation
@@ -516,6 +536,12 @@ func (_u *ApplicationUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(application.FieldStatus, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.CustomClaimsJSON(); ok {
+		_spec.SetField(application.FieldCustomClaimsJSON, field.TypeString, value)
+	}
+	if _u.mutation.CustomClaimsJSONCleared() {
+		_spec.ClearField(application.FieldCustomClaimsJSON, field.TypeString)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -853,6 +879,26 @@ func (_u *ApplicationUpdateOne) SetNillableStatus(v *string) *ApplicationUpdateO
 	return _u
 }
 
+// SetCustomClaimsJSON sets the "custom_claims_json" field.
+func (_u *ApplicationUpdateOne) SetCustomClaimsJSON(v string) *ApplicationUpdateOne {
+	_u.mutation.SetCustomClaimsJSON(v)
+	return _u
+}
+
+// SetNillableCustomClaimsJSON sets the "custom_claims_json" field if the given value is not nil.
+func (_u *ApplicationUpdateOne) SetNillableCustomClaimsJSON(v *string) *ApplicationUpdateOne {
+	if v != nil {
+		_u.SetCustomClaimsJSON(*v)
+	}
+	return _u
+}
+
+// ClearCustomClaimsJSON clears the value of the "custom_claims_json" field.
+func (_u *ApplicationUpdateOne) ClearCustomClaimsJSON() *ApplicationUpdateOne {
+	_u.mutation.ClearCustomClaimsJSON()
+	return _u
+}
+
 // Mutation returns the ApplicationMutation object of the builder.
 func (_u *ApplicationUpdateOne) Mutation() *ApplicationMutation {
 	return _u.mutation
@@ -1055,6 +1101,12 @@ func (_u *ApplicationUpdateOne) sqlSave(ctx context.Context) (_node *Application
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(application.FieldStatus, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.CustomClaimsJSON(); ok {
+		_spec.SetField(application.FieldCustomClaimsJSON, field.TypeString, value)
+	}
+	if _u.mutation.CustomClaimsJSONCleared() {
+		_spec.ClearField(application.FieldCustomClaimsJSON, field.TypeString)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Application{config: _u.config}

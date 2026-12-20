@@ -129,6 +129,11 @@ func Status(v string) predicate.Application {
 	return predicate.Application(sql.FieldEQ(FieldStatus, v))
 }
 
+// CustomClaimsJSON applies equality check predicate on the "custom_claims_json" field. It's identical to CustomClaimsJSONEQ.
+func CustomClaimsJSON(v string) predicate.Application {
+	return predicate.Application(sql.FieldEQ(FieldCustomClaimsJSON, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Application {
 	return predicate.Application(sql.FieldEQ(FieldCreatedAt, v))
@@ -1027,6 +1032,81 @@ func StatusEqualFold(v string) predicate.Application {
 // StatusContainsFold applies the ContainsFold predicate on the "status" field.
 func StatusContainsFold(v string) predicate.Application {
 	return predicate.Application(sql.FieldContainsFold(FieldStatus, v))
+}
+
+// CustomClaimsJSONEQ applies the EQ predicate on the "custom_claims_json" field.
+func CustomClaimsJSONEQ(v string) predicate.Application {
+	return predicate.Application(sql.FieldEQ(FieldCustomClaimsJSON, v))
+}
+
+// CustomClaimsJSONNEQ applies the NEQ predicate on the "custom_claims_json" field.
+func CustomClaimsJSONNEQ(v string) predicate.Application {
+	return predicate.Application(sql.FieldNEQ(FieldCustomClaimsJSON, v))
+}
+
+// CustomClaimsJSONIn applies the In predicate on the "custom_claims_json" field.
+func CustomClaimsJSONIn(vs ...string) predicate.Application {
+	return predicate.Application(sql.FieldIn(FieldCustomClaimsJSON, vs...))
+}
+
+// CustomClaimsJSONNotIn applies the NotIn predicate on the "custom_claims_json" field.
+func CustomClaimsJSONNotIn(vs ...string) predicate.Application {
+	return predicate.Application(sql.FieldNotIn(FieldCustomClaimsJSON, vs...))
+}
+
+// CustomClaimsJSONGT applies the GT predicate on the "custom_claims_json" field.
+func CustomClaimsJSONGT(v string) predicate.Application {
+	return predicate.Application(sql.FieldGT(FieldCustomClaimsJSON, v))
+}
+
+// CustomClaimsJSONGTE applies the GTE predicate on the "custom_claims_json" field.
+func CustomClaimsJSONGTE(v string) predicate.Application {
+	return predicate.Application(sql.FieldGTE(FieldCustomClaimsJSON, v))
+}
+
+// CustomClaimsJSONLT applies the LT predicate on the "custom_claims_json" field.
+func CustomClaimsJSONLT(v string) predicate.Application {
+	return predicate.Application(sql.FieldLT(FieldCustomClaimsJSON, v))
+}
+
+// CustomClaimsJSONLTE applies the LTE predicate on the "custom_claims_json" field.
+func CustomClaimsJSONLTE(v string) predicate.Application {
+	return predicate.Application(sql.FieldLTE(FieldCustomClaimsJSON, v))
+}
+
+// CustomClaimsJSONContains applies the Contains predicate on the "custom_claims_json" field.
+func CustomClaimsJSONContains(v string) predicate.Application {
+	return predicate.Application(sql.FieldContains(FieldCustomClaimsJSON, v))
+}
+
+// CustomClaimsJSONHasPrefix applies the HasPrefix predicate on the "custom_claims_json" field.
+func CustomClaimsJSONHasPrefix(v string) predicate.Application {
+	return predicate.Application(sql.FieldHasPrefix(FieldCustomClaimsJSON, v))
+}
+
+// CustomClaimsJSONHasSuffix applies the HasSuffix predicate on the "custom_claims_json" field.
+func CustomClaimsJSONHasSuffix(v string) predicate.Application {
+	return predicate.Application(sql.FieldHasSuffix(FieldCustomClaimsJSON, v))
+}
+
+// CustomClaimsJSONIsNil applies the IsNil predicate on the "custom_claims_json" field.
+func CustomClaimsJSONIsNil() predicate.Application {
+	return predicate.Application(sql.FieldIsNull(FieldCustomClaimsJSON))
+}
+
+// CustomClaimsJSONNotNil applies the NotNil predicate on the "custom_claims_json" field.
+func CustomClaimsJSONNotNil() predicate.Application {
+	return predicate.Application(sql.FieldNotNull(FieldCustomClaimsJSON))
+}
+
+// CustomClaimsJSONEqualFold applies the EqualFold predicate on the "custom_claims_json" field.
+func CustomClaimsJSONEqualFold(v string) predicate.Application {
+	return predicate.Application(sql.FieldEqualFold(FieldCustomClaimsJSON, v))
+}
+
+// CustomClaimsJSONContainsFold applies the ContainsFold predicate on the "custom_claims_json" field.
+func CustomClaimsJSONContainsFold(v string) predicate.Application {
+	return predicate.Application(sql.FieldContainsFold(FieldCustomClaimsJSON, v))
 }
 
 // And groups predicates with the AND operator between them.

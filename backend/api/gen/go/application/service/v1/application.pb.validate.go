@@ -93,6 +93,10 @@ func (m *Application) validate(all bool) error {
 		// no validation rules for Status
 	}
 
+	if m.CustomClaimsJson != nil {
+		// no validation rules for CustomClaimsJson
+	}
+
 	if m.BackchannelLogoutUri != nil {
 		// no validation rules for BackchannelLogoutUri
 	}

@@ -182,6 +182,7 @@ var (
 		{Name: "logo_url", Type: field.TypeString, Nullable: true, Comment: "应用Logo地址"},
 		{Name: "description", Type: field.TypeString, Nullable: true, Comment: "应用描述"},
 		{Name: "status", Type: field.TypeString, Comment: "状态（ON/OFF；string 与 DTO 直通，非管理枚举域）", Default: "ON"},
+		{Name: "custom_claims_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Comment: "自定义 claims 注入(JSON object 文本;键值对并入该应用的 id_token/access_token,协议保留键不覆盖)"},
 	}
 	// IamApplicationsTable holds the schema information for the "iam_applications" table.
 	IamApplicationsTable = &schema.Table{
@@ -194,6 +195,9 @@ var (
 				Name:    "uix_iam_application_client_id",
 				Unique:  true,
 				Columns: []*schema.Column{IamApplicationsColumns[10]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 			{
 				Name:    "idx_iam_application_tenant_id",

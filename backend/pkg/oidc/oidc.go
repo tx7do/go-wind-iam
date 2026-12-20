@@ -25,6 +25,8 @@ const (
 const (
 	GrantTypeAuthorizationCode = "authorization_code"
 	GrantTypeRefreshToken      = "refresh_token"
+	// GrantTypeClientCredentials M2M 机器对机器授权(RFC 6749 §4.4)。
+	GrantTypeClientCredentials = "client_credentials"
 )
 
 // ResponseType / CodeChallengeMethod 常量
@@ -55,7 +57,12 @@ func SupportedResponseTypes() []string {
 
 // SupportedGrantTypes 返回社区版支持的 grant_type 集合。
 func SupportedGrantTypes() []string {
-	return []string{GrantTypeAuthorizationCode, GrantTypeRefreshToken, GrantTypeTokenExchange}
+	return []string{
+		GrantTypeAuthorizationCode,
+		GrantTypeRefreshToken,
+		GrantTypeClientCredentials,
+		GrantTypeTokenExchange,
+	}
 }
 
 // SupportedCodeChallengeMethods 返回社区版支持的 PKCE 方法集合

@@ -234,6 +234,20 @@ func (_c *ApplicationCreate) SetNillableStatus(v *string) *ApplicationCreate {
 	return _c
 }
 
+// SetCustomClaimsJSON sets the "custom_claims_json" field.
+func (_c *ApplicationCreate) SetCustomClaimsJSON(v string) *ApplicationCreate {
+	_c.mutation.SetCustomClaimsJSON(v)
+	return _c
+}
+
+// SetNillableCustomClaimsJSON sets the "custom_claims_json" field if the given value is not nil.
+func (_c *ApplicationCreate) SetNillableCustomClaimsJSON(v *string) *ApplicationCreate {
+	if v != nil {
+		_c.SetCustomClaimsJSON(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *ApplicationCreate) SetID(v int64) *ApplicationCreate {
 	_c.mutation.SetID(v)
@@ -434,6 +448,10 @@ func (_c *ApplicationCreate) createSpec() (*Application, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(application.FieldStatus, field.TypeString, value)
 		_node.Status = &value
+	}
+	if value, ok := _c.mutation.CustomClaimsJSON(); ok {
+		_spec.SetField(application.FieldCustomClaimsJSON, field.TypeString, value)
+		_node.CustomClaimsJSON = &value
 	}
 	return _node, _spec
 }
@@ -766,6 +784,24 @@ func (u *ApplicationUpsert) SetStatus(v string) *ApplicationUpsert {
 // UpdateStatus sets the "status" field to the value that was provided on create.
 func (u *ApplicationUpsert) UpdateStatus() *ApplicationUpsert {
 	u.SetExcluded(application.FieldStatus)
+	return u
+}
+
+// SetCustomClaimsJSON sets the "custom_claims_json" field.
+func (u *ApplicationUpsert) SetCustomClaimsJSON(v string) *ApplicationUpsert {
+	u.Set(application.FieldCustomClaimsJSON, v)
+	return u
+}
+
+// UpdateCustomClaimsJSON sets the "custom_claims_json" field to the value that was provided on create.
+func (u *ApplicationUpsert) UpdateCustomClaimsJSON() *ApplicationUpsert {
+	u.SetExcluded(application.FieldCustomClaimsJSON)
+	return u
+}
+
+// ClearCustomClaimsJSON clears the value of the "custom_claims_json" field.
+func (u *ApplicationUpsert) ClearCustomClaimsJSON() *ApplicationUpsert {
+	u.SetNull(application.FieldCustomClaimsJSON)
 	return u
 }
 
@@ -1146,6 +1182,27 @@ func (u *ApplicationUpsertOne) SetStatus(v string) *ApplicationUpsertOne {
 func (u *ApplicationUpsertOne) UpdateStatus() *ApplicationUpsertOne {
 	return u.Update(func(s *ApplicationUpsert) {
 		s.UpdateStatus()
+	})
+}
+
+// SetCustomClaimsJSON sets the "custom_claims_json" field.
+func (u *ApplicationUpsertOne) SetCustomClaimsJSON(v string) *ApplicationUpsertOne {
+	return u.Update(func(s *ApplicationUpsert) {
+		s.SetCustomClaimsJSON(v)
+	})
+}
+
+// UpdateCustomClaimsJSON sets the "custom_claims_json" field to the value that was provided on create.
+func (u *ApplicationUpsertOne) UpdateCustomClaimsJSON() *ApplicationUpsertOne {
+	return u.Update(func(s *ApplicationUpsert) {
+		s.UpdateCustomClaimsJSON()
+	})
+}
+
+// ClearCustomClaimsJSON clears the value of the "custom_claims_json" field.
+func (u *ApplicationUpsertOne) ClearCustomClaimsJSON() *ApplicationUpsertOne {
+	return u.Update(func(s *ApplicationUpsert) {
+		s.ClearCustomClaimsJSON()
 	})
 }
 
@@ -1692,6 +1749,27 @@ func (u *ApplicationUpsertBulk) SetStatus(v string) *ApplicationUpsertBulk {
 func (u *ApplicationUpsertBulk) UpdateStatus() *ApplicationUpsertBulk {
 	return u.Update(func(s *ApplicationUpsert) {
 		s.UpdateStatus()
+	})
+}
+
+// SetCustomClaimsJSON sets the "custom_claims_json" field.
+func (u *ApplicationUpsertBulk) SetCustomClaimsJSON(v string) *ApplicationUpsertBulk {
+	return u.Update(func(s *ApplicationUpsert) {
+		s.SetCustomClaimsJSON(v)
+	})
+}
+
+// UpdateCustomClaimsJSON sets the "custom_claims_json" field to the value that was provided on create.
+func (u *ApplicationUpsertBulk) UpdateCustomClaimsJSON() *ApplicationUpsertBulk {
+	return u.Update(func(s *ApplicationUpsert) {
+		s.UpdateCustomClaimsJSON()
+	})
+}
+
+// ClearCustomClaimsJSON clears the value of the "custom_claims_json" field.
+func (u *ApplicationUpsertBulk) ClearCustomClaimsJSON() *ApplicationUpsertBulk {
+	return u.Update(func(s *ApplicationUpsert) {
+		s.ClearCustomClaimsJSON()
 	})
 }
 

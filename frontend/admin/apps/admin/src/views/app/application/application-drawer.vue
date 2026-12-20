@@ -42,6 +42,7 @@ const form = reactive({
   grantTypes: ['authorization_code', 'refresh_token'] as string[],
   scopes: ['openid'] as string[],
   backchannelLogoutUri: '',
+  customClaimsJson: '' as string,
   status: 'ON',
   remark: '',
 });
@@ -120,6 +121,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         scopes:
           r && data?.create === false ? [...(r.scopes ?? [])] : ['openid'],
         backchannelLogoutUri: r?.backchannelLogoutUri ?? '',
+        customClaimsJson: r?.customClaimsJson ?? '',
         status: r?.status ?? 'ON',
         remark: r?.remark ?? '',
       });
@@ -140,6 +142,18 @@ function validate(): boolean {
     message.error($t('page.application.requiredGrantTypes'));
     return false;
   }
+  const cc = form.customClaimsJson.trim();
+  if (cc) {
+    try {
+      const parsed = JSON.parse(cc);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('not an object');
+      }
+    } catch {
+      message.error($t('page.application.invalidClaimsJson'));
+      return false;
+    }
+  }
   return true;
 }
 
@@ -153,6 +167,7 @@ async function handleSave() {
     grantTypes: form.grantTypes,
     scopes: form.scopes,
     backchannelLogoutUri: form.backchannelLogoutUri,
+    customClaimsJson: form.customClaimsJson.trim() || undefined,
     status: form.status,
     remark: form.remark,
   };
@@ -285,6 +300,17 @@ async function handleSave() {
           <a-input
             v-model:value="form.backchannelLogoutUri"
             :placeholder="$t('ui.placeholder.input')"
+          />
+        </a-form-item>
+
+        <a-form-item
+          :help="$t('page.application.customClaimsHint')"
+          :label="$t('page.application.customClaims')"
+        >
+          <a-textarea
+            v-model:value="form.customClaimsJson"
+            :placeholder="'{ &quot;dept&quot;: &quot;platform&quot;, &quot;tier&quot;: 3 }'"
+            :rows="3"
           />
         </a-form-item>
 

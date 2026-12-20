@@ -981,7 +981,10 @@
       "stepClaims": "Decode id_token Claims",
       "allPassed": "Debug passed: full authorization-code flow OK",
       "someFailed": "Flow incomplete: check the failing step's protocol error"
-    }
+    },
+    "customClaims": "Custom Claims (JSON)",
+    "customClaimsHint": "Merged into the id_token / access_token issued to this app (protocol-reserved keys are not overridden); leave empty to disable",
+    "invalidClaimsJson": "Custom claims must be a valid JSON object"
   },
   "session": {
     "moduleName": "Session Management",

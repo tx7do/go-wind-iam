@@ -54,8 +54,10 @@ type Application struct {
 	// 应用描述
 	Description *string `json:"description,omitempty"`
 	// 状态（ON/OFF；string 与 DTO 直通，非管理枚举域）
-	Status       *string `json:"status,omitempty"`
-	selectValues sql.SelectValues
+	Status *string `json:"status,omitempty"`
+	// 自定义 claims 注入(JSON object 文本;键值对并入该应用的 id_token/access_token,协议保留键不覆盖)
+	CustomClaimsJSON *string `json:"custom_claims_json,omitempty"`
+	selectValues     sql.SelectValues
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -67,7 +69,7 @@ func (*Application) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case application.FieldID, application.FieldCreatedBy, application.FieldUpdatedBy, application.FieldDeletedBy, application.FieldTenantID:
 			values[i] = new(sql.NullInt64)
-		case application.FieldRemark, application.FieldName, application.FieldClientID, application.FieldClientSecretHash, application.FieldBackchannelLogoutURI, application.FieldLogoURL, application.FieldDescription, application.FieldStatus:
+		case application.FieldRemark, application.FieldName, application.FieldClientID, application.FieldClientSecretHash, application.FieldBackchannelLogoutURI, application.FieldLogoURL, application.FieldDescription, application.FieldStatus, application.FieldCustomClaimsJSON:
 			values[i] = new(sql.NullString)
 		case application.FieldCreatedAt, application.FieldUpdatedAt, application.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -219,6 +221,13 @@ func (_m *Application) assignValues(columns []string, values []any) error {
 				_m.Status = new(string)
 				*_m.Status = value.String
 			}
+		case application.FieldCustomClaimsJSON:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field custom_claims_json", values[i])
+			} else if value.Valid {
+				_m.CustomClaimsJSON = new(string)
+				*_m.CustomClaimsJSON = value.String
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -332,6 +341,11 @@ func (_m *Application) String() string {
 	builder.WriteString(", ")
 	if v := _m.Status; v != nil {
 		builder.WriteString("status=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.CustomClaimsJSON; v != nil {
+		builder.WriteString("custom_claims_json=")
 		builder.WriteString(*v)
 	}
 	builder.WriteByte(')')

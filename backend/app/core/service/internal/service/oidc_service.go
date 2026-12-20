@@ -722,6 +722,8 @@ type TokenRequest struct {
 	ClientSecret string
 	CodeVerifier string
 	RefreshToken string
+	// AccessToken RFC 7662 introspection 查询参数（token 参数按形态分派）。
+	AccessToken string
 
 	// RFC 8693 Token Exchange 字段。
 	SubjectToken       string
@@ -808,6 +810,122 @@ func (s *OidcService) TokenExchange(ctx context.Context, req *TokenRequest) (*oi
 	}, nil
 }
 
+
+// ClientCredentialsGrant M2M 机器对机器授权(RFC 6749 §4.4)：
+// 客户端以自身密钥认证，签发 sub=client_id 的访问令牌（无用户语义）。
+// 不发 id_token / refresh_token；scope 按应用白名单收窄。
+func (s *OidcService) ClientCredentialsGrant(ctx context.Context, req *TokenRequest) (*oidcLib.TokenResponse, *oidcLib.ProtocolError) {
+	ctx = appViewer.NewSystemViewerContext(ctx)
+
+	app, perr := s.authenticateClient(ctx, req.ClientID, req.ClientSecret)
+	if perr != nil {
+		return nil, perr
+	}
+
+	// 应用授权类型白名单非空时必须包含 client_credentials
+	if len(app.GrantTypes) > 0 && !containsStringOIDC(app.GrantTypes, oidcLib.GrantTypeClientCredentials) {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrUnauthorizedClient,
+			"client_credentials is not allowed for this client", http.StatusForbidden)
+	}
+
+	requested := strings.Fields(req.Scope)
+	allowed := make(map[string]bool, len(app.Scopes))
+	for _, sc := range app.Scopes {
+		allowed[sc] = true
+	}
+	var scope string
+	if len(requested) == 0 {
+		scope = strings.Join(app.Scopes, " ")
+	} else {
+		var granted []string
+		for _, sc := range requested {
+			if allowed[sc] {
+				granted = append(granted, sc)
+			}
+		}
+		scope = strings.Join(granted, " ")
+	}
+
+	resp, err := s.tokener.IssueClientCredentialsToken(req.ClientID, derefI64(app.TenantID), scope, time.Now())
+	if err != nil {
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrServerError, "issue m2m token failed", http.StatusInternalServerError)
+	}
+	return resp, nil
+}
+
+// IntrospectToken RFC 7662 令牌自检：客户端认证后查询 access/refresh 令牌
+// 是否有效及关联 claims。无效/过期/未知一律返回 active:false（不报错，规范 §2.2）。
+func (s *OidcService) IntrospectToken(ctx context.Context, req *TokenRequest) (map[string]interface{}, *oidcLib.ProtocolError) {
+	ctx = appViewer.NewSystemViewerContext(ctx)
+
+	if _, perr := s.authenticateClient(ctx, req.ClientID, req.ClientSecret); perr != nil {
+		return nil, perr
+	}
+
+	inactive := map[string]interface{}{"active": false}
+
+	// access_token（JWT）：验签 + exp
+	if req.AccessToken != "" {
+		claims, err := s.tokener.ParseAccessToken(req.AccessToken)
+		if err != nil {
+			return inactive, nil
+		}
+		if exp, ok := claims["exp"].(float64); ok && time.Now().After(time.Unix(int64(exp), 0)) {
+			return inactive, nil
+		}
+		out := map[string]interface{}{"active": true}
+		for _, k := range []string{"iss", "sub", "aud", "exp", "iat", "scope", "tenant_id", "client_credentials", "roles"} {
+			if v, ok := claims[k]; ok {
+				out[k] = v
+			}
+		}
+		if _, ok := out["client_credentials"]; ok {
+			out["token_type"] = "access_token"
+		} else {
+			out["token_type"] = "access_token"
+			if sub, _ := out["sub"].(string); sub != "" {
+				out["username"] = sub
+			}
+		}
+		return out, nil
+	}
+
+	// refresh_token：Redis 登记反查
+	if req.RefreshToken != "" {
+		raw, err := s.redisClient.Get(ctx, s.refreshKey(req.RefreshToken)).Bytes()
+		if err != nil {
+			return inactive, nil
+		}
+		var rec storedRefresh
+		if jerr := json.Unmarshal(raw, &rec); jerr != nil {
+			return inactive, nil
+		}
+		out := map[string]interface{}{
+			"active":     true,
+			"scope":      rec.Scope,
+			"client_id":  rec.ClientID,
+			"token_type": "refresh_token",
+		}
+		if rec.UserID > 0 {
+			out["sub"] = strconv.FormatInt(rec.UserID, 10)
+			out["username"] = strconv.FormatInt(rec.UserID, 10)
+		}
+		return out, nil
+	}
+
+	return inactive, nil
+}
+
+func containsStringOIDC(list []string, want string) bool {
+	for _, v := range list {
+		if v == want {
+			return true
+		}
+	}
+	return false
+}
+
+
 // ExchangeAuthorizationCode 授权码兑换令牌(RFC 6749 §4.1.3 + PKCE §4.6)。
 // 返回令牌响应或协议错误;授权码一次性语义(重复消费即判失败)。
 func (s *OidcService) ExchangeAuthorizationCode(ctx context.Context, req *TokenRequest) (*oidcLib.TokenResponse, *oidcLib.ProtocolError) {
@@ -817,6 +935,9 @@ func (s *OidcService) ExchangeAuthorizationCode(ctx context.Context, req *TokenR
 	}
 	if req.GrantType == oidcLib.GrantTypeTokenExchange {
 		return s.TokenExchange(ctx, req)
+	}
+	if req.GrantType == oidcLib.GrantTypeClientCredentials {
+		return s.ClientCredentialsGrant(ctx, req)
 	}
 	if req.GrantType != oidcLib.GrantTypeAuthorizationCode {
 		return nil, oidcLib.NewProtocolError(oidcLib.ErrUnsupportedGrant, "unsupported grant_type", http.StatusBadRequest)
@@ -883,6 +1004,7 @@ func (s *OidcService) ExchangeAuthorizationCode(ctx context.Context, req *TokenR
 		Email:     user.GetEmail(),
 		Mobile:    user.GetMobile(),
 		RoleCodes: roleCodes,
+		Extra:     parseExtraClaims(app.CustomClaimsJSON),
 	}, time.Now())
 	if err != nil {
 		return nil, oidcLib.NewProtocolError(oidcLib.ErrServerError, "issue tokens failed", http.StatusInternalServerError)
@@ -939,6 +1061,7 @@ func (s *OidcService) RefreshGrant(ctx context.Context, req *TokenRequest) (*oid
 	}
 
 	resp, err := s.tokener.IssueTokens(req.ClientID, rec.Scope, "", &oidcLib.UserClaims{
+		Extra: s.extraClaimsForClient(ctx, req.ClientID),
 		UserID:    user.GetId(),
 		TenantID:  user.GetTenantId(),
 		Username:  user.GetUsername(),
@@ -1130,4 +1253,25 @@ func randomToken(nBytes int) (string, error) {
 		return "", err
 	}
 	return base64.RawURLEncoding.EncodeToString(b), nil
+}
+
+// parseExtraClaims 应用级自定义 claims 文本 → map（非法/空返回 nil，不影响签发）。
+func parseExtraClaims(raw *string) map[string]interface{} {
+	if raw == nil || strings.TrimSpace(*raw) == "" {
+		return nil
+	}
+	var m map[string]interface{}
+	if err := json.Unmarshal([]byte(*raw), &m); err != nil || len(m) == 0 {
+		return nil
+	}
+	return m
+}
+
+// extraClaimsForClient 按客户端反查应用的自定义 claims（刷新流程没有应用上下文）。
+func (s *OidcService) extraClaimsForClient(ctx context.Context, clientID string) map[string]interface{} {
+	app, err := s.applicationRepo.GetByClientID(ctx, clientID)
+	if err != nil || app == nil {
+		return nil
+	}
+	return parseExtraClaims(app.CustomClaimsJSON)
 }

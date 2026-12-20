@@ -165,6 +165,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			application.FieldLogoURL:              {Type: field.TypeString, Column: application.FieldLogoURL},
 			application.FieldDescription:          {Type: field.TypeString, Column: application.FieldDescription},
 			application.FieldStatus:               {Type: field.TypeString, Column: application.FieldStatus},
+			application.FieldCustomClaimsJSON:     {Type: field.TypeString, Column: application.FieldCustomClaimsJSON},
 		},
 	}
 	graph.Nodes[3] = &sqlgraph.Node{
@@ -2141,6 +2142,11 @@ func (f *ApplicationFilter) WhereDescription(p entql.StringP) {
 // WhereStatus applies the entql string predicate on the status field.
 func (f *ApplicationFilter) WhereStatus(p entql.StringP) {
 	f.Where(p.Field(application.FieldStatus))
+}
+
+// WhereCustomClaimsJSON applies the entql string predicate on the custom_claims_json field.
+func (f *ApplicationFilter) WhereCustomClaimsJSON(p entql.StringP) {
+	f.Where(p.Field(application.FieldCustomClaimsJSON))
 }
 
 // addPredicate implements the predicateAdder interface.

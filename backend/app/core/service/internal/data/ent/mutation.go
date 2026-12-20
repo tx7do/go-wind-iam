@@ -3950,6 +3950,7 @@ type ApplicationMutation struct {
 	logo_url               *string
 	description            *string
 	status                 *string
+	custom_claims_json     *string
 	clearedFields          map[string]struct{}
 	done                   bool
 	oldValue               func(context.Context) (*Application, error)
@@ -4966,6 +4967,55 @@ func (m *ApplicationMutation) ResetStatus() {
 	m.status = nil
 }
 
+// SetCustomClaimsJSON sets the "custom_claims_json" field.
+func (m *ApplicationMutation) SetCustomClaimsJSON(s string) {
+	m.custom_claims_json = &s
+}
+
+// CustomClaimsJSON returns the value of the "custom_claims_json" field in the mutation.
+func (m *ApplicationMutation) CustomClaimsJSON() (r string, exists bool) {
+	v := m.custom_claims_json
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCustomClaimsJSON returns the old "custom_claims_json" field's value of the Application entity.
+// If the Application object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApplicationMutation) OldCustomClaimsJSON(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCustomClaimsJSON is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCustomClaimsJSON requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCustomClaimsJSON: %w", err)
+	}
+	return oldValue.CustomClaimsJSON, nil
+}
+
+// ClearCustomClaimsJSON clears the value of the "custom_claims_json" field.
+func (m *ApplicationMutation) ClearCustomClaimsJSON() {
+	m.custom_claims_json = nil
+	m.clearedFields[application.FieldCustomClaimsJSON] = struct{}{}
+}
+
+// CustomClaimsJSONCleared returns if the "custom_claims_json" field was cleared in this mutation.
+func (m *ApplicationMutation) CustomClaimsJSONCleared() bool {
+	_, ok := m.clearedFields[application.FieldCustomClaimsJSON]
+	return ok
+}
+
+// ResetCustomClaimsJSON resets all changes to the "custom_claims_json" field.
+func (m *ApplicationMutation) ResetCustomClaimsJSON() {
+	m.custom_claims_json = nil
+	delete(m.clearedFields, application.FieldCustomClaimsJSON)
+}
+
 // Where appends a list predicates to the ApplicationMutation builder.
 func (m *ApplicationMutation) Where(ps ...predicate.Application) {
 	m.predicates = append(m.predicates, ps...)
@@ -5000,7 +5050,7 @@ func (m *ApplicationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ApplicationMutation) Fields() []string {
-	fields := make([]string, 0, 18)
+	fields := make([]string, 0, 19)
 	if m.created_at != nil {
 		fields = append(fields, application.FieldCreatedAt)
 	}
@@ -5055,6 +5105,9 @@ func (m *ApplicationMutation) Fields() []string {
 	if m.status != nil {
 		fields = append(fields, application.FieldStatus)
 	}
+	if m.custom_claims_json != nil {
+		fields = append(fields, application.FieldCustomClaimsJSON)
+	}
 	return fields
 }
 
@@ -5099,6 +5152,8 @@ func (m *ApplicationMutation) Field(name string) (ent.Value, bool) {
 		return m.Description()
 	case application.FieldStatus:
 		return m.Status()
+	case application.FieldCustomClaimsJSON:
+		return m.CustomClaimsJSON()
 	}
 	return nil, false
 }
@@ -5144,6 +5199,8 @@ func (m *ApplicationMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldDescription(ctx)
 	case application.FieldStatus:
 		return m.OldStatus(ctx)
+	case application.FieldCustomClaimsJSON:
+		return m.OldCustomClaimsJSON(ctx)
 	}
 	return nil, fmt.Errorf("unknown Application field %s", name)
 }
@@ -5279,6 +5336,13 @@ func (m *ApplicationMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetStatus(v)
 		return nil
+	case application.FieldCustomClaimsJSON:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCustomClaimsJSON(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Application field %s", name)
 }
@@ -5390,6 +5454,9 @@ func (m *ApplicationMutation) ClearedFields() []string {
 	if m.FieldCleared(application.FieldDescription) {
 		fields = append(fields, application.FieldDescription)
 	}
+	if m.FieldCleared(application.FieldCustomClaimsJSON) {
+		fields = append(fields, application.FieldCustomClaimsJSON)
+	}
 	return fields
 }
 
@@ -5433,6 +5500,9 @@ func (m *ApplicationMutation) ClearField(name string) error {
 		return nil
 	case application.FieldDescription:
 		m.ClearDescription()
+		return nil
+	case application.FieldCustomClaimsJSON:
+		m.ClearCustomClaimsJSON()
 		return nil
 	}
 	return fmt.Errorf("unknown Application nullable field %s", name)
@@ -5495,6 +5565,9 @@ func (m *ApplicationMutation) ResetField(name string) error {
 		return nil
 	case application.FieldStatus:
 		m.ResetStatus()
+		return nil
+	case application.FieldCustomClaimsJSON:
+		m.ResetCustomClaimsJSON()
 		return nil
 	}
 	return fmt.Errorf("unknown Application field %s", name)

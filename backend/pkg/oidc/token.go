@@ -49,6 +49,9 @@ type UserClaims struct {
 	Mobile   string
 	// RoleCodes 角色 claim(资源端免回查,Auth0 permission-claim 范式)。
 	RoleCodes []string
+	// Extra 应用级自定义 claims（集成调试器/claims 映射配置注入；键不得
+	// 覆盖保留键——iss/sub/aud/exp/iat/scope 等，合并时跳过保留键）。
+	Extra map[string]interface{}
 }
 
 // TokenResponse RFC 6749 §5.1 令牌响应 + OIDC id_token。
@@ -114,6 +117,7 @@ func (t *TokenIssuer) signIDToken(clientID, scope, nonce string, c *UserClaims, 
 	if nonce != "" {
 		claims["nonce"] = nonce
 	}
+	mergeExtraClaims(claims, c.Extra)
 	if hasScope(scope, ScopeProfile) {
 		if c.Nickname != "" {
 			claims["nickname"] = c.Nickname
@@ -150,6 +154,7 @@ func (t *TokenIssuer) signAccessToken(clientID, scope string, c *UserClaims, now
 		"tenant_id": c.TenantID,
 		"roles":     c.RoleCodes,
 	}
+	mergeExtraClaims(claims, c.Extra)
 	token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
 	token.Header["kid"] = t.kid
 	signed, err := token.SignedString(t.key)
@@ -157,6 +162,61 @@ func (t *TokenIssuer) signAccessToken(clientID, scope string, c *UserClaims, now
 		return "", fmt.Errorf("oidc: sign access_token: %w", err)
 	}
 	return signed, nil
+}
+
+// mergeExtraClaims 合并应用级自定义 claims；保留键（协议语义）不覆盖。
+func mergeExtraClaims(dst jwt.MapClaims, extra map[string]interface{}) {
+	if len(extra) == 0 {
+		return
+	}
+	reserved := map[string]bool{
+		"iss": true, "sub": true, "aud": true, "exp": true, "iat": true,
+		"nbf": true, "jti": true, "scope": true, "typ": true, "nonce": true,
+		"auth_time": true, "tenant_id": true, "roles": true,
+		"preferred_username": true, "client_credentials": true, "events": true,
+	}
+	for k, v := range extra {
+		if !reserved[k] {
+			dst[k] = v
+		}
+	}
+}
+
+// IssueClientCredentialsToken 签发 M2M(client_credentials, RFC 6749 §4.4)
+// 访问令牌：sub=client_id(机器身份,无用户语义),不签 id_token、不发
+// refresh_token、userinfo 不适用。scope 已由服务层按应用白名单收窄。
+func (t *TokenIssuer) IssueClientCredentialsToken(
+	clientID string,
+	tenantID int64,
+	scope string,
+	now time.Time,
+) (*TokenResponse, error) {
+	if t == nil || t.key == nil {
+		return nil, errors.New("oidc: token issuer not initialized")
+	}
+	claims := jwt.MapClaims{
+		"iss":       t.issuer,
+		"sub":       clientID,
+		"aud":       []string{clientID},
+		"exp":       now.Add(AccessTokenTTL * time.Second).Unix(),
+		"iat":       now.Unix(),
+		"scope":     scope,
+		"typ":       "access_token",
+		"tenant_id": tenantID,
+		"client_credentials": true, // 资源端识别机器身份(无 roles/user claims)
+	}
+	token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
+	token.Header["kid"] = t.kid
+	signed, err := token.SignedString(t.key)
+	if err != nil {
+		return nil, err
+	}
+	return &TokenResponse{
+		AccessToken: signed,
+		TokenType:   "Bearer",
+		ExpiresIn:   AccessTokenTTL,
+		Scope:       scope,
+	}, nil
 }
 
 // SignLogoutToken 签发 back-channel logout_token(OIDC Back-Channel Logout 1.0):

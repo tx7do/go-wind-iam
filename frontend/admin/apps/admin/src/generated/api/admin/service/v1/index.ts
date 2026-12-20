@@ -1126,6 +1126,7 @@ export type applicationservicev1_Application = {
   clientId?: string;
   createdAt?: wellKnownTimestamp;
   createdBy?: string;
+  customClaimsJson?: string;
   deletedAt?: wellKnownTimestamp;
   description?: string;
   grantTypes: string[] | undefined;

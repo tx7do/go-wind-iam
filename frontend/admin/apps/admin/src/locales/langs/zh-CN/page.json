@@ -997,7 +997,10 @@
       "stepClaims": "解出 id_token claims",
       "allPassed": "调试通过：授权码流程全链路正常",
       "someFailed": "流程未走通：查看失败步骤的协议错误"
-    }
+    },
+    "customClaims": "自定义 claims（JSON）",
+    "customClaimsHint": "键值对并入该应用签发的 id_token / access_token（协议保留键不覆盖）；留空不注入",
+    "invalidClaimsJson": "自定义 claims 必须是合法的 JSON 对象"
   },
   "session": {
     "moduleName": "会话管理",

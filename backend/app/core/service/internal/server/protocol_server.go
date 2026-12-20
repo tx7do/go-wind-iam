@@ -151,6 +151,36 @@ func NewProtocolServer(
 		return nil
 	})
 
+	// ── introspection(RFC 7662:client 认证后自检令牌)──
+	r.POST(strings.TrimPrefix(oidcLib.PathIntrospection, "/"), func(ctx kratoshttp.Context) error {
+		form := ctx.Form()
+		clientID, clientSecret := form.Get("client_id"), form.Get("client_secret")
+		if clientID == "" {
+			if u, p, ok := ctx.Request().BasicAuth(); ok {
+				clientID, clientSecret = u, p
+			}
+		}
+		token := form.Get("token")
+		// RFC 7662 §2.1 参数名固定为 token：按形态分派(JWT→access / 其余→refresh)
+		req := &service.TokenRequest{
+			ClientID:     clientID,
+			ClientSecret: clientSecret,
+		}
+		if strings.Count(token, ".") == 2 {
+			req.AccessToken = token
+		} else {
+			req.RefreshToken = token
+		}
+
+		out, perr := oidcService.IntrospectToken(ctx, req)
+		if perr != nil {
+			oidcLib.WriteError(ctx.Response(), perr)
+			return nil
+		}
+		ctx.Response().Header().Set("Content-Type", "application/json")
+		return ctx.JSON(nethttp.StatusOK, out)
+	})
+
 	// ── userinfo(Bearer)──
 	r.GET(strings.TrimPrefix(oidcLib.PathUserinfo, "/"), func(ctx kratoshttp.Context) error {
 		bearer := strings.TrimPrefix(ctx.Request().Header.Get("Authorization"), "Bearer ")

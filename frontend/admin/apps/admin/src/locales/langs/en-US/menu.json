@@ -54,7 +54,8 @@
     "periodicTask": "Periodic Tasks",
     "hook": "Event Hooks",
     "riskPolicy": "Risk Policy",
-    "sessions": "Online Sessions"
+    "sessions": "Online Sessions",
+    "passwordPolicy": "Password Policy"
   },
   "log": {
     "moduleName": "Audit Logs",

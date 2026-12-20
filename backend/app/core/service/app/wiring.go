@@ -18,6 +18,7 @@ import (
 	"go-wind-iam/pkg/directory"
 	"go-wind-iam/pkg/hook"
 	oidcLib "go-wind-iam/pkg/oidc"
+	"go-wind-iam/pkg/passwordpolicy"
 	"go-wind-iam/pkg/risk"
 	"go-wind-iam/pkg/task"
 )
@@ -348,6 +349,10 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 
 	// 周期任务配置：cron / 开关落在 authenticator.periodic 段，管理面可读可停。
 	periodicStore := task.NewPeriodicConfigStore(authenticatorConfigPath(ctx))
+
+	// 密码策略（configs/authenticator.yaml 的 password_policy 段）：
+	// 数据层密码写入咽喉点每次现读现校验，管理台保存后立即生效。
+	passwordpolicy.SetStore(passwordpolicy.NewConfigStore(authenticatorConfigPath(ctx)))
 	dynamicGroupService.SetPeriodicStore(periodicStore)
 	privilegeElevationService.SetPeriodicStore(periodicStore)
 	directorySyncService.SetPeriodicStore(periodicStore)

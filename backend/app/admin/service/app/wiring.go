@@ -19,6 +19,7 @@ import (
 	"go-wind-iam/pkg/authorizer"
 	"go-wind-iam/pkg/hook"
 	"go-wind-iam/pkg/middleware/auth"
+	"go-wind-iam/pkg/passwordpolicy"
 	"go-wind-iam/pkg/risk"
 	"go-wind-iam/pkg/task"
 )
@@ -143,6 +144,13 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	riskPolicyService := service.NewRiskPolicyService(ctx, &service.RiskPolicySource{
 		Get:    riskConfigMgr.Get,
 		Update: riskConfigMgr.Update,
+	})
+
+	// 密码策略（configs/authenticator.yaml 的 password_policy 段）：admin 读改 + core 现读现校验。
+	passwordPolicyStore := passwordpolicy.NewConfigStore(authenticatorConfigPath(ctx))
+	passwordPolicyService := service.NewPasswordPolicyService(ctx, &service.PasswordPolicySource{
+		Load: passwordPolicyStore.Load,
+		Save: passwordPolicyStore.Save,
 	})
 
 	// 周期任务（configs/authenticator.yaml 的 periodic 段）：admin 侧读清单与停/起；
@@ -368,6 +376,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 
 		riskPolicyService,
 		periodicTaskService,
+		passwordPolicyService,
 		// register:rest-arg ── 新模块服务实参在此行后追加(make register 工具锚点,勿删)
 	)
 
@@ -402,7 +411,11 @@ func buildHookHandler(ctx *bootstrap.Context) *hook.Handler {
 //
 // 依据进程启动参数里的 -c / --conf 定位配置目录；未显式指定时按
 // kratos-bootstrap 的默认值（../../configs，相对服务目录）推断。
-// 路径不存在时返回空串（ConfigStore 退化为内存态，不落盘）。
+// admin 自身 configs 目录没有 authenticator.yaml（该文件归 core 所有），
+// 此时沿 cwd 与可执行文件目录逐级向上找 backend 根下的
+// app/core/service/configs/authenticator.yaml——保证 risk/hook/periodic/
+// password-policy 等配置段管理台可写（否则退化内存态，保存静默丢失）。
+// 找不到时返回空串（ConfigStore 退化为内存态，不落盘）。
 func authenticatorConfigPath(_ *bootstrap.Context) string {
 	dir := ""
 	for i, arg := range os.Args[1:] {
@@ -417,14 +430,36 @@ func authenticatorConfigPath(_ *bootstrap.Context) string {
 			dir = strings.TrimPrefix(arg, "--conf=")
 		}
 	}
-	if dir == "" {
-		dir = "../../configs"
+	if dir != "" {
+		path := filepath.Join(dir, "authenticator.yaml")
+		if _, err := os.Stat(path); err == nil {
+			return path
+		}
 	}
-	path := filepath.Join(dir, "authenticator.yaml")
-	if _, err := os.Stat(path); err != nil {
-		return ""
+	return locateRepoFile(filepath.Join("app", "core", "service", "configs", "authenticator.yaml"))
+}
+
+// locateRepoFile 从 cwd 与可执行文件目录起逐级向上找 rel 的第一个存在者。
+func locateRepoFile(rel string) string {
+	starts := []string{}
+	if wd, err := os.Getwd(); err == nil {
+		starts = append(starts, wd)
 	}
-	return path
+	if exe, err := os.Executable(); err == nil {
+		starts = append(starts, filepath.Dir(exe))
+	}
+	for _, start := range starts {
+		for dir := start; ; dir = filepath.Dir(dir) {
+			cand := filepath.Join(dir, rel)
+			if _, err := os.Stat(cand); err == nil {
+				return cand
+			}
+			if parent := filepath.Dir(dir); parent == dir {
+				break
+			}
+		}
+	}
+	return ""
 }
 
 // hookConfigsFromOption 从认证配置的 hooks 段读出钩子配置列表。

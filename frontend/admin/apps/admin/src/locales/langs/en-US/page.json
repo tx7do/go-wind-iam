@@ -1459,5 +1459,20 @@
     "revoke": "Force Offline",
     "revokeConfirm": "Force offline this session of \"{username}\"? Its refresh tokens are revoked immediately and authorized apps are notified.",
     "hint": "Shows up to the 500 most recently active online sessions. Force-offline also revokes refresh tokens issued by the session and back-channel notifies authorized apps."
+  },
+  "passwordPolicy": {
+    "moduleName": "Password Policy",
+    "minLength": "Minimum Length",
+    "minLengthHint": "Minimum password length (6-128; default 8)",
+    "complexity": "Complexity Requirements",
+    "requireUppercase": "Require uppercase letters (A-Z)",
+    "requireLowercase": "Require lowercase letters (a-z)",
+    "requireDigit": "Require digits (0-9)",
+    "requireSpecial": "Require special characters (non-alphanumeric)",
+    "effectiveHint": "Applies to account creation, password change and reset. Takes effect immediately after saving — no restart needed.",
+    "lengthRange": "Minimum length must be between 6 and 128",
+    "save": "Save Policy",
+    "saveSuccess": "Password policy saved",
+    "saveFailed": "Save failed"
   }
 }

@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"go-wind-iam/pkg/yamlpatch"
 )
 
 // ConfigStore 管理钩子配置的持久化（写回 configs/authenticator.yaml 的 hooks 段）。
@@ -16,9 +18,8 @@ import (
 // 管理台也看不到；现在配置以 hooks_json 落在 authenticator.yaml 里，
 // 管理面增删改时写回文件，重启后仍然生效。
 //
-// 写回方式：把整个 authenticator.yaml 按 YAML 解析成通用 map，替换
-// authenticator.hooks.hooks_json 一个键，再序列化写回。只动这一个键，
-// 其它配置原样保留（注释会丢，可接受）。
+// 写回方式：yaml.Node 原位替换 authenticator.hooks 段（pkg/yamlpatch），
+// 只动这一个键，其它配置与全文件注释原样保留。
 type ConfigStore struct {
 	mu   sync.Mutex
 	path string // authenticator.yaml 的绝对路径
@@ -107,30 +108,13 @@ func (s *ConfigStore) SaveWithEnabled(configs []HookConfig, enabled bool) error 
 		raw = nil
 	}
 
-	doc := map[string]any{}
-	if len(raw) > 0 {
-		doc, err = parseYAMLMap(raw)
-		if err != nil {
-			return fmt.Errorf("hook: parse config file failed: %w", err)
-		}
-	}
-
-	root, ok := doc["authenticator"].(map[string]any)
-	if !ok {
-		root = map[string]any{}
-		doc["authenticator"] = root
-	}
-	hooks, ok := root["hooks"].(map[string]any)
-	if !ok {
-		hooks = map[string]any{}
-		root["hooks"] = hooks
-	}
-	hooks["hooks_json"] = text
-	hooks["enabled"] = enabled
-
-	out, err := marshalYAMLMap(doc)
+	// 保注释写入：只替换 authenticator.hooks 段节点，文档注释原样保留
+	out, err := yamlpatch.SetSection(raw, "hooks", map[string]any{
+		"enabled":    enabled,
+		"hooks_json": text,
+	})
 	if err != nil {
-		return fmt.Errorf("hook: marshal config file failed: %w", err)
+		return fmt.Errorf("hook: %s", err.Error())
 	}
 
 	// 原子写：先写临时文件再重命名，避免写一半损坏配置。

@@ -32,11 +32,11 @@ type RiskPolicyServiceHTTPServer interface {
 
 func RegisterRiskPolicyServiceHTTPServer(s *http.Server, srv RiskPolicyServiceHTTPServer) {
 	r := s.Route("/")
-	r.GET("/admin/v1/risk/policy", _RiskPolicyService_Get23_HTTP_Handler(srv))
-	r.PUT("/admin/v1/risk/policy", _RiskPolicyService_Update15_HTTP_Handler(srv))
+	r.GET("/admin/v1/risk/policy", _RiskPolicyService_Get24_HTTP_Handler(srv))
+	r.PUT("/admin/v1/risk/policy", _RiskPolicyService_Update16_HTTP_Handler(srv))
 }
 
-func _RiskPolicyService_Get23_HTTP_Handler(srv RiskPolicyServiceHTTPServer) func(ctx http.Context) error {
+func _RiskPolicyService_Get24_HTTP_Handler(srv RiskPolicyServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in emptypb.Empty
 		if err := ctx.BindQuery(&in); err != nil {
@@ -55,7 +55,7 @@ func _RiskPolicyService_Get23_HTTP_Handler(srv RiskPolicyServiceHTTPServer) func
 	}
 }
 
-func _RiskPolicyService_Update15_HTTP_Handler(srv RiskPolicyServiceHTTPServer) func(ctx http.Context) error {
+func _RiskPolicyService_Update16_HTTP_Handler(srv RiskPolicyServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in UpdateRiskPolicyRequest
 		if err := ctx.Bind(&in); err != nil {

@@ -4131,6 +4131,37 @@ paths:
                 "200":
                     description: OK
                     content: {}
+    /admin/v1/password-policy:
+        get:
+            tags:
+                - PasswordPolicyService
+            description: 读取当前密码策略
+            operationId: PasswordPolicyService_Get
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetPasswordPolicyResponse'
+        put:
+            tags:
+                - PasswordPolicyService
+            description: 更新密码策略（落盘 authenticator.yaml，立即生效）
+            operationId: PasswordPolicyService_Update
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdatePasswordPolicyRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetPasswordPolicyResponse'
     /admin/v1/password/reset:
         post:
             tags:
@@ -8435,6 +8466,14 @@ components:
                         - MFA_REQUIRED
                     type: string
                     format: enum
+        GetPasswordPolicyResponse:
+            type: object
+            properties:
+                policy:
+                    $ref: '#/components/schemas/PasswordPolicy'
+                editable:
+                    type: boolean
+                    description: 是否可写（配置文件不可达时为 false，页面只读）
         GetRiskPolicyResponse:
             type: object
             properties:
@@ -10423,6 +10462,25 @@ components:
                     description: 删除时间
                     format: date-time
             description: 组织单元
+        PasswordPolicy:
+            type: object
+            properties:
+                minLength:
+                    type: integer
+                    description: 最小长度（默认 8）
+                    format: int32
+                requireUppercase:
+                    type: boolean
+                    description: 须包含大写字母
+                requireLowercase:
+                    type: boolean
+                    description: 须包含小写字母
+                requireDigit:
+                    type: boolean
+                    description: 须包含数字
+                requireSpecial:
+                    type: boolean
+                    description: 须包含特殊字符
         PeriodicTask:
             type: object
             properties:
@@ -12223,6 +12281,11 @@ components:
                     type: boolean
                     description: 如果设置为true的时候，资源不存在则会新增(插入)，并且在这种情况下`updateMask`字段将会被忽略。
             description: 更新组织单元 - 请求
+        UpdatePasswordPolicyRequest:
+            type: object
+            properties:
+                policy:
+                    $ref: '#/components/schemas/PasswordPolicy'
         UpdatePermissionGroupRequest:
             type: object
             properties:
@@ -12733,6 +12796,11 @@ tags:
       description: 操作审计日志管理服务
     - name: OrgUnitService
       description: 组织单元服务
+    - name: PasswordPolicyService
+      description: |-
+        密码策略管理 BFF（平台管理员）：
+         策略落在 configs/authenticator.yaml 的 authenticator.password_policy 段，
+         保存后 core 端密码写入咽喉点现读现校验，立即生效（无需重启）。
     - name: PeriodicTaskService
       description: |-
         周期任务管理服务（动态组重算 / JIT 到期回收 / 目录同步等 asynq 常驻任务）。

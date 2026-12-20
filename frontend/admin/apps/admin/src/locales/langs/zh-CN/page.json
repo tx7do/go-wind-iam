@@ -1462,5 +1462,20 @@
     "revoke": "强制下线",
     "revokeConfirm": "强制下线「{username}」的该会话？该会话的刷新令牌立即失效，并通知其已授权应用。",
     "hint": "最多展示最近活跃的 500 条在线会话；强制下线会连带吊销该会话签发的刷新令牌并 back-channel 通知已授权应用。"
+  },
+  "passwordPolicy": {
+    "moduleName": "密码策略",
+    "minLength": "最小长度",
+    "minLengthHint": "密码的最小字符数（6~128；默认 8）",
+    "complexity": "复杂度要求",
+    "requireUppercase": "须包含大写字母（A-Z）",
+    "requireLowercase": "须包含小写字母（a-z）",
+    "requireDigit": "须包含数字（0-9）",
+    "requireSpecial": "须包含特殊字符（非字母数字）",
+    "effectiveHint": "策略覆盖创建账号 / 修改密码 / 找回密码全部密码写入路径；保存后立即生效，无需重启。",
+    "lengthRange": "最小长度须在 6~128 之间",
+    "save": "保存策略",
+    "saveSuccess": "密码策略已保存",
+    "saveFailed": "保存失败"
   }
 }

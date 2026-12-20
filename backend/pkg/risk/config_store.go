@@ -10,6 +10,8 @@ import (
 	"sync"
 
 	"gopkg.in/yaml.v3"
+
+	"go-wind-iam/pkg/yamlpatch"
 )
 
 // 风控策略的配置持久化与运行时管理。
@@ -60,7 +62,7 @@ func (s *ConfigStore) Load() (ScoringPolicy, error) {
 	return policyFromYAML(doc), nil
 }
 
-// Save 把风控策略写回配置文件（保留其它配置项）。
+// Save 把风控策略写回配置文件（保留其它配置项与注释）。
 func (s *ConfigStore) Save(p ScoringPolicy) error {
 	if s == nil || s.path == "" {
 		return nil
@@ -74,19 +76,6 @@ func (s *ConfigStore) Save(p ScoringPolicy) error {
 		return fmt.Errorf("risk: read config file failed: %w", err)
 	}
 
-	doc := map[string]any{}
-	if len(raw) > 0 {
-		doc, err = parseYAMLMap(raw)
-		if err != nil {
-			return fmt.Errorf("risk: parse config file failed: %w", err)
-		}
-	}
-
-	root, ok := doc["authenticator"].(map[string]any)
-	if !ok {
-		root = map[string]any{}
-		doc["authenticator"] = root
-	}
 	overrides := map[string]any{}
 	for tid, ov := range p.TenantOverrides {
 		entry := map[string]any{}
@@ -99,7 +88,7 @@ func (s *ConfigStore) Save(p ScoringPolicy) error {
 		overrides[tid] = entry
 	}
 
-	root["risk"] = map[string]any{
+	section := map[string]any{
 		"enabled":            p.Enabled,
 		"threshold_mfa":      p.ThresholdMFA,
 		"threshold_deny":     p.ThresholdDeny,
@@ -111,12 +100,13 @@ func (s *ConfigStore) Save(p ScoringPolicy) error {
 		"observe_only":       p.ObserveOnly,
 	}
 	if len(overrides) > 0 {
-		root["risk"].(map[string]any)["tenant_overrides"] = overrides
+		section["tenant_overrides"] = overrides
 	}
 
-	out, err := yaml.Marshal(doc)
+	// 保注释写入：只替换 authenticator.risk 段节点，整份文件的文档注释原样保留
+	out, err := yamlpatch.SetSection(raw, "risk", section)
 	if err != nil {
-		return fmt.Errorf("risk: marshal config file failed: %w", err)
+		return fmt.Errorf("risk: %s", err.Error())
 	}
 
 	// 原子写：临时文件 + rename。

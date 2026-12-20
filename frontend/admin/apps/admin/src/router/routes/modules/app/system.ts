@@ -152,6 +152,18 @@ const system: RouteRecordRaw[] = [
         },
         component: () => import('#/views/app/system/session_monitor/index.vue'),
       },
+      {
+        // 密码策略：复杂度规则（覆盖创建/修改/重置全部密码写入路径）
+        path: '/system/password-policy',
+        name: 'PasswordPolicyManagement',
+        meta: {
+          order: 9,
+          icon: 'lucide:lock-keyhole',
+          title: $t('menu.system.passwordPolicy'),
+          authority: ['sys:platform_admin'],
+        },
+        component: () => import('#/views/app/system/password_policy/index.vue'),
+      },
     ],
   },
 ];

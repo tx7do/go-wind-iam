@@ -44,9 +44,9 @@ type PermissionPolicyServiceHTTPServer interface {
 func RegisterPermissionPolicyServiceHTTPServer(s *http.Server, srv PermissionPolicyServiceHTTPServer) {
 	r := s.Route("/")
 	r.GET("/admin/v1/permission-policies", _PermissionPolicyService_List19_HTTP_Handler(srv))
-	r.GET("/admin/v1/permission-policies/{id}", _PermissionPolicyService_Get18_HTTP_Handler(srv))
+	r.GET("/admin/v1/permission-policies/{id}", _PermissionPolicyService_Get19_HTTP_Handler(srv))
 	r.POST("/admin/v1/permission-policies", _PermissionPolicyService_Create12_HTTP_Handler(srv))
-	r.PUT("/admin/v1/permission-policies/{data.id}", _PermissionPolicyService_Update12_HTTP_Handler(srv))
+	r.PUT("/admin/v1/permission-policies/{data.id}", _PermissionPolicyService_Update13_HTTP_Handler(srv))
 	r.DELETE("/admin/v1/permission-policies/{id}", _PermissionPolicyService_Delete12_HTTP_Handler(srv))
 }
 
@@ -69,7 +69,7 @@ func _PermissionPolicyService_List19_HTTP_Handler(srv PermissionPolicyServiceHTT
 	}
 }
 
-func _PermissionPolicyService_Get18_HTTP_Handler(srv PermissionPolicyServiceHTTPServer) func(ctx http.Context) error {
+func _PermissionPolicyService_Get19_HTTP_Handler(srv PermissionPolicyServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v11.GetPermissionPolicyRequest
 		if err := ctx.BindQuery(&in); err != nil {
@@ -113,7 +113,7 @@ func _PermissionPolicyService_Create12_HTTP_Handler(srv PermissionPolicyServiceH
 	}
 }
 
-func _PermissionPolicyService_Update12_HTTP_Handler(srv PermissionPolicyServiceHTTPServer) func(ctx http.Context) error {
+func _PermissionPolicyService_Update13_HTTP_Handler(srv PermissionPolicyServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v11.UpdatePermissionPolicyRequest
 		if err := ctx.Bind(&in); err != nil {

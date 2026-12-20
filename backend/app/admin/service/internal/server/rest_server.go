@@ -178,6 +178,8 @@ func NewRestServer(
 	riskPolicyService *service.RiskPolicyService,
 	// periodicTaskService 周期任务管理 BFF（契约 i_periodic_task.proto）。
 	periodicTaskService *service.PeriodicTaskService,
+	// passwordPolicyService 密码策略管理 BFF（契约 i_password_policy.proto）。
+	passwordPolicyService *service.PasswordPolicyService,
 
 	// register:rest-param ── 新模块服务形参在此行后追加(make register 工具锚点,勿删)
 ) *http.Server {
@@ -265,6 +267,7 @@ func NewRestServer(
 	adminV1.RegisterHookServiceHTTPServer(srv, hookService)
 	adminV1.RegisterRiskPolicyServiceHTTPServer(srv, riskPolicyService)
 	adminV1.RegisterPeriodicTaskServiceHTTPServer(srv, periodicTaskService)
+	adminV1.RegisterPasswordPolicyServiceHTTPServer(srv, passwordPolicyService)
 
 	// register:rest-route ── 新模块服务路由在此行后注册(make register 工具锚点,勿删)
 

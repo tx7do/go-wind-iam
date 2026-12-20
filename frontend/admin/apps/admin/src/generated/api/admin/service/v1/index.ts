@@ -6538,6 +6538,65 @@ export type identityservicev1_DeleteOrgUnitRequest = {
   id?: string;
 };
 
+export type PasswordPolicy = {
+  // 最小长度（默认 8）
+  minLength: number | undefined;
+  // 须包含数字
+  requireDigit: boolean | undefined;
+  // 须包含小写字母
+  requireLowercase: boolean | undefined;
+  // 须包含特殊字符
+  requireSpecial: boolean | undefined;
+  // 须包含大写字母
+  requireUppercase: boolean | undefined;
+};
+
+export type GetPasswordPolicyResponse = {
+  // 是否可写（配置文件不可达时为 false，页面只读）
+  editable: boolean | undefined;
+  policy: PasswordPolicy | undefined;
+};
+
+export type UpdatePasswordPolicyRequest = {
+  policy: PasswordPolicy | undefined;
+};
+
+// 密码策略管理 BFF（平台管理员）：
+// 策略落在 configs/authenticator.yaml 的 authenticator.password_policy 段，
+// 保存后 core 端密码写入咽喉点现读现校验，立即生效（无需重启）。
+export interface PasswordPolicyService {
+  // 读取当前密码策略
+  Get(
+    request: wellKnownEmpty,
+  ): Promise<GetPasswordPolicyResponse>;
+  // 更新密码策略（落盘 authenticator.yaml，立即生效）
+  Update(
+    request: UpdatePasswordPolicyRequest,
+  ): Promise<GetPasswordPolicyResponse>;
+}
+
+export function createPasswordPolicyServiceClient(
+  transport: ClientTransport,
+): PasswordPolicyService {
+  return {
+    Get(_request) {
+      const path = `/admin/v1/password-policy`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'PasswordPolicyService',
+        method: 'Get',
+      }) as Promise<GetPasswordPolicyResponse>;
+    },
+    Update(request) {
+      const path = `/admin/v1/password-policy`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'PUT', body, {
+        service: 'PasswordPolicyService',
+        method: 'Update',
+      }) as Promise<GetPasswordPolicyResponse>;
+    },
+  };
+}
 // 周期任务条目
 export type PeriodicTask = {
   // 执行周期（5 段式 cron）
@@ -10659,6 +10718,7 @@ export class ApiClient {
   private _notificationTemplateService?: NotificationTemplateService;
   private _operationAuditLogService?: OperationAuditLogService;
   private _orgUnitService?: OrgUnitService;
+  private _passwordPolicyService?: PasswordPolicyService;
   private _periodicTaskService?: PeriodicTaskService;
   private _permissionAuditLogService?: PermissionAuditLogService;
   private _permissionGroupService?: PermissionGroupService;
@@ -10793,6 +10853,10 @@ export class ApiClient {
 
   get orgUnitService(): OrgUnitService {
     return this._orgUnitService ??= createOrgUnitServiceClient(this._transport);
+  }
+
+  get passwordPolicyService(): PasswordPolicyService {
+    return this._passwordPolicyService ??= createPasswordPolicyServiceClient(this._transport);
   }
 
   get periodicTaskService(): PeriodicTaskService {

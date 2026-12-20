@@ -25,6 +25,7 @@ export * from './notification-template';
 export * from './operation-audit-log';
 export * from './org-unit';
 export * from './periodic-task';
+export * from './password-policy';
 export * from './permission';
 export * from './permission-audit-log';
 export * from './permission-group';

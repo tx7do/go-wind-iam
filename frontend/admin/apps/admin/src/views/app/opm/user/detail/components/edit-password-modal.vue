@@ -84,11 +84,16 @@ const [Modal, modalApi] = useVbenModal({
       notification.success({
         message: $t('ui.notification.update_success'),
       });
-    } catch {
+    } catch (error: any) {
       setLoading(false);
 
+      // 服务端拒绝会携带具体原因（如密码策略违规明细），透出为描述行；
+      // message 缺失时退回笼统文案。
       notification.error({
         message: $t('ui.notification.update_status_failed'),
+        description: typeof error?.message === 'string' && error.message.trim()
+          ? error.message
+          : undefined,
       });
     }
   },

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
+	"strings"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -26,7 +27,7 @@ import (
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
 
-	"go-wind-iam/pkg/constants"
+	"go-wind-iam/pkg/passwordpolicy"
 )
 
 type UserCredentialRepo struct {
@@ -451,9 +452,12 @@ func (r *UserCredentialRepo) prepareCredential(credentialType *usercredential.Cr
 	var newCredential string
 	switch *credentialType {
 	case usercredential.CredentialTypePasswordHash:
-		// 等保口令策略：哈希前对明文做复杂度校验（覆盖创建/修改/重置全部路径）
-		if err := password.ValidateComplexity(plainCredential, constants.DefaultPasswordMinLen); err != nil {
-			return "", authenticationV1.ErrorBadRequest("%s", err.Error())
+		// 密码策略：哈希前对明文做复杂度校验（覆盖创建/修改/重置全部路径）。
+		// 策略来自 authenticator.yaml 的 password_policy 段（管理台可改，现读现校验），
+		// 未配置时基线=最小长度 8。
+		if violations := passwordpolicy.ValidatePassword(plainCredential); len(violations) > 0 {
+			return "", authenticationV1.ErrorBadRequest(
+				"password policy: %s", strings.Join(violations, "; "))
 		}
 		var err error
 		// 加密明文密码
@@ -532,7 +536,9 @@ func (r *UserCredentialRepo) ChangeCredential(ctx context.Context, req *authenti
 	newCredential, err = r.prepareCredential(entity.CredentialType, req.GetNewCredential())
 	if err != nil {
 		r.log.Errorf("prepare new credential failed: %s", err.Error())
-		return authenticationV1.ErrorBadRequest("prepare new credential failed")
+		// prepareCredential 产出的是已带原因的 kratos 错误（密码策略违规等），
+		// 直接透传，保证调用方看到具体违规项而非笼统失败。
+		return err
 	}
 
 	if newCredential == "" {
@@ -596,7 +602,9 @@ func (r *UserCredentialRepo) ResetCredential(ctx context.Context, req *authentic
 	newCredential, err = r.prepareCredential(entity.CredentialType, req.GetNewCredential())
 	if err != nil {
 		r.log.Errorf("prepare new credential failed: %s", err.Error())
-		return authenticationV1.ErrorBadRequest("prepare new credential failed")
+		// prepareCredential 产出的是已带原因的 kratos 错误（密码策略违规等），
+		// 直接透传，保证调用方看到具体违规项而非笼统失败。
+		return err
 	}
 
 	if newCredential == "" {

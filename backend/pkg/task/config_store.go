@@ -8,6 +8,8 @@ import (
 	"sync"
 
 	"gopkg.in/yaml.v3"
+
+	"go-wind-iam/pkg/yamlpatch"
 )
 
 // 周期任务的配置持久化。
@@ -191,33 +193,17 @@ func (s *PeriodicConfigStore) Save(c PeriodicConfig) error {
 		return fmt.Errorf("task: read config file failed: %w", err)
 	}
 
-	doc := map[string]any{}
-	if len(raw) > 0 {
-		if err = yaml.Unmarshal(raw, &doc); err != nil {
-			return fmt.Errorf("task: parse config file failed: %w", err)
-		}
-		if doc == nil {
-			doc = map[string]any{}
-		}
-	}
-
-	root, ok := doc["authenticator"].(map[string]any)
-	if !ok {
-		root = map[string]any{}
-		doc["authenticator"] = root
-	}
-	root["periodic"] = map[string]any{
+	// 保注释写入：只替换 authenticator.periodic 段节点，文档注释原样保留
+	out, err := yamlpatch.SetSection(raw, "periodic", map[string]any{
 		"dynamic_group_cron":       c.DynamicGroupCron,
 		"dynamic_group_enabled":    c.DynamicGroupEnabled,
 		"privilege_expire_cron":    c.PrivilegeExpireCron,
 		"privilege_expire_enabled": c.PrivilegeExpireEnabled,
 		"directory_sync_cron":      c.DirectorySyncCron,
 		"directory_sync_enabled":   c.DirectorySyncEnabled,
-	}
-
-	out, err := yaml.Marshal(doc)
+	})
 	if err != nil {
-		return fmt.Errorf("task: marshal config file failed: %w", err)
+		return fmt.Errorf("task: %s", err.Error())
 	}
 
 	// 原子写：临时文件 + rename。

@@ -2,17 +2,15 @@ authenticator:
   admin:
     method: "HS256" # 对称加密算法，支持 HS256, HS384, HS512
     key: "some_api_key" # 请根据实际情况更换为更复杂的密钥
-    access_token_expires: 5400s      # 1.5 小时
-    refresh_token_expires: 43200s       # 12 小时
+    access_token_expires: 5400s # 1.5 小时
+    refresh_token_expires: 43200s # 12 小时
     aes_key: "f51d66a73d8a0927" # AES 加密密钥，必须是 16、24 或 32 字节长
-
   client:
     method: "HS256" # 对称加密算法，支持 HS256, HS384, HS512
     key: "some_api_key" # 请根据实际情况更换为更复杂的密钥
-    access_token_expires: 900s        # 移动/客户端短期 token 15分钟
-    refresh_token_expires: 0s        # 0s 表示不颁发/禁用 refresh token
+    access_token_expires: 900s # 移动/客户端短期 token 15分钟
+    refresh_token_expires: 0s # 0s 表示不颁发/禁用 refresh token
     aes_key: "f51d66a73d8a0927"
-
   # WebAuthn/Passkey。RP ID 必须与浏览器地址栏域名匹配（localhost 可直接用 localhost）。
   # 换域名 = 换 RP，已注册凭据全部失效，生产上线前须先定死。
   webauthn:
@@ -21,7 +19,6 @@ authenticator:
     origins:
       - "http://localhost:5888"
       - "http://127.0.0.1:5888"
-
   # 登录失败锁定：按账号 + IP 双维度计数，任一维度达阈值即锁定。
   # max_failures 为 0 表示关闭锁定；duration 是锁定时长，window 是计数窗口
   # （窗口内没有新的失败则计数自动归零，不需要定时清理）。
@@ -29,7 +26,6 @@ authenticator:
     max_failures: 5
     duration: 900s
     window: 900s
-
   # 自适应风控（社区版评分型评估器）。按登录上下文信号累加打分：
   #   失败次数 × fail_weight（封顶 fail_cap 次）
   #   + 每个额外来源 IP × distinct_ip_weight（同账号短窗口内）
@@ -49,7 +45,6 @@ authenticator:
     distinct_ip_weight: 15
     new_device_weight: 25
     new_ip_weight: 15
-
   # 事件钩子（Hook / Action）：关键事件发生时回调外部 HTTP 端点。
   # hooks_json 为 JSON 数组文本，每项一条钩子：
   #   name（动作名，唯一）、event（事件类型，空=全部事件）、url（回调地址）、
@@ -60,3 +55,12 @@ authenticator:
   hooks:
     enabled: true
     hooks_json: ""
+  # 密码复杂度策略（管理台「密码策略」页可改，保存立即生效）。
+  # 覆盖创建账号 / 修改密码 / 找回密码全部密码写入路径。
+  # min_length 下限 6（未配置时按 8 处理）；各 require_* 为字符类要求开关。
+  password_policy:
+    min_length: 8
+    require_digit: false
+    require_lowercase: false
+    require_special: false
+    require_uppercase: false

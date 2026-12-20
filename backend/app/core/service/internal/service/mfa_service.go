@@ -177,10 +177,12 @@ func (s *MfaService) GetMFAStatus(ctx context.Context, _ *authenticationV1.GetMF
 	resp := &authenticationV1.GetMFAStatusResponse{
 		Enabled:     hasTotp,
 		Enforcement: authenticationV1.MFAEnforcement_MFA_NOT_REQUIRED,
+		// 因子清单恒填充（SMS-only 用户没有 TOTP，之前被 hasTotp 门槛挡成空列表——
+		// 前端 SMS 卡的「已启用」判定依赖 enrolled 里的 SMS 行）。
+		Enrolled: buildEnrolledProto(infos),
 	}
 	if hasTotp {
 		resp.Enforcement = authenticationV1.MFAEnforcement_MFA_REQUIRED
-		resp.Enrolled = buildEnrolledProto(infos)
 	}
 	return resp, nil
 }

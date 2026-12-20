@@ -49,16 +49,16 @@ type PrivilegeElevationServiceHTTPServer interface {
 
 func RegisterPrivilegeElevationServiceHTTPServer(s *http.Server, srv PrivilegeElevationServiceHTTPServer) {
 	r := s.Route("/")
-	r.GET("/admin/v1/privilege-elevations", _PrivilegeElevationService_List22_HTTP_Handler(srv))
+	r.GET("/admin/v1/privilege-elevations", _PrivilegeElevationService_List23_HTTP_Handler(srv))
 	r.GET("/admin/v1/privilege-elevations/{id}", _PrivilegeElevationService_Get22_HTTP_Handler(srv))
-	r.POST("/admin/v1/privilege-elevations", _PrivilegeElevationService_Create14_HTTP_Handler(srv))
+	r.POST("/admin/v1/privilege-elevations", _PrivilegeElevationService_Create15_HTTP_Handler(srv))
 	r.POST("/admin/v1/privilege-elevations/{id}/approve", _PrivilegeElevationService_Approve0_HTTP_Handler(srv))
 	r.POST("/admin/v1/privilege-elevations/{id}/revoke", _PrivilegeElevationService_Revoke0_HTTP_Handler(srv))
 	r.GET("/admin/v1/privilege-elevations/user/{user_id}/active", _PrivilegeElevationService_ListActiveForUser0_HTTP_Handler(srv))
 	r.POST("/admin/v1/privilege-elevations/expire", _PrivilegeElevationService_Expire0_HTTP_Handler(srv))
 }
 
-func _PrivilegeElevationService_List22_HTTP_Handler(srv PrivilegeElevationServiceHTTPServer) func(ctx http.Context) error {
+func _PrivilegeElevationService_List23_HTTP_Handler(srv PrivilegeElevationServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v1.PagingRequest
 		if err := ctx.BindQuery(&in); err != nil {
@@ -99,7 +99,7 @@ func _PrivilegeElevationService_Get22_HTTP_Handler(srv PrivilegeElevationService
 	}
 }
 
-func _PrivilegeElevationService_Create14_HTTP_Handler(srv PrivilegeElevationServiceHTTPServer) func(ctx http.Context) error {
+func _PrivilegeElevationService_Create15_HTTP_Handler(srv PrivilegeElevationServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v11.CreatePrivilegeElevationRequest
 		if err := ctx.Bind(&in); err != nil {

@@ -442,5 +442,12 @@
       "ON": "Enabled",
       "OFF": "Disabled"
     }
+  },
+  "monitorAlert": {
+    "severity": {
+      "info": "Info",
+      "warning": "Warning",
+      "critical": "Critical"
+    }
   }
 }

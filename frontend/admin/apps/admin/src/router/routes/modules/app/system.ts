@@ -164,6 +164,18 @@ const system: RouteRecordRaw[] = [
         },
         component: () => import('#/views/app/system/password_policy/index.vue'),
       },
+      {
+        // 监控告警：指标阈值规则 + 实时评估（越限发站内信）
+        path: '/system/monitor-alert',
+        name: 'MonitorAlertManagement',
+        meta: {
+          order: 10,
+          icon: 'lucide:bell-ring',
+          title: $t('menu.system.monitorAlert'),
+          authority: ['sys:platform_admin'],
+        },
+        component: () => import('#/views/app/system/monitor_alert/index.vue'),
+      },
     ],
   },
 ];

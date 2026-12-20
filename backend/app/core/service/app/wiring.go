@@ -248,6 +248,11 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	notificationPreferenceService := service.NewNotificationPreferenceService(ctx, notificationPreferenceRepo, internalMessageCategoryRepo)
 	notificationService.RegisterTaskEnqueuer(taskService)
 
+	// 监控告警规则服务（规则 CRUD + 指标评估 + 周期扫描）：
+	// 周期配置与站内信出口随后注入（periodicStore 在 grpcServer 之后才建）。
+	monitorAlertService := service.NewMonitorAlertService(ctx, data.NewMonitorAlertRuleRepo(ctx, entClient), entClient.Client(), redisClient)
+	monitorAlertService.SetInternalMessages(internalMessageService)
+
 	oidcService := service.NewOidcService(ctx,
 		applicationRepo, authCodeRepo, oauthConsentRepo,
 		userRepo, userCredentialRepo, roleRepo, permissionRepo, mfaFactorRepo,
@@ -340,6 +345,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		apiAuditLogService,
 		operationAuditLogService,
 		dataAccessAuditLogService,
+		monitorAlertService,
 		// register:grpc-arg ── 新模块服务实参在此行后追加(make register 工具锚点,勿删)
 	)
 	if err != nil {
@@ -356,9 +362,10 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	dynamicGroupService.SetPeriodicStore(periodicStore)
 	privilegeElevationService.SetPeriodicStore(periodicStore)
 	directorySyncService.SetPeriodicStore(periodicStore)
+	monitorAlertService.SetPeriodicStore(periodicStore)
 
 	asynqServer := server.NewAsynqServer(ctx, taskService, notificationService,
-		dynamicGroupService, privilegeElevationService, directorySyncService, periodicStore)
+		dynamicGroupService, privilegeElevationService, directorySyncService, monitorAlertService, periodicStore)
 
 	brandingService := service.NewBrandingService(ctx, tenantRepo)
 	protocolServer := server.NewProtocolServer(ctx, oidcService, brandingService)

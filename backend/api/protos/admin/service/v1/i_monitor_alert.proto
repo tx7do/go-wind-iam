@@ -1,0 +1,149 @@
+syntax = "proto3";
+
+package admin.service.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "gnostic/openapi/v3/annotations.proto";
+import "pagination/v1/pagination.proto";
+
+// 监控告警规则管理 BFF（平台管理员）：规则 CRUD + 指标实时评估。
+// 事实源在 core（sys_monitor_alert_rules + Redis 会话/登录审计/风控事件），
+// 这里只做协议与鉴权代理。
+service MonitorAlertRuleService {
+  // 查询告警规则列表
+  rpc List (pagination.PagingRequest) returns (ListMonitorAlertRulesResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/monitor-alert-rules"
+    };
+  }
+
+  // 创建告警规则
+  rpc Create (CreateMonitorAlertRuleRequest) returns (MonitorAlertRule) {
+    option (google.api.http) = {
+      post: "/admin/v1/monitor-alert-rules"
+      body: "*"
+    };
+  }
+
+  // 更新告警规则
+  rpc Update (UpdateMonitorAlertRuleRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      put: "/admin/v1/monitor-alert-rules/{id}"
+      body: "*"
+    };
+  }
+
+  // 删除告警规则
+  rpc Delete (DeleteMonitorAlertRuleRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/admin/v1/monitor-alert-rules/{id}"
+    };
+  }
+
+  // 指标实时评估：各指标当前值 + 每条规则的越限判定（不触发通知）
+  rpc Status (google.protobuf.Empty) returns (EvaluateMonitorMetricsResponse) {
+    option (google.api.http) = {
+      get: "/admin/v1/monitor-alert-rules/status"
+    };
+  }
+}
+
+// 监控指标类型
+enum MetricType {
+  METRIC_UNSPECIFIED = 0;
+  // 时间窗口内登录失败次数
+  METRIC_FAILED_LOGINS = 1;
+  // 时间窗口内高危风控事件数
+  METRIC_HIGH_RISK_EVENTS = 2;
+  // 当前活跃会话数
+  METRIC_ACTIVE_SESSIONS = 3;
+}
+
+// 比较器
+enum Comparator {
+  COMPARATOR_UNSPECIFIED = 0;
+  // 大于
+  COMPARATOR_GT = 1;
+  // 大于等于
+  COMPARATOR_GTE = 2;
+  // 小于
+  COMPARATOR_LT = 3;
+  // 小于等于
+  COMPARATOR_LTE = 4;
+}
+
+// 告警严重级别
+enum AlertSeverity {
+  SEVERITY_UNSPECIFIED = 0;
+  SEVERITY_INFO = 1;
+  SEVERITY_WARNING = 2;
+  SEVERITY_CRITICAL = 3;
+}
+
+message MonitorAlertRule {
+  int64 id = 1 [json_name = "id"];
+  // 规则名（唯一）
+  string name = 2 [json_name = "name"];
+  // 监控指标
+  optional MetricType metric = 3 [json_name = "metric"];
+  // 比较器
+  optional Comparator comparator = 4 [json_name = "comparator"];
+  // 阈值
+  int32 threshold = 5 [json_name = "threshold"];
+  // 统计窗口（分钟；ACTIVE_SESSIONS 忽略）
+  int32 window_minutes = 6 [json_name = "windowMinutes"];
+  // 严重级别
+  optional AlertSeverity severity = 7 [json_name = "severity"];
+  // 告警冷却（分钟）
+  int32 cooldown_minutes = 8 [json_name = "cooldownMinutes"];
+  // 上次触发时间
+  optional google.protobuf.Timestamp last_fired_at = 9 [json_name = "lastFiredAt"];
+  // 接收人用户 ID（空 = 平台管理员 admin）
+  optional int64 recipient_user_id = 10 [json_name = "recipientUserId"];
+  // 是否启用
+  optional bool is_enabled = 11 [json_name = "isEnabled"];
+  // 备注
+  optional string remark = 12 [json_name = "remark"];
+  optional google.protobuf.Timestamp created_at = 100 [json_name = "createdAt"];
+  optional google.protobuf.Timestamp updated_at = 101 [json_name = "updatedAt"];
+}
+
+message ListMonitorAlertRulesResponse {
+  int64 total = 1 [json_name = "total"];
+  repeated MonitorAlertRule items = 2 [json_name = "items"];
+}
+
+message CreateMonitorAlertRuleRequest {
+  MonitorAlertRule data = 1 [json_name = "data"];
+}
+
+message UpdateMonitorAlertRuleRequest {
+  int64 id = 1 [json_name = "id"];
+  MonitorAlertRule data = 2 [json_name = "data"];
+}
+
+message DeleteMonitorAlertRuleRequest {
+  int64 id = 1 [json_name = "id"];
+}
+
+// 监控指标实时值
+message MetricValue {
+  MetricType metric = 1 [json_name = "metric"];
+  int64 value = 2 [json_name = "value"];
+}
+
+// 单条规则的评估结论
+message RuleEvaluation {
+  int64 rule_id = 1 [json_name = "ruleId"];
+  string rule_name = 2 [json_name = "ruleName"];
+  optional MetricType metric = 3 [json_name = "metric"];
+  int64 current_value = 4 [json_name = "currentValue"];
+  bool breached = 5 [json_name = "breached"];
+}
+
+message EvaluateMonitorMetricsResponse {
+  repeated MetricValue metrics = 1 [json_name = "metrics"];
+  repeated RuleEvaluation rules = 2 [json_name = "rules"];
+}

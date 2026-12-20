@@ -18,6 +18,7 @@ import (
 	dictV1 "go-wind-iam/api/gen/go/dict/service/v1"
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
 	internalMessageV1 "go-wind-iam/api/gen/go/internal_message/service/v1"
+	monitorV1 "go-wind-iam/api/gen/go/monitor/service/v1"
 	notificationV1 "go-wind-iam/api/gen/go/notification/service/v1"
 	notificationChannelV1 "go-wind-iam/api/gen/go/notification_channel/service/v1"
 	permissionV1 "go-wind-iam/api/gen/go/permission/service/v1"
@@ -93,6 +94,7 @@ func NewGrpcServer(
 	apiAuditLogService *service.ApiAuditLogService,
 	operationAuditLogService *service.OperationAuditLogService,
 	dataAccessAuditLogService *service.DataAccessAuditLogService,
+	monitorAlertService *service.MonitorAlertService,
 
 	// register:grpc-param ── 新模块服务形参在此行后追加(make register 工具锚点,勿删)
 ) (*grpc.Server, error) {
@@ -154,6 +156,8 @@ func NewGrpcServer(
 	auditV1.RegisterOperationAuditLogServiceServer(srv, operationAuditLogService)
 	auditV1.RegisterDataAccessAuditLogServiceServer(srv, dataAccessAuditLogService)
 	auditV1.RegisterPermissionAuditLogServiceServer(srv, permissionAuditLogService)
+
+	monitorV1.RegisterMonitorAlertRuleServiceServer(srv, monitorAlertService)
 
 	// register:grpc-route ── 新模块服务路由在此行后注册(make register 工具锚点,勿删)
 

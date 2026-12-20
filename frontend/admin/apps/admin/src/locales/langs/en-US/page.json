@@ -1482,5 +1482,38 @@
     "save": "Save Policy",
     "saveSuccess": "Password policy saved",
     "saveFailed": "Save failed"
+  },
+  "monitorAlert": {
+    "moduleName": "Monitor Alerts",
+    "ruleName": "Rule Name",
+    "metric": "Metric",
+    "condition": "Condition",
+    "comparator": "Comparator",
+    "threshold": "Threshold",
+    "windowMinutes": "Window",
+    "windowHint": "ignored for sessions",
+    "severity": "Severity",
+    "cooldownMinutes": "Cooldown",
+    "currentValue": "Current",
+    "enabled": "Enabled",
+    "lastFiredAt": "Last Fired",
+    "minutes": "min",
+    "create": "New Rule",
+    "createTitle": "New Alert Rule",
+    "editTitle": "Edit Alert Rule",
+    "evaluateNow": "Evaluate Now",
+    "recipientUserId": "Recipient User ID",
+    "recipientPlaceholder": "empty = platform admin",
+    "remark": "Remark",
+    "nameRequired": "Rule name is required",
+    "saveSuccess": "Rule saved",
+    "deleteConfirm": "Delete rule \"{name}\"?",
+    "deleteSuccess": "Rule deleted",
+    "hint": "A periodic task evaluates all enabled rules every 5 minutes and sends an internal message to the recipient when a rule breaches past its cooldown; adjust or disable it on the Periodic Tasks page.",
+    "metrics": {
+      "failedLogins": "Failed Logins (in window)",
+      "highRiskEvents": "High-Risk Events (in window)",
+      "activeSessions": "Active Sessions"
+    }
   }
 }

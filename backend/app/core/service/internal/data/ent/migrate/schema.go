@@ -1045,6 +1045,41 @@ var (
 			},
 		},
 	}
+	// SysMonitorAlertRulesColumns holds the columns for the "sys_monitor_alert_rules" table.
+	SysMonitorAlertRulesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
+		{Name: "created_at", Type: field.TypeTime, Nullable: true, Comment: "创建时间"},
+		{Name: "updated_at", Type: field.TypeTime, Nullable: true, Comment: "更新时间"},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
+		{Name: "created_by", Type: field.TypeInt64, Nullable: true, Comment: "创建者ID"},
+		{Name: "updated_by", Type: field.TypeInt64, Nullable: true, Comment: "更新者ID"},
+		{Name: "deleted_by", Type: field.TypeInt64, Nullable: true, Comment: "删除者ID"},
+		{Name: "is_enabled", Type: field.TypeBool, Nullable: true, Comment: "是否启用", Default: true},
+		{Name: "remark", Type: field.TypeString, Nullable: true, Comment: "备注"},
+		{Name: "name", Type: field.TypeString, Unique: true, Size: 64, Comment: "规则名"},
+		{Name: "metric", Type: field.TypeEnum, Nullable: true, Comment: "监控指标", Enums: []string{"METRIC_FAILED_LOGINS", "METRIC_HIGH_RISK_EVENTS", "METRIC_ACTIVE_SESSIONS"}, Default: "METRIC_FAILED_LOGINS"},
+		{Name: "comparator", Type: field.TypeEnum, Nullable: true, Comment: "比较器", Enums: []string{"COMPARATOR_GT", "COMPARATOR_GTE", "COMPARATOR_LT", "COMPARATOR_LTE"}, Default: "COMPARATOR_GTE"},
+		{Name: "threshold", Type: field.TypeInt32, Comment: "阈值", Default: 0},
+		{Name: "window_minutes", Type: field.TypeInt32, Comment: "统计窗口（分钟；ACTIVE_SESSIONS 忽略）", Default: 60},
+		{Name: "severity", Type: field.TypeEnum, Nullable: true, Comment: "告警严重级别", Enums: []string{"SEVERITY_INFO", "SEVERITY_WARNING", "SEVERITY_CRITICAL"}, Default: "SEVERITY_WARNING"},
+		{Name: "cooldown_minutes", Type: field.TypeInt32, Comment: "告警冷却（分钟）", Default: 60},
+		{Name: "last_fired_at", Type: field.TypeTime, Nullable: true, Comment: "上次触发时间（冷却判断依据）"},
+		{Name: "recipient_user_id", Type: field.TypeInt64, Comment: "接收人用户 ID（0 = 平台管理员 admin）", Default: 0},
+	}
+	// SysMonitorAlertRulesTable holds the schema information for the "sys_monitor_alert_rules" table.
+	SysMonitorAlertRulesTable = &schema.Table{
+		Name:       "sys_monitor_alert_rules",
+		Comment:    "监控告警规则表（指标阈值判定 + 冷却去重）",
+		Columns:    SysMonitorAlertRulesColumns,
+		PrimaryKey: []*schema.Column{SysMonitorAlertRulesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "monitoralertrule_metric_is_enabled",
+				Unique:  false,
+				Columns: []*schema.Column{SysMonitorAlertRulesColumns[10], SysMonitorAlertRulesColumns[7]},
+			},
+		},
+	}
 	// SysNotificationChannelsColumns holds the columns for the "sys_notification_channels" table.
 	SysNotificationChannelsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true, Comment: "id"},
@@ -3154,6 +3189,7 @@ var (
 		SysLoginAuditLogsTable,
 		SysLoginPoliciesTable,
 		SysMenusTable,
+		SysMonitorAlertRulesTable,
 		SysNotificationChannelsTable,
 		SysNotificationDeliveriesTable,
 		NotificationPreferencesTable,
@@ -3284,6 +3320,11 @@ func init() {
 	SysMenusTable.ForeignKeys[0].RefTable = SysMenusTable
 	SysMenusTable.Annotation = &entsql.Annotation{
 		Table:     "sys_menus",
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	SysMonitorAlertRulesTable.Annotation = &entsql.Annotation{
+		Table:     "sys_monitor_alert_rules",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

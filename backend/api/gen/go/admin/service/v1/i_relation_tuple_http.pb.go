@@ -55,18 +55,18 @@ type RelationTupleServiceHTTPServer interface {
 
 func RegisterRelationTupleServiceHTTPServer(s *http.Server, srv RelationTupleServiceHTTPServer) {
 	r := s.Route("/")
-	r.GET("/admin/v1/relation-tuples", _RelationTupleService_List23_HTTP_Handler(srv))
+	r.GET("/admin/v1/relation-tuples", _RelationTupleService_List24_HTTP_Handler(srv))
 	r.GET("/admin/v1/relation-tuples/{id}", _RelationTupleService_Get23_HTTP_Handler(srv))
-	r.POST("/admin/v1/relation-tuples", _RelationTupleService_Create15_HTTP_Handler(srv))
-	r.PUT("/admin/v1/relation-tuples/{data.id}", _RelationTupleService_Update15_HTTP_Handler(srv))
-	r.DELETE("/admin/v1/relation-tuples/{id}", _RelationTupleService_Delete14_HTTP_Handler(srv))
+	r.POST("/admin/v1/relation-tuples", _RelationTupleService_Create16_HTTP_Handler(srv))
+	r.PUT("/admin/v1/relation-tuples/{data.id}", _RelationTupleService_Update16_HTTP_Handler(srv))
+	r.DELETE("/admin/v1/relation-tuples/{id}", _RelationTupleService_Delete15_HTTP_Handler(srv))
 	r.GET("/admin/v1/relation-tuples/check", _RelationTupleService_Check0_HTTP_Handler(srv))
 	r.POST("/admin/v1/relation-tuples/bulk", _RelationTupleService_BulkWrite0_HTTP_Handler(srv))
 	r.GET("/admin/v1/relation-tuples:export", _RelationTupleService_Export0_HTTP_Handler(srv))
 	r.GET("/admin/v1/relation-tuples:users-for-object", _RelationTupleService_ListUsersForObject0_HTTP_Handler(srv))
 }
 
-func _RelationTupleService_List23_HTTP_Handler(srv RelationTupleServiceHTTPServer) func(ctx http.Context) error {
+func _RelationTupleService_List24_HTTP_Handler(srv RelationTupleServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v1.PagingRequest
 		if err := ctx.BindQuery(&in); err != nil {
@@ -107,7 +107,7 @@ func _RelationTupleService_Get23_HTTP_Handler(srv RelationTupleServiceHTTPServer
 	}
 }
 
-func _RelationTupleService_Create15_HTTP_Handler(srv RelationTupleServiceHTTPServer) func(ctx http.Context) error {
+func _RelationTupleService_Create16_HTTP_Handler(srv RelationTupleServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v11.CreateRelationTupleRequest
 		if err := ctx.Bind(&in); err != nil {
@@ -129,7 +129,7 @@ func _RelationTupleService_Create15_HTTP_Handler(srv RelationTupleServiceHTTPSer
 	}
 }
 
-func _RelationTupleService_Update15_HTTP_Handler(srv RelationTupleServiceHTTPServer) func(ctx http.Context) error {
+func _RelationTupleService_Update16_HTTP_Handler(srv RelationTupleServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v11.UpdateRelationTupleRequest
 		if err := ctx.Bind(&in); err != nil {
@@ -154,7 +154,7 @@ func _RelationTupleService_Update15_HTTP_Handler(srv RelationTupleServiceHTTPSer
 	}
 }
 
-func _RelationTupleService_Delete14_HTTP_Handler(srv RelationTupleServiceHTTPServer) func(ctx http.Context) error {
+func _RelationTupleService_Delete15_HTTP_Handler(srv RelationTupleServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in v11.DeleteRelationTupleRequest
 		if err := ctx.BindQuery(&in); err != nil {

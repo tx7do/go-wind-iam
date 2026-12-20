@@ -55,7 +55,8 @@
     "hook": "Event Hooks",
     "riskPolicy": "Risk Policy",
     "sessions": "Online Sessions",
-    "passwordPolicy": "Password Policy"
+    "passwordPolicy": "Password Policy",
+    "monitorAlert": "Monitor Alerts"
   },
   "log": {
     "moduleName": "Audit Logs",

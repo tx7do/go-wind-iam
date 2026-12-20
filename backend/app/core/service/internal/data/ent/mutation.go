@@ -28,6 +28,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/loginauditlog"
 	"go-wind-iam/app/core/service/internal/data/ent/loginpolicy"
 	"go-wind-iam/app/core/service/internal/data/ent/menu"
+	"go-wind-iam/app/core/service/internal/data/ent/monitoralertrule"
 	"go-wind-iam/app/core/service/internal/data/ent/notificationchannel"
 	"go-wind-iam/app/core/service/internal/data/ent/notificationdelivery"
 	"go-wind-iam/app/core/service/internal/data/ent/notificationpreference"
@@ -99,6 +100,7 @@ const (
 	TypeLoginAuditLog            = "LoginAuditLog"
 	TypeLoginPolicy              = "LoginPolicy"
 	TypeMenu                     = "Menu"
+	TypeMonitorAlertRule         = "MonitorAlertRule"
 	TypeNotificationChannel      = "NotificationChannel"
 	TypeNotificationDelivery     = "NotificationDelivery"
 	TypeNotificationPreference   = "NotificationPreference"
@@ -26857,6 +26859,1670 @@ func (m *MenuMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown Menu edge %s", name)
+}
+
+// MonitorAlertRuleMutation represents an operation that mutates the MonitorAlertRule nodes in the graph.
+type MonitorAlertRuleMutation struct {
+	config
+	op                   Op
+	typ                  string
+	id                   *int64
+	created_at           *time.Time
+	updated_at           *time.Time
+	deleted_at           *time.Time
+	created_by           *int64
+	addcreated_by        *int64
+	updated_by           *int64
+	addupdated_by        *int64
+	deleted_by           *int64
+	adddeleted_by        *int64
+	is_enabled           *bool
+	remark               *string
+	name                 *string
+	metric               *monitoralertrule.Metric
+	comparator           *monitoralertrule.Comparator
+	threshold            *int32
+	addthreshold         *int32
+	window_minutes       *int32
+	addwindow_minutes    *int32
+	severity             *monitoralertrule.Severity
+	cooldown_minutes     *int32
+	addcooldown_minutes  *int32
+	last_fired_at        *time.Time
+	recipient_user_id    *int64
+	addrecipient_user_id *int64
+	clearedFields        map[string]struct{}
+	done                 bool
+	oldValue             func(context.Context) (*MonitorAlertRule, error)
+	predicates           []predicate.MonitorAlertRule
+}
+
+var _ ent.Mutation = (*MonitorAlertRuleMutation)(nil)
+
+// monitoralertruleOption allows management of the mutation configuration using functional options.
+type monitoralertruleOption func(*MonitorAlertRuleMutation)
+
+// newMonitorAlertRuleMutation creates new mutation for the MonitorAlertRule entity.
+func newMonitorAlertRuleMutation(c config, op Op, opts ...monitoralertruleOption) *MonitorAlertRuleMutation {
+	m := &MonitorAlertRuleMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeMonitorAlertRule,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withMonitorAlertRuleID sets the ID field of the mutation.
+func withMonitorAlertRuleID(id int64) monitoralertruleOption {
+	return func(m *MonitorAlertRuleMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *MonitorAlertRule
+		)
+		m.oldValue = func(ctx context.Context) (*MonitorAlertRule, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().MonitorAlertRule.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withMonitorAlertRule sets the old MonitorAlertRule of the mutation.
+func withMonitorAlertRule(node *MonitorAlertRule) monitoralertruleOption {
+	return func(m *MonitorAlertRuleMutation) {
+		m.oldValue = func(context.Context) (*MonitorAlertRule, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m MonitorAlertRuleMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m MonitorAlertRuleMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of MonitorAlertRule entities.
+func (m *MonitorAlertRuleMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *MonitorAlertRuleMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *MonitorAlertRuleMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().MonitorAlertRule.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *MonitorAlertRuleMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *MonitorAlertRuleMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the MonitorAlertRule entity.
+// If the MonitorAlertRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MonitorAlertRuleMutation) OldCreatedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ClearCreatedAt clears the value of the "created_at" field.
+func (m *MonitorAlertRuleMutation) ClearCreatedAt() {
+	m.created_at = nil
+	m.clearedFields[monitoralertrule.FieldCreatedAt] = struct{}{}
+}
+
+// CreatedAtCleared returns if the "created_at" field was cleared in this mutation.
+func (m *MonitorAlertRuleMutation) CreatedAtCleared() bool {
+	_, ok := m.clearedFields[monitoralertrule.FieldCreatedAt]
+	return ok
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *MonitorAlertRuleMutation) ResetCreatedAt() {
+	m.created_at = nil
+	delete(m.clearedFields, monitoralertrule.FieldCreatedAt)
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *MonitorAlertRuleMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *MonitorAlertRuleMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the MonitorAlertRule entity.
+// If the MonitorAlertRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MonitorAlertRuleMutation) OldUpdatedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ClearUpdatedAt clears the value of the "updated_at" field.
+func (m *MonitorAlertRuleMutation) ClearUpdatedAt() {
+	m.updated_at = nil
+	m.clearedFields[monitoralertrule.FieldUpdatedAt] = struct{}{}
+}
+
+// UpdatedAtCleared returns if the "updated_at" field was cleared in this mutation.
+func (m *MonitorAlertRuleMutation) UpdatedAtCleared() bool {
+	_, ok := m.clearedFields[monitoralertrule.FieldUpdatedAt]
+	return ok
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *MonitorAlertRuleMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+	delete(m.clearedFields, monitoralertrule.FieldUpdatedAt)
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *MonitorAlertRuleMutation) SetDeletedAt(t time.Time) {
+	m.deleted_at = &t
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *MonitorAlertRuleMutation) DeletedAt() (r time.Time, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the MonitorAlertRule entity.
+// If the MonitorAlertRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MonitorAlertRuleMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (m *MonitorAlertRuleMutation) ClearDeletedAt() {
+	m.deleted_at = nil
+	m.clearedFields[monitoralertrule.FieldDeletedAt] = struct{}{}
+}
+
+// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
+func (m *MonitorAlertRuleMutation) DeletedAtCleared() bool {
+	_, ok := m.clearedFields[monitoralertrule.FieldDeletedAt]
+	return ok
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *MonitorAlertRuleMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	delete(m.clearedFields, monitoralertrule.FieldDeletedAt)
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *MonitorAlertRuleMutation) SetCreatedBy(i int64) {
+	m.created_by = &i
+	m.addcreated_by = nil
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *MonitorAlertRuleMutation) CreatedBy() (r int64, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the MonitorAlertRule entity.
+// If the MonitorAlertRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MonitorAlertRuleMutation) OldCreatedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// AddCreatedBy adds i to the "created_by" field.
+func (m *MonitorAlertRuleMutation) AddCreatedBy(i int64) {
+	if m.addcreated_by != nil {
+		*m.addcreated_by += i
+	} else {
+		m.addcreated_by = &i
+	}
+}
+
+// AddedCreatedBy returns the value that was added to the "created_by" field in this mutation.
+func (m *MonitorAlertRuleMutation) AddedCreatedBy() (r int64, exists bool) {
+	v := m.addcreated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *MonitorAlertRuleMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.addcreated_by = nil
+	m.clearedFields[monitoralertrule.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *MonitorAlertRuleMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[monitoralertrule.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *MonitorAlertRuleMutation) ResetCreatedBy() {
+	m.created_by = nil
+	m.addcreated_by = nil
+	delete(m.clearedFields, monitoralertrule.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *MonitorAlertRuleMutation) SetUpdatedBy(i int64) {
+	m.updated_by = &i
+	m.addupdated_by = nil
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *MonitorAlertRuleMutation) UpdatedBy() (r int64, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the MonitorAlertRule entity.
+// If the MonitorAlertRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MonitorAlertRuleMutation) OldUpdatedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// AddUpdatedBy adds i to the "updated_by" field.
+func (m *MonitorAlertRuleMutation) AddUpdatedBy(i int64) {
+	if m.addupdated_by != nil {
+		*m.addupdated_by += i
+	} else {
+		m.addupdated_by = &i
+	}
+}
+
+// AddedUpdatedBy returns the value that was added to the "updated_by" field in this mutation.
+func (m *MonitorAlertRuleMutation) AddedUpdatedBy() (r int64, exists bool) {
+	v := m.addupdated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *MonitorAlertRuleMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.addupdated_by = nil
+	m.clearedFields[monitoralertrule.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *MonitorAlertRuleMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[monitoralertrule.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *MonitorAlertRuleMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	m.addupdated_by = nil
+	delete(m.clearedFields, monitoralertrule.FieldUpdatedBy)
+}
+
+// SetDeletedBy sets the "deleted_by" field.
+func (m *MonitorAlertRuleMutation) SetDeletedBy(i int64) {
+	m.deleted_by = &i
+	m.adddeleted_by = nil
+}
+
+// DeletedBy returns the value of the "deleted_by" field in the mutation.
+func (m *MonitorAlertRuleMutation) DeletedBy() (r int64, exists bool) {
+	v := m.deleted_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedBy returns the old "deleted_by" field's value of the MonitorAlertRule entity.
+// If the MonitorAlertRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MonitorAlertRuleMutation) OldDeletedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedBy: %w", err)
+	}
+	return oldValue.DeletedBy, nil
+}
+
+// AddDeletedBy adds i to the "deleted_by" field.
+func (m *MonitorAlertRuleMutation) AddDeletedBy(i int64) {
+	if m.adddeleted_by != nil {
+		*m.adddeleted_by += i
+	} else {
+		m.adddeleted_by = &i
+	}
+}
+
+// AddedDeletedBy returns the value that was added to the "deleted_by" field in this mutation.
+func (m *MonitorAlertRuleMutation) AddedDeletedBy() (r int64, exists bool) {
+	v := m.adddeleted_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearDeletedBy clears the value of the "deleted_by" field.
+func (m *MonitorAlertRuleMutation) ClearDeletedBy() {
+	m.deleted_by = nil
+	m.adddeleted_by = nil
+	m.clearedFields[monitoralertrule.FieldDeletedBy] = struct{}{}
+}
+
+// DeletedByCleared returns if the "deleted_by" field was cleared in this mutation.
+func (m *MonitorAlertRuleMutation) DeletedByCleared() bool {
+	_, ok := m.clearedFields[monitoralertrule.FieldDeletedBy]
+	return ok
+}
+
+// ResetDeletedBy resets all changes to the "deleted_by" field.
+func (m *MonitorAlertRuleMutation) ResetDeletedBy() {
+	m.deleted_by = nil
+	m.adddeleted_by = nil
+	delete(m.clearedFields, monitoralertrule.FieldDeletedBy)
+}
+
+// SetIsEnabled sets the "is_enabled" field.
+func (m *MonitorAlertRuleMutation) SetIsEnabled(b bool) {
+	m.is_enabled = &b
+}
+
+// IsEnabled returns the value of the "is_enabled" field in the mutation.
+func (m *MonitorAlertRuleMutation) IsEnabled() (r bool, exists bool) {
+	v := m.is_enabled
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsEnabled returns the old "is_enabled" field's value of the MonitorAlertRule entity.
+// If the MonitorAlertRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MonitorAlertRuleMutation) OldIsEnabled(ctx context.Context) (v *bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsEnabled is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsEnabled requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsEnabled: %w", err)
+	}
+	return oldValue.IsEnabled, nil
+}
+
+// ClearIsEnabled clears the value of the "is_enabled" field.
+func (m *MonitorAlertRuleMutation) ClearIsEnabled() {
+	m.is_enabled = nil
+	m.clearedFields[monitoralertrule.FieldIsEnabled] = struct{}{}
+}
+
+// IsEnabledCleared returns if the "is_enabled" field was cleared in this mutation.
+func (m *MonitorAlertRuleMutation) IsEnabledCleared() bool {
+	_, ok := m.clearedFields[monitoralertrule.FieldIsEnabled]
+	return ok
+}
+
+// ResetIsEnabled resets all changes to the "is_enabled" field.
+func (m *MonitorAlertRuleMutation) ResetIsEnabled() {
+	m.is_enabled = nil
+	delete(m.clearedFields, monitoralertrule.FieldIsEnabled)
+}
+
+// SetRemark sets the "remark" field.
+func (m *MonitorAlertRuleMutation) SetRemark(s string) {
+	m.remark = &s
+}
+
+// Remark returns the value of the "remark" field in the mutation.
+func (m *MonitorAlertRuleMutation) Remark() (r string, exists bool) {
+	v := m.remark
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRemark returns the old "remark" field's value of the MonitorAlertRule entity.
+// If the MonitorAlertRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MonitorAlertRuleMutation) OldRemark(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRemark is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRemark requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRemark: %w", err)
+	}
+	return oldValue.Remark, nil
+}
+
+// ClearRemark clears the value of the "remark" field.
+func (m *MonitorAlertRuleMutation) ClearRemark() {
+	m.remark = nil
+	m.clearedFields[monitoralertrule.FieldRemark] = struct{}{}
+}
+
+// RemarkCleared returns if the "remark" field was cleared in this mutation.
+func (m *MonitorAlertRuleMutation) RemarkCleared() bool {
+	_, ok := m.clearedFields[monitoralertrule.FieldRemark]
+	return ok
+}
+
+// ResetRemark resets all changes to the "remark" field.
+func (m *MonitorAlertRuleMutation) ResetRemark() {
+	m.remark = nil
+	delete(m.clearedFields, monitoralertrule.FieldRemark)
+}
+
+// SetName sets the "name" field.
+func (m *MonitorAlertRuleMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *MonitorAlertRuleMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the MonitorAlertRule entity.
+// If the MonitorAlertRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MonitorAlertRuleMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *MonitorAlertRuleMutation) ResetName() {
+	m.name = nil
+}
+
+// SetMetric sets the "metric" field.
+func (m *MonitorAlertRuleMutation) SetMetric(value monitoralertrule.Metric) {
+	m.metric = &value
+}
+
+// Metric returns the value of the "metric" field in the mutation.
+func (m *MonitorAlertRuleMutation) Metric() (r monitoralertrule.Metric, exists bool) {
+	v := m.metric
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMetric returns the old "metric" field's value of the MonitorAlertRule entity.
+// If the MonitorAlertRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MonitorAlertRuleMutation) OldMetric(ctx context.Context) (v *monitoralertrule.Metric, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMetric is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMetric requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMetric: %w", err)
+	}
+	return oldValue.Metric, nil
+}
+
+// ClearMetric clears the value of the "metric" field.
+func (m *MonitorAlertRuleMutation) ClearMetric() {
+	m.metric = nil
+	m.clearedFields[monitoralertrule.FieldMetric] = struct{}{}
+}
+
+// MetricCleared returns if the "metric" field was cleared in this mutation.
+func (m *MonitorAlertRuleMutation) MetricCleared() bool {
+	_, ok := m.clearedFields[monitoralertrule.FieldMetric]
+	return ok
+}
+
+// ResetMetric resets all changes to the "metric" field.
+func (m *MonitorAlertRuleMutation) ResetMetric() {
+	m.metric = nil
+	delete(m.clearedFields, monitoralertrule.FieldMetric)
+}
+
+// SetComparator sets the "comparator" field.
+func (m *MonitorAlertRuleMutation) SetComparator(value monitoralertrule.Comparator) {
+	m.comparator = &value
+}
+
+// Comparator returns the value of the "comparator" field in the mutation.
+func (m *MonitorAlertRuleMutation) Comparator() (r monitoralertrule.Comparator, exists bool) {
+	v := m.comparator
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldComparator returns the old "comparator" field's value of the MonitorAlertRule entity.
+// If the MonitorAlertRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MonitorAlertRuleMutation) OldComparator(ctx context.Context) (v *monitoralertrule.Comparator, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldComparator is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldComparator requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldComparator: %w", err)
+	}
+	return oldValue.Comparator, nil
+}
+
+// ClearComparator clears the value of the "comparator" field.
+func (m *MonitorAlertRuleMutation) ClearComparator() {
+	m.comparator = nil
+	m.clearedFields[monitoralertrule.FieldComparator] = struct{}{}
+}
+
+// ComparatorCleared returns if the "comparator" field was cleared in this mutation.
+func (m *MonitorAlertRuleMutation) ComparatorCleared() bool {
+	_, ok := m.clearedFields[monitoralertrule.FieldComparator]
+	return ok
+}
+
+// ResetComparator resets all changes to the "comparator" field.
+func (m *MonitorAlertRuleMutation) ResetComparator() {
+	m.comparator = nil
+	delete(m.clearedFields, monitoralertrule.FieldComparator)
+}
+
+// SetThreshold sets the "threshold" field.
+func (m *MonitorAlertRuleMutation) SetThreshold(i int32) {
+	m.threshold = &i
+	m.addthreshold = nil
+}
+
+// Threshold returns the value of the "threshold" field in the mutation.
+func (m *MonitorAlertRuleMutation) Threshold() (r int32, exists bool) {
+	v := m.threshold
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldThreshold returns the old "threshold" field's value of the MonitorAlertRule entity.
+// If the MonitorAlertRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MonitorAlertRuleMutation) OldThreshold(ctx context.Context) (v int32, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldThreshold is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldThreshold requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldThreshold: %w", err)
+	}
+	return oldValue.Threshold, nil
+}
+
+// AddThreshold adds i to the "threshold" field.
+func (m *MonitorAlertRuleMutation) AddThreshold(i int32) {
+	if m.addthreshold != nil {
+		*m.addthreshold += i
+	} else {
+		m.addthreshold = &i
+	}
+}
+
+// AddedThreshold returns the value that was added to the "threshold" field in this mutation.
+func (m *MonitorAlertRuleMutation) AddedThreshold() (r int32, exists bool) {
+	v := m.addthreshold
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetThreshold resets all changes to the "threshold" field.
+func (m *MonitorAlertRuleMutation) ResetThreshold() {
+	m.threshold = nil
+	m.addthreshold = nil
+}
+
+// SetWindowMinutes sets the "window_minutes" field.
+func (m *MonitorAlertRuleMutation) SetWindowMinutes(i int32) {
+	m.window_minutes = &i
+	m.addwindow_minutes = nil
+}
+
+// WindowMinutes returns the value of the "window_minutes" field in the mutation.
+func (m *MonitorAlertRuleMutation) WindowMinutes() (r int32, exists bool) {
+	v := m.window_minutes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWindowMinutes returns the old "window_minutes" field's value of the MonitorAlertRule entity.
+// If the MonitorAlertRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MonitorAlertRuleMutation) OldWindowMinutes(ctx context.Context) (v int32, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWindowMinutes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWindowMinutes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWindowMinutes: %w", err)
+	}
+	return oldValue.WindowMinutes, nil
+}
+
+// AddWindowMinutes adds i to the "window_minutes" field.
+func (m *MonitorAlertRuleMutation) AddWindowMinutes(i int32) {
+	if m.addwindow_minutes != nil {
+		*m.addwindow_minutes += i
+	} else {
+		m.addwindow_minutes = &i
+	}
+}
+
+// AddedWindowMinutes returns the value that was added to the "window_minutes" field in this mutation.
+func (m *MonitorAlertRuleMutation) AddedWindowMinutes() (r int32, exists bool) {
+	v := m.addwindow_minutes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetWindowMinutes resets all changes to the "window_minutes" field.
+func (m *MonitorAlertRuleMutation) ResetWindowMinutes() {
+	m.window_minutes = nil
+	m.addwindow_minutes = nil
+}
+
+// SetSeverity sets the "severity" field.
+func (m *MonitorAlertRuleMutation) SetSeverity(value monitoralertrule.Severity) {
+	m.severity = &value
+}
+
+// Severity returns the value of the "severity" field in the mutation.
+func (m *MonitorAlertRuleMutation) Severity() (r monitoralertrule.Severity, exists bool) {
+	v := m.severity
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSeverity returns the old "severity" field's value of the MonitorAlertRule entity.
+// If the MonitorAlertRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MonitorAlertRuleMutation) OldSeverity(ctx context.Context) (v *monitoralertrule.Severity, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSeverity is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSeverity requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSeverity: %w", err)
+	}
+	return oldValue.Severity, nil
+}
+
+// ClearSeverity clears the value of the "severity" field.
+func (m *MonitorAlertRuleMutation) ClearSeverity() {
+	m.severity = nil
+	m.clearedFields[monitoralertrule.FieldSeverity] = struct{}{}
+}
+
+// SeverityCleared returns if the "severity" field was cleared in this mutation.
+func (m *MonitorAlertRuleMutation) SeverityCleared() bool {
+	_, ok := m.clearedFields[monitoralertrule.FieldSeverity]
+	return ok
+}
+
+// ResetSeverity resets all changes to the "severity" field.
+func (m *MonitorAlertRuleMutation) ResetSeverity() {
+	m.severity = nil
+	delete(m.clearedFields, monitoralertrule.FieldSeverity)
+}
+
+// SetCooldownMinutes sets the "cooldown_minutes" field.
+func (m *MonitorAlertRuleMutation) SetCooldownMinutes(i int32) {
+	m.cooldown_minutes = &i
+	m.addcooldown_minutes = nil
+}
+
+// CooldownMinutes returns the value of the "cooldown_minutes" field in the mutation.
+func (m *MonitorAlertRuleMutation) CooldownMinutes() (r int32, exists bool) {
+	v := m.cooldown_minutes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCooldownMinutes returns the old "cooldown_minutes" field's value of the MonitorAlertRule entity.
+// If the MonitorAlertRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MonitorAlertRuleMutation) OldCooldownMinutes(ctx context.Context) (v int32, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCooldownMinutes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCooldownMinutes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCooldownMinutes: %w", err)
+	}
+	return oldValue.CooldownMinutes, nil
+}
+
+// AddCooldownMinutes adds i to the "cooldown_minutes" field.
+func (m *MonitorAlertRuleMutation) AddCooldownMinutes(i int32) {
+	if m.addcooldown_minutes != nil {
+		*m.addcooldown_minutes += i
+	} else {
+		m.addcooldown_minutes = &i
+	}
+}
+
+// AddedCooldownMinutes returns the value that was added to the "cooldown_minutes" field in this mutation.
+func (m *MonitorAlertRuleMutation) AddedCooldownMinutes() (r int32, exists bool) {
+	v := m.addcooldown_minutes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCooldownMinutes resets all changes to the "cooldown_minutes" field.
+func (m *MonitorAlertRuleMutation) ResetCooldownMinutes() {
+	m.cooldown_minutes = nil
+	m.addcooldown_minutes = nil
+}
+
+// SetLastFiredAt sets the "last_fired_at" field.
+func (m *MonitorAlertRuleMutation) SetLastFiredAt(t time.Time) {
+	m.last_fired_at = &t
+}
+
+// LastFiredAt returns the value of the "last_fired_at" field in the mutation.
+func (m *MonitorAlertRuleMutation) LastFiredAt() (r time.Time, exists bool) {
+	v := m.last_fired_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastFiredAt returns the old "last_fired_at" field's value of the MonitorAlertRule entity.
+// If the MonitorAlertRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MonitorAlertRuleMutation) OldLastFiredAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastFiredAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastFiredAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastFiredAt: %w", err)
+	}
+	return oldValue.LastFiredAt, nil
+}
+
+// ClearLastFiredAt clears the value of the "last_fired_at" field.
+func (m *MonitorAlertRuleMutation) ClearLastFiredAt() {
+	m.last_fired_at = nil
+	m.clearedFields[monitoralertrule.FieldLastFiredAt] = struct{}{}
+}
+
+// LastFiredAtCleared returns if the "last_fired_at" field was cleared in this mutation.
+func (m *MonitorAlertRuleMutation) LastFiredAtCleared() bool {
+	_, ok := m.clearedFields[monitoralertrule.FieldLastFiredAt]
+	return ok
+}
+
+// ResetLastFiredAt resets all changes to the "last_fired_at" field.
+func (m *MonitorAlertRuleMutation) ResetLastFiredAt() {
+	m.last_fired_at = nil
+	delete(m.clearedFields, monitoralertrule.FieldLastFiredAt)
+}
+
+// SetRecipientUserID sets the "recipient_user_id" field.
+func (m *MonitorAlertRuleMutation) SetRecipientUserID(i int64) {
+	m.recipient_user_id = &i
+	m.addrecipient_user_id = nil
+}
+
+// RecipientUserID returns the value of the "recipient_user_id" field in the mutation.
+func (m *MonitorAlertRuleMutation) RecipientUserID() (r int64, exists bool) {
+	v := m.recipient_user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRecipientUserID returns the old "recipient_user_id" field's value of the MonitorAlertRule entity.
+// If the MonitorAlertRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MonitorAlertRuleMutation) OldRecipientUserID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRecipientUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRecipientUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRecipientUserID: %w", err)
+	}
+	return oldValue.RecipientUserID, nil
+}
+
+// AddRecipientUserID adds i to the "recipient_user_id" field.
+func (m *MonitorAlertRuleMutation) AddRecipientUserID(i int64) {
+	if m.addrecipient_user_id != nil {
+		*m.addrecipient_user_id += i
+	} else {
+		m.addrecipient_user_id = &i
+	}
+}
+
+// AddedRecipientUserID returns the value that was added to the "recipient_user_id" field in this mutation.
+func (m *MonitorAlertRuleMutation) AddedRecipientUserID() (r int64, exists bool) {
+	v := m.addrecipient_user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRecipientUserID resets all changes to the "recipient_user_id" field.
+func (m *MonitorAlertRuleMutation) ResetRecipientUserID() {
+	m.recipient_user_id = nil
+	m.addrecipient_user_id = nil
+}
+
+// Where appends a list predicates to the MonitorAlertRuleMutation builder.
+func (m *MonitorAlertRuleMutation) Where(ps ...predicate.MonitorAlertRule) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the MonitorAlertRuleMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *MonitorAlertRuleMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.MonitorAlertRule, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *MonitorAlertRuleMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *MonitorAlertRuleMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (MonitorAlertRule).
+func (m *MonitorAlertRuleMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *MonitorAlertRuleMutation) Fields() []string {
+	fields := make([]string, 0, 17)
+	if m.created_at != nil {
+		fields = append(fields, monitoralertrule.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, monitoralertrule.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, monitoralertrule.FieldDeletedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, monitoralertrule.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, monitoralertrule.FieldUpdatedBy)
+	}
+	if m.deleted_by != nil {
+		fields = append(fields, monitoralertrule.FieldDeletedBy)
+	}
+	if m.is_enabled != nil {
+		fields = append(fields, monitoralertrule.FieldIsEnabled)
+	}
+	if m.remark != nil {
+		fields = append(fields, monitoralertrule.FieldRemark)
+	}
+	if m.name != nil {
+		fields = append(fields, monitoralertrule.FieldName)
+	}
+	if m.metric != nil {
+		fields = append(fields, monitoralertrule.FieldMetric)
+	}
+	if m.comparator != nil {
+		fields = append(fields, monitoralertrule.FieldComparator)
+	}
+	if m.threshold != nil {
+		fields = append(fields, monitoralertrule.FieldThreshold)
+	}
+	if m.window_minutes != nil {
+		fields = append(fields, monitoralertrule.FieldWindowMinutes)
+	}
+	if m.severity != nil {
+		fields = append(fields, monitoralertrule.FieldSeverity)
+	}
+	if m.cooldown_minutes != nil {
+		fields = append(fields, monitoralertrule.FieldCooldownMinutes)
+	}
+	if m.last_fired_at != nil {
+		fields = append(fields, monitoralertrule.FieldLastFiredAt)
+	}
+	if m.recipient_user_id != nil {
+		fields = append(fields, monitoralertrule.FieldRecipientUserID)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *MonitorAlertRuleMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case monitoralertrule.FieldCreatedAt:
+		return m.CreatedAt()
+	case monitoralertrule.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case monitoralertrule.FieldDeletedAt:
+		return m.DeletedAt()
+	case monitoralertrule.FieldCreatedBy:
+		return m.CreatedBy()
+	case monitoralertrule.FieldUpdatedBy:
+		return m.UpdatedBy()
+	case monitoralertrule.FieldDeletedBy:
+		return m.DeletedBy()
+	case monitoralertrule.FieldIsEnabled:
+		return m.IsEnabled()
+	case monitoralertrule.FieldRemark:
+		return m.Remark()
+	case monitoralertrule.FieldName:
+		return m.Name()
+	case monitoralertrule.FieldMetric:
+		return m.Metric()
+	case monitoralertrule.FieldComparator:
+		return m.Comparator()
+	case monitoralertrule.FieldThreshold:
+		return m.Threshold()
+	case monitoralertrule.FieldWindowMinutes:
+		return m.WindowMinutes()
+	case monitoralertrule.FieldSeverity:
+		return m.Severity()
+	case monitoralertrule.FieldCooldownMinutes:
+		return m.CooldownMinutes()
+	case monitoralertrule.FieldLastFiredAt:
+		return m.LastFiredAt()
+	case monitoralertrule.FieldRecipientUserID:
+		return m.RecipientUserID()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *MonitorAlertRuleMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case monitoralertrule.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case monitoralertrule.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case monitoralertrule.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case monitoralertrule.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case monitoralertrule.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
+	case monitoralertrule.FieldDeletedBy:
+		return m.OldDeletedBy(ctx)
+	case monitoralertrule.FieldIsEnabled:
+		return m.OldIsEnabled(ctx)
+	case monitoralertrule.FieldRemark:
+		return m.OldRemark(ctx)
+	case monitoralertrule.FieldName:
+		return m.OldName(ctx)
+	case monitoralertrule.FieldMetric:
+		return m.OldMetric(ctx)
+	case monitoralertrule.FieldComparator:
+		return m.OldComparator(ctx)
+	case monitoralertrule.FieldThreshold:
+		return m.OldThreshold(ctx)
+	case monitoralertrule.FieldWindowMinutes:
+		return m.OldWindowMinutes(ctx)
+	case monitoralertrule.FieldSeverity:
+		return m.OldSeverity(ctx)
+	case monitoralertrule.FieldCooldownMinutes:
+		return m.OldCooldownMinutes(ctx)
+	case monitoralertrule.FieldLastFiredAt:
+		return m.OldLastFiredAt(ctx)
+	case monitoralertrule.FieldRecipientUserID:
+		return m.OldRecipientUserID(ctx)
+	}
+	return nil, fmt.Errorf("unknown MonitorAlertRule field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *MonitorAlertRuleMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case monitoralertrule.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case monitoralertrule.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case monitoralertrule.FieldDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case monitoralertrule.FieldCreatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case monitoralertrule.FieldUpdatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
+		return nil
+	case monitoralertrule.FieldDeletedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedBy(v)
+		return nil
+	case monitoralertrule.FieldIsEnabled:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsEnabled(v)
+		return nil
+	case monitoralertrule.FieldRemark:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRemark(v)
+		return nil
+	case monitoralertrule.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case monitoralertrule.FieldMetric:
+		v, ok := value.(monitoralertrule.Metric)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMetric(v)
+		return nil
+	case monitoralertrule.FieldComparator:
+		v, ok := value.(monitoralertrule.Comparator)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetComparator(v)
+		return nil
+	case monitoralertrule.FieldThreshold:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetThreshold(v)
+		return nil
+	case monitoralertrule.FieldWindowMinutes:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWindowMinutes(v)
+		return nil
+	case monitoralertrule.FieldSeverity:
+		v, ok := value.(monitoralertrule.Severity)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSeverity(v)
+		return nil
+	case monitoralertrule.FieldCooldownMinutes:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCooldownMinutes(v)
+		return nil
+	case monitoralertrule.FieldLastFiredAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastFiredAt(v)
+		return nil
+	case monitoralertrule.FieldRecipientUserID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRecipientUserID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown MonitorAlertRule field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *MonitorAlertRuleMutation) AddedFields() []string {
+	var fields []string
+	if m.addcreated_by != nil {
+		fields = append(fields, monitoralertrule.FieldCreatedBy)
+	}
+	if m.addupdated_by != nil {
+		fields = append(fields, monitoralertrule.FieldUpdatedBy)
+	}
+	if m.adddeleted_by != nil {
+		fields = append(fields, monitoralertrule.FieldDeletedBy)
+	}
+	if m.addthreshold != nil {
+		fields = append(fields, monitoralertrule.FieldThreshold)
+	}
+	if m.addwindow_minutes != nil {
+		fields = append(fields, monitoralertrule.FieldWindowMinutes)
+	}
+	if m.addcooldown_minutes != nil {
+		fields = append(fields, monitoralertrule.FieldCooldownMinutes)
+	}
+	if m.addrecipient_user_id != nil {
+		fields = append(fields, monitoralertrule.FieldRecipientUserID)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *MonitorAlertRuleMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case monitoralertrule.FieldCreatedBy:
+		return m.AddedCreatedBy()
+	case monitoralertrule.FieldUpdatedBy:
+		return m.AddedUpdatedBy()
+	case monitoralertrule.FieldDeletedBy:
+		return m.AddedDeletedBy()
+	case monitoralertrule.FieldThreshold:
+		return m.AddedThreshold()
+	case monitoralertrule.FieldWindowMinutes:
+		return m.AddedWindowMinutes()
+	case monitoralertrule.FieldCooldownMinutes:
+		return m.AddedCooldownMinutes()
+	case monitoralertrule.FieldRecipientUserID:
+		return m.AddedRecipientUserID()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *MonitorAlertRuleMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case monitoralertrule.FieldCreatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCreatedBy(v)
+		return nil
+	case monitoralertrule.FieldUpdatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUpdatedBy(v)
+		return nil
+	case monitoralertrule.FieldDeletedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDeletedBy(v)
+		return nil
+	case monitoralertrule.FieldThreshold:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddThreshold(v)
+		return nil
+	case monitoralertrule.FieldWindowMinutes:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddWindowMinutes(v)
+		return nil
+	case monitoralertrule.FieldCooldownMinutes:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCooldownMinutes(v)
+		return nil
+	case monitoralertrule.FieldRecipientUserID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRecipientUserID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown MonitorAlertRule numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *MonitorAlertRuleMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(monitoralertrule.FieldCreatedAt) {
+		fields = append(fields, monitoralertrule.FieldCreatedAt)
+	}
+	if m.FieldCleared(monitoralertrule.FieldUpdatedAt) {
+		fields = append(fields, monitoralertrule.FieldUpdatedAt)
+	}
+	if m.FieldCleared(monitoralertrule.FieldDeletedAt) {
+		fields = append(fields, monitoralertrule.FieldDeletedAt)
+	}
+	if m.FieldCleared(monitoralertrule.FieldCreatedBy) {
+		fields = append(fields, monitoralertrule.FieldCreatedBy)
+	}
+	if m.FieldCleared(monitoralertrule.FieldUpdatedBy) {
+		fields = append(fields, monitoralertrule.FieldUpdatedBy)
+	}
+	if m.FieldCleared(monitoralertrule.FieldDeletedBy) {
+		fields = append(fields, monitoralertrule.FieldDeletedBy)
+	}
+	if m.FieldCleared(monitoralertrule.FieldIsEnabled) {
+		fields = append(fields, monitoralertrule.FieldIsEnabled)
+	}
+	if m.FieldCleared(monitoralertrule.FieldRemark) {
+		fields = append(fields, monitoralertrule.FieldRemark)
+	}
+	if m.FieldCleared(monitoralertrule.FieldMetric) {
+		fields = append(fields, monitoralertrule.FieldMetric)
+	}
+	if m.FieldCleared(monitoralertrule.FieldComparator) {
+		fields = append(fields, monitoralertrule.FieldComparator)
+	}
+	if m.FieldCleared(monitoralertrule.FieldSeverity) {
+		fields = append(fields, monitoralertrule.FieldSeverity)
+	}
+	if m.FieldCleared(monitoralertrule.FieldLastFiredAt) {
+		fields = append(fields, monitoralertrule.FieldLastFiredAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *MonitorAlertRuleMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *MonitorAlertRuleMutation) ClearField(name string) error {
+	switch name {
+	case monitoralertrule.FieldCreatedAt:
+		m.ClearCreatedAt()
+		return nil
+	case monitoralertrule.FieldUpdatedAt:
+		m.ClearUpdatedAt()
+		return nil
+	case monitoralertrule.FieldDeletedAt:
+		m.ClearDeletedAt()
+		return nil
+	case monitoralertrule.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case monitoralertrule.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	case monitoralertrule.FieldDeletedBy:
+		m.ClearDeletedBy()
+		return nil
+	case monitoralertrule.FieldIsEnabled:
+		m.ClearIsEnabled()
+		return nil
+	case monitoralertrule.FieldRemark:
+		m.ClearRemark()
+		return nil
+	case monitoralertrule.FieldMetric:
+		m.ClearMetric()
+		return nil
+	case monitoralertrule.FieldComparator:
+		m.ClearComparator()
+		return nil
+	case monitoralertrule.FieldSeverity:
+		m.ClearSeverity()
+		return nil
+	case monitoralertrule.FieldLastFiredAt:
+		m.ClearLastFiredAt()
+		return nil
+	}
+	return fmt.Errorf("unknown MonitorAlertRule nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *MonitorAlertRuleMutation) ResetField(name string) error {
+	switch name {
+	case monitoralertrule.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case monitoralertrule.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case monitoralertrule.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case monitoralertrule.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case monitoralertrule.FieldUpdatedBy:
+		m.ResetUpdatedBy()
+		return nil
+	case monitoralertrule.FieldDeletedBy:
+		m.ResetDeletedBy()
+		return nil
+	case monitoralertrule.FieldIsEnabled:
+		m.ResetIsEnabled()
+		return nil
+	case monitoralertrule.FieldRemark:
+		m.ResetRemark()
+		return nil
+	case monitoralertrule.FieldName:
+		m.ResetName()
+		return nil
+	case monitoralertrule.FieldMetric:
+		m.ResetMetric()
+		return nil
+	case monitoralertrule.FieldComparator:
+		m.ResetComparator()
+		return nil
+	case monitoralertrule.FieldThreshold:
+		m.ResetThreshold()
+		return nil
+	case monitoralertrule.FieldWindowMinutes:
+		m.ResetWindowMinutes()
+		return nil
+	case monitoralertrule.FieldSeverity:
+		m.ResetSeverity()
+		return nil
+	case monitoralertrule.FieldCooldownMinutes:
+		m.ResetCooldownMinutes()
+		return nil
+	case monitoralertrule.FieldLastFiredAt:
+		m.ResetLastFiredAt()
+		return nil
+	case monitoralertrule.FieldRecipientUserID:
+		m.ResetRecipientUserID()
+		return nil
+	}
+	return fmt.Errorf("unknown MonitorAlertRule field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *MonitorAlertRuleMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *MonitorAlertRuleMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *MonitorAlertRuleMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *MonitorAlertRuleMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *MonitorAlertRuleMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *MonitorAlertRuleMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *MonitorAlertRuleMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown MonitorAlertRule unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *MonitorAlertRuleMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown MonitorAlertRule edge %s", name)
 }
 
 // NotificationChannelMutation represents an operation that mutates the NotificationChannel nodes in the graph.

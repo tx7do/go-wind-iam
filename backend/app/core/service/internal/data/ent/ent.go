@@ -24,6 +24,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/loginauditlog"
 	"go-wind-iam/app/core/service/internal/data/ent/loginpolicy"
 	"go-wind-iam/app/core/service/internal/data/ent/menu"
+	"go-wind-iam/app/core/service/internal/data/ent/monitoralertrule"
 	"go-wind-iam/app/core/service/internal/data/ent/notificationchannel"
 	"go-wind-iam/app/core/service/internal/data/ent/notificationdelivery"
 	"go-wind-iam/app/core/service/internal/data/ent/notificationpreference"
@@ -144,6 +145,7 @@ func checkColumn(t, c string) error {
 			loginauditlog.Table:            loginauditlog.ValidColumn,
 			loginpolicy.Table:              loginpolicy.ValidColumn,
 			menu.Table:                     menu.ValidColumn,
+			monitoralertrule.Table:         monitoralertrule.ValidColumn,
 			notificationchannel.Table:      notificationchannel.ValidColumn,
 			notificationdelivery.Table:     notificationdelivery.ValidColumn,
 			notificationpreference.Table:   notificationpreference.ValidColumn,

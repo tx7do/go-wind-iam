@@ -5141,6 +5141,238 @@ export type authenticationservicev1_VerifyMFAChallengeResponse = {
   success: boolean | undefined;
 };
 
+// 监控指标类型
+export type MetricType =
+  // 当前活跃会话数
+  | 'METRIC_ACTIVE_SESSIONS'
+  // 时间窗口内登录失败次数
+  | 'METRIC_FAILED_LOGINS'
+  // 时间窗口内高危风控事件数
+  | 'METRIC_HIGH_RISK_EVENTS'
+  | 'METRIC_UNSPECIFIED';
+// 比较器
+export type Comparator =
+  // 大于
+  | 'COMPARATOR_GT'
+  // 大于等于
+  | 'COMPARATOR_GTE'
+  // 小于
+  | 'COMPARATOR_LT'
+  // 小于等于
+  | 'COMPARATOR_LTE'
+  | 'COMPARATOR_UNSPECIFIED';
+// 告警严重级别
+export type AlertSeverity =
+  | 'SEVERITY_CRITICAL'
+  | 'SEVERITY_INFO'
+  | 'SEVERITY_UNSPECIFIED'
+  | 'SEVERITY_WARNING';
+export type MonitorAlertRule = {
+  // 比较器
+  comparator?: Comparator;
+  // 告警冷却（分钟）
+  cooldownMinutes: number | undefined;
+  createdAt?: wellKnownTimestamp;
+  id: string | undefined;
+  // 是否启用
+  isEnabled?: boolean;
+  // 上次触发时间
+  lastFiredAt?: wellKnownTimestamp;
+  // 监控指标
+  metric?: MetricType;
+  // 规则名（唯一）
+  name: string | undefined;
+  // 接收人用户 ID（空 = 平台管理员 admin）
+  recipientUserId?: string;
+  // 备注
+  remark?: string;
+  // 严重级别
+  severity?: AlertSeverity;
+  // 阈值
+  threshold: number | undefined;
+  updatedAt?: wellKnownTimestamp;
+  // 统计窗口（分钟；ACTIVE_SESSIONS 忽略）
+  windowMinutes: number | undefined;
+};
+
+export type ListMonitorAlertRulesResponse = {
+  items: MonitorAlertRule[] | undefined;
+  total: string | undefined;
+};
+
+export type CreateMonitorAlertRuleRequest = {
+  data: MonitorAlertRule | undefined;
+};
+
+export type UpdateMonitorAlertRuleRequest = {
+  data: MonitorAlertRule | undefined;
+  id: string | undefined;
+};
+
+export type DeleteMonitorAlertRuleRequest = {
+  id: string | undefined;
+};
+
+// 监控指标实时值
+export type MetricValue = {
+  metric: MetricType | undefined;
+  value: string | undefined;
+};
+
+// 单条规则的评估结论
+export type RuleEvaluation = {
+  breached: boolean | undefined;
+  currentValue: string | undefined;
+  metric?: MetricType;
+  ruleId: string | undefined;
+  ruleName: string | undefined;
+};
+
+export type EvaluateMonitorMetricsResponse = {
+  metrics: MetricValue[] | undefined;
+  rules: RuleEvaluation[] | undefined;
+};
+
+// 监控告警规则管理 BFF（平台管理员）：规则 CRUD + 指标实时评估。
+// 事实源在 core（sys_monitor_alert_rules + Redis 会话/登录审计/风控事件），
+// 这里只做协议与鉴权代理。
+export interface MonitorAlertRuleService {
+  // 查询告警规则列表
+  List(
+    request: pagination_PagingRequest,
+  ): Promise<ListMonitorAlertRulesResponse>;
+  // 创建告警规则
+  Create(
+    request: CreateMonitorAlertRuleRequest,
+  ): Promise<MonitorAlertRule>;
+  // 更新告警规则
+  Update(
+    request: UpdateMonitorAlertRuleRequest,
+  ): Promise<wellKnownEmpty>;
+  // 删除告警规则
+  Delete(
+    request: DeleteMonitorAlertRuleRequest,
+  ): Promise<wellKnownEmpty>;
+  // 指标实时评估：各指标当前值 + 每条规则的越限判定（不触发通知）
+  Status(
+    request: wellKnownEmpty,
+  ): Promise<EvaluateMonitorMetricsResponse>;
+}
+
+export function createMonitorAlertRuleServiceClient(
+  transport: ClientTransport,
+): MonitorAlertRuleService {
+  return {
+    List(request) {
+      const path = `/admin/v1/monitor-alert-rules`;
+      const body = null;
+      const queryParams: string[] = [];
+      if (request.page) {
+        queryParams.push(
+          `page=${encodeURIComponent(request.page.toString())}`,
+        );
+      }
+      if (request.pageSize) {
+        queryParams.push(
+          `pageSize=${encodeURIComponent(request.pageSize.toString())}`,
+        );
+      }
+      if (request.offset) {
+        queryParams.push(
+          `offset=${encodeURIComponent(request.offset.toString())}`,
+        );
+      }
+      if (request.limit) {
+        queryParams.push(
+          `limit=${encodeURIComponent(request.limit.toString())}`,
+        );
+      }
+      if (request.token) {
+        queryParams.push(
+          `token=${encodeURIComponent(request.token.toString())}`,
+        );
+      }
+      if (request.noPaging) {
+        queryParams.push(
+          `noPaging=${encodeURIComponent(request.noPaging.toString())}`,
+        );
+      }
+      if (request.query) {
+        queryParams.push(
+          `query=${encodeURIComponent(request.query.toString())}`,
+        );
+      }
+      if (request.filter) {
+        queryParams.push(
+          `filter=${encodeURIComponent(request.filter.toString())}`,
+        );
+      }
+      if (request.filterExpr?.type) {
+        queryParams.push(
+          `filterExpr.type=${encodeURIComponent(request.filterExpr.type.toString())}`,
+        );
+      }
+      if (request.orderBy) {
+        queryParams.push(
+          `orderBy=${encodeURIComponent(request.orderBy.toString())}`,
+        );
+      }
+      if (request.fieldMask) {
+        queryParams.push(
+          `fieldMask=${encodeURIComponent(request.fieldMask.toString())}`,
+        );
+      }
+      let uri = path;
+      if (queryParams.length > 0) {
+        uri += `?${queryParams.join('&')}`;
+      }
+      return transport.unary(uri, 'GET', body, {
+        service: 'MonitorAlertRuleService',
+        method: 'List',
+      }) as Promise<ListMonitorAlertRulesResponse>;
+    },
+    Create(request) {
+      const path = `/admin/v1/monitor-alert-rules`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'MonitorAlertRuleService',
+        method: 'Create',
+      }) as Promise<MonitorAlertRule>;
+    },
+    Update(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/monitor-alert-rules/${request.id}`;
+      const bodyMap = { ...request } as Record<string, unknown>;
+      delete bodyMap["id"];
+      const body = JSON.stringify(bodyMap);
+      return transport.unary(path, 'PUT', body, {
+        service: 'MonitorAlertRuleService',
+        method: 'Update',
+      }) as Promise<wellKnownEmpty>;
+    },
+    Delete(request) {
+      if (request.id === undefined || request.id === null) {
+        throw new Error('missing required field request.id');
+      }
+      const path = `/admin/v1/monitor-alert-rules/${request.id}`;
+      const body = null;
+      return transport.unary(path, 'DELETE', body, {
+        service: 'MonitorAlertRuleService',
+        method: 'Delete',
+      }) as Promise<wellKnownEmpty>;
+    },
+    Status(_request) {
+      const path = `/admin/v1/monitor-alert-rules/status`;
+      const body = null;
+      return transport.unary(path, 'GET', body, {
+        service: 'MonitorAlertRuleService',
+        method: 'Status',
+      }) as Promise<EvaluateMonitorMetricsResponse>;
+    },
+  };
+}
 // 通知投递台账管理服务（平台级只读视图）。
 //
 // 本域不含"发一条通知"的通用 HTTP 路由：SendDirect 只由进程内的业务 service 经 Notifier 接口调用。
@@ -10711,6 +10943,7 @@ export class ApiClient {
   private _loginPolicyService?: LoginPolicyService;
   private _menuService?: MenuService;
   private _mfaService?: MfaService;
+  private _monitorAlertRuleService?: MonitorAlertRuleService;
   private _notificationChannelService?: NotificationChannelService;
   private _notificationPreferenceService?: NotificationPreferenceService;
   private _notificationRuleService?: NotificationRuleService;
@@ -10825,6 +11058,10 @@ export class ApiClient {
 
   get mfaService(): MfaService {
     return this._mfaService ??= createMfaServiceClient(this._transport);
+  }
+
+  get monitorAlertRuleService(): MonitorAlertRuleService {
+    return this._monitorAlertRuleService ??= createMonitorAlertRuleServiceClient(this._transport);
   }
 
   get notificationChannelService(): NotificationChannelService {

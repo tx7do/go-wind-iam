@@ -23,6 +23,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data/ent/loginauditlog"
 	"go-wind-iam/app/core/service/internal/data/ent/loginpolicy"
 	"go-wind-iam/app/core/service/internal/data/ent/menu"
+	"go-wind-iam/app/core/service/internal/data/ent/monitoralertrule"
 	"go-wind-iam/app/core/service/internal/data/ent/notificationchannel"
 	"go-wind-iam/app/core/service/internal/data/ent/notificationdelivery"
 	"go-wind-iam/app/core/service/internal/data/ent/notificationpreference"
@@ -657,6 +658,55 @@ func init() {
 	menuDescID := menuMixinFields0[0].Descriptor()
 	// menu.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	menu.IDValidator = menuDescID.Validators[0].(func(int64) error)
+	monitoralertruleMixin := schema.MonitorAlertRule{}.Mixin()
+	monitoralertruleMixinFields0 := monitoralertruleMixin[0].Fields()
+	_ = monitoralertruleMixinFields0
+	monitoralertruleMixinFields3 := monitoralertruleMixin[3].Fields()
+	_ = monitoralertruleMixinFields3
+	monitoralertruleFields := schema.MonitorAlertRule{}.Fields()
+	_ = monitoralertruleFields
+	// monitoralertruleDescIsEnabled is the schema descriptor for is_enabled field.
+	monitoralertruleDescIsEnabled := monitoralertruleMixinFields3[0].Descriptor()
+	// monitoralertrule.DefaultIsEnabled holds the default value on creation for the is_enabled field.
+	monitoralertrule.DefaultIsEnabled = monitoralertruleDescIsEnabled.Default.(bool)
+	// monitoralertruleDescName is the schema descriptor for name field.
+	monitoralertruleDescName := monitoralertruleFields[0].Descriptor()
+	// monitoralertrule.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	monitoralertrule.NameValidator = func() func(string) error {
+		validators := monitoralertruleDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// monitoralertruleDescThreshold is the schema descriptor for threshold field.
+	monitoralertruleDescThreshold := monitoralertruleFields[3].Descriptor()
+	// monitoralertrule.DefaultThreshold holds the default value on creation for the threshold field.
+	monitoralertrule.DefaultThreshold = monitoralertruleDescThreshold.Default.(int32)
+	// monitoralertruleDescWindowMinutes is the schema descriptor for window_minutes field.
+	monitoralertruleDescWindowMinutes := monitoralertruleFields[4].Descriptor()
+	// monitoralertrule.DefaultWindowMinutes holds the default value on creation for the window_minutes field.
+	monitoralertrule.DefaultWindowMinutes = monitoralertruleDescWindowMinutes.Default.(int32)
+	// monitoralertruleDescCooldownMinutes is the schema descriptor for cooldown_minutes field.
+	monitoralertruleDescCooldownMinutes := monitoralertruleFields[6].Descriptor()
+	// monitoralertrule.DefaultCooldownMinutes holds the default value on creation for the cooldown_minutes field.
+	monitoralertrule.DefaultCooldownMinutes = monitoralertruleDescCooldownMinutes.Default.(int32)
+	// monitoralertruleDescRecipientUserID is the schema descriptor for recipient_user_id field.
+	monitoralertruleDescRecipientUserID := monitoralertruleFields[8].Descriptor()
+	// monitoralertrule.DefaultRecipientUserID holds the default value on creation for the recipient_user_id field.
+	monitoralertrule.DefaultRecipientUserID = monitoralertruleDescRecipientUserID.Default.(int64)
+	// monitoralertruleDescID is the schema descriptor for id field.
+	monitoralertruleDescID := monitoralertruleMixinFields0[0].Descriptor()
+	// monitoralertrule.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	monitoralertrule.IDValidator = monitoralertruleDescID.Validators[0].(func(int64) error)
 	notificationchannelMixin := schema.NotificationChannel{}.Mixin()
 	notificationchannelMixinFields0 := notificationchannelMixin[0].Fields()
 	_ = notificationchannelMixinFields0

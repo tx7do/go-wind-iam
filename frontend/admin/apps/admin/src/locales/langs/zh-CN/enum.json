@@ -360,5 +360,12 @@
       "ON": "启用",
       "OFF": "停用"
     }
+  },
+  "monitorAlert": {
+    "severity": {
+      "info": "提示",
+      "warning": "警告",
+      "critical": "严重"
+    }
   }
 }

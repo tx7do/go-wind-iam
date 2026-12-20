@@ -1,0 +1,158 @@
+syntax = "proto3";
+
+package monitor.service.v1;
+
+import "errors/errors.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "gnostic/openapi/v3/annotations.proto";
+import "pagination/v1/pagination.proto";
+
+option (gnostic.openapi.v3.document) = {
+  info: {
+    title: "监控告警服务";
+    description: "监控指标告警规则的 CRUD 与实时评估（core 内部 gRPC，管理台经 BFF 代理访问）";
+    version: "1.0.0";
+  };
+};
+
+// 监控域错误原因
+enum MonitorAlertErrorReason {
+  option (errors.default_code) = 500;
+
+  // 错误请求
+  MONITOR_ALERT_BAD_REQUEST = 0 [(errors.code) = 400];
+  // 未授权
+  MONITOR_ALERT_UNAUTHORIZED = 100 [(errors.code) = 401];
+  // 禁止访问
+  MONITOR_ALERT_FORBIDDEN = 300 [(errors.code) = 403];
+  // 资源不存在
+  MONITOR_ALERT_NOT_FOUND = 400 [(errors.code) = 404];
+  // 内部错误
+  MONITOR_ALERT_INTERNAL_ERROR = 500 [(errors.code) = 500];
+}
+
+// 监控指标类型
+enum MetricType {
+  METRIC_UNSPECIFIED = 0;
+  // 时间窗口内登录失败次数（sys_login_audit_logs.status=FAILED）
+  METRIC_FAILED_LOGINS = 1;
+  // 时间窗口内高危风控事件数（sys_risk_events.level=high）
+  METRIC_HIGH_RISK_EVENTS = 2;
+  // 当前活跃会话数（Redis 在线会话，window_minutes 不参与）
+  METRIC_ACTIVE_SESSIONS = 3;
+}
+
+// 比较器
+enum Comparator {
+  COMPARATOR_UNSPECIFIED = 0;
+  // 大于
+  COMPARATOR_GT = 1;
+  // 大于等于
+  COMPARATOR_GTE = 2;
+  // 小于
+  COMPARATOR_LT = 3;
+  // 小于等于
+  COMPARATOR_LTE = 4;
+}
+
+// 告警严重级别
+enum AlertSeverity {
+  SEVERITY_UNSPECIFIED = 0;
+  SEVERITY_INFO = 1;
+  SEVERITY_WARNING = 2;
+  SEVERITY_CRITICAL = 3;
+}
+
+// 监控告警规则
+message MonitorAlertRule {
+  int64 id = 1 [json_name = "id"];
+  // 规则名（唯一）
+  string name = 2 [json_name = "name"];
+  // 监控指标
+  optional MetricType metric = 3 [json_name = "metric"];
+  // 比较器
+  optional Comparator comparator = 4 [json_name = "comparator"];
+  // 阈值
+  int32 threshold = 5 [json_name = "threshold"];
+  // 统计窗口（分钟；ACTIVE_SESSIONS 忽略）
+  int32 window_minutes = 6 [json_name = "windowMinutes"];
+  // 严重级别
+  optional AlertSeverity severity = 7 [json_name = "severity"];
+  // 告警冷却（分钟）：两次触发之间的最小间隔，防轰炸
+  int32 cooldown_minutes = 8 [json_name = "cooldownMinutes"];
+  // 上次触发时间（冷却判断依据）
+  optional google.protobuf.Timestamp last_fired_at = 9 [json_name = "lastFiredAt"];
+  // 接收人用户 ID（空 = 平台管理员 admin）
+  optional int64 recipient_user_id = 10 [json_name = "recipientUserId"];
+  // 是否启用（IsEnabled mixin）
+  optional bool is_enabled = 11 [json_name = "isEnabled"];
+  // 备注
+  optional string remark = 12 [json_name = "remark"];
+  optional google.protobuf.Timestamp created_at = 100 [json_name = "createdAt"];
+  optional google.protobuf.Timestamp updated_at = 101 [json_name = "updatedAt"];
+}
+
+// 监控指标实时值
+message MetricValue {
+  MetricType metric = 1 [json_name = "metric"];
+  // 当前值
+  int64 value = 2 [json_name = "value"];
+}
+
+// 单条规则的评估结论
+message RuleEvaluation {
+  int64 rule_id = 1 [json_name = "ruleId"];
+  string rule_name = 2 [json_name = "ruleName"];
+  optional MetricType metric = 3 [json_name = "metric"];
+  // 当前值
+  int64 current_value = 4 [json_name = "currentValue"];
+  // 是否越限（仅启用中的规则参与）
+  bool breached = 5 [json_name = "breached"];
+}
+
+service MonitorAlertRuleService {
+  // 查询告警规则列表
+  rpc ListMonitorAlertRules (pagination.PagingRequest) returns (ListMonitorAlertRulesResponse);
+  // 查询单条告警规则
+  rpc GetMonitorAlertRule (GetMonitorAlertRuleRequest) returns (MonitorAlertRule);
+  // 创建告警规则
+  rpc CreateMonitorAlertRule (CreateMonitorAlertRuleRequest) returns (MonitorAlertRule);
+  // 更新告警规则
+  rpc UpdateMonitorAlertRule (UpdateMonitorAlertRuleRequest) returns (google.protobuf.Empty);
+  // 删除告警规则
+  rpc DeleteMonitorAlertRule (DeleteMonitorAlertRuleRequest) returns (google.protobuf.Empty);
+  // 评估监控指标：返回各指标实时值 + 每条规则的越限判定（不触发通知）
+  rpc EvaluateMonitorMetrics (EvaluateMonitorMetricsRequest) returns (EvaluateMonitorMetricsResponse);
+}
+
+message ListMonitorAlertRulesResponse {
+  int64 total = 1 [json_name = "total"];
+  repeated MonitorAlertRule items = 2 [json_name = "items"];
+}
+
+message GetMonitorAlertRuleRequest {
+  int64 id = 1 [json_name = "id"];
+}
+
+message CreateMonitorAlertRuleRequest {
+  MonitorAlertRule data = 1 [json_name = "data"];
+}
+
+message UpdateMonitorAlertRuleRequest {
+  int64 id = 1 [json_name = "id"];
+  MonitorAlertRule data = 2 [json_name = "data"];
+}
+
+message DeleteMonitorAlertRuleRequest {
+  int64 id = 1 [json_name = "id"];
+}
+
+message EvaluateMonitorMetricsRequest {}
+
+message EvaluateMonitorMetricsResponse {
+  // 各指标实时值
+  repeated MetricValue metrics = 1 [json_name = "metrics"];
+  // 逐规则越限判定
+  repeated RuleEvaluation rules = 2 [json_name = "rules"];
+}

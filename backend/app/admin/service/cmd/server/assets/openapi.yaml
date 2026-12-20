@@ -3183,6 +3183,152 @@ paths:
                 "200":
                     description: OK
                     content: {}
+    /admin/v1/monitor-alert-rules:
+        get:
+            tags:
+                - MonitorAlertRuleService
+            description: 查询告警规则列表
+            operationId: MonitorAlertRuleService_List
+            parameters:
+                - name: page
+                  in: query
+                  description: 当前页码（从1开始，默认1）
+                  schema:
+                    type: integer
+                    format: uint32
+                - name: pageSize
+                  in: query
+                  description: 每页条数（默认10，建议设置上限如100）
+                  schema:
+                    type: integer
+                    format: uint32
+                - name: offset
+                  in: query
+                  description: 跳过的记录数（从0开始，默认0）
+                  schema:
+                    type: string
+                - name: limit
+                  in: query
+                  description: 最多返回的记录数（默认10，建议设置上限如100）
+                  schema:
+                    type: integer
+                    format: uint32
+                - name: token
+                  in: query
+                  description: 上一页最后一条记录的游标（如ID/时间戳+ID，首次请求为空）
+                  schema:
+                    type: string
+                - name: noPaging
+                  in: query
+                  description: 是否不分页，如果为true，则page和pageSize参数无效。
+                  schema:
+                    type: boolean
+                - name: query
+                  in: query
+                  description: JSON字符串过滤条件，基础语法：{"field1":"val1", "field2___icontains":"val2"}，具体请参见：https://github.com/tx7do/go-crud/tree/main/pagination/filter/README.md
+                  schema:
+                    type: string
+                - name: filter
+                  in: query
+                  description: Google AIP规范字符串过滤条件
+                  schema:
+                    type: string
+                - name: filterExpr.type
+                  in: query
+                  description: 过滤表达式类型
+                  schema:
+                    enum:
+                        - EXPR_TYPE_UNSPECIFIED
+                        - AND
+                        - OR
+                    type: string
+                    format: enum
+                - name: orderBy
+                  in: query
+                  description: 排序条件
+                  schema:
+                    type: string
+                - name: fieldMask
+                  in: query
+                  description: 字段掩码，其作用为SELECT中的字段，其语法为使用逗号分隔字段名，例如：id,realName,userName。如果为空则选中所有字段，即SELECT *。
+                  schema:
+                    type: string
+                    format: field-mask
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListMonitorAlertRulesResponse'
+        post:
+            tags:
+                - MonitorAlertRuleService
+            description: 创建告警规则
+            operationId: MonitorAlertRuleService_Create
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateMonitorAlertRuleRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/MonitorAlertRule'
+    /admin/v1/monitor-alert-rules/status:
+        get:
+            tags:
+                - MonitorAlertRuleService
+            description: 指标实时评估：各指标当前值 + 每条规则的越限判定（不触发通知）
+            operationId: MonitorAlertRuleService_Status
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/EvaluateMonitorMetricsResponse'
+    /admin/v1/monitor-alert-rules/{id}:
+        put:
+            tags:
+                - MonitorAlertRuleService
+            description: 更新告警规则
+            operationId: MonitorAlertRuleService_Update
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateMonitorAlertRuleRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+        delete:
+            tags:
+                - MonitorAlertRuleService
+            description: 删除告警规则
+            operationId: MonitorAlertRuleService_Delete
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
     /admin/v1/notification-channels:
         get:
             tags:
@@ -7682,6 +7828,11 @@ components:
                 data:
                     $ref: '#/components/schemas/Menu'
             description: 创建菜单 - 请求
+        CreateMonitorAlertRuleRequest:
+            type: object
+            properties:
+                data:
+                    $ref: '#/components/schemas/MonitorAlertRule'
         CreateNotificationChannelRequest:
             type: object
             properties:
@@ -8298,6 +8449,17 @@ components:
                 lastUsedAt:
                     type: string
                     format: date-time
+        EvaluateMonitorMetricsResponse:
+            type: object
+            properties:
+                metrics:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/MetricValue'
+                rules:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/RuleEvaluation'
         ExpirePrivilegeElevationsRequest:
             type: object
             properties:
@@ -9141,6 +9303,15 @@ components:
                 total:
                     type: string
             description: 查询菜单列表 - 回应
+        ListMonitorAlertRulesResponse:
+            type: object
+            properties:
+                total:
+                    type: string
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/MonitorAlertRule'
         ListMyNotificationCategoriesResponse:
             type: object
             properties:
@@ -9920,6 +10091,87 @@ components:
                 meta:
                     $ref: '#/components/schemas/MenuMeta'
             description: 路由项
+        MetricValue:
+            type: object
+            properties:
+                metric:
+                    enum:
+                        - METRIC_UNSPECIFIED
+                        - METRIC_FAILED_LOGINS
+                        - METRIC_HIGH_RISK_EVENTS
+                        - METRIC_ACTIVE_SESSIONS
+                    type: string
+                    format: enum
+                value:
+                    type: string
+            description: 监控指标实时值
+        MonitorAlertRule:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                    description: 规则名（唯一）
+                metric:
+                    enum:
+                        - METRIC_UNSPECIFIED
+                        - METRIC_FAILED_LOGINS
+                        - METRIC_HIGH_RISK_EVENTS
+                        - METRIC_ACTIVE_SESSIONS
+                    type: string
+                    description: 监控指标
+                    format: enum
+                comparator:
+                    enum:
+                        - COMPARATOR_UNSPECIFIED
+                        - COMPARATOR_GT
+                        - COMPARATOR_GTE
+                        - COMPARATOR_LT
+                        - COMPARATOR_LTE
+                    type: string
+                    description: 比较器
+                    format: enum
+                threshold:
+                    type: integer
+                    description: 阈值
+                    format: int32
+                windowMinutes:
+                    type: integer
+                    description: 统计窗口（分钟；ACTIVE_SESSIONS 忽略）
+                    format: int32
+                severity:
+                    enum:
+                        - SEVERITY_UNSPECIFIED
+                        - SEVERITY_INFO
+                        - SEVERITY_WARNING
+                        - SEVERITY_CRITICAL
+                    type: string
+                    description: 严重级别
+                    format: enum
+                cooldownMinutes:
+                    type: integer
+                    description: 告警冷却（分钟）
+                    format: int32
+                lastFiredAt:
+                    type: string
+                    description: 上次触发时间
+                    format: date-time
+                recipientUserId:
+                    type: string
+                    description: 接收人用户 ID（空 = 平台管理员 admin）
+                isEnabled:
+                    type: boolean
+                    description: 是否启用
+                remark:
+                    type: string
+                    description: 备注
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
         NotificationCategoryItem:
             type: object
             properties:
@@ -11469,6 +11721,26 @@ components:
                     description: 删除时间
                     format: date-time
             description: 角色
+        RuleEvaluation:
+            type: object
+            properties:
+                ruleId:
+                    type: string
+                ruleName:
+                    type: string
+                metric:
+                    enum:
+                        - METRIC_UNSPECIFIED
+                        - METRIC_FAILED_LOGINS
+                        - METRIC_HIGH_RISK_EVENTS
+                        - METRIC_ACTIVE_SESSIONS
+                    type: string
+                    format: enum
+                currentValue:
+                    type: string
+                breached:
+                    type: boolean
+            description: 单条规则的评估结论
         SMSResult:
             type: object
             properties:
@@ -12207,6 +12479,13 @@ components:
                     type: boolean
                     description: 如果设置为true的时候，资源不存在则会新增(插入)，并且在这种情况下`updateMask`字段将会被忽略。
             description: 更新菜单 - 请求
+        UpdateMonitorAlertRuleRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                data:
+                    $ref: '#/components/schemas/MonitorAlertRule'
         UpdateNotificationChannelRequest:
             type: object
             properties:
@@ -12776,6 +13055,11 @@ tags:
          管理侧 RPC（GetMFAStatus/ListEnrolledMethods/StartEnrollMethod/ConfirmEnrollMethod/
          DisableMFA/RevokeMFADevice）需登录态，走正常 auth+authz 中间件，不加 security:{}。
          登录挑战侧 RPC（VerifyMFAChallenge）免鉴权，加 security:{} 并加入 rest_server 白名单。
+    - name: MonitorAlertRuleService
+      description: |-
+        监控告警规则管理 BFF（平台管理员）：规则 CRUD + 指标实时评估。
+         事实源在 core（sys_monitor_alert_rules + Redis 会话/登录审计/风控事件），
+         这里只做协议与鉴权代理。
     - name: NotificationChannelService
       description: 通知渠道管理服务（平台级配置）
     - name: NotificationPreferenceService

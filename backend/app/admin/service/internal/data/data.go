@@ -13,6 +13,7 @@ import (
 	dictV1 "go-wind-iam/api/gen/go/dict/service/v1"
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
 	internalMessageV1 "go-wind-iam/api/gen/go/internal_message/service/v1"
+	monitorV1 "go-wind-iam/api/gen/go/monitor/service/v1"
 	notificationV1 "go-wind-iam/api/gen/go/notification/service/v1"
 	notificationChannelV1 "go-wind-iam/api/gen/go/notification_channel/service/v1"
 	permissionV1 "go-wind-iam/api/gen/go/permission/service/v1"
@@ -48,6 +49,16 @@ func NewAuthenticationServiceClient(ctx *bootstrap.Context, r registry.Discovery
 	}
 
 	return authenticationV1.NewAuthenticationServiceClient(cli)
+}
+
+// NewMonitorAlertServiceClient 监控告警规则的 core gRPC 客户端（BFF 代理用）。
+func NewMonitorAlertServiceClient(ctx *bootstrap.Context, r registry.Discovery) monitorV1.MonitorAlertRuleServiceClient {
+	cli, err := rpc.CreateGrpcClient(ctx.Context(), r, serviceid.NewDiscoveryName(serviceid.CoreService), ctx.GetConfig())
+	if err != nil {
+		return nil
+	}
+
+	return monitorV1.NewMonitorAlertRuleServiceClient(cli)
 }
 
 func NewInternalMessageServiceClient(ctx *bootstrap.Context, r registry.Discovery) internalMessageV1.InternalMessageServiceClient {

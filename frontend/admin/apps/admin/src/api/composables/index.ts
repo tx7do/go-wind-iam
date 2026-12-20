@@ -40,6 +40,7 @@ export * from './scim';
 export * from './server-export';
 export * from './session';
 export * from './session-monitor';
+export * from './monitor-alert';
 export * from './shared';
 export * from './task';
 export * from './tenant';

@@ -29,6 +29,12 @@ const (
 	DirectorySyncTaskType = "identity_directory_sync"
 	// DirectorySyncCronSpec 每小时同步一次全部启用目录的身份源。
 	DirectorySyncCronSpec = "0 * * * *"
+
+	// MonitorAlertScanTaskType 监控告警规则扫描任务类型。
+	// handler 为 MonitorAlertService.AsyncScan。
+	MonitorAlertScanTaskType = "monitor_alert_scan"
+	// MonitorAlertScanCronSpec 每 5 分钟评估一次全部启用规则。
+	MonitorAlertScanCronSpec = "*/5 * * * *"
 )
 
 // DynamicGroupReconcileTaskData 动态组重算任务载荷。
@@ -42,3 +48,6 @@ type PrivilegeElevationExpireTaskData struct{}
 
 // DirectorySyncTaskData 目录同步任务载荷（当前无参数：扫全部启用身份源）。
 type DirectorySyncTaskData struct{}
+
+// MonitorAlertScanTaskData 监控告警扫描任务载荷（当前无参数：评估全部启用规则）。
+type MonitorAlertScanTaskData struct{}

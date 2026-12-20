@@ -1485,5 +1485,38 @@
     "save": "保存策略",
     "saveSuccess": "密码策略已保存",
     "saveFailed": "保存失败"
+  },
+  "monitorAlert": {
+    "moduleName": "监控告警",
+    "ruleName": "规则名",
+    "metric": "监控指标",
+    "condition": "触发条件",
+    "comparator": "比较器",
+    "threshold": "阈值",
+    "windowMinutes": "统计窗口",
+    "windowHint": "活跃会话忽略",
+    "severity": "严重级别",
+    "cooldownMinutes": "告警冷却",
+    "currentValue": "当前值",
+    "enabled": "启用",
+    "lastFiredAt": "上次触发",
+    "minutes": "分钟",
+    "create": "新建规则",
+    "createTitle": "新建告警规则",
+    "editTitle": "编辑告警规则",
+    "evaluateNow": "立即评估",
+    "recipientUserId": "接收人用户 ID",
+    "recipientPlaceholder": "留空 = 平台管理员 admin",
+    "remark": "备注",
+    "nameRequired": "规则名不能为空",
+    "saveSuccess": "规则已保存",
+    "deleteConfirm": "确认删除规则「{name}」？",
+    "deleteSuccess": "规则已删除",
+    "hint": "周期任务每 5 分钟评估全部启用规则：越限且过了冷却期即发站内信给接收人；可在「周期任务」页调整频率或停用。",
+    "metrics": {
+      "failedLogins": "登录失败次数（窗口内）",
+      "highRiskEvents": "高危风控事件数（窗口内）",
+      "activeSessions": "当前活跃会话数"
+    }
   }
 }

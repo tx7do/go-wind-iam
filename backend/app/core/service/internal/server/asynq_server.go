@@ -20,6 +20,7 @@ func NewAsynqServer(
 	dynamicGroupService *service.DynamicGroupService,
 	privilegeElevationService *service.PrivilegeElevationService,
 	directorySyncService *service.DirectorySyncService,
+	monitorAlertService *service.MonitorAlertService,
 	periodicStore *task.PeriodicConfigStore,
 ) *asynq.Server {
 	cfg := ctx.GetConfig()
@@ -90,6 +91,15 @@ func NewAsynqServer(
 	}
 	if periodicCfg.Enabled("directory_sync") {
 		if _, err = srv.NewPeriodicTask(periodicCfg.Cron("directory_sync"), task.DirectorySyncTaskType, &task.DirectorySyncTaskData{}); err != nil {
+			log.Error(err)
+		}
+	}
+	// 监控告警规则扫描（默认每 5 分钟）：评估全部启用规则，越限且过冷却期发站内信。
+	if err = asynq.RegisterSubscriber(srv, task.MonitorAlertScanTaskType, monitorAlertService.AsyncScan); err != nil {
+		log.Error(err)
+	}
+	if periodicCfg.Enabled("monitor_alert_scan") {
+		if _, err = srv.NewPeriodicTask(periodicCfg.Cron("monitor_alert_scan"), task.MonitorAlertScanTaskType, &task.MonitorAlertScanTaskData{}); err != nil {
 			log.Error(err)
 		}
 	}

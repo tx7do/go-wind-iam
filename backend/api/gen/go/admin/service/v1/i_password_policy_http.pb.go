@@ -33,7 +33,7 @@ type PasswordPolicyServiceHTTPServer interface {
 func RegisterPasswordPolicyServiceHTTPServer(s *http.Server, srv PasswordPolicyServiceHTTPServer) {
 	r := s.Route("/")
 	r.GET("/admin/v1/password-policy", _PasswordPolicyService_Get15_HTTP_Handler(srv))
-	r.PUT("/admin/v1/password-policy", _PasswordPolicyService_Update10_HTTP_Handler(srv))
+	r.PUT("/admin/v1/password-policy", _PasswordPolicyService_Update11_HTTP_Handler(srv))
 }
 
 func _PasswordPolicyService_Get15_HTTP_Handler(srv PasswordPolicyServiceHTTPServer) func(ctx http.Context) error {
@@ -55,7 +55,7 @@ func _PasswordPolicyService_Get15_HTTP_Handler(srv PasswordPolicyServiceHTTPServ
 	}
 }
 
-func _PasswordPolicyService_Update10_HTTP_Handler(srv PasswordPolicyServiceHTTPServer) func(ctx http.Context) error {
+func _PasswordPolicyService_Update11_HTTP_Handler(srv PasswordPolicyServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in UpdatePasswordPolicyRequest
 		if err := ctx.Bind(&in); err != nil {

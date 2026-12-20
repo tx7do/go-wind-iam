@@ -63,6 +63,9 @@ managed:
       path: identity/service/v1
       value: go-wind-iam/api/gen/go/identity/service/v1;identitypb
     - file_option: go_package
+      path: monitor/service/v1
+      value: go-wind-iam/api/gen/go/monitor/service/v1;monitorpb
+    - file_option: go_package
       path: resource/service/v1
       value: go-wind-iam/api/gen/go/resource/service/v1;resourcepb
 

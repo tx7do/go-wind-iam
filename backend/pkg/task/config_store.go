@@ -57,6 +57,12 @@ var PeriodicTaskDefs = []PeriodicTaskDef{
 		Description: "LDAP / AD 目录周期同步：逐个拉取全部启用的身份源并对账落库",
 		DefaultCron: DirectorySyncCronSpec,
 	},
+	{
+		Name:        "monitor_alert_scan",
+		Type:        MonitorAlertScanTaskType,
+		Description: "监控告警规则扫描：评估全部启用规则（登录失败/高危风控/活跃会话），越限且过冷却期即发站内信",
+		DefaultCron: MonitorAlertScanCronSpec,
+	},
 }
 
 // PeriodicConfig 周期任务运行配置（对应 authenticator.periodic 段）。
@@ -67,17 +73,21 @@ type PeriodicConfig struct {
 	PrivilegeExpireEnabled bool
 	DirectorySyncCron      string
 	DirectorySyncEnabled   bool
+	MonitorAlertScanCron   string
+	MonitorAlertScanEnabled bool
 }
 
 // DefaultPeriodicConfig 默认配置：全部启用，用内置 cron。
 func DefaultPeriodicConfig() PeriodicConfig {
 	return PeriodicConfig{
-		DynamicGroupCron:       DynamicGroupReconcileCronSpec,
-		DynamicGroupEnabled:    true,
-		PrivilegeExpireCron:    PrivilegeElevationExpireCronSpec,
-		PrivilegeExpireEnabled: true,
-		DirectorySyncCron:      DirectorySyncCronSpec,
-		DirectorySyncEnabled:   true,
+		DynamicGroupCron:        DynamicGroupReconcileCronSpec,
+		DynamicGroupEnabled:     true,
+		PrivilegeExpireCron:     PrivilegeElevationExpireCronSpec,
+		PrivilegeExpireEnabled:  true,
+		DirectorySyncCron:       DirectorySyncCronSpec,
+		DirectorySyncEnabled:    true,
+		MonitorAlertScanCron:    MonitorAlertScanCronSpec,
+		MonitorAlertScanEnabled: true,
 	}
 }
 
@@ -90,6 +100,8 @@ func (c PeriodicConfig) Enabled(name string) bool {
 		return c.PrivilegeExpireEnabled
 	case "directory_sync":
 		return c.DirectorySyncEnabled
+	case "monitor_alert_scan":
+		return c.MonitorAlertScanEnabled
 	default:
 		return false
 	}
@@ -104,6 +116,8 @@ func (c PeriodicConfig) Cron(name string) string {
 		return c.PrivilegeExpireCron
 	case "directory_sync":
 		return c.DirectorySyncCron
+	case "monitor_alert_scan":
+		return c.MonitorAlertScanCron
 	default:
 		return ""
 	}
@@ -176,6 +190,12 @@ func (s *PeriodicConfigStore) Load() (PeriodicConfig, error) {
 	if v, ok := p["directory_sync_enabled"].(bool); ok {
 		cfg.DirectorySyncEnabled = v
 	}
+	if v, ok := p["monitor_alert_scan_cron"].(string); ok && v != "" {
+		cfg.MonitorAlertScanCron = v
+	}
+	if v, ok := p["monitor_alert_scan_enabled"].(bool); ok {
+		cfg.MonitorAlertScanEnabled = v
+	}
 	return cfg, nil
 }
 
@@ -195,12 +215,14 @@ func (s *PeriodicConfigStore) Save(c PeriodicConfig) error {
 
 	// 保注释写入：只替换 authenticator.periodic 段节点，文档注释原样保留
 	out, err := yamlpatch.SetSection(raw, "periodic", map[string]any{
-		"dynamic_group_cron":       c.DynamicGroupCron,
-		"dynamic_group_enabled":    c.DynamicGroupEnabled,
-		"privilege_expire_cron":    c.PrivilegeExpireCron,
-		"privilege_expire_enabled": c.PrivilegeExpireEnabled,
-		"directory_sync_cron":      c.DirectorySyncCron,
-		"directory_sync_enabled":   c.DirectorySyncEnabled,
+		"dynamic_group_cron":        c.DynamicGroupCron,
+		"dynamic_group_enabled":     c.DynamicGroupEnabled,
+		"privilege_expire_cron":     c.PrivilegeExpireCron,
+		"privilege_expire_enabled":  c.PrivilegeExpireEnabled,
+		"directory_sync_cron":       c.DirectorySyncCron,
+		"directory_sync_enabled":    c.DirectorySyncEnabled,
+		"monitor_alert_scan_cron":   c.MonitorAlertScanCron,
+		"monitor_alert_scan_enabled": c.MonitorAlertScanEnabled,
 	})
 	if err != nil {
 		return fmt.Errorf("task: %s", err.Error())

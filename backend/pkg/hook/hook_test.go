@@ -188,7 +188,8 @@ func TestIsValidEventType(t *testing.T) {
 	require.True(t, IsValidEventType(EventUserCreated))
 	require.True(t, IsValidEventType(EventElevationExpired))
 	require.False(t, IsValidEventType("nope"))
-	require.Len(t, AllEventTypes(), 13)
+	require.True(t, IsValidEventType(EventTokenIssued))
+	require.Len(t, AllEventTypes(), 14)
 }
 
 func TestLoadConfigs(t *testing.T) {

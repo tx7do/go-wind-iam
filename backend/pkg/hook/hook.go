@@ -33,6 +33,8 @@ const (
 	EventLoginSucceeded EventType = "login.succeeded"
 	EventLoginFailed    EventType = "login.failed"
 	EventLogout         EventType = "logout"
+	// EventTokenIssued 令牌签发（OIDC 用户令牌：授权码/刷新；M2M 不派发）。
+	EventTokenIssued EventType = "token.issued"
 
 	// 权限
 	EventRoleAssigned   EventType = "role.assigned"
@@ -52,7 +54,7 @@ const (
 func AllEventTypes() []EventType {
 	return []EventType{
 		EventUserCreated, EventUserUpdated, EventUserDeleted,
-		EventLoginSucceeded, EventLoginFailed, EventLogout,
+		EventLoginSucceeded, EventLoginFailed, EventLogout, EventTokenIssued,
 		EventRoleAssigned, EventRoleUnassigned,
 		EventDynamicGroupReconciled,
 		EventElevationRequested, EventElevationApproved,

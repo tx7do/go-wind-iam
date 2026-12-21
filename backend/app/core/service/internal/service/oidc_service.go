@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"text/template"
 	"time"
 
 	"github.com/go-kratos/kratos/v2/log"
@@ -26,6 +27,7 @@ import (
 
 	"github.com/tx7do/go-utils/geoip/geolite"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
+	"go-wind-iam/pkg/hook"
 	"go-wind-iam/pkg/metrics"
 
 	"go-wind-iam/app/core/service/internal/data"
@@ -62,6 +64,9 @@ type OidcService struct {
 
 	issuer  string
 	tokener *oidcLib.TokenIssuer
+
+	// hooks 事件钩子（token.issued 旁路派发；nil 时跳过）。
+	hookHandler *hook.Handler
 }
 
 func NewOidcService(
@@ -1143,12 +1148,13 @@ func (s *OidcService) ExchangeAuthorizationCode(ctx context.Context, req *TokenR
 		Email:     user.GetEmail(),
 		Mobile:    user.GetMobile(),
 		RoleCodes: roleCodes,
-		Extra:     parseExtraClaims(app.CustomClaimsJSON),
+		Extra:     renderExtraClaimTemplates(parseExtraClaims(app.CustomClaimsJSON), buildClaimTemplateData(user, roleCodes)),
 		SessionID: sid,
 	}, time.Now())
 	if err != nil {
 		return nil, oidcLib.NewProtocolError(oidcLib.ErrServerError, "issue tokens failed", http.StatusInternalServerError)
 	}
+	s.emitTokenIssuedHook(ctx, app.ClientID, oidcLib.GrantTypeAuthorizationCode, rec.Scope, user)
 
 	// refresh token 服务端存储(旋转与吊销的依据;泄露可主动吊销)
 	if resp.RefreshToken != "" {
@@ -1199,8 +1205,9 @@ func (s *OidcService) RefreshGrant(ctx context.Context, req *TokenRequest) (*oid
 		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "user unavailable", http.StatusBadRequest)
 	}
 
+	roleCodes := s.listRoleCodes(ctx, rec.UserID)
 	resp, err := s.tokener.IssueTokens(req.ClientID, rec.Scope, "", &oidcLib.UserClaims{
-		Extra:     s.extraClaimsForClient(ctx, req.ClientID),
+		Extra:     renderExtraClaimTemplates(s.extraClaimsForClient(ctx, req.ClientID), buildClaimTemplateData(user, roleCodes)),
 		UserID:    user.GetId(),
 		TenantID:  user.GetTenantId(),
 		Username:  user.GetUsername(),
@@ -1208,12 +1215,13 @@ func (s *OidcService) RefreshGrant(ctx context.Context, req *TokenRequest) (*oid
 		Nickname:  user.GetNickname(),
 		Email:     user.GetEmail(),
 		Mobile:    user.GetMobile(),
-		RoleCodes: s.listRoleCodes(ctx, rec.UserID),
+		RoleCodes: roleCodes,
 		SessionID: rec.SessionID,
 	}, time.Now())
 	if err != nil {
 		return nil, oidcLib.NewProtocolError(oidcLib.ErrServerError, "issue tokens failed", http.StatusInternalServerError)
 	}
+	s.emitTokenIssuedHook(ctx, req.ClientID, oidcLib.GrantTypeRefreshToken, rec.Scope, user)
 	if resp.RefreshToken != "" {
 		if err = s.storeRefreshToken(ctx, resp.RefreshToken, req.ClientID, rec.UserID, rec.Scope, rec.SessionID); err != nil {
 			return nil, oidcLib.NewProtocolError(oidcLib.ErrServerError, "store refresh token failed", http.StatusInternalServerError)
@@ -1448,6 +1456,92 @@ func randomToken(nBytes int) (string, error) {
 }
 
 // parseExtraClaims 应用级自定义 claims 文本 → map（非法/空返回 nil，不影响签发）。
+// SetHookHandler 注入事件钩子分发器（wiring 在构造完成后调用）。
+func (s *OidcService) SetHookHandler(h *hook.Handler) { s.hookHandler = h }
+
+// emitTokenIssuedHook token.issued 事件旁路派发（fail-open：钩子未装配或
+// 派发失败不影响令牌签发）。M2M（client_credentials）/Token Exchange 不派发
+// ——没有用户主体，消费方语义不明。
+func (s *OidcService) emitTokenIssuedHook(ctx context.Context, clientID, grant, scope string, user *identityV1.User) {
+	if s == nil || s.hookHandler == nil || user == nil {
+		return
+	}
+	s.hookHandler.Dispatch(ctx, hook.Event{
+		Type:       hook.EventTokenIssued,
+		TenantID:   user.GetTenantId(),
+		ActorID:    user.GetId(),
+		SubjectID:  user.GetId(),
+		OccurredAt: time.Now(),
+		Payload: map[string]any{
+			"client_id": clientID,
+			"grant":     grant,
+			"scope":     scope,
+			"username":  user.GetUsername(),
+		},
+	})
+}
+
+// claimTemplateData 自定义 claims 模板的渲染上下文：应用可以把用户属性
+// 以 `{{.Email}}` / `{{.Custom.department}}` 形态写进 CustomClaimsJSON。
+type claimTemplateData struct {
+	UserID   int64
+	TenantID int64
+	Username string
+	Realname string
+	Nickname string
+	Email    string
+	Mobile   string
+	Roles    []string
+	// Custom 用户自定义属性（sys_users.extra_attributes JSON 对象；缺失为空表）。
+	Custom map[string]any
+}
+
+// buildClaimTemplateData 从用户行构造模板上下文（extra_attributes 解析失败静默为空）。
+func buildClaimTemplateData(user *identityV1.User, roles []string) claimTemplateData {
+	d := claimTemplateData{
+		UserID:   user.GetId(),
+		TenantID: user.GetTenantId(),
+		Username: user.GetUsername(),
+		Realname: user.GetRealname(),
+		Nickname: user.GetNickname(),
+		Email:    user.GetEmail(),
+		Mobile:   user.GetMobile(),
+		Roles:    roles,
+	}
+	if raw := user.GetExtraAttributes(); strings.TrimSpace(raw) != "" {
+		var m map[string]any
+		if err := json.Unmarshal([]byte(raw), &m); err == nil {
+			d.Custom = m
+		}
+	}
+	return d
+}
+
+// renderExtraClaimTemplates 渲染字符串型 claims 里的 Go template 表达式。
+// 渲染失败保留原值（fail-open——claims 模板写错不应把签发搞挂）；
+// 非 string 值与不含 `{{` 的原样透传。
+func renderExtraClaimTemplates(extra map[string]any, data claimTemplateData) map[string]any {
+	if len(extra) == 0 {
+		return extra
+	}
+	for k, v := range extra {
+		tpl, ok := v.(string)
+		if !ok || !strings.Contains(tpl, "{{") {
+			continue
+		}
+		t, err := template.New("claim:" + k).Parse(tpl)
+		if err != nil {
+			continue
+		}
+		var b strings.Builder
+		if err := t.Execute(&b, data); err != nil {
+			continue
+		}
+		extra[k] = b.String()
+	}
+	return extra
+}
+
 func parseExtraClaims(raw *string) map[string]interface{} {
 	if raw == nil || strings.TrimSpace(*raw) == "" {
 		return nil

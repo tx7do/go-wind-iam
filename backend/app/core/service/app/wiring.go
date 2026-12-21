@@ -400,6 +400,8 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		consentService,
 		// register:grpc-arg ── 新模块服务实参在此行后追加(make register 工具锚点,勿删)
 	)
+	// token.issued 事件钩子（旁路派发；模板化 claims 不经钩子）
+	oidcService.SetHookHandler(hookHandler)
 	if err != nil {
 		rollback()
 		return nil, nil, err

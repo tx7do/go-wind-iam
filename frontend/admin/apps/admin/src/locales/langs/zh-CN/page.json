@@ -800,7 +800,22 @@
     "riskScore": "风险评分",
     "riskLevel": "风险等级",
     "riskFactors": "风险因素",
-    "createdAt": "日志时间"
+    "createdAt": "日志时间",
+    "sectionBasic": "基本信息",
+    "userId": "用户ID",
+    "loginMethod": "登录方式",
+    "tenantName": "所属租户",
+    "sectionDevice": "设备信息",
+    "osName": "操作系统",
+    "browserName": "浏览器",
+    "userAgent": "User-Agent",
+    "sectionOther": "其他信息",
+    "mfaStatus": "MFA状态",
+    "sessionId": "会话ID",
+    "requestId": "请求ID",
+    "traceId": "链路ID",
+    "logHash": "日志哈希",
+    "signature": "签名"
   },
   "apiAuditLog": {
     "moduleName": "API日志",
@@ -859,7 +874,16 @@
     "maskingRules": "脱敏规则",
     "businessPurpose": "业务处理目的",
     "dataCategory": "数据分类",
-    "dbUser": "数据库用户"
+    "dbUser": "数据库用户",
+    "sectionBasic": "基本信息",
+    "userId": "用户ID",
+    "tenantName": "所属租户",
+    "sectionSql": "SQL信息",
+    "dataMaskedYes": "已脱敏",
+    "dataMaskedNo": "未脱敏",
+    "sectionOther": "其他信息",
+    "logHash": "日志哈希",
+    "signature": "签名"
   },
   "operationAuditLog": {
     "moduleName": "操作日志",
@@ -875,7 +899,15 @@
     "success": "操作状态",
     "ipAddress": "IP地址",
     "geoLocation": "地理位置",
-    "dataDiff": "数据变更对比"
+    "dataDiff": "数据变更对比",
+    "sectionBasic": "基本信息",
+    "userId": "用户ID",
+    "tenantName": "所属租户",
+    "failureReason": "失败原因",
+    "traceId": "链路ID",
+    "sectionOther": "其他信息",
+    "logHash": "日志哈希",
+    "signature": "签名"
   },
   "permissionAuditLog": {
     "moduleName": "权限变更日志",
@@ -890,7 +922,14 @@
     "targetId": "目标ID",
     "targetName": "目标名称",
     "action": "动作",
-    "reason": "变更原因"
+    "reason": "变更原因",
+    "sectionBasic": "基本信息",
+    "tenantId": "租户ID",
+    "oldValue": "变更前数据",
+    "newValue": "变更后数据",
+    "sectionOther": "其他信息",
+    "logHash": "日志哈希",
+    "signature": "签名"
   },
   "api": {
     "moduleName": "API资源",
@@ -1439,6 +1478,7 @@
     "refresh": "刷新",
     "empty": "暂无角色",
     "orphan": "父角色缺失",
+    "loadFailed": "角色树加载失败",
     "move": "调整挂靠",
     "moveTitle": "调整「{name}」的父角色",
     "parentPlaceholder": "选择父角色（不选 = 顶级角色）",

@@ -796,7 +796,22 @@
     "riskScore": "Risk Score",
     "riskLevel": "Risk Level",
     "riskFactors": "Risk Factors",
-    "createdAt": "Logged At"
+    "createdAt": "Logged At",
+    "sectionBasic": "Basic Information",
+    "userId": "User ID",
+    "loginMethod": "Login Method",
+    "tenantName": "Tenant",
+    "sectionDevice": "Device Information",
+    "osName": "OS",
+    "browserName": "Browser",
+    "userAgent": "User-Agent",
+    "sectionOther": "Other Information",
+    "mfaStatus": "MFA Status",
+    "sessionId": "Session ID",
+    "requestId": "Request ID",
+    "traceId": "Trace ID",
+    "logHash": "Log Hash",
+    "signature": "Signature"
   },
   "apiAuditLog": {
     "moduleName": "API Logs",
@@ -855,7 +870,16 @@
     "maskingRules": "Masking Rules",
     "businessPurpose": "Business Purpose",
     "dataCategory": "Data Category",
-    "dbUser": "Database User"
+    "dbUser": "Database User",
+    "sectionBasic": "Basic Information",
+    "userId": "User ID",
+    "tenantName": "Tenant",
+    "sectionSql": "SQL Information",
+    "dataMaskedYes": "Masked",
+    "dataMaskedNo": "Not Masked",
+    "sectionOther": "Other Information",
+    "logHash": "Log Hash",
+    "signature": "Signature"
   },
   "operationAuditLog": {
     "moduleName": "Operation Logs",
@@ -871,7 +895,15 @@
     "success": "Status",
     "ipAddress": "IP Address",
     "geoLocation": "Geolocation",
-    "dataDiff": "Data Change Diff"
+    "dataDiff": "Data Change Diff",
+    "sectionBasic": "Basic Information",
+    "userId": "User ID",
+    "tenantName": "Tenant",
+    "failureReason": "Failure Reason",
+    "traceId": "Trace ID",
+    "sectionOther": "Other Information",
+    "logHash": "Log Hash",
+    "signature": "Signature"
   },
   "permissionAuditLog": {
     "moduleName": "Permission Logs",
@@ -886,7 +918,14 @@
     "targetId": "Target ID",
     "targetName": "Target Name",
     "action": "Action",
-    "reason": "Change Reason"
+    "reason": "Change Reason",
+    "sectionBasic": "Basic Information",
+    "tenantId": "Tenant ID",
+    "oldValue": "Before",
+    "newValue": "After",
+    "sectionOther": "Other Information",
+    "logHash": "Log Hash",
+    "signature": "Signature"
   },
   "api": {
     "moduleName": "API Resources",
@@ -1436,6 +1475,7 @@
     "refresh": "Refresh",
     "empty": "No roles",
     "orphan": "Parent missing",
+    "loadFailed": "Failed to load role tree",
     "move": "Re-parent",
     "moveTitle": "Change parent of \"{name}\"",
     "parentPlaceholder": "Select parent role (empty = top-level)",

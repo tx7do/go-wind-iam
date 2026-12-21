@@ -118,7 +118,7 @@ defineExpose({
   <Drawer
     :confirm-button-text="$t('page.application.debug.run')"
     :confirm-loading="running"
-    :cancel-button-text="$t('common.close')"
+    :cancel-button-text="$t('ui.button.close')"
     :title="$t('page.application.debug.title')"
     class="w-[640px]"
   >

@@ -204,7 +204,7 @@ function buildRowActions(): TableAction[] {
 
 <template>
   <Page auto-content-height>
-    <Grid :table-title="$t('menu.system.language')">
+    <Grid :table-title="$t('menu.developer.language')">
       <template #toolbar-tools>
         <TableExportButton :fetcher="exportFetcher" :columns="gridOptions.columns" filename="languages" />
         <TableAddButton @click="handleCreate" />

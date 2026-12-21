@@ -107,7 +107,8 @@ const gridOptions: VxeGridProps<Api> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 90,
+      // 两个纯图标钮（编辑/删除），按 user-list 实测 ~43px/个，120 起放得下
+      width: 120,
     },
   ],
 };
@@ -184,7 +185,7 @@ async function handleSync() {
 
 <template>
   <Page auto-content-height>
-    <Grid :table-title="$t('menu.system.api')">
+    <Grid :table-title="$t('menu.developer.api')">
       <template #toolbar-tools>
         <a-button type="primary" class="mr-2" @click="handleCreate">
           {{ $t('page.api.button.create') }}

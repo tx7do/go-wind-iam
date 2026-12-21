@@ -393,7 +393,7 @@ async function handleEnableChanged(row: any, checked: boolean) {
 
 <template>
   <Page auto-content-height>
-    <Grid :table-title="$t('menu.system.task')">
+    <Grid :table-title="$t('menu.developer.task')">
       <template #toolbar-tools>
 
         <a-popconfirm

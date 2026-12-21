@@ -643,240 +643,225 @@ onMounted(() => {
       </Col>
     </Row>
 
-    <!-- 登录趋势与结果分布 -->
-    <Row :gutter="[16, 16]" class="mb-4">
-      <Col :xl="16" :xs="24">
-        <Card class="h-full">
-          <template #title>
-            {{ $t('page.dashboard.overview.chart.loginTrend') }}
-          </template>
-          <template #extra>
-            <span class="text-muted-foreground hidden text-xs sm:inline">
-              {{ $t('page.dashboard.overview.chart.loginTrendDesc') }}
-            </span>
-          </template>
-          <Skeleton
-            v-if="initialLoading"
-            active
-            :paragraph="{ rows: 5 }"
-            :title="false"
-          />
-          <AnalyticsTrends
-            v-else-if="hasLoginData"
-            :points="loginStats?.trend ?? []"
-            height="280px"
-          />
-          <div v-else class="flex h-[280px] items-center justify-center">
-            <a-empty
-              :description="$t('page.dashboard.overview.chart.noData')"
-            />
-          </div>
-        </Card>
-      </Col>
-      <Col :xl="8" :xs="24">
-        <Card class="h-full">
-          <template #title>
-            {{ $t('page.dashboard.overview.chart.statusDist') }}
-          </template>
-          <template #extra>
-            <span class="text-muted-foreground hidden text-xs sm:inline">
-              {{ $t('page.dashboard.overview.chart.statusDistDesc') }}
-            </span>
-          </template>
-          <Skeleton
-            v-if="initialLoading"
-            active
-            :paragraph="{ rows: 5 }"
-            :title="false"
-          />
-          <template v-else-if="hasLoginData">
-            <AnalyticsStatus :items="statusItems" height="220px" />
-            <div class="mt-2 flex flex-col gap-1.5">
-              <div
-                v-for="item in statusItems"
-                :key="item.key"
-                class="flex items-center justify-between text-xs"
-              >
-                <span class="flex items-center gap-2">
-                  <span
-                    class="inline-block size-2.5 rounded-full"
-                    :style="{ backgroundColor: item.dotColor }"
-                  ></span>
-                  {{ item.label }}
-                </span>
-                <span class="text-muted-foreground tabular-nums">
-                  {{ item.count }} · {{ item.percent }}%
-                </span>
-              </div>
-            </div>
-          </template>
-          <div v-else class="flex h-[220px] items-center justify-center">
-            <a-empty
-              :description="$t('page.dashboard.overview.chart.noData')"
-            />
-          </div>
-        </Card>
-      </Col>
-    </Row>
-
-    <!-- 最近登录与风控事件 -->
-    <Row :gutter="[16, 16]" class="mb-4">
-      <Col :xl="15" :xs="24">
-        <Card class="h-full">
-          <template #title>
-            {{ $t('page.dashboard.overview.recentLogin.title') }}
-          </template>
-          <template #extra>
-            <a-button
-              type="link"
-              size="small"
-              @click="go('/log/login-audit-logs')"
-            >
-              {{ $t('page.dashboard.overview.recentLogin.viewAll') }}
-              <LuArrowRight class="ml-1 inline size-3.5" />
-            </a-button>
-          </template>
-          <Skeleton
-            v-if="initialLoading"
-            active
-            :paragraph="{ rows: 5 }"
-            :title="false"
-          />
-          <div v-else-if="recentLogins.length === 0" class="py-6">
-            <a-empty
-              :description="$t('page.dashboard.overview.recentLogin.empty')"
-            />
-          </div>
-          <div v-else class="overflow-x-auto">
-            <table class="w-full min-w-[520px] text-left text-sm">
-              <thead>
-                <tr class="text-muted-foreground text-xs">
-                  <th class="pb-2 pr-3 font-medium">
-                    {{ $t('page.dashboard.overview.recentLogin.username') }}
-                  </th>
-                  <th class="pb-2 pr-3 font-medium">
-                    {{ $t('page.dashboard.overview.recentLogin.ip') }}
-                  </th>
-                  <th class="pb-2 pr-3 font-medium">
-                    {{ $t('page.dashboard.overview.recentLogin.status') }}
-                  </th>
-                  <th class="pb-2 pr-3 font-medium">
-                    {{ $t('page.dashboard.overview.recentLogin.risk') }}
-                  </th>
-                  <th class="pb-2 font-medium">
-                    {{ $t('page.dashboard.overview.recentLogin.time') }}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="(row, index) in recentLogins"
-                  :key="row.id ?? index"
-                  class="border-border border-t"
-                >
-                  <td class="py-2.5 pr-3 font-medium">
-                    {{ row.username || '-' }}
-                  </td>
-                  <td
-                    class="text-muted-foreground py-2.5 pr-3 font-mono text-xs"
-                  >
-                    {{ row.ipAddress || '-' }}
-                  </td>
-                  <td class="py-2.5 pr-3">
-                    <Tag :color="loginStatusColor(row)">
-                      {{ loginStatusName(row) }}
-                    </Tag>
-                  </td>
-                  <td class="py-2.5 pr-3">
-                    <Tag :color="loginRiskColor(row)">
-                      {{ loginRiskName(row) }}
-                    </Tag>
-                  </td>
-                  <td
-                    class="text-muted-foreground whitespace-nowrap py-2.5 text-xs"
-                  >
-                    {{ formatTime(row.createdAt) }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      </Col>
-      <Col :xl="9" :xs="24">
-        <Card class="h-full">
-          <template #title>
-            {{ $t('page.dashboard.overview.recentRisk.title') }}
-          </template>
-          <template #extra>
-            <a-button
-              type="link"
-              size="small"
-              @click="go('/system/risk-policy')"
-            >
-              {{ $t('page.dashboard.overview.recentRisk.viewAll') }}
-              <LuArrowRight class="ml-1 inline size-3.5" />
-            </a-button>
-          </template>
-          <Skeleton
-            v-if="initialLoading"
-            active
-            :paragraph="{ rows: 5 }"
-            :title="false"
-          />
-          <div v-else-if="riskItems.length === 0" class="py-6">
-            <a-empty
-              :description="$t('page.dashboard.overview.recentRisk.empty')"
-            />
-          </div>
-          <div v-else class="flex flex-col gap-3">
+    <!-- 登录趋势与结果分布：与下排统一 2:1 分栏（竖缝对齐），grid 同行卡片自动等高 -->
+    <div class="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
+      <Card class="xl:col-span-2">
+        <template #title>
+          {{ $t('page.dashboard.overview.chart.loginTrend') }}
+        </template>
+        <template #extra>
+          <span class="text-muted-foreground hidden text-xs sm:inline">
+            {{ $t('page.dashboard.overview.chart.loginTrendDesc') }}
+          </span>
+        </template>
+        <Skeleton
+          v-if="initialLoading"
+          active
+          :paragraph="{ rows: 5 }"
+          :title="false"
+        />
+        <AnalyticsTrends
+          v-else-if="hasLoginData"
+          :points="loginStats?.trend ?? []"
+          height="320px"
+        />
+        <div v-else class="flex h-[320px] items-center justify-center">
+          <a-empty :description="$t('page.dashboard.overview.chart.noData')" />
+        </div>
+      </Card>
+      <Card>
+        <template #title>
+          {{ $t('page.dashboard.overview.chart.statusDist') }}
+        </template>
+        <template #extra>
+          <span class="text-muted-foreground hidden text-xs sm:inline">
+            {{ $t('page.dashboard.overview.chart.statusDistDesc') }}
+          </span>
+        </template>
+        <Skeleton
+          v-if="initialLoading"
+          active
+          :paragraph="{ rows: 5 }"
+          :title="false"
+        />
+        <template v-else-if="hasLoginData">
+          <AnalyticsStatus :items="statusItems" height="220px" />
+          <div class="mt-2 flex flex-col gap-1.5">
             <div
-              v-for="ev in riskItems"
-              :key="ev.id"
-              class="border-border rounded-lg border p-3"
+              v-for="item in statusItems"
+              :key="item.key"
+              class="flex items-center justify-between text-xs"
             >
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex min-w-0 items-center gap-2">
-                  <Tag :color="ev.tag.color">{{ ev.tag.label }}</Tag>
-                  <span class="truncate text-sm font-medium">
-                    {{ ev.username || '-' }}
-                  </span>
-                </div>
-                <span class="text-muted-foreground shrink-0 text-xs">
-                  {{ formatTime(ev.createdAt) }}
-                </span>
-              </div>
-              <div class="text-muted-foreground mt-2 text-xs">
-                <!-- 信号原文留 title 悬浮（审计对照原文） -->
-                <span :title="ev.reason">
-                  {{ riskReasonToText(ev.reason) || '-' }}
-                </span>
-                · IP {{ ev.ip || '-' }} ·
-                {{
-                  $t('page.dashboard.overview.recentRisk.score', {
-                    score: ev.score ?? 0,
-                  })
-                }}
-              </div>
-              <div
-                v-if="ev.deny || ev.requireMfa || ev.observeOnly"
-                class="mt-2 flex flex-wrap gap-1"
-              >
-                <Tag v-if="ev.deny" color="red">
-                  {{ $t('page.dashboard.overview.recentRisk.deny') }}
-                </Tag>
-                <Tag v-if="ev.requireMfa" color="orange">
-                  {{ $t('page.dashboard.overview.recentRisk.requireMfa') }}
-                </Tag>
-                <Tag v-if="ev.observeOnly">
-                  {{ $t('page.dashboard.overview.recentRisk.observeOnly') }}
-                </Tag>
-              </div>
+              <span class="flex items-center gap-2">
+                <span
+                  class="inline-block size-2.5 rounded-full"
+                  :style="{ backgroundColor: item.dotColor }"
+                ></span>
+                {{ item.label }}
+              </span>
+              <span class="text-muted-foreground tabular-nums">
+                {{ item.count }} · {{ item.percent }}%
+              </span>
             </div>
           </div>
-        </Card>
-      </Col>
-    </Row>
+        </template>
+        <div v-else class="flex h-[220px] items-center justify-center">
+          <a-empty :description="$t('page.dashboard.overview.chart.noData')" />
+        </div>
+      </Card>
+    </div>
+
+    <!-- 最近登录与风控事件：同上排 2:1 分栏；内容限高内部滚动，卡底边对齐 -->
+    <div class="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
+      <Card class="xl:col-span-2">
+        <template #title>
+          {{ $t('page.dashboard.overview.recentLogin.title') }}
+        </template>
+        <template #extra>
+          <a-button
+            type="link"
+            size="small"
+            @click="go('/log/login-audit-logs')"
+          >
+            {{ $t('page.dashboard.overview.recentLogin.viewAll') }}
+            <LuArrowRight class="ml-1 inline size-3.5" />
+          </a-button>
+        </template>
+        <Skeleton
+          v-if="initialLoading"
+          active
+          :paragraph="{ rows: 5 }"
+          :title="false"
+        />
+        <div v-else-if="recentLogins.length === 0" class="py-6">
+          <a-empty
+            :description="$t('page.dashboard.overview.recentLogin.empty')"
+          />
+        </div>
+        <div v-else class="max-h-[400px] overflow-auto">
+          <table class="w-full min-w-[520px] text-left text-sm">
+            <thead>
+              <tr class="text-muted-foreground text-xs">
+                <th class="pb-2 pr-3 font-medium">
+                  {{ $t('page.dashboard.overview.recentLogin.username') }}
+                </th>
+                <th class="pb-2 pr-3 font-medium">
+                  {{ $t('page.dashboard.overview.recentLogin.ip') }}
+                </th>
+                <th class="pb-2 pr-3 font-medium">
+                  {{ $t('page.dashboard.overview.recentLogin.status') }}
+                </th>
+                <th class="pb-2 pr-3 font-medium">
+                  {{ $t('page.dashboard.overview.recentLogin.risk') }}
+                </th>
+                <th class="pb-2 font-medium">
+                  {{ $t('page.dashboard.overview.recentLogin.time') }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="(row, index) in recentLogins"
+                :key="row.id ?? index"
+                class="border-border border-t"
+              >
+                <td class="py-2.5 pr-3 font-medium">
+                  {{ row.username || '-' }}
+                </td>
+                <td class="text-muted-foreground py-2.5 pr-3 font-mono text-xs">
+                  {{ row.ipAddress || '-' }}
+                </td>
+                <td class="py-2.5 pr-3">
+                  <Tag :color="loginStatusColor(row)">
+                    {{ loginStatusName(row) }}
+                  </Tag>
+                </td>
+                <td class="py-2.5 pr-3">
+                  <Tag :color="loginRiskColor(row)">
+                    {{ loginRiskName(row) }}
+                  </Tag>
+                </td>
+                <td
+                  class="text-muted-foreground whitespace-nowrap py-2.5 text-xs"
+                >
+                  {{ formatTime(row.createdAt) }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </Card>
+      <Card>
+        <template #title>
+          {{ $t('page.dashboard.overview.recentRisk.title') }}
+        </template>
+        <template #extra>
+          <a-button type="link" size="small" @click="go('/system/risk-policy')">
+            {{ $t('page.dashboard.overview.recentRisk.viewAll') }}
+            <LuArrowRight class="ml-1 inline size-3.5" />
+          </a-button>
+        </template>
+        <Skeleton
+          v-if="initialLoading"
+          active
+          :paragraph="{ rows: 5 }"
+          :title="false"
+        />
+        <div v-else-if="riskItems.length === 0" class="py-6">
+          <a-empty
+            :description="$t('page.dashboard.overview.recentRisk.empty')"
+          />
+        </div>
+        <div
+          v-else
+          class="flex max-h-[400px] flex-col gap-3 overflow-y-auto pr-1"
+        >
+          <div
+            v-for="ev in riskItems"
+            :key="ev.id"
+            class="border-border rounded-lg border p-3"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex min-w-0 items-center gap-2">
+                <Tag :color="ev.tag.color">{{ ev.tag.label }}</Tag>
+                <span class="truncate text-sm font-medium">
+                  {{ ev.username || '-' }}
+                </span>
+              </div>
+              <span class="text-muted-foreground shrink-0 text-xs">
+                {{ formatTime(ev.createdAt) }}
+              </span>
+            </div>
+            <div class="text-muted-foreground mt-2 text-xs">
+              <!-- 信号原文留 title 悬浮（审计对照原文） -->
+              <span :title="ev.reason">
+                {{ riskReasonToText(ev.reason) || '-' }}
+              </span>
+              · IP {{ ev.ip || '-' }} ·
+              {{
+                $t('page.dashboard.overview.recentRisk.score', {
+                  score: ev.score ?? 0,
+                })
+              }}
+            </div>
+            <div
+              v-if="ev.deny || ev.requireMfa || ev.observeOnly"
+              class="mt-2 flex flex-wrap gap-1"
+            >
+              <Tag v-if="ev.deny" color="red">
+                {{ $t('page.dashboard.overview.recentRisk.deny') }}
+              </Tag>
+              <Tag v-if="ev.requireMfa" color="orange">
+                {{ $t('page.dashboard.overview.recentRisk.requireMfa') }}
+              </Tag>
+              <Tag v-if="ev.observeOnly">
+                {{ $t('page.dashboard.overview.recentRisk.observeOnly') }}
+              </Tag>
+            </div>
+          </div>
+        </div>
+      </Card>
+    </div>
 
     <!-- 快捷入口 -->
     <Card class="mb-4" :title="$t('page.dashboard.overview.quickLinks.title')">

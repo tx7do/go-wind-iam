@@ -169,13 +169,13 @@ SPA 用 `@go-wind-iam/iam-sdk`（授权码 + PKCE，静默续期）；细节见
 | 功能 | 说明 |
 |------|-----|
 | OIDC Provider | 授权码 + PKCE、Discovery / JWKS / UserInfo 按规范路径手写端点，内置登录页；第三方系统（Grafana / GitLab / Jenkins）靠 Discovery 自动发现，零适配接入单点登录 |
-| Token 端点加固 | refresh token 一次性轮换（重放即整链吊销）、DPoP-Nonce 挑战、mTLS 直连兜底 |
+| Token 端点加固 | refresh token 一次性轮换（重放即整链吊销）、DPoP-Nonce 挑战（Redis 存储多副本共享，`dpop_nonce_required` 配置开关）、mTLS 直连兜底、RFC 7009 吊销端点 |
 | 令牌交换 | RFC 8693 Token Exchange：以一枚已验签的 access_token 换取目标 audience 的令牌，支持 refresh_token 交换 |
 | Back-Channel Logout | 会话注销经 back-channel 通知全部接入应用，集中会话一并失效 |
 | 联邦登录 | 上游 IdP 联邦：OIDC / OAuth2（GitHub / GitLab / Google 等社交登录）/ SAML 2.0 SP，回调验签后账号匹配或自动建号 |
 | M2M / 令牌自检 | client_credentials 机器对机器令牌（sub=client_id）；RFC 7662 introspection（access/refresh 双通道）；RFC 7009 吊销端点（client 认证后主动吊销，refresh 删登记、access 凭 sid 断授权链）；应用级自定义 claims 注入 id_token / access_token（协议保留键不覆盖） |
 | Device Flow | RFC 8628 设备授权流（智能电视 / CLI / 无键盘设备）：设备发码 → 内置验证页批准 → 轮询换令牌，slow_down 节流 |
-| 对外 SAML IdP | SP-Initiated SSO：应用配置 saml_config_json 即注册 SP，AuthnRequest 校验 + ACS 在册校验（防混淆），RSA-SHA256 签名断言回 POST；/saml/v2/metadata 暴露 IdP 元数据 |
+| 对外 SAML IdP | SP-Initiated SSO：应用配置 saml_config_json 即注册 SP，AuthnRequest 校验 + ACS 在册校验（防混淆），RSA-SHA256 签名断言回 POST；/saml/v2/metadata 暴露 IdP 元数据；IdP-Initiated（unsolicited：RelayState=SP EntityID、SPRelayState 透传应用状态）；SAML SLO 接收侧（会话作废 + 参与方传播，Redis 多副本共享） |
 | 动态客户端注册 | RFC 7591 /oauth2/v2/register 自助注册客户端（initial access token 可选门禁）；RFC 7592 registration_access_token 读 / 改 / 删 |
 | CAS 服务端 | Apereo CAS 3.0：/cas/login（内置登录页回环）/ validate / serviceValidate / p3/serviceValidate（属性：uid、tenant_id、roles）/ proxyValidate / logout；service 复用接入应用白名单，ST 一次性 10s 取即删 |
 | 社交登录预设 + HRD | 主流身份源（GitHub / Google / Gitee / Casdoor / Keycloak / Entra ID）端点与字段映射一键填充；登录名邮箱后缀命中身份源域名即自动路由 |
@@ -185,6 +185,7 @@ SPA 用 `@go-wind-iam/iam-sdk`（授权码 + PKCE，静默续期）；细节见
 | 单点登出 | OIDC Front-Channel Logout（iframe iss/sid 逐已授权 RP 通知）+ Back-Channel Logout（logout_token POST）；discovery 声明齐备 |
 | 签名密钥轮换 | JWKS 双 kid 平滑过渡（新钥签发 + 旧钥仅验证），配置 prev 密钥文件即启用 |
 | API 令牌 | Scoped 管理 API 令牌：at_ 前缀一次性明文（SHA-256 落库）、scope 为 API path 模式（精确 / /* 前缀 / * 通配），停用即失效；管理台可创建/启停/删除 |
+| RADIUS 服务端 | VPN / NAS / 网络设备 PAP 接入：Access-Request → 本地用户凭据校验 → Access-Accept/Reject（authenticator.yaml radius 段，默认关闭，共享密钥必配） |
 
 ### 登录与身份鉴别
 
@@ -195,7 +196,7 @@ SPA 用 `@go-wind-iam/iam-sdk`（授权码 + PKCE，静默续期）；细节见
 | WebAuthn / Passkey | 注册与断言 ceremony，无密码登录 |
 | 登录策略 | 管理登录限制策略，配置目标用户的限制类型、限制方式、限制值与限制原因 |
 | 会话管理 | 会话集中管理，支持查看在线会话与单会话强制下线 |
-| 登录风控 | 评分型风控策略（管理台可改、热更新生效），风险事件台账可查询 |
+| 登录风控 | 评分型风控策略（管理台可改、热更新生效），风险事件台账可查询；含地理速达信号（观察窗口内来源国家变更加分） |
 | 设备指纹 | 前端持久化设备 ID 随登录上报，风控「陌生设备」判定优先比指纹（UA 仅作缺失回退）；与信任设备令牌联动（命中免动态码） |
 | 特权激活 | JIT / PIM 式特权角色按需激活，激活到期自动回收，到期前提醒 |
 | Passkey 优先登录 | 登录页无用户名主入口（discoverable credential 反查用户），签名计数防克隆 |
@@ -209,6 +210,7 @@ SPA 用 `@go-wind-iam/iam-sdk`（授权码 + PKCE，静默续期）；细节见
 | 强制 MFA 策略 | mfa_enforcement 按租户/角色要求注册第二因子：未绑定用户登录响应带注册引导标志，全局路由守卫强制引导，绑定后回到常规二段挑战 |
 | RT 重放检测 | 刷新令牌轮换 + 已消费指纹档案：被轮换的 RT 再次提交即判定泄露，全家撤销（攻击者与合法客户端一起重新认证） |
 | OIDC Session Management | check_session_iframe（discovery 声明）+ 会话状态镜像 cookie：RP 隐藏 iframe postMessage 轮询会话状态，镜像读不到时保守回 changed（fail-safe） |
+| 用户模拟登录 | 管理员排障通道：模拟目标用户建立会话（打 ImpersonatedBy 标记，会话列表可见、退出即清），默认管理员不可被模拟、不可模拟自己 |
 
 ### 组织与授权
 
@@ -254,7 +256,7 @@ SPA 用 `@go-wind-iam/iam-sdk`（授权码 + PKCE，静默续期）；细节见
 | 功能 | 说明 |
 |------|-----|
 | 白标化 | 登录页与品牌信息定制，按租户生效 |
-| Hook 事件 | 领域事件经 HTTP 动作外发，派发历史持久化，支持按事件类型过滤回查 |
+| Hook 事件 | 领域事件经 HTTP 动作外发（含 token.issued 令牌签发），派发历史持久化，支持按事件类型过滤回查；应用级自定义 claims 支持模板语法引用用户属性与 extra_attributes（`{{.Email}}` / `{{.Custom.dept}}`） |
 | 任务调度 | Asynq 异步任务与周期任务（周期门控），任务运行日志可查 |
 | 字典 / 语言 / 接口 | 数据字典（大类 + 小类）、多语言管理、接口清单管理 |
 | 个人中心 | 个人信息与凭证管理、密码修改 |
@@ -262,6 +264,8 @@ SPA 用 `@go-wind-iam/iam-sdk`（授权码 + PKCE，静默续期）；细节见
 | Terraform Provider | terraform-provider-gowind：gowind_application 资源与数据源（client_id 签发只读、secret 一次性入状态、import 按 client_id） |
 | 监控告警 | 指标告警规则（周期扫描），邮件 / 短信 / Webhook / 站内信四渠道投递，台账可查 |
 | OIDC 集成调试器 | 应用级调试抽屉：服务端走真实协议链（建码 → 兑令牌 → userinfo → claims 解码）时间线呈现 |
+| 租户配置导出/导入 | realm 式快照：租户白标 / 组织 / 职位 / 角色（权限码绑定）/ 接入应用 / 身份源一键导出 JSON；导入幂等 upsert（角色/应用/身份源，dry_run 校验），身份源凭据默认脱敏 |
+| 业务指标 | /metrics 暴露登录尝试/耗时、OIDC 令牌签发/吊销计数（Prometheus 文本格式，零依赖注册表；密码/SSO/Passkey/RADIUS 全入口覆盖） |
 
 ---
 
@@ -293,8 +297,11 @@ Passkey 优先登录）、SAML 2.0 SP / OAuth2 联邦登录（社交预设 + HRD
 软删除回收站、监控告警、OTP 验证码登录（邮箱 / 手机号）、M2M 令牌 / introspection /
 自定义 claims、Device Flow（RFC 8628）、对外 SAML IdP、动态客户端注册（RFC 7591/7592）、
 Terraform Provider（terraform-provider-gowind）、CAS 3.0 服务端、飞书 / 钉钉 / 企业微信
-目录 Connector 与设备指纹（风控陌生设备判定）。后续候选（未排期）按既有扩展点落地，见
-[docs/README.md](./docs/README.md)。
+目录 Connector 与设备指纹（风控陌生设备判定）。四轮（对标主流补差）：RFC 7009 吊销端点、
+风控地理速达信号、DPoP-Nonce Redis 存储（多副本）、管理员模拟登录、/metrics 业务指标、
+token.issued 钩子 + claims 模板、租户配置导出/导入（realm 快照）、AD/LDAP 密码写回、
+SAML IdP-Initiated SSO 与 SLO、RADIUS 服务端、Helm Chart 交付件。后续候选（未排期）按
+既有扩展点落地，见 [docs/README.md](./docs/README.md)。
 
 ## License
 

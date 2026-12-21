@@ -157,13 +157,13 @@ SPAs use `@go-wind-iam/iam-sdk` (authorization code + PKCE, silent renewal); det
 | Feature | Description |
 |------|-----|
 | OIDC provider | Authorization code + PKCE; Discovery / JWKS / UserInfo hand-written on their spec paths, with a built-in login page; third parties (Grafana / GitLab / Jenkins) onboard via Discovery alone, with zero adaptation code |
-| Token endpoint hardening | One-shot refresh token rotation (replay revokes the whole chain), DPoP-Nonce challenges, mTLS direct-connection fallback |
+| Token endpoint hardening | One-shot refresh token rotation (replay revokes the whole chain), DPoP-Nonce challenges (Redis-backed, multi-replica shared, `dpop_nonce_required` switch), mTLS direct-connection fallback, RFC 7009 revocation endpoint |
 | Token exchange | RFC 8693 Token Exchange: swap a verified access_token for a token on the target audience; refresh_token exchange supported |
 | Back-channel logout | Logout notifications reach every integrated app over the back channel, and the centralized session is revoked with them |
 | Federated login | Upstream IdPs: OIDC / OAuth2 (GitHub / GitLab / Google and other social logins) / SAML 2.0 SP — after callback signature verification, accounts are matched or auto-provisioned |
 | M2M / token introspection | `client_credentials` machine-to-machine tokens (sub=client_id); RFC 7662 introspection (access/refresh); application-level custom claims injected into id_token / access_token (reserved keys never overwritten) |
 | Device flow | RFC 8628 device authorization (smart TV / CLI / input-constrained devices): device requests a code → user approves on the built-in verification page → device polls for tokens, with slow_down throttling |
-| Outbound SAML IdP | SP-initiated SSO: an application with `saml_config_json` is a registered SP — AuthnRequest validation, ACS allow-listing (anti-confusion), RSA-SHA256 signed assertions via auto-POST; IdP metadata at /saml/v2/metadata |
+| Outbound SAML IdP | SP-initiated SSO: an application with `saml_config_json` is a registered SP — AuthnRequest validation, ACS allow-listing (anti-confusion), RSA-SHA256 signed assertions via auto-POST; IdP metadata at /saml/v2/metadata; IdP-initiated (unsolicited: RelayState = SP EntityID, SPRelayState passed through); SAML SLO receive side (session invalidation + participant propagation, Redis shared) |
 | Dynamic client registration | RFC 7591 self-service client registration at /oauth2/v2/register (optional initial access token gate); RFC 7592 read/update/delete with the registration access token |
 | CAS server | Apereo CAS 3.0: /cas/login (built-in login-page loopback) / validate / serviceValidate / p3/serviceValidate (attributes: uid, tenant_id, roles) / proxyValidate / logout; the service allow-list reuses registered applications, STs are one-shot with a 10s TTL |
 | Social login presets + HRD | One-click endpoint/claim-mapping presets for mainstream IdPs (GitHub / Google / Gitee / Casdoor / Keycloak / Entra ID); a login name whose email suffix matches an IdP domain is routed there automatically |
@@ -172,6 +172,7 @@ SPAs use `@go-wind-iam/iam-sdk` (authorization code + PKCE, silent renewal); det
 | Single logout | OIDC Front-Channel Logout (iframe iss/sid per authorized RP) + Back-Channel Logout (logout_token POST); discovery declarations complete |
 | Signing key rotation | JWKS dual-kid smooth rotation (new key signs, previous key verifies only) — enable by configuring the previous key file |
 | API tokens | Scoped admin API tokens: one-time plaintext with at_ prefix (SHA-256 stored), scopes as API path patterns (exact / /* prefix / * wildcard), revocation takes effect immediately; create/enable/disable/delete in the admin console |
+| RADIUS server | VPN / NAS / network-device PAP access: Access-Request → local credential verification → Access-Accept/Reject (authenticator.yaml `radius` section, disabled by default, shared secret required) |
 | OTP code login | Email / mobile verification-code login running the full login state machine (risk / MFA / network policy on the same path); failure-count throttling in the code cache |
 
 ### Login & identity assurance
@@ -183,7 +184,7 @@ SPAs use `@go-wind-iam/iam-sdk` (authorization code + PKCE, silent renewal); det
 | WebAuthn / Passkey | Registration and assertion ceremonies for passwordless login |
 | Login policies | Manage login restriction policies: target users, restriction type, mode, value and reason |
 | Session management | Centralized sessions with online session listing and per-session force logout |
-| Login risk scoring | Scoring-based risk policies (editable in the console, hot-reloaded), with a queryable risk event ledger |
+| Login risk scoring | Scoring-based risk policies (editable in the console, hot-reloaded), with a queryable risk event ledger; includes an impossible-travel signal (country change within the observation window) |
 | Device fingerprint | A persistent device ID is reported with each login; the risk engine's "new device" check compares fingerprints first (UA only as fallback) and links with trusted-device tokens (skips MFA on hit) |
 | Privilege elevation | JIT / PIM-style on-demand activation of privileged roles; auto-revoked on expiry, with reminders before it |
 | Passkey-first login | Usernameless primary entry on the login page (discoverable credential user lookup) with sign-count anti-cloning |
@@ -242,7 +243,7 @@ SPAs use `@go-wind-iam/iam-sdk` (authorization code + PKCE, silent renewal); det
 | Feature | Description |
 |------|-----|
 | White-labelling | Login page and brand customization, effective per tenant |
-| Hook events | Domain events dispatched as HTTP actions; dispatch history persisted and filterable by event type |
+| Hook events | Domain events dispatched as HTTP actions (including token.issued); dispatch history persisted and filterable by event type; per-app custom claims support template syntax referencing user attributes and extra_attributes (`{{.Email}}` / `{{.Custom.dept}}`) |
 | Task scheduling | Asynq async tasks and periodic tasks (period gating), with queryable run logs |
 | Dicts / languages / APIs | Data dictionaries (types + entries), language management, API registry |
 | Personal center | Profile and credential management, password change |
@@ -250,6 +251,8 @@ SPAs use `@go-wind-iam/iam-sdk` (authorization code + PKCE, silent renewal); det
 | Terraform provider | terraform-provider-gowind: gowind_application resource & data source (server-issued client_id, one-time secret stored in state, import by client_id) |
 | Monitoring alerts | Metric alert rules (periodic scan) delivered over email / SMS / webhook / in-app message, with a delivery ledger |
 | OIDC integration debugger | Per-app debug drawer: the server runs the real protocol chain (code issue → token exchange → userinfo → claims decode) as a timeline |
+| Tenant config export/import | Realm-style snapshot: tenant whitelabel / org units / positions / roles (permission-code bindings) / applications / identity providers exported as one JSON; idempotent-upsert import (roles/applications/IdPs, dry-run validation), IdP credentials masked by default |
+| Business metrics | /metrics exposes login attempt/duration and OIDC token issue/revoke counters (Prometheus text format, dependency-free registry; password/SSO/passkey/RADIUS entries all covered) |
 
 ---
 

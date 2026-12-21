@@ -160,7 +160,7 @@ SPA は `@go-wind-iam/iam-sdk`（認可コード + PKCE、サイレント更新�
 | フェデレーションログイン | 上流 IdP：OIDC / OAuth2（GitHub / GitLab / Google などのソーシャルログイン）/ SAML 2.0 SP。コールバック検証後、アカウント照合または自動作成 |
 | M2M / トークンイントロスペクション | client_credentials によるマシンツーマシントークン（sub=client_id）。RFC 7662 イントロスペクション（access/refresh 両対応）。アプリ単位のカスタムクレームを id_token / access_token に注入（プロトコル予約キーは上書きしない） |
 | デバイスフロー | RFC 8628 デバイス認可フロー（スマート TV / CLI / 入力制約デバイス）：デバイスがコード取得 → 内蔵検証ページで承認 → ポーリングでトークン交換。slow_down 制御付き |
-| SAML IdP（対外） | SP-Initiated SSO：アプリの saml_config_json 設定で SP 登録。AuthnRequest 検証と ACS 在冊チェック（混同防止）、RSA-SHA256 署名アサーションを自動 POST で返却。IdP メタデータは /saml/v2/metadata |
+| SAML IdP（対外） | SP-Initiated SSO：アプリの saml_config_json 設定で SP 登録。AuthnRequest 検証と ACS 在冊チェック（混同防止）、RSA-SHA256 署名アサーションを自動 POST で返却。IdP メタデータは /saml/v2/metadata。IdP-Initiated（unsolicited：RelayState = SP EntityID、SPRelayState 透過）と SAML SLO 受け側（セッション無効化 + 参加者伝播、Redis 共有）に対応 |
 | 動的クライアント登録 | RFC 7591 /oauth2/v2/register によるセルフサービス登録（初期アクセストークンによる門限は任意）。RFC 7592 の registration_access_token で参照 / 更新 / 削除 |
 | CAS サーバー | Apereo CAS 3.0：/cas/login（内蔵ログインページのループバック）/ validate / serviceValidate / p3/serviceValidate（属性：uid、tenant_id、roles）/ proxyValidate / logout。service 許可リストは登録済みアプリを流用し、ST は 10 秒の使い切り方式 |
 | ソーシャルログイン設定 + HRD | 主要 IdP（GitHub / Google / Gitee / Casdoor / Keycloak / Entra ID）のエンドポイントとマッピングをワンクリック投入。メールドメイン一致で自動ルーティング |
@@ -169,6 +169,7 @@ SPA は `@go-wind-iam/iam-sdk`（認可コード + PKCE、サイレント更新�
 | シングルログアウト | OIDC Front-Channel Logout（承認済み RP へ iframe iss/sid 通知）+ Back-Channel Logout（logout_token POST）；discovery 宣言完備 |
 | 署名鍵ローテーション | JWKS デュアル kid スムーズローテーション（新鍵で署名、旧鍵は検証のみ）— 旧鍵ファイル設定で有効化 |
 | API トークン | Scoped 管理 API トークン：at_ プレフィックスの一回限り平文（SHA-256 保存）、scope は API path パターン（完全一致 / /* 前方一致 / * 全許可）、停止で即失効；管理画面で作成/停止/削除 |
+| RADIUS サーバー | VPN / NAS / ネットワーク機器の PAP 接続：Access-Request → ローカル資格情報検証 → Access-Accept/Reject（authenticator.yaml の radius セクション、デフォルト無効、共有シークレット必須） |
 | OTP 検証コードログイン | メール / 携帯番号の検証コードログイン。完全なログインステートマシン（リスク / MFA / ネットワークポリシー同一経路）。コードキャッシュの失敗カウントで総当たりを抑制 |
 
 ### ログインと本人認証
@@ -180,7 +181,7 @@ SPA は `@go-wind-iam/iam-sdk`（認可コード + PKCE、サイレント更新�
 | WebAuthn / Passkey | 登録とアサーション ceremony によるパスワードレスログイン |
 | ログインポリシー | 対象ユーザーの制限種別・方式・値・理由を設定するログイン制限ポリシーの管理 |
 | セッション管理 | セッション集中管理。オンラインセッション一覧とセッション単位の強制ログアウトに対応 |
-| ログインリスク評価 | スコア型リスクポリシー（管理画面から変更可、ホットリロード）。リスクイベント台帳を照会可能 |
+| ログインリスク評価 | スコア型リスクポリシー（管理画面から変更可、ホットリロード）。リスクイベント台帳を照会可能。地理速度シグナル（観測窓内の国変更）を含む |
 | デバイスフィンガープリント | 永続化デバイス ID をログイン時に送信し、リスク判定の「未知デバイス」チェックはフィンガープリント優先（UA はフォールバック）。信頼デバイストークンと連動（一致時は MFA 免除） |
 | 特権有効化 | JIT / PIM 方式の特権ロール必要時有効化。期限で自動失効、期限前にリマインド |
 | Passkey ファーストログイン | ログインページのユーザー名不要エントリ（discoverable credential でユーザー逆引き）。署名カウンタによるクローン防止 |

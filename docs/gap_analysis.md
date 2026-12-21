@@ -37,6 +37,8 @@
 | **SCIM 2.0 出入向** | ✅ | 🟡 | ✅ | ✅（SCIM 2.0 服务端 + 出向推送目标） | B |
 | **LDAP / AD 用户联邦** | ✅ | 🟡 | ✅ | ✅（内置 LDAP 连接器 + 入向目录同步） | B |
 | RFC 8693 Token Exchange | 🟡 | ✅ | 🟡 | ✅（scope 收窄 + act 委托链） | C |
+| **RFC 7009 令牌吊销端点** | ✅ | ✅ | ✅ | ✅（P21；refresh 删登记 / access 凭 sid 断授权链） | **A** |
+| **RADIUS 服务端** | ❌ | ✅ | 🟡 | ✅（P21；PAP + 本地凭据校验） | B |
 | DPoP / mTLS 持有者绑定 | 🟡 | ✅ | ✅ | ✅（dpop / mtls 令牌绑定 + 证明校验） | C |
 
 > **A 级缺口的杀伤力**：没有 SAML 进不了政企存量系统；没有社交登录，CIAM 场景注册转化直接砍半。这两项是「能否被称作 IdP」的分水岭。
@@ -124,7 +126,40 @@
 
 > 每阶段收尾都必须：`go build/vet/test` 全绿 + 前端 `vue-tsc` 全绿 + 该阶段 E2E 脚本入仓 + 文档更新。契约改动一律 proto → `make api`。
 
-### P11 — 会话与设备可见性（A，最小代价最大收益）— ✅ 已完成
+### P21 — 四轮对标收尾（2026-12-21）— ✅ 已完成（10/12 项）
+
+针对「对标主流产品是否还有差距」复评（RFC 7009 缺口为代码核实漏报，其余为行级矩阵未覆盖面）：
+10 项已交付，2 项留设计待下一批。
+
+| # | 项 | 级 | 状态 |
+|---|---|---|---|
+| 1 | RFC 7009 吊销端点 `/oauth2/v2/revoke` + discovery 声明 + access_token sid 吊销句柄 | A | ✅ |
+| 2 | 风控地理速达信号（impossible travel：观察窗口内来源国家变更，粗粒度启发式） | C | ✅ |
+| 3 | DPoP-Nonce Redis 存储（`gw:iam:dpopn:*`，GetDel 原子消费）+ `protocol.dpop_nonce_required` 配置接线 | P2 | ✅ |
+| 4 | 管理员模拟登录 Impersonation | P2 | ✅（此前的 359ae20 已交付，本轮核实入账） |
+| 5 | /metrics 业务指标：登录尝试/耗时、OIDC 令牌签发/吊销（pkg/metrics 零依赖注册表；顺修 passkey method 误标） | P2 | ✅ |
+| 6 | token.issued 钩子事件 + 应用 claims 模板（`{{.Email}}`/`{{.Custom.*}}` 引用户属性与 extra_attributes，渲染失败保留原值） | P1 | ✅ |
+| 7 | 租户配置导出/导入（realm 快照：自包含消息防 proto 引用环；角色/应用/身份源幂等 upsert + dry_run；org/职位仅导出；IdP 凭据默认脱敏） | B | ✅ |
+| 8 | AD/LDAP 密码写回（身份源 `writeback_password`；RFC 3062 ext-op + AD unicodePwd 双路径；明文通道拒绝） | B | ✅ |
+| 9 | SAML IdP-Initiated SSO（unsolicited，RelayState=SP EntityID / SPRelayState 分离）+ SLO 接收侧（SessionInvalidator + SessionParticipantTracker，Redis 参与方记录） | B | ✅ |
+| 10 | RADIUS 服务端 MVP（layeh.com/radius：PAP + 本地凭据校验，`radius` 配置段，默认关闭） | B | ✅ |
+| 11 | Helm Chart（deploy/helm/gowind-iam：core/admin 双 Deployment + 外部 PG/Redis + 可选双域名 Ingress；模板未经 helm CLI 本地渲染验证） | B | ✅ |
+| 12 | **认证流可编排 MVP**（设计见下） | P1 | 📝 留待下一批 |
+| 13 | **LDAP 服务端**（BER 级自研或引入 glauth 库；LDAP 客户端同步已有，服务端缺口对标 authentik outpost） | B | 📝 留待后续 |
+
+**OIDF conformance 认证**为线下组织动作（非代码侧）：本轮已把协议面补齐到可跑套件的
+程度（吊销端点、SAML 双向、PAR/CIBA/Device Flow 齐备），建议在 staging 环境跑
+OpenID Foundation conformance suite 后申请认证，替换 README 徽章的链接指向。
+
+**P21-12 认证流可编排 MVP 设计**（下一会话首选）：
+`sys_tenants.auth_flow_json`（ent schema 字段，JSON：`{"captcha":"inherit|on|off","risk":"inherit|on|observe|off","mfa":"inherit|enforce"}`）——
+- risk 映射到既有 `TenantRiskOverride` 接缝（EffectiveFor 已存在）；
+- mfa=enforce 复用既有 mfa_enforcement 按 per-tenant 语义；不提供「 outright 关闭 MFA」
+  （安全反模式）；
+- captcha 门控作用域=内建登录页路径（tenant 经 `?tenant=` 可解析；控制台登录为全局
+  captcha，租户感知需把校验移到用户解析之后——实现时注意顺序）；
+- 管理面：租户管理抽屉追加三个步骤 Select + 双语 i18n；写路径注意 go-crud 显式
+  setter 链（新增列必须手动补，否则「200 但零写入」）。
 
 一线产品的「设备/会话管理」是安全事件的第一响应面。
 

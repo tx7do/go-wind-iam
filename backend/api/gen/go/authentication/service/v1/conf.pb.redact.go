@@ -137,6 +137,8 @@ func (x *Protocol) Redact() string {
 	// Safe field: SigningKeyPrevFile
 
 	// Safe field: SigningKeyKid
+
+	// Safe field: DpopNonceRequired
 	return x.String()
 }
 

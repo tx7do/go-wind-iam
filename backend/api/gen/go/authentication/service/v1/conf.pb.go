@@ -499,8 +499,12 @@ type Protocol struct {
 	SigningKeyPrevFile string `protobuf:"bytes,4,opt,name=signing_key_prev_file,json=signingKeyPrevFile,proto3" json:"signing_key_prev_file,omitempty"`
 	// 主签名密钥 kid；空 = iam-signing-key-1。轮换时新密钥配新 kid。
 	SigningKeyKid string `protobuf:"bytes,5,opt,name=signing_key_kid,json=signingKeyKid,proto3" json:"signing_key_kid,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// DPoP-Nonce 强制模式（RFC 9449 §5）：开启后资源端（admin BFF）要求
+	// DPoP 绑定令牌的每次使用携带服务端下发的一次性 nonce（Redis 存储，
+	// 多副本共享）；客户端首次缺失/重放收到 use_dpop_nonce 与新 nonce。
+	DpopNonceRequired bool `protobuf:"varint,6,opt,name=dpop_nonce_required,json=dpopNonceRequired,proto3" json:"dpop_nonce_required,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *Protocol) Reset() {
@@ -566,6 +570,13 @@ func (x *Protocol) GetSigningKeyKid() string {
 		return x.SigningKeyKid
 	}
 	return ""
+}
+
+func (x *Protocol) GetDpopNonceRequired() bool {
+	if x != nil {
+		return x.DpopNonceRequired
+	}
+	return false
 }
 
 // 会话 Cookie 配置。
@@ -903,13 +914,14 @@ const file_authentication_service_v1_conf_proto_rawDesc = "" +
 	"\bWebAuthn\x12\x13\n" +
 	"\x05rp_id\x18\x01 \x01(\tR\x04rpId\x12&\n" +
 	"\x0frp_display_name\x18\x02 \x01(\tR\rrpDisplayName\x12\x18\n" +
-	"\aorigins\x18\x03 \x03(\tR\aorigins\"\xe0\x01\n" +
+	"\aorigins\x18\x03 \x03(\tR\aorigins\"\x90\x02\n" +
 	"\bProtocol\x12\x16\n" +
 	"\x06issuer\x18\x01 \x01(\tR\x06issuer\x12(\n" +
 	"\x10signing_key_file\x18\x02 \x01(\tR\x0esigningKeyFile\x127\n" +
 	"\x18dcr_initial_access_token\x18\x03 \x01(\tR\x15dcrInitialAccessToken\x121\n" +
 	"\x15signing_key_prev_file\x18\x04 \x01(\tR\x12signingKeyPrevFile\x12&\n" +
-	"\x0fsigning_key_kid\x18\x05 \x01(\tR\rsigningKeyKid\" \n" +
+	"\x0fsigning_key_kid\x18\x05 \x01(\tR\rsigningKeyKid\x12.\n" +
+	"\x13dpop_nonce_required\x18\x06 \x01(\bR\x11dpopNonceRequired\" \n" +
 	"\x06Cookie\x12\x16\n" +
 	"\x06secure\x18\x01 \x01(\bR\x06secure\"_\n" +
 	"\n" +

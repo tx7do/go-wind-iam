@@ -361,7 +361,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 			}
 			return resp.GetScopes(), true
 		})
-	restMiddlewares := server.NewRestMiddleware(ctx, accessTokenChecker, authzWithApiToken, apiAuditLogServiceClient, loginAuditLogServiceClient, siemForwarder)
+	restMiddlewares := server.NewRestMiddleware(ctx, accessTokenChecker, authzWithApiToken, apiAuditLogServiceClient, loginAuditLogServiceClient, siemForwarder, redisClient)
 
 	httpServer := server.NewRestServer(ctx, restMiddlewares,
 		accessTokenChecker,

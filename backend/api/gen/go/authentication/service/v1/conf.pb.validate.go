@@ -953,6 +953,8 @@ func (m *Protocol) validate(all bool) error {
 
 	// no validation rules for SigningKeyKid
 
+	// no validation rules for DpopNonceRequired
+
 	if len(errors) > 0 {
 		return ProtocolMultiError(errors)
 	}

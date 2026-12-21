@@ -2,12 +2,14 @@ package server
 
 import (
 	"context"
+	"time"
 
 	"github.com/go-kratos/kratos/v2/middleware"
 	"github.com/go-kratos/kratos/v2/middleware/logging"
 	"github.com/go-kratos/kratos/v2/middleware/recovery"
 	"github.com/go-kratos/kratos/v2/middleware/selector"
 	"github.com/go-kratos/kratos/v2/transport/http"
+	"github.com/redis/go-redis/v9"
 
 	authzEngine "github.com/tx7do/kratos-authz/engine"
 	authz "github.com/tx7do/kratos-authz/middleware"
@@ -22,13 +24,41 @@ import (
 
 	adminV1 "go-wind-iam/api/gen/go/admin/service/v1"
 	auditV1 "go-wind-iam/api/gen/go/audit/service/v1"
+	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
 
 	"go-wind-iam/pkg/metadata"
 	"go-wind-iam/pkg/middleware/auth"
 	applogging "go-wind-iam/pkg/middleware/logging"
+	oidcLib "go-wind-iam/pkg/oidc"
 	"go-wind-iam/pkg/siemforwarder"
 )
+
+// buildDPoPNonceOptions DPoP-Nonce 强制模式（RFC 9449 §5）装配：
+// 配置 protocol.dpop_nonce_required 开启时，资源端要求 DPoP 绑定令牌的每次
+// 使用携带服务端下发的一次性 nonce；nonce 存储走 Redis（GetDel 原子消费），
+// 多副本共享同一份已发 nonce 集。配置关闭或 Redis 未装配时不加选项——
+// 中间件不校验 nonce，零开销（与既有 WithDPoPEnabled(true) 行为兼容）。
+func buildDPoPNonceOptions(ctx *bootstrap.Context, redisClient *redis.Client) []auth.Option {
+	required := false
+	if raw, ok := ctx.GetCustomConfig("Authenticator"); ok {
+		if wrapper, ok := raw.(*authenticationV1.AuthenticatorOptionWrapper); ok && wrapper.GetAuthenticator() != nil {
+			required = wrapper.GetAuthenticator().GetProtocol().GetDpopNonceRequired()
+		}
+	}
+	if !required || redisClient == nil {
+		return nil
+	}
+	store := oidcLib.NewRedisDPoPNonceStore(oidcLib.NonceKV{
+		SetNX: func(ctx context.Context, key string, value any, ttl time.Duration) (bool, error) {
+			return redisClient.SetNX(ctx, key, value, ttl).Result()
+		},
+		GetDel: func(ctx context.Context, key string) (string, error) {
+			return redisClient.GetDel(ctx, key).Result()
+		},
+	}, "")
+	return []auth.Option{auth.WithDPoPNonce(store, true)}
+}
 
 // NewRestMiddleware 创建中间件
 func NewRestMiddleware(
@@ -38,6 +68,7 @@ func NewRestMiddleware(
 	apiAuditLogServiceClient auditV1.ApiAuditLogServiceClient,
 	loginAuditLogServiceClient auditV1.LoginAuditLogServiceClient,
 	siemForwarder *siemforwarder.Forwarder,
+	redisClient *redis.Client,
 ) []middleware.Middleware {
 	var ms []middleware.Middleware
 	// 链首 panic 兜底：任何 handler panic 转 500，而非崩掉请求 goroutine
@@ -112,13 +143,16 @@ func NewRestMiddleware(
 		}),
 	))
 
+	dpopOpts := buildDPoPNonceOptions(ctx, redisClient)
+	authOpts := []auth.Option{
+		auth.WithAccessTokenChecker(accessTokenChecker),
+		auth.WithInjectMetadata(true),
+		auth.WithInjectEnt(true),
+		auth.WithDPoPEnabled(true),
+	}
+	authOpts = append(authOpts, dpopOpts...)
 	ms = append(ms, selector.Server(
-		auth.Server(
-			auth.WithAccessTokenChecker(accessTokenChecker),
-			auth.WithInjectMetadata(true),
-			auth.WithInjectEnt(true),
-			auth.WithDPoPEnabled(true),
-		),
+		auth.Server(authOpts...),
 		authz.Server(authorizer),
 	).Match(rpc.NewRestWhiteListMatcher()).Build())
 

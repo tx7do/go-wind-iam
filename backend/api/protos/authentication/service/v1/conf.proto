@@ -124,6 +124,10 @@ message Protocol {
   string signing_key_prev_file = 4;
   // 主签名密钥 kid；空 = iam-signing-key-1。轮换时新密钥配新 kid。
   string signing_key_kid = 5;
+  // DPoP-Nonce 强制模式（RFC 9449 §5）：开启后资源端（admin BFF）要求
+  // DPoP 绑定令牌的每次使用携带服务端下发的一次性 nonce（Redis 存储，
+  // 多副本共享）；客户端首次缺失/重放收到 use_dpop_nonce 与新 nonce。
+  bool dpop_nonce_required = 6;
 }
 
 // 会话 Cookie 配置。

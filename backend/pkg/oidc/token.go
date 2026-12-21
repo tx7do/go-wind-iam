@@ -242,14 +242,14 @@ func (t *TokenIssuer) IssueClientCredentialsToken(
 		return nil, errors.New("oidc: token issuer not initialized")
 	}
 	claims := jwt.MapClaims{
-		"iss":       t.issuer,
-		"sub":       clientID,
-		"aud":       []string{clientID},
-		"exp":       now.Add(AccessTokenTTL * time.Second).Unix(),
-		"iat":       now.Unix(),
-		"scope":     scope,
-		"typ":       "access_token",
-		"tenant_id": tenantID,
+		"iss":                t.issuer,
+		"sub":                clientID,
+		"aud":                []string{clientID},
+		"exp":                now.Add(AccessTokenTTL * time.Second).Unix(),
+		"iat":                now.Unix(),
+		"scope":              scope,
+		"typ":                "access_token",
+		"tenant_id":          tenantID,
 		"client_credentials": true, // 资源端识别机器身份(无 roles/user claims)
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)

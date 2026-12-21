@@ -27,7 +27,7 @@ type DiscoveryDocument struct {
 	CheckSessionIframe string `json:"check_session_iframe,omitempty"`
 
 	// CIBA（OpenID Client Initiated Backchannel Authentication Core 1.0）。
-	BackchannelAuthenticationEndpoint    string   `json:"backchannel_authentication_endpoint,omitempty"`
+	BackchannelAuthenticationEndpoint      string   `json:"backchannel_authentication_endpoint,omitempty"`
 	BackchannelTokenDeliveryModesSupported []string `json:"backchannel_token_delivery_modes_supported,omitempty"`
 
 	// 动态客户端注册（RFC 7591/7592）。
@@ -35,8 +35,8 @@ type DiscoveryDocument struct {
 	// 推送授权请求（RFC 9126）。
 	PushedAuthorizationRequestEndpoint string `json:"pushed_authorization_request_endpoint,omitempty"`
 	// Front-Channel Logout（OIDC Front-Channel Logout 1.0）。
-	FrontchannelLogoutSupported         bool `json:"frontchannel_logout_supported,omitempty"`
-	FrontchannelLogoutSessionSupported  bool `json:"frontchannel_logout_session_supported,omitempty"`
+	FrontchannelLogoutSupported        bool `json:"frontchannel_logout_supported,omitempty"`
+	FrontchannelLogoutSessionSupported bool `json:"frontchannel_logout_session_supported,omitempty"`
 
 	// TokenExchange / RFC 8693 扩展声明。
 	TokenEndpointAuthMethodsSupported []string `json:"token_endpoint_auth_methods_supported,omitempty"`
@@ -99,19 +99,19 @@ func NewDiscoveryDocument(issuer string) *DiscoveryDocument {
 		ScopesSupported:                  SupportedScopes(),
 		CodeChallengeMethodsSupported:    SupportedCodeChallengeMethods(),
 
-		IntrospectionEndpoint:              issuer + PathIntrospection,
-		RevocationEndpoint:                 issuer + PathRevoke,
-		DeviceAuthorizationEndpoint:        issuer + PathDevice,
-		RegistrationEndpoint:               issuer + PathRegister,
-		CheckSessionIframe:                 issuer + PathCheckSession,
-		BackchannelAuthenticationEndpoint:  issuer + PathCiba,
+		IntrospectionEndpoint:                  issuer + PathIntrospection,
+		RevocationEndpoint:                     issuer + PathRevoke,
+		DeviceAuthorizationEndpoint:            issuer + PathDevice,
+		RegistrationEndpoint:                   issuer + PathRegister,
+		CheckSessionIframe:                     issuer + PathCheckSession,
+		BackchannelAuthenticationEndpoint:      issuer + PathCiba,
 		BackchannelTokenDeliveryModesSupported: []string{"poll"},
-		PushedAuthorizationRequestEndpoint: issuer + PathPAR,
-		FrontchannelLogoutSupported:        true,
-		FrontchannelLogoutSessionSupported: true,
-		TokenEndpointAuthMethodsSupported: []string{"client_secret_post", "client_secret_basic"},
-		TokenExchangeSupported:            true,
-		TokenTypesSupported:               []string{TokenTypeAccessToken},
+		PushedAuthorizationRequestEndpoint:     issuer + PathPAR,
+		FrontchannelLogoutSupported:            true,
+		FrontchannelLogoutSessionSupported:     true,
+		TokenEndpointAuthMethodsSupported:      []string{"client_secret_post", "client_secret_basic"},
+		TokenExchangeSupported:                 true,
+		TokenTypesSupported:                    []string{TokenTypeAccessToken},
 
 		ClaimsSupported: []string{
 			"iss", "sub", "aud", "exp", "iat", "auth_time", "nonce",

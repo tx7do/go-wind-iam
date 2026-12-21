@@ -20,6 +20,7 @@ import (
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
 	"go-wind-iam/app/core/service/internal/data"
 	"go-wind-iam/pkg/constants"
+	appViewer "go-wind-iam/pkg/entgo/viewer"
 	"go-wind-iam/pkg/federation"
 )
 
@@ -88,6 +89,9 @@ func (s *FederationService) ListEnabledProviders(ctx context.Context, _ *emptypb
 // EnabledIdentitySources 登录页身份源（B2B 组织感知）：租户下启用的身份源，
 // 组织 idp_filter_json（name 数组）非空时按组织过滤。租户不存在返回空表。
 func (s *FederationService) EnabledIdentitySources(ctx context.Context, tenantCode, orgCode string) ([]*identityV1.IdentityProvider, error) {
+	// 登录页解析是匿名协议面调用（无操作者 viewer）——必须包系统 viewer，
+	// 否则租户隐私层按 viewer 租户 0 过滤，组织行永远查不到。
+	ctx = appViewer.NewSystemViewerContext(ctx)
 	if tenantCode == "" {
 		// 无租户编码（平台默认登录页）：沿用全量启用身份源
 		providers, err := s.providerRepo.ListAllEnabled(ctx)

@@ -35,7 +35,14 @@ import (
 const tenantConfigFormatVersion = 1
 
 // maskableConfigKeys 身份源 config JSON 中的凭据键（导出脱敏 / 导入保留既有值）。
-var maskableConfigKeys = []string{"bind_password", "client_secret", "token", "app_secret"}
+// 两族命名并存：federation 身份源用 camelCase（clientId/clientSecret），
+// LDAP/AD 连接器配置用 snake_case（bind_password）——键匹配不区分大小写与分隔符。
+var maskableConfigKeys = []string{
+	"client_secret", "clientSecret",
+	"bind_password", "bindPassword",
+	"app_secret", "appSecret",
+	"token",
+}
 
 type TenantConfigService struct {
 	identityV1.UnimplementedTenantConfigServiceServer
@@ -269,6 +276,18 @@ func (s *TenantConfigService) ExportTenantConfig(ctx context.Context, req *ident
 	return out, nil
 }
 
+// isMaskableConfigKey 键名规范化（去下划线转小写）后比对凭据键表——
+// camelCase 与 snake_case 两族统一命中。
+func isMaskableConfigKey(key string) bool {
+	norm := strings.ReplaceAll(strings.ToLower(key), "_", "")
+	for _, k := range maskableConfigKeys {
+		if norm == strings.ReplaceAll(strings.ToLower(k), "_", "") {
+			return true
+		}
+	}
+	return false
+}
+
 // maskSensitiveConfig 身份源 config JSON 凭据键置空；非 JSON / 无凭据键原样返回。
 func maskSensitiveConfig(config string) (string, bool) {
 	if strings.TrimSpace(config) == "" {
@@ -279,12 +298,13 @@ func maskSensitiveConfig(config string) (string, bool) {
 		return config, false
 	}
 	mutated := false
-	for _, k := range maskableConfigKeys {
-		if v, ok := m[k]; ok {
-			if str, isStr := v.(string); isStr && str != "" {
-				m[k] = ""
-				mutated = true
-			}
+	for k, v := range m {
+		if !isMaskableConfigKey(k) {
+			continue
+		}
+		if str, isStr := v.(string); isStr && str != "" {
+			m[k] = ""
+			mutated = true
 		}
 	}
 	if !mutated {

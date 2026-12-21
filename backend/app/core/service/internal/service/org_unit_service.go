@@ -13,6 +13,7 @@ import (
 	"go-wind-iam/app/core/service/internal/data"
 
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
+	appViewer "go-wind-iam/pkg/entgo/viewer"
 )
 
 type OrgUnitService struct {
@@ -165,7 +166,8 @@ func (s *OrgUnitService) GetByCode(ctx context.Context, req *identityV1.GetOrgUn
 	if req == nil {
 		return nil, identityV1.ErrorBadRequest("invalid parameter")
 	}
-	return s.orgUnitRepo.GetByCode(ctx, req.GetTenantId(), req.GetCode())
+	// 登录页品牌覆盖的解析面（admin 匿名转发）——系统 viewer 查询
+	return s.orgUnitRepo.GetByCode(appViewer.NewSystemViewerContext(ctx), req.GetTenantId(), req.GetCode())
 }
 
 func (s *OrgUnitService) Create(ctx context.Context, req *identityV1.CreateOrgUnitRequest) (*emptypb.Empty, error) {

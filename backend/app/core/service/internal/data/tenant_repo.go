@@ -257,6 +257,7 @@ func (r *TenantRepo) CreateWithTx(ctx context.Context, tx *ent.Tx, data *identit
 		SetNillableSubscriptionAt(timeutil.TimestamppbToTime(data.SubscriptionAt)).
 		SetNillableUnsubscribeAt(timeutil.TimestamppbToTime(data.UnsubscribeAt)).
 		SetNillableCreatedBy(data.CreatedBy).
+		SetNillableAuthFlowJSON(data.AuthFlowJson).
 		SetCreatedAt(time.Now())
 
 	if data.Id != nil {
@@ -310,6 +311,7 @@ func (r *TenantRepo) Update(ctx context.Context, req *identityV1.UpdateTenantReq
 				SetNillableSubscriptionAt(timeutil.TimestamppbToTime(req.Data.SubscriptionAt)).
 				SetNillableUnsubscribeAt(timeutil.TimestamppbToTime(req.Data.UnsubscribeAt)).
 				SetNillableUpdatedBy(req.Data.UpdatedBy).
+				SetNillableAuthFlowJSON(req.Data.AuthFlowJson).
 				SetUpdatedAt(time.Now())
 		},
 		func(s *sql.Selector) {

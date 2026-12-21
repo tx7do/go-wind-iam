@@ -278,6 +278,9 @@ func (r *OrgUnitRepo) Create(ctx context.Context, req *identityV1.CreateOrgUnitR
 		SetNillableIsLegalEntity(req.Data.IsLegalEntity).
 		SetNillableRegistrationNumber(req.Data.RegistrationNumber).
 		SetNillableTaxID(req.Data.TaxId).
+		SetNillableBrandDisplayName(req.Data.BrandDisplayName).
+		SetNillableBrandPrimaryColor(req.Data.BrandPrimaryColor).
+		SetNillableIdpFilterJSON(req.Data.IdpFilterJson).
 		SetNillableLegalEntityOrgID(req.Data.LegalEntityOrgId).
 		SetNillableAddress(req.Data.Address).
 		SetNillablePhone(req.Data.Phone).
@@ -350,6 +353,9 @@ func (r *OrgUnitRepo) BatchCreate(ctx context.Context, items []*identityV1.OrgUn
 			SetNillableIsLegalEntity(data.IsLegalEntity).
 			SetNillableRegistrationNumber(data.RegistrationNumber).
 			SetNillableTaxID(data.TaxId).
+			SetNillableBrandDisplayName(data.BrandDisplayName).
+			SetNillableBrandPrimaryColor(data.BrandPrimaryColor).
+			SetNillableIdpFilterJSON(data.IdpFilterJson).
 			SetNillableLegalEntityOrgID(data.LegalEntityOrgId).
 			SetNillableAddress(data.Address).
 			SetNillablePhone(data.Phone).
@@ -428,6 +434,9 @@ func (r *OrgUnitRepo) Update(ctx context.Context, req *identityV1.UpdateOrgUnitR
 				SetNillableIsLegalEntity(req.Data.IsLegalEntity).
 				SetNillableRegistrationNumber(req.Data.RegistrationNumber).
 				SetNillableTaxID(req.Data.TaxId).
+				SetNillableBrandDisplayName(req.Data.BrandDisplayName).
+				SetNillableBrandPrimaryColor(req.Data.BrandPrimaryColor).
+				SetNillableIdpFilterJSON(req.Data.IdpFilterJson).
 				SetNillableLegalEntityOrgID(req.Data.LegalEntityOrgId).
 				SetNillableAddress(req.Data.Address).
 				SetNillablePhone(req.Data.Phone).

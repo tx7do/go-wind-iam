@@ -50,6 +50,7 @@ func NewTenantService(
 		userCredentialServiceClient: userCredentialServiceClient,
 		tenantServiceClient:         tenantServiceClient,
 		roleServiceClient:           roleServiceClient,
+		orgUnitServiceClient:        orgUnitServiceClient,
 	}
 
 	svc.init()

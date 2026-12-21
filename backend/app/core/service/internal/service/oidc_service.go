@@ -571,38 +571,55 @@ func (s *OidcService) evictOldestSessions(ctx context.Context, tenantID, userID 
 const sessionMaxCfgTTL = 30 * time.Second
 
 var sessionMaxCfgState struct {
-	mu  sync.Mutex
-	val int
-	at  time.Time
+	mu   sync.Mutex
+	val  int
+	idle time.Duration
+	at   time.Time
 }
 
 // sessionMaxPerUserCfg 单用户并发会话上限：authenticator.yaml 的
 // session.max_per_user（30s 缓存现读），未配置时取默认 10；非法值（<=0）回落默认。
 func sessionMaxPerUserCfg() int {
-	sessionMaxCfgState.mu.Lock()
-	defer sessionMaxCfgState.mu.Unlock()
+	refreshSessionCfg()
+	return sessionMaxCfgState.val
+}
+
+// refreshSessionCfg 一次性解析 session 段（max_per_user + idle_timeout 同缓存，
+// 避免两个配置各自写缓存互相挡 30s 窗口——首写挡后读的实测坑）。
+func refreshSessionCfg() {
 	if sessionMaxCfgState.at.After(time.Now()) {
-		return sessionMaxCfgState.val
+		return
 	}
-	val := sessionMaxPerUserDefault
+	maxPerUser, idle := sessionMaxPerUserDefault, time.Duration(0)
 	raw, err := os.ReadFile(sessionCfgPath())
 	if err == nil {
 		var doc struct {
 			Authenticator struct {
 				Session struct {
-					MaxPerUser int `yaml:"max_per_user"`
+					MaxPerUser  int    `yaml:"max_per_user"`
+					IdleTimeout string `yaml:"idle_timeout"`
 				} `yaml:"session"`
 			} `yaml:"authenticator"`
 		}
 		if yaml.Unmarshal(raw, &doc) == nil {
 			if v := doc.Authenticator.Session.MaxPerUser; v > 0 {
-				val = v
+				maxPerUser = v
+			}
+			if d, perr := time.ParseDuration(doc.Authenticator.Session.IdleTimeout); perr == nil && d > 0 {
+				idle = d
 			}
 		}
 	}
-	sessionMaxCfgState.val = val
+	sessionMaxCfgState.val = maxPerUser
+	sessionMaxCfgState.idle = idle
 	sessionMaxCfgState.at = time.Now().Add(sessionMaxCfgTTL)
-	return val
+}
+
+// sessionIdleTimeoutCfg 会话空闲超时：authenticator.yaml 的 session.idle_timeout
+// （与 max_per_user 同一缓存），未配置/非法值返回 0=关闭。
+func sessionIdleTimeoutCfg() time.Duration {
+	refreshSessionCfg()
+	return sessionMaxCfgState.idle
 }
 
 // sessionCfgPath 定位 core 的 authenticator.yaml（沿工作目录向上找仓库文件）。
@@ -793,6 +810,20 @@ func (s *OidcService) GetSession(ctx context.Context, sessionID string) *OidcSes
 	if err = json.Unmarshal(raw, &sess); err != nil {
 		return nil
 	}
+
+	// 空闲超时（懒淘汰）：last_seen 距今超过 session.idle_timeout → 会话失效。
+	// 配置 0/缺省=关闭（保持既有固定 TTL 语义）。idle 检查放在 GetSession——
+	// authorize 入口与协议面各处都经它取会话，懒淘汰无需后台扫描；
+	// TouchSession 在 authorize 入口刷新 last_seen，闲置计时即从该点起算。
+	if idle := sessionIdleTimeoutCfg(); idle > 0 && !sess.LastSeen.IsZero() {
+		if time.Since(sess.LastSeen) > idle {
+			s.log.Warnf("session [%s] idle for %s (limit %s) — evicting",
+				sessionID[:8], time.Since(sess.LastSeen).Truncate(time.Second), idle)
+			s.DeleteSession(ctx, sessionID)
+			return nil
+		}
+	}
+
 	return &sess
 }
 

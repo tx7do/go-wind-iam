@@ -122,5 +122,8 @@ authenticator:
 # 超限按最后活跃时间踢掉最旧的会话（淘汰而非拒绝新建——登录体验优先）。
   # session:
   #   max_per_user: 10
+  #   idle_timeout: 30m   # 会话空闲超时（last_seen 起算；0/缺省=关闭）
+  # session:
+  #   idle_timeout: 30m
   # mfa_enforcement:
   #   tenants: [0]

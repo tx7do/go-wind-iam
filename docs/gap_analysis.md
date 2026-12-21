@@ -144,14 +144,14 @@
 | 9 | SAML IdP-Initiated SSO（unsolicited，RelayState=SP EntityID / SPRelayState 分离）+ SLO 接收侧（SessionInvalidator + SessionParticipantTracker，Redis 参与方记录） | B | ✅ |
 | 10 | RADIUS 服务端 MVP（layeh.com/radius：PAP + 本地凭据校验，`radius` 配置段，默认关闭） | B | ✅ |
 | 11 | Helm Chart（deploy/helm/gowind-iam：core/admin 双 Deployment + 外部 PG/Redis + 可选双域名 Ingress；模板未经 helm CLI 本地渲染验证） | B | ✅ |
-| 12 | **认证流可编排 MVP**（设计见下） | P1 | 📝 留待下一批 |
+| 12 | **认证流可编排 MVP**（`sys_tenants.auth_flow_json` + pkg/authflow；captcha 收敛门控/risk off·observe/mfa enforce；租户抽屉三步骤 Select；见下） | P1 | ✅ |
 | 13 | **LDAP 服务端**（BER 级自研或引入 glauth 库；LDAP 客户端同步已有，服务端缺口对标 authentik outpost） | B | 📝 留待后续 |
 
 **OIDF conformance 认证**为线下组织动作（非代码侧）：本轮已把协议面补齐到可跑套件的
 程度（吊销端点、SAML 双向、PAR/CIBA/Device Flow 齐备），建议在 staging 环境跑
 OpenID Foundation conformance suite 后申请认证，替换 README 徽章的链接指向。
 
-**P21-12 认证流可编排 MVP 设计**（下一会话首选）：
+**P21-12 认证流可编排 MVP（已实现）**：
 `sys_tenants.auth_flow_json`（ent schema 字段，JSON：`{"captcha":"inherit|on|off","risk":"inherit|on|observe|off","mfa":"inherit|enforce"}`）——
 - risk 映射到既有 `TenantRiskOverride` 接缝（EffectiveFor 已存在）；
 - mfa=enforce 复用既有 mfa_enforcement 按 per-tenant 语义；不提供「 outright 关闭 MFA」

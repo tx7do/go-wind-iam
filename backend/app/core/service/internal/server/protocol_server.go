@@ -699,6 +699,24 @@ func NewProtocolServer(
 		return ctx.JSON(nethttp.StatusOK, out)
 	})
 
+	// ── revocation(RFC 7009:client 认证后吊销令牌;无论命中与否一律 200 空体)──
+	r.POST(strings.TrimPrefix(oidcLib.PathRevoke, "/"), func(ctx kratoshttp.Context) error {
+		form := ctx.Form()
+		clientID, clientSecret := form.Get("client_id"), form.Get("client_secret")
+		if clientID == "" {
+			if u, p, ok := ctx.Request().BasicAuth(); ok {
+				clientID, clientSecret = u, p
+			}
+		}
+		if perr := oidcService.RevokeToken(ctx, clientID, clientSecret, form.Get("token"), form.Get("token_type_hint")); perr != nil {
+			oidcLib.WriteError(ctx.Response(), perr)
+			return nil
+		}
+		ctx.Response().Header().Set("Cache-Control", "no-store")
+		ctx.Response().WriteHeader(nethttp.StatusOK)
+		return nil
+	})
+
 	// ── userinfo(Bearer)──
 	r.GET(strings.TrimPrefix(oidcLib.PathUserinfo, "/"), func(ctx kratoshttp.Context) error {
 		bearer := strings.TrimPrefix(ctx.Request().Header.Get("Authorization"), "Bearer ")

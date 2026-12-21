@@ -20,6 +20,8 @@ type DiscoveryDocument struct {
 
 	IntrospectionEndpoint       string `json:"introspection_endpoint,omitempty"`
 	DeviceAuthorizationEndpoint string `json:"device_authorization_endpoint,omitempty"`
+	// RevocationEndpoint RFC 7009 吊销端点（client 认证后主动吊销令牌）。
+	RevocationEndpoint string `json:"revocation_endpoint,omitempty"`
 
 	// OIDC Session Management（check_session_iframe;RP postMessage 轮询会话状态）。
 	CheckSessionIframe string `json:"check_session_iframe,omitempty"`
@@ -52,6 +54,9 @@ const (
 	PathLogin     = "/oauth2/v2/login" // 内置登录页表单提交端点(非协议端点)
 	// PathIntrospection 令牌自检端点(RFC 7662 §2;client 认证后查询令牌状态)。
 	PathIntrospection = "/oauth2/v2/token/introspection"
+	// PathRevoke 令牌吊销端点(RFC 7009 §2;client 认证后主动吊销
+	// access_token / refresh_token,授权链不可续期)。
+	PathRevoke = "/oauth2/v2/revoke"
 	// PathRegister 动态客户端注册端点(RFC 7591;管理子端点为 /{client_id})。
 	PathRegister = "/oauth2/v2/register"
 	// PathPAR 推送授权请求端点(RFC 9126)。
@@ -95,6 +100,7 @@ func NewDiscoveryDocument(issuer string) *DiscoveryDocument {
 		CodeChallengeMethodsSupported:    SupportedCodeChallengeMethods(),
 
 		IntrospectionEndpoint:              issuer + PathIntrospection,
+		RevocationEndpoint:                 issuer + PathRevoke,
 		DeviceAuthorizationEndpoint:        issuer + PathDevice,
 		RegistrationEndpoint:               issuer + PathRegister,
 		CheckSessionIframe:                 issuer + PathCheckSession,

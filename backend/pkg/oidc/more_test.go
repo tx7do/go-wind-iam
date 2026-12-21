@@ -5,7 +5,9 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
+	jwt "github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -20,10 +22,49 @@ func TestNewDiscoveryDocument(t *testing.T) {
 	require.NotEmpty(t, doc.ResponseTypesSupported)
 	require.NotEmpty(t, doc.GrantTypesSupported)
 
+	// RFC 7009:revocation_endpoint 必须在 discovery 声明且为绝对 URL
+	require.Equal(t, "https://auth.example.com/oauth2/v2/revoke", doc.RevocationEndpoint)
+
 	// JSON 序列化冒烟
 	raw, err := json.Marshal(doc)
 	require.NoError(t, err)
 	require.Contains(t, string(raw), `"issuer"`)
+	require.Contains(t, string(raw), `"revocation_endpoint"`)
+}
+
+// TestIssueTokensSidClaim RFC 7009 吊销句柄:SessionID 进 access_token 的 sid,
+// 不进 id_token;未设置时不出现 sid 键(令牌形状稳定)。
+func TestIssueTokensSidClaim(t *testing.T) {
+	iss, err := NewTokenIssuer([]byte(DevSigningKeyPEM), "test-kid", "https://auth.example.com")
+	require.NoError(t, err)
+
+	resp, err := iss.IssueTokens("app-1", "openid profile", "", &UserClaims{
+		UserID:    42,
+		TenantID:  1,
+		Username:  "alice",
+		RoleCodes: []string{"editor"},
+		SessionID: "sess-abc",
+	}, time.Now())
+	require.NoError(t, err)
+
+	atClaims, err := iss.ParseAccessToken(resp.AccessToken)
+	require.NoError(t, err)
+	require.Equal(t, "sess-abc", atClaims["sid"])
+
+	idTok, err := jwt.Parse(resp.IDToken, func(tk *jwt.Token) (any, error) { return iss.PublicKey(), nil })
+	require.NoError(t, err)
+	require.True(t, idTok.Valid)
+	idClaims := idTok.Claims.(jwt.MapClaims)
+	_, hasSid := idClaims["sid"]
+	require.False(t, hasSid, "sid 是 OP 内部吊销句柄,不得进 id_token")
+
+	// 未设置 SessionID:access_token 无 sid 键
+	resp2, err := iss.IssueTokens("app-1", "openid", "", &UserClaims{UserID: 42, TenantID: 1}, time.Now())
+	require.NoError(t, err)
+	at2, err := iss.ParseAccessToken(resp2.AccessToken)
+	require.NoError(t, err)
+	_, hasSid = at2["sid"]
+	require.False(t, hasSid)
 }
 
 // TestWriteErrorAndTokenResponse 协议错误/令牌响应的 JSON 形状与 no-store 头。

@@ -1114,6 +1114,9 @@ func (s *OidcService) ExchangeAuthorizationCode(ctx context.Context, req *TokenR
 	}
 
 	roleCodes := s.listRoleCodes(ctx, rec.UserID)
+	// 归属会话在签发前取出:sid 进 access_token claims(RFC 7009 吊销句柄),
+	// 同时供 refresh 登记挂靠会话(映射不存在则跳过,兼容无会话签发的码)
+	sid, _ := s.redisClient.Get(ctx, codeSessionKey(rec.Code)).Result()
 	resp, err := s.tokener.IssueTokens(app.ClientID, rec.Scope, deref(rec.Nonce), &oidcLib.UserClaims{
 		UserID:    user.GetId(),
 		TenantID:  user.GetTenantId(),
@@ -1124,6 +1127,7 @@ func (s *OidcService) ExchangeAuthorizationCode(ctx context.Context, req *TokenR
 		Mobile:    user.GetMobile(),
 		RoleCodes: roleCodes,
 		Extra:     parseExtraClaims(app.CustomClaimsJSON),
+		SessionID: sid,
 	}, time.Now())
 	if err != nil {
 		return nil, oidcLib.NewProtocolError(oidcLib.ErrServerError, "issue tokens failed", http.StatusInternalServerError)
@@ -1131,8 +1135,6 @@ func (s *OidcService) ExchangeAuthorizationCode(ctx context.Context, req *TokenR
 
 	// refresh token 服务端存储(旋转与吊销的依据;泄露可主动吊销)
 	if resp.RefreshToken != "" {
-		// 归属会话:踢会话时连带吊销(映射不存在则跳过,兼容无会话签发的码)
-		sid, _ := s.redisClient.Get(ctx, codeSessionKey(rec.Code)).Result()
 		if err = s.storeRefreshToken(ctx, resp.RefreshToken, app.ClientID, user.GetId(), rec.Scope, sid); err != nil {
 			return nil, oidcLib.NewProtocolError(oidcLib.ErrServerError, "store refresh token failed", http.StatusInternalServerError)
 		}
@@ -1189,6 +1191,7 @@ func (s *OidcService) RefreshGrant(ctx context.Context, req *TokenRequest) (*oid
 		Email:     user.GetEmail(),
 		Mobile:    user.GetMobile(),
 		RoleCodes: s.listRoleCodes(ctx, rec.UserID),
+		SessionID: rec.SessionID,
 	}, time.Now())
 	if err != nil {
 		return nil, oidcLib.NewProtocolError(oidcLib.ErrServerError, "issue tokens failed", http.StatusInternalServerError)
@@ -1209,6 +1212,51 @@ func (s *OidcService) RevokeRefreshToken(ctx context.Context, refreshToken strin
 		return
 	}
 	_ = s.redisClient.Del(ctx, s.refreshKey(refreshToken)).Err()
+}
+
+// RevokeToken RFC 7009 §2 吊销端点服务层:client 认证后按令牌形态分派。
+//   - refresh_token(opaque):删服务端登记——授权链不可再刷新;
+//     归属校验(rec.ClientID 不匹配)静默跳过;
+//   - access_token(JWT):验签取 sid,吊销同会话名下全部 refresh 登记
+//     (RFC 7009 §2.1 SHOULD——同授权的授权链不可续期;AT 本体短 TTL 自然过期,
+//     无状态 JWT 不建逐枚举吊销名单)。
+//   RFC 7009 §2.2:无效/过期/他人令牌一律 200,不泄露令牌存在性;
+//   仅 client 认证失败与 token 参数缺失返回错误。
+func (s *OidcService) RevokeToken(ctx context.Context, clientID, clientSecret, token, tokenTypeHint string) *oidcLib.ProtocolError {
+	ctx = appViewer.NewSystemViewerContext(ctx)
+
+	if _, perr := s.authenticateClient(ctx, clientID, clientSecret); perr != nil {
+		return perr
+	}
+	if token == "" {
+		return oidcLib.NewProtocolError(oidcLib.ErrInvalidRequest, "token is required", http.StatusBadRequest)
+	}
+	s.revokeTokenDispatch(ctx, clientID, token, tokenTypeHint)
+	return nil
+}
+
+// revokeTokenDispatch 按令牌形态分派吊销(RevokeToken 的认证后主体;
+// 独立成包内函数便于单测直测,不拖拽 ent 仓储依赖)。
+func (s *OidcService) revokeTokenDispatch(ctx context.Context, clientID, token, tokenTypeHint string) {
+	if tokenTypeHint != "access_token" && strings.Count(token, ".") != 2 {
+		// refresh(opaque):登记存在且归属本 client 才吊销
+		if raw, err := s.redisClient.Get(ctx, s.refreshKey(token)).Bytes(); err == nil {
+			var rec storedRefresh
+			if json.Unmarshal(raw, &rec) == nil && rec.ClientID == clientID {
+				s.RevokeRefreshToken(ctx, token)
+			}
+		}
+		return
+	}
+
+	// access_token(JWT):验签失败静默(无效令牌无需吊销)
+	claims, err := s.tokener.ParseAccessToken(token)
+	if err != nil {
+		return
+	}
+	if sid, _ := claims["sid"].(string); sid != "" {
+		s.revokeSessionRefreshTokens(ctx, sid)
+	}
 }
 
 // storedRefresh refresh token 的服务端登记。

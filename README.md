@@ -173,7 +173,7 @@ SPA 用 `@go-wind-iam/iam-sdk`（授权码 + PKCE，静默续期）；细节见
 | 令牌交换 | RFC 8693 Token Exchange：以一枚已验签的 access_token 换取目标 audience 的令牌，支持 refresh_token 交换 |
 | Back-Channel Logout | 会话注销经 back-channel 通知全部接入应用，集中会话一并失效 |
 | 联邦登录 | 上游 IdP 联邦：OIDC / OAuth2（GitHub / GitLab / Google 等社交登录）/ SAML 2.0 SP，回调验签后账号匹配或自动建号 |
-| M2M / 令牌自检 | client_credentials 机器对机器令牌（sub=client_id）；RFC 7662 introspection（access/refresh 双通道）；应用级自定义 claims 注入 id_token / access_token（协议保留键不覆盖） |
+| M2M / 令牌自检 | client_credentials 机器对机器令牌（sub=client_id）；RFC 7662 introspection（access/refresh 双通道）；RFC 7009 吊销端点（client 认证后主动吊销，refresh 删登记、access 凭 sid 断授权链）；应用级自定义 claims 注入 id_token / access_token（协议保留键不覆盖） |
 | Device Flow | RFC 8628 设备授权流（智能电视 / CLI / 无键盘设备）：设备发码 → 内置验证页批准 → 轮询换令牌，slow_down 节流 |
 | 对外 SAML IdP | SP-Initiated SSO：应用配置 saml_config_json 即注册 SP，AuthnRequest 校验 + ACS 在册校验（防混淆），RSA-SHA256 签名断言回 POST；/saml/v2/metadata 暴露 IdP 元数据 |
 | 动态客户端注册 | RFC 7591 /oauth2/v2/register 自助注册客户端（initial access token 可选门禁）；RFC 7592 registration_access_token 读 / 改 / 删 |

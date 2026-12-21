@@ -93,6 +93,9 @@ type UserClaims struct {
 	// Extra 应用级自定义 claims（集成调试器/claims 映射配置注入；键不得
 	// 覆盖保留键——iss/sub/aud/exp/iat/scope 等，合并时跳过保留键）。
 	Extra map[string]interface{}
+	// SessionID OIDC 会话 ID（RFC 7009 吊销端点用：access_token 凭 sid
+	// 反查会话名下的 refresh 登记一并吊销）。仅进 access_token，不进 id_token。
+	SessionID string
 }
 
 // TokenResponse RFC 6749 §5.1 令牌响应 + OIDC id_token。
@@ -195,6 +198,9 @@ func (t *TokenIssuer) signAccessToken(clientID, scope string, c *UserClaims, now
 		"tenant_id": c.TenantID,
 		"roles":     c.RoleCodes,
 	}
+	if c.SessionID != "" {
+		claims["sid"] = c.SessionID // RFC 7009 吊销句柄（OP 内部语义，展示面不使用）
+	}
 	mergeExtraClaims(claims, c.Extra)
 	token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
 	token.Header["kid"] = t.kid
@@ -213,7 +219,7 @@ func mergeExtraClaims(dst jwt.MapClaims, extra map[string]interface{}) {
 	reserved := map[string]bool{
 		"iss": true, "sub": true, "aud": true, "exp": true, "iat": true,
 		"nbf": true, "jti": true, "scope": true, "typ": true, "nonce": true,
-		"auth_time": true, "tenant_id": true, "roles": true,
+		"auth_time": true, "tenant_id": true, "roles": true, "sid": true,
 		"preferred_username": true, "client_credentials": true, "events": true,
 	}
 	for k, v := range extra {

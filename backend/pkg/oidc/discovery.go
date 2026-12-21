@@ -21,6 +21,9 @@ type DiscoveryDocument struct {
 	IntrospectionEndpoint       string `json:"introspection_endpoint,omitempty"`
 	DeviceAuthorizationEndpoint string `json:"device_authorization_endpoint,omitempty"`
 
+	// OIDC Session Management（check_session_iframe;RP postMessage 轮询会话状态）。
+	CheckSessionIframe string `json:"check_session_iframe,omitempty"`
+
 	// CIBA（OpenID Client Initiated Backchannel Authentication Core 1.0）。
 	BackchannelAuthenticationEndpoint    string   `json:"backchannel_authentication_endpoint,omitempty"`
 	BackchannelTokenDeliveryModesSupported []string `json:"backchannel_token_delivery_modes_supported,omitempty"`
@@ -57,6 +60,9 @@ const (
 	PathCiba = "/oauth2/v2/bc-authorize"
 	// PathCibaApproval CIBA 用户确认页(非协议端点;login_hint 用户以已登录会话批准/拒绝)。
 	PathCibaApproval = "/oauth2/v2/ciba"
+	// PathCheckSession OIDC Session Management 的 OP iframe 端点
+	// (RP 隐藏 iframe 加载,postMessage 轮询会话状态)。
+	PathCheckSession = "/oauth2/v2/check-session"
 	// PathDevice 设备授权码验证/批准页(RFC 8628 §3.3)。
 	PathDevice  = "/oauth2/v2/device"
 	PathLogout  = "/oauth2/v2/logout"  // RP 发起的单点登出(front-channel 简化版)
@@ -91,6 +97,7 @@ func NewDiscoveryDocument(issuer string) *DiscoveryDocument {
 		IntrospectionEndpoint:              issuer + PathIntrospection,
 		DeviceAuthorizationEndpoint:        issuer + PathDevice,
 		RegistrationEndpoint:               issuer + PathRegister,
+		CheckSessionIframe:                 issuer + PathCheckSession,
 		BackchannelAuthenticationEndpoint:  issuer + PathCiba,
 		BackchannelTokenDeliveryModesSupported: []string{"poll"},
 		PushedAuthorizationRequestEndpoint: issuer + PathPAR,

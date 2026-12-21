@@ -325,6 +325,15 @@ func NewProtocolServer(
 			Secure:   cookieSecure(),
 			SameSite: nethttp.SameSiteLaxMode,
 		})
+		nethttp.SetCookie(ctx.Response(), &nethttp.Cookie{
+			Name:     sessionStateCookieName,
+			Value:    "",
+			Path:     "/",
+			MaxAge:   -1,
+			HttpOnly: false,
+			Secure:   cookieSecure(),
+			SameSite: nethttp.SameSiteLaxMode,
+		})
 		if to := ctx.Request().URL.Query().Get("service"); to != "" && oidcService.CasServiceAllowed(ctx, to) {
 			ctx.Response().Header().Set("Location", to)
 			ctx.Response().WriteHeader(nethttp.StatusFound)
@@ -351,6 +360,21 @@ func NewProtocolServer(
 		ctx.Response().Header().Set("Cache-Control", "public, max-age=3600")
 		_, werr := ctx.Response().Write(jwks)
 		return werr
+	})
+
+	// ── OIDC Session Management:RP 隐藏 iframe 轮询会话状态（非凭据端点）──
+	r.GET(strings.TrimPrefix(oidcLib.PathCheckSession, "/"), func(ctx kratoshttp.Context) error {
+		known := ""
+		if c, cerr := ctx.Request().Cookie(sessionCookieName); cerr == nil && c.Value != "" {
+			if oidcService.GetSession(ctx, c.Value) != nil {
+				known = c.Value
+			}
+		}
+		ctx.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
+		ctx.Response().Header().Set("Cache-Control", "no-store")
+		ctx.Response().WriteHeader(nethttp.StatusOK)
+		renderCheckSessionPage(ctx.Response(), known)
+		return nil
 	})
 
 	// ── authorize(浏览器跳转流)──
@@ -717,6 +741,15 @@ func NewProtocolServer(
 			Secure:   cookieSecure(),
 			SameSite: nethttp.SameSiteLaxMode,
 		})
+		nethttp.SetCookie(ctx.Response(), &nethttp.Cookie{
+			Name:     sessionStateCookieName,
+			Value:    "",
+			Path:     "/",
+			MaxAge:   -1,
+			HttpOnly: false,
+			Secure:   cookieSecure(),
+			SameSite: nethttp.SameSiteLaxMode,
+		})
 
 		frames := ""
 		if sess != nil && len(sess.ClientIDs) > 0 {
@@ -761,6 +794,11 @@ func NewProtocolServer(
 }
 
 const sessionCookieName = "IAM_OIDC_SESSION"
+
+// sessionStateCookieName 会话状态镜像 cookie（非 HttpOnly,check_session_iframe
+// 的 JS 判定源——主会话 cookie 对 JS 不可见）。值为 sid 本体：非凭据（凭据在
+// HttpOnly 主 cookie），泄露无直接风险。
+const sessionStateCookieName = "IAM_OIDC_SESSION_STATE"
 
 // clientIP 取真实客户端 IP(会话管理面展示;反代场景信任 X-Forwarded-For 首段)。
 func clientIP(ctx kratoshttp.Context) string {
@@ -949,6 +987,16 @@ func handleLogin(ctx kratoshttp.Context, oidcService *service.OidcService, brand
 			Secure:   cookieSecure(),
 			SameSite: nethttp.SameSiteLaxMode,
 		})
+		// 会话状态镜像 cookie（非 HttpOnly）：check_session_iframe 的 JS 判定源。
+		nethttp.SetCookie(ctx.Response(), &nethttp.Cookie{
+			Name:     sessionStateCookieName,
+			Value:    sid,
+			Path:     "/",
+			MaxAge:   int((8 * time.Hour).Seconds()),
+			HttpOnly: false,
+			Secure:   cookieSecure(),
+			SameSite: nethttp.SameSiteLaxMode,
+		})
 		ctx.Response().Header().Set("Location", backURL)
 		ctx.Response().WriteHeader(nethttp.StatusFound)
 		return nil
@@ -1007,6 +1055,16 @@ func handleLogin(ctx kratoshttp.Context, oidcService *service.OidcService, brand
 		Path:     "/",
 		MaxAge:   int((8 * time.Hour).Seconds()),
 		HttpOnly: true,
+		Secure:   cookieSecure(),
+		SameSite: nethttp.SameSiteLaxMode,
+	})
+	// 会话状态镜像 cookie（非 HttpOnly）：check_session_iframe 的 JS 判定源。
+	nethttp.SetCookie(ctx.Response(), &nethttp.Cookie{
+		Name:     sessionStateCookieName,
+		Value:    sid,
+		Path:     "/",
+		MaxAge:   int((8 * time.Hour).Seconds()),
+		HttpOnly: false,
 		Secure:   cookieSecure(),
 		SameSite: nethttp.SameSiteLaxMode,
 	})

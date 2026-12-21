@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/go-kratos/kratos/v2/log"
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
@@ -55,16 +56,18 @@ func (s *MenuService) syncDefaultMenus(ctx context.Context) {
 	}
 	existing := resp.GetItems()
 	idSet := make(map[int64]bool, len(existing))
+	// 判重键与库内唯一索引 (parent_id, path) 对齐：收件箱/个人中心等子路由
+	// 与父目录同路径，全局 path 判重会误判为已存在而漏种。
 	pathSet := make(map[string]bool, len(existing))
 	for _, m := range existing {
 		idSet[m.GetId()] = true
-		pathSet[m.GetPath()] = true
+		pathSet[menuPathKey(m.GetParentId(), m.GetPath())] = true
 	}
 	for _, m := range constants.DefaultMenus {
 		if idSet[m.GetId()] {
 			continue
 		}
-		if pathSet[m.GetPath()] {
+		if pathSet[menuPathKey(m.GetParentId(), m.GetPath())] {
 			continue
 		}
 		if err := s.menuRepo.Create(ctx, &resourceV1.CreateMenuRequest{Data: m}); err != nil {
@@ -72,8 +75,16 @@ func (s *MenuService) syncDefaultMenus(ctx context.Context) {
 			continue
 		}
 		idSet[m.GetId()] = true
-		pathSet[m.GetPath()] = true
+		pathSet[menuPathKey(m.GetParentId(), m.GetPath())] = true
 	}
+}
+
+// menuPathKey 构造 (parent_id, path) 复合判重键；根菜单 parent_id 记 0。
+func menuPathKey(parentID int64, path string) string {
+	if parentID < 0 {
+		parentID = 0
+	}
+	return strconv.FormatInt(parentID, 10) + "|" + path
 }
 
 func (s *MenuService) List(ctx context.Context, req *paginationV1.PagingRequest) (*resourceV1.ListMenuResponse, error) {

@@ -5,7 +5,7 @@ import { $t } from '#/locales';
 
 const AUTH = ['sys:platform_admin', 'sys:tenant_manager'];
 
-/** 开发者域：API 管理 / 数据字典 / 任务调度 / 语言管理。 */
+/** 开发者域：API 管理 / 数据字典 / 任务调度 / 语言管理。任务调度沿用家族惯例对租户管理员开放。 */
 const developer: RouteRecordRaw[] = [
   {
     path: '/developer',
@@ -17,7 +17,7 @@ const developer: RouteRecordRaw[] = [
       icon: 'lucide:terminal',
       title: $t('menu.developer.moduleName'),
       keepAlive: true,
-      authority: ['sys:platform_admin'],
+      authority: AUTH,
     },
     children: [
       {

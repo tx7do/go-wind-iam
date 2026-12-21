@@ -1,8 +1,4 @@
 {
-  "dashboard": {
-    "moduleName": "自定义看板",
-    "view": "看板视图"
-  },
   "profile": {
     "moduleName": "个人中心",
     "profile": "个人资料",
@@ -38,15 +34,9 @@
   },
   "system": {
     "moduleName": "系统管理",
-    "settings": "系统设置",
-    "dict": "数据字典",
-    "task": "任务调度",
-    "file": "文件管理",
     "loginPolicy": "登录策略",
     "identityProvider": "身份源管理",
     "menu": "菜单管理",
-    "api": "API管理",
-    "language": "语言管理",
     "scim": "企业目录同步",
     "scimToken": "SCIM 令牌",
     "scimProvisionTarget": "出向推送目标",
@@ -79,8 +69,7 @@
     "api": "API管理",
     "dict": "数据字典",
     "task": "任务调度",
-    "language": "语言管理",
-    "eventSchema": "事件Schema"
+    "language": "语言管理"
   },
   "application": {
     "moduleName": "应用管理",

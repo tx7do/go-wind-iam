@@ -40,7 +40,7 @@ const notification: RouteRecordRaw[] = [
         name: 'NotificationRuleManagement',
         meta: {
           order: 2,
-          icon: 'lucide:git-branch',
+          icon: 'lucide:git-fork', // 避免与关系元组（ReBAC）git-branch 撞图标
           title: $t('menu.notification.rules'),
           authority: ['sys:platform_admin'],
         },

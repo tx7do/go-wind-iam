@@ -1,8 +1,4 @@
 {
-  "dashboard": {
-    "moduleName": "Custom Dashboards",
-    "view": "Dashboard View"
-  },
   "profile": {
     "moduleName": "Personal Center",
     "profile": "Personal Information",
@@ -38,15 +34,9 @@
   },
   "system": {
     "moduleName": "System Management",
-    "settings": "System Settings",
-    "dict": "Data Dictionary",
-    "task": "Task Scheduler",
-    "file": "File Management",
     "loginPolicy": "Login Policy",
     "identityProvider": "Identity Providers",
     "menu": "Menu Management",
-    "api": "API Management",
-    "language": "Language Management",
     "scim": "Directory Sync",
     "scimToken": "SCIM Tokens",
     "scimProvisionTarget": "Provisioning Targets",
@@ -79,8 +69,7 @@
     "api": "API Management",
     "dict": "Data Dictionary",
     "task": "Task Scheduler",
-    "language": "Language Management",
-    "eventSchema": "Event Schema"
+    "language": "Language Management"
   },
   "application": {
     "moduleName": "Application Management",

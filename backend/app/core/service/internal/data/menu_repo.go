@@ -56,6 +56,21 @@ func NewMenuRepo(ctx *bootstrap.Context, entClient *entCrud.EntClient[*ent.Clien
 	return repo
 }
 
+// NewMenuRepoForTest 单测用构造：与 NewMenuRepo 同形，仅日志走测试注入。
+func NewMenuRepoForTest(entClient *entCrud.EntClient[*ent.Client], logHelper *log.Helper) *MenuRepo {
+	repo := &MenuRepo{
+		log:             logHelper,
+		entClient:       entClient,
+		mapper:          mapper.NewCopierMapper[resourceV1.Menu, ent.Menu](),
+		statusConverter: mapper.NewEnumTypeConverter[resourceV1.Menu_Status, menu.Status](resourceV1.Menu_Status_name, resourceV1.Menu_Status_value),
+		typeConverter:   mapper.NewEnumTypeConverter[resourceV1.Menu_Type, menu.Type](resourceV1.Menu_Type_name, resourceV1.Menu_Type_value),
+	}
+
+	repo.init()
+
+	return repo
+}
+
 func (r *MenuRepo) init() {
 	r.repository = entCrud.NewRepository[
 		ent.MenuQuery, ent.MenuSelect,

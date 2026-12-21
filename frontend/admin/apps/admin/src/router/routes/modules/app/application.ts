@@ -25,7 +25,7 @@ const application: RouteRecordRaw[] = [
         name: 'ApplicationList',
         meta: {
           order: 1,
-          icon: 'lucide:list',
+          icon: 'lucide:blocks', // 避免与租户列表 list 撞图标
           title: $t('menu.application.applications'),
           authority: ['sys:platform_admin'],
         },

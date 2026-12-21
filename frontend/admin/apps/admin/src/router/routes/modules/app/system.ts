@@ -170,7 +170,7 @@ const system: RouteRecordRaw[] = [
         name: 'MonitorAlertManagement',
         meta: {
           order: 10,
-          icon: 'lucide:bell-ring',
+          icon: 'lucide:activity', // 避免与通知管理域 bell-ring 撞图标
           title: $t('menu.system.monitorAlert'),
           authority: ['sys:platform_admin'],
         },
@@ -194,7 +194,7 @@ const system: RouteRecordRaw[] = [
         name: 'ApiTokenManagement',
         meta: {
           order: 12,
-          icon: 'lucide:key-round',
+          icon: 'lucide:token', // 避免与身份源管理 key-round 撞图标
           title: $t('menu.system.apiToken'),
           authority: ['sys:platform_admin'],
         },

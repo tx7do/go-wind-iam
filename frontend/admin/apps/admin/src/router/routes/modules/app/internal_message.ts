@@ -14,7 +14,7 @@ const internal_message: RouteRecordRaw[] = [
     redirect: '/internal-message/messages',
     meta: {
       order: 2003,
-      icon: 'lucide:mail',
+      icon: 'lucide:mails', // 避免与通知管理域 mail 撞图标
       title: $t('menu.internalMessage.moduleName'),
       keepAlive: true,
       authority: AUTH,

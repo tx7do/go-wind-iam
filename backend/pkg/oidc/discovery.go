@@ -76,6 +76,9 @@ const (
 	// PathBranding 公开品牌查询端点(登录前匿名可读):按 ?tenant=<code> 返回白标主题
 	// (展示名/Logo/主色/登录域名),供前端登录页在渲染前拉取品牌。
 	PathBranding = "/oauth2/v2/branding"
+	// PathIdentitySources 登录页身份源端点(B2B 组织感知;公开匿名):
+	// ?tenant=<code>&org=<orgCode> 返回启用的联邦身份源(组织 idp_filter_json 过滤)。
+	PathIdentitySources = "/oauth2/v2/identity-sources"
 )
 
 // StandardEndpointPrefix issuer 前缀下的标准端点相对路径。

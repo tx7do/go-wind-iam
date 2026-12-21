@@ -2,7 +2,9 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+
 	"github.com/go-kratos/kratos/v2/log"
 
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
@@ -21,6 +23,7 @@ import (
 	permissionV1 "go-wind-iam/api/gen/go/permission/service/v1"
 
 	"go-wind-iam/pkg/constants"
+	"go-wind-iam/pkg/directory"
 	appViewer "go-wind-iam/pkg/entgo/viewer"
 	"go-wind-iam/pkg/hook"
 	"go-wind-iam/pkg/metadata"
@@ -51,6 +54,11 @@ type UserService struct {
 	// 重置疑似泄露账号密码的止血意义被掏空）。为 nil 时跳过（兼容单测）。
 	oidcService   *OidcService
 	authenticator *data.Authenticator
+
+	// LDAP/AD 密码写回依赖（目录同步的对向动作）：用户外部身份与其身份源。
+	// 为 nil 时跳过（兼容单测/未启用目录同步的部署）。
+	userIdentityRepo     *data.UserIdentityRepo
+	identityProviderRepo *data.IdentityProviderRepo
 }
 
 // SetHookHandler 注入事件钩子分发器（wiring 在构造完成后调用）。
@@ -92,6 +100,12 @@ func (s *UserService) emitHook(ctx context.Context, t hook.EventType, tenantID, 
 			s.log.Errorf("hook [%s] action [%s] failed: %s", t, res.Action, res.ErrorMessage)
 		}
 	}
+}
+
+// SetLdapPasswordWritebackDeps 注入 LDAP/AD 密码写回依赖（wiring 在构造完成后调用）。
+func (s *UserService) SetLdapPasswordWritebackDeps(identityRepo *data.UserIdentityRepo, providerRepo *data.IdentityProviderRepo) {
+	s.userIdentityRepo = identityRepo
+	s.identityProviderRepo = providerRepo
 }
 
 // SetDynamicGroupService 注入动态组服务（wiring 在两者都构造完成后调用，避免构造期循环依赖）。
@@ -761,6 +775,11 @@ func (s *UserService) EditUserPassword(ctx context.Context, req *identityV1.Edit
 		return nil, err
 	}
 
+	// LDAP/AD 密码写回（目录同步的对向动作）：身份源配置 writeback_password
+	// 开启才生效；fail-open——写回失败只记日志，不阻断平台侧改密
+	//（本地凭据已是事实，管理员可按同步错误告警跟进目录侧）。
+	s.writebackLdapPassword(ctx, u, req.GetNewPassword())
+
 	// 强制改密标志：本人（已认证会话内自助改密）清除；管理员改他人置 true。
 	if op, oerr := auth.FromContext(ctx); oerr == nil && op != nil && op.GetUserId() == req.GetUserId() {
 		if cerr := s.userRepo.SetMustChangePassword(ctx, req.GetUserId(), false); cerr != nil {
@@ -776,6 +795,46 @@ func (s *UserService) EditUserPassword(ctx context.Context, req *identityV1.Edit
 	s.revokeAllForUser(ctx, u.GetTenantId(), u.GetId())
 
 	return &emptypb.Empty{}, nil
+}
+
+// writebackLdapPassword 把平台侧改密回写用户的 LDAP/AD 身份源（可选能力）。
+// 仅处理 type=ldap 且 config.writeback_password=true 的身份源；无外部身份/
+// 仓储未装配时静默返回。多身份源逐个写回（一个用户理论上挂一个目录源，
+// 全部尝试避免配置漂移漏写）。
+func (s *UserService) writebackLdapPassword(ctx context.Context, user *identityV1.User, newPassword string) {
+	if s.userIdentityRepo == nil || s.identityProviderRepo == nil || user == nil {
+		return
+	}
+	identities, err := s.userIdentityRepo.ListByUser(ctx, user.GetTenantId(), user.GetId())
+	if err != nil {
+		s.log.Warnf("list user identities for password writeback failed: %v", err)
+		return
+	}
+	for _, id := range identities {
+		provider, perr := s.identityProviderRepo.Get(ctx, id.ProviderID)
+		if perr != nil || provider == nil || provider.Type != "ldap" {
+			continue
+		}
+		var cfg directory.LDAPConfig
+		if jerr := json.Unmarshal([]byte(provider.Config), &cfg); jerr != nil {
+			s.log.Warnf("parse ldap provider config [%s] failed: %v", provider.Name, jerr)
+			continue
+		}
+		if !cfg.WritebackPassword {
+			continue
+		}
+		var pw directory.PasswordWriter = directory.NewLDAPConnector(cfg)
+		if pw == nil {
+			continue
+		}
+		if werr := pw.ChangePassword(ctx, id.ExternalID, newPassword); werr != nil {
+			s.log.Warnf("ldap password writeback failed for provider [%s] user [%d]: %v",
+				provider.Name, user.GetId(), werr)
+		} else {
+			s.log.Infof("ldap password writeback succeeded for provider [%s] user [%d]",
+				provider.Name, user.GetId())
+		}
+	}
 }
 
 // createDefaultUser 创建默认用户，即超级用户

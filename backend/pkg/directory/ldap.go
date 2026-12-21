@@ -26,7 +26,9 @@ import (
 //	  "group_attributes": ["cn","description"],
 //	  "start_tls": false,
 //	  "insecure_skip_verify": false,
-//	  "timeout_seconds": 10
+//	  "timeout_seconds": 10,
+//	  "writeback_password": true,
+//	  "password_write_mode": "auto"
 //	}
 type LDAPConfig struct {
 	URL      string `json:"url"`
@@ -43,6 +45,14 @@ type LDAPConfig struct {
 	StartTLS           bool `json:"start_tls"`
 	InsecureSkipVerify bool `json:"insecure_skip_verify"`
 	TimeoutSeconds     int  `json:"timeout_seconds"`
+
+	// WritebackPassword 改密写回目录（AD/LDAP 双向同步）。默认 false：
+	// 仅在身份源配置显式开启后，平台改密才回写目录侧。
+	WritebackPassword bool `json:"writeback_password"`
+	// PasswordWriteMode 写回协议：auto（先 RFC 3062 PasswordModify 扩展操作，
+	// 失败回退 AD unicodePwd）/ ad（仅 unicodePwd）/ standard（仅扩展操作）。
+	// 空串等同 auto。
+	PasswordWriteMode string `json:"password_write_mode"`
 }
 
 // LDAPConnector 基于 LDAP / Active Directory 的连接器（pkg/directory.Connector）。
@@ -238,4 +248,123 @@ func firstAttr(e *ldap.Entry, names ...string) string {
 		}
 	}
 	return ""
+}
+
+// ────────────────────────── 密码写回（AD / LDAP 双向同步） ──────────────────────────
+
+// PasswordWriter 支持密码写回的连接器能力接口（可选能力，不并入 Connector——
+// 调用方按需类型断言，企业版自定义连接器不受影响）。
+type PasswordWriter interface {
+	// ChangePassword 把平台侧新密码写回目录侧用户。externalID 为身份链接里的
+	// external_id（entryUUID / objectGUID / DN，与 Pull 落库口径一致）。
+	ChangePassword(ctx context.Context, externalID, newPassword string) error
+}
+
+var _ PasswordWriter = (*LDAPConnector)(nil)
+
+// ChangePassword 密码写回：
+//   - AD 路径：Modify unicodePwd（UTF-16LE 带引号），要求 ldaps/StartTLS；
+//   - 标准 LDAP 路径：RFC 3062 PasswordModify 扩展操作。
+//   - mode=auto：先扩展操作，失败（含目录不支持该 ext-op）回退 unicodePwd。
+//
+// 明文连接（ldap:// 且未 StartTLS）直接拒绝——密码类写入不允许走明文通道
+// （Bind 可以是简单认证惯例，但密码修改不降级）。
+func (c *LDAPConnector) ChangePassword(ctx context.Context, externalID, newPassword string) error {
+	if externalID == "" || newPassword == "" {
+		return fmt.Errorf("ldap: external id and new password are required")
+	}
+	mode := strings.ToLower(c.cfg.PasswordWriteMode)
+	if mode == "" {
+		mode = "auto"
+	}
+
+	plaintext := !strings.HasPrefix(strings.ToLower(c.cfg.URL), "ldaps://") && !c.cfg.StartTLS
+	adMode := mode == "ad"
+	if adMode && plaintext {
+		return fmt.Errorf("ldap: AD password writeback requires ldaps:// or start_tls")
+	}
+
+	conn, err := c.dial()
+	if err != nil {
+		return fmt.Errorf("ldap connect: %w", err)
+	}
+	defer func() { _ = conn.Close() }()
+	if c.cfg.BindDN != "" {
+		if err = conn.Bind(c.cfg.BindDN, c.cfg.Password); err != nil {
+			return fmt.Errorf("ldap bind: %w", err)
+		}
+	}
+
+	dn, err := c.resolveUserDN(conn, externalID)
+	if err != nil {
+		return err
+	}
+
+	switch mode {
+	case "standard":
+		return c.passwordModifyExtOp(conn, dn, newPassword)
+	case "ad":
+		return c.modifyUnicodePwd(conn, dn, newPassword)
+	default: // auto
+		if err := c.passwordModifyExtOp(conn, dn, newPassword); err == nil {
+			return nil
+		}
+		return c.modifyUnicodePwd(conn, dn, newPassword)
+	}
+}
+
+// resolveUserDN 由 external_id 解析用户 DN：DN 形态直接用；否则按
+// entryUUID / objectGUID 过滤反查（与 Pull 的 entryUUIDOrDN 口径互逆）。
+func (c *LDAPConnector) resolveUserDN(conn *ldap.Conn, externalID string) (string, error) {
+	if strings.Contains(externalID, "=") { // 已是 DN 形态
+		return externalID, nil
+	}
+	filter := fmt.Sprintf("(&%s(entryUUID=%s))", c.cfg.UserFilter, ldap.EscapeFilter(externalID))
+	req := ldap.NewSearchRequest(
+		c.cfg.BaseDN, ldap.ScopeWholeSubtree, ldap.NeverDerefAliases, 2, 0, false,
+		filter, []string{"dn"}, nil,
+	)
+	res, err := conn.Search(req)
+	if err == nil && len(res.Entries) > 0 {
+		return res.Entries[0].DN, nil
+	}
+	// entryUUID 未命中（AD 场景）回退 objectGUID
+	filter = fmt.Sprintf("(&%s(objectGUID=%s))", c.cfg.UserFilter, ldap.EscapeFilter(externalID))
+	req.Filter = filter
+	if res, err = conn.Search(req); err == nil && len(res.Entries) > 0 {
+		return res.Entries[0].DN, nil
+	}
+	return "", fmt.Errorf("ldap: user dn not found for external id %q", externalID)
+}
+
+// passwordModifyExtOp RFC 3062 PasswordModify 扩展操作（OpenLDAP 等标准目录）。
+func (c *LDAPConnector) passwordModifyExtOp(conn *ldap.Conn, dn, newPassword string) error {
+	req := ldap.NewPasswordModifyRequest(dn, "", newPassword)
+	_, err := conn.PasswordModify(req)
+	if err != nil {
+		return fmt.Errorf("ldap: password modify ext-op: %w", err)
+	}
+	return nil
+}
+
+// modifyUnicodePwd AD 密码写回：unicodePwd 值 = UTF-16LE 编码的带引号密码，
+// 且必须走加密连接（调用方已校验）。
+func (c *LDAPConnector) modifyUnicodePwd(conn *ldap.Conn, dn, newPassword string) error {
+	mod := ldap.NewModifyRequest(dn, nil)
+	mod.Replace("unicodePwd", []string{string(encodeADPassword(newPassword))})
+	if err := conn.Modify(mod); err != nil {
+		return fmt.Errorf("ldap: AD unicodePwd modify: %w", err)
+	}
+	return nil
+}
+
+// encodeADPassword AD unicodePwd 编码：UTF-16LE 的 `"password"`（含双引号）。
+func encodeADPassword(password string) []byte {
+	quoted := `"` + password + `"`
+	runes := []rune(quoted)
+	out := make([]byte, 0, len(runes)*2)
+	for _, r := range runes {
+		out = append(out, byte(r&0xff), byte(r>>8)) //nolint:gosec // UTF-16LE 编码语义
+	}
+	return out
 }

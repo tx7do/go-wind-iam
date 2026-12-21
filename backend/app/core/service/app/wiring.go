@@ -225,6 +225,8 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	languageService := service.NewLanguageService(ctx, languageRepo)
 	tenantService := service.NewTenantService(ctx, tenantRepo, userRepo, userCredentialRepo, roleRepo)
 	userService := service.NewUserService(ctx, userRepo, roleRepo, userCredentialRepo, positionRepo, orgUnitRepo, tenantRepo)
+	// LDAP/AD 密码写回依赖（改密回写目录；身份源未配置 writeback_password 时静默跳过）
+	userService.SetLdapPasswordWritebackDeps(userIdentityRepo, identityProviderRepo)
 	roleService := service.NewRoleService(ctx, roleRepo, tenantRepo, userRoleRepo, permissionPolicyRepo, relationTupleRepo)
 	positionService := service.NewPositionService(ctx, positionRepo, orgUnitRepo)
 	orgUnitService := service.NewOrgUnitService(ctx, orgUnitRepo, userRepo)

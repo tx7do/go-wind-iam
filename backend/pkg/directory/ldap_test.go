@@ -2,6 +2,7 @@ package directory
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 	"time"
@@ -123,4 +124,35 @@ func TestLDAPConnector_DialFail(t *testing.T) {
 	_, err := conn.Pull(context.Background(), time.Time{})
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "ldap connect")
+}
+
+// TestEncodeADPassword AD unicodePwd 编码：UTF-16LE 的带引号密码。
+func TestEncodeADPassword(t *testing.T) {
+	got := encodeADPassword("Abc")
+	// "Abc" = 0x22 'A' 'b' 'c' 0x22 → UTF-16LE 字节序列
+	want := []byte{0x22, 0x00, 'A', 0x00, 'b', 0x00, 'c', 0x00, 0x22, 0x00}
+	require.Equal(t, want, got)
+}
+
+// TestLDAPConfig_WritebackFields 写回配置解析：默认关、显式开 + 模式缺省 auto。
+func TestLDAPConfig_WritebackFields(t *testing.T) {
+	var off LDAPConfig
+	require.NoError(t, json.Unmarshal([]byte(`{"url":"ldaps://dc:636"}`), &off))
+	require.False(t, off.WritebackPassword)
+
+	var on LDAPConfig
+	require.NoError(t, json.Unmarshal([]byte(
+		`{"url":"ldaps://dc:636","writeback_password":true,"password_write_mode":"ad"}`), &on))
+	require.True(t, on.WritebackPassword)
+	require.Equal(t, "ad", on.PasswordWriteMode)
+}
+
+// TestChangePassword_Guards 明文通道 AD 模式拒绝 / 缺参拒绝（不发起网络连接）。
+func TestChangePassword_Guards(t *testing.T) {
+	c := NewLDAPConnector(LDAPConfig{
+		URL: "ldap://dc.example.com", WritebackPassword: true, PasswordWriteMode: "ad",
+	})
+	require.Error(t, c.ChangePassword(t.Context(), "cn=x,dc=example,dc=com", "NewPwd"), "明文通道 + AD 模式必须拒绝")
+	require.Error(t, c.ChangePassword(t.Context(), "", "NewPwd"), "缺 externalID 拒绝")
+	require.Error(t, c.ChangePassword(t.Context(), "cn=x", ""), "缺新密码拒绝")
 }

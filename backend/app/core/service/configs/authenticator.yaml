@@ -52,6 +52,13 @@ authenticator:
     # 仅在 enabled: true 时生效，单信号默认落在 MFA 档
     impossible_travel_weight: 50
     impossible_travel_window_minutes: 60
+  # RADIUS 服务端（VPN / NAS / 网络设备 PAP 接入；默认关闭）。
+  # 仅 Access-Request + PAP：用户名=平台登录名，凭据走本地用户仓储校验。
+  # 共享密钥必须与 NAS 侧一致；secret 为空时即使 enabled 也不启动。
+  # radius:
+  #   enabled: false
+  #   listen: ":1812"
+  #   secret: "change-me-nas-secret"
   # 事件钩子（Hook / Action）：关键事件发生时回调外部 HTTP 端点。
   # hooks_json 为 JSON 数组文本，每项一条钩子：
   #   name（动作名，唯一）、event（事件类型，空=全部事件）、url（回调地址）、

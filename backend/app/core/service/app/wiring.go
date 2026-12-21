@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -440,6 +441,30 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	}
 	samlIdpService.SetRedis(redisClient)
 	protocolServer := server.NewProtocolServer(ctx, oidcService, brandingService, samlIdpService)
+
+	// RADIUS 服务端（VPN/NAS PAP 接入；authenticator.yaml radius 段，默认关闭）。
+	// 监听失败只记日志不阻断主服务（fail-open 启动）。
+	if raw, ok := ctx.GetCustomConfig("Authenticator"); ok {
+		if wrapper, ok2 := raw.(*authenticationV1.AuthenticatorOptionWrapper); ok2 && wrapper.GetAuthenticator() != nil {
+			rc := wrapper.GetAuthenticator().GetRadius()
+			if rc.GetEnabled() && rc.GetSecret() != "" {
+				radiusSrv := server.NewRadiusServer(ctx.NewLoggerHelper("radius/core-service"), rc.GetSecret(), rc.GetListen(), func(vctx context.Context, username, password string) error {
+					_, verr := userCredentialService.VerifyCredential(vctx, &authenticationV1.VerifyCredentialRequest{
+						IdentityType: authenticationV1.UserCredential_USERNAME,
+						Identifier:   username,
+						Credential:   password,
+						NeedDecrypt:  true,
+					})
+					return verr
+				})
+				go func() {
+					if rerr := radiusSrv.Start(ctx.Context()); rerr != nil {
+						ctx.NewLoggerHelper("radius/core-service").Warnf("radius server stopped: %v", rerr)
+					}
+				}()
+			}
+		}
+	}
 
 	// 健康/指标端点（/healthz /readyz /metrics）：挂在协议端口的手写路由上，
 	// 不依赖认证，供 K8s 探针与 Prometheus 抓取。

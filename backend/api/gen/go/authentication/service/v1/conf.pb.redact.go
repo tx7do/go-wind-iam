@@ -51,6 +51,22 @@ func (x *AuthenticatorOption) Redact() string {
 	// Safe field: Notification
 
 	// Safe field: StrictKeys
+
+	// Safe field: Radius
+	return x.String()
+}
+
+// Redact method implementation for Radius
+func (x *Radius) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Enabled
+
+	// Safe field: Listen
+
+	// Safe field: Secret
 	return x.String()
 }
 

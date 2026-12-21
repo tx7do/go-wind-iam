@@ -62,6 +62,7 @@ func NewProtocolServer(
 	oidcService *service.OidcService,
 	brandingService *service.BrandingService,
 	samlIdpService *service.SamlIdpService,
+	federationService *service.FederationService,
 ) *kratoshttp.Server {
 	cfg := ctx.GetConfig()
 
@@ -412,15 +413,33 @@ func NewProtocolServer(
 	// ── 公开品牌查询(登录前匿名可读;前端登录页渲染前拉取白标主题)──
 	r.GET(strings.TrimPrefix(oidcLib.PathBranding, "/"), func(ctx kratoshttp.Context) error {
 		tenantCode := ctx.Request().URL.Query().Get("tenant")
-		theme := brandingService.Resolve(ctx, tenantCode)
+		orgCode := ctx.Request().URL.Query().Get("org")
+		theme := brandingService.ResolveFor(ctx, tenantCode, orgCode)
 		ctx.Response().Header().Set("Cache-Control", "public, max-age=60")
 		return ctx.JSON(nethttp.StatusOK, map[string]any{
 			"tenantCode":   tenantCode,
+			"orgCode":      orgCode,
 			"displayName":  theme.DisplayName,
 			"logoUrl":      theme.LogoURL,
 			"primaryColor": theme.PrimaryColor,
 			"loginDomain":  theme.LoginDomain,
 		})
+	})
+
+	// ── 登录页身份源(B2B 组织感知;公开匿名)──
+	// GET /oauth2/v2/identity-sources?tenant=<code>&org=<orgCode>：
+	// 租户下启用身份源；组织 idp_filter_json 非空时按组织过滤。SPA 登录页
+	// 优先调本端点（带 org），失败回退 admin ListEnabledProviders（无过滤）。
+	r.GET(strings.TrimPrefix(oidcLib.PathIdentitySources, "/"), func(ctx kratoshttp.Context) error {
+		tenantCode := ctx.Request().URL.Query().Get("tenant")
+		orgCode := ctx.Request().URL.Query().Get("org")
+		items, err := federationService.EnabledIdentitySources(ctx, tenantCode, orgCode)
+		if err != nil {
+			oidcLib.WriteError(ctx.Response(), oidcLib.NewProtocolError(oidcLib.ErrServerError, "identity sources failed", 500))
+			return nil
+		}
+		ctx.Response().Header().Set("Cache-Control", "public, max-age=30")
+		return ctx.JSON(nethttp.StatusOK, map[string]any{"items": items, "total": len(items)})
 	})
 
 	// ── 授权同意页(非协议端点;GET 展示,POST 处理)──
@@ -1299,6 +1318,7 @@ const (
 // 租户编码取 authorize 参数透传的 ?tenant=xxx，其次取 IAM_TENANT cookie；
 // 解析失败或未配置时回退默认主题。
 func resolveBrandTheme(ctx kratoshttp.Context, brandingService *service.BrandingService) (title, logoHTML, primary string) {
+	// B2B：?org= 组织级品牌覆盖（ResolveFor；未传/未知组织静默回退租户主题）
 	title = defaultLoginTitle
 	primary = defaultLoginColor
 	if brandingService == nil {
@@ -1315,7 +1335,8 @@ func resolveBrandTheme(ctx kratoshttp.Context, brandingService *service.Branding
 		return title, logoHTML, primary
 	}
 
-	theme := brandingService.Resolve(ctx, tenantCode)
+	orgCode := ctx.Request().URL.Query().Get("org")
+	theme := brandingService.ResolveFor(ctx, tenantCode, orgCode)
 	if theme.DisplayName != "" {
 		title = theme.DisplayName
 	}

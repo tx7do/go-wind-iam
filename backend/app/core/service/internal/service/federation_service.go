@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"os"
 	"strconv"
 	"strings"
@@ -45,6 +46,10 @@ type FederationService struct {
 	federationCfg *authenticationV1.Federation
 
 	log *log.Helper
+
+	// tenantRepo / orgUnitRepo B2B 组织感知解析（nil 时不过滤）。
+	tenantRepo  *data.TenantRepo
+	orgUnitRepo *data.OrgUnitRepo
 }
 
 func NewFederationService(
@@ -80,6 +85,62 @@ func (s *FederationService) ListEnabledProviders(ctx context.Context, _ *emptypb
 	return s.toListProvidersResponse(providers), nil
 }
 
+// EnabledIdentitySources 登录页身份源（B2B 组织感知）：租户下启用的身份源，
+// 组织 idp_filter_json（name 数组）非空时按组织过滤。租户不存在返回空表。
+func (s *FederationService) EnabledIdentitySources(ctx context.Context, tenantCode, orgCode string) ([]*identityV1.IdentityProvider, error) {
+	if tenantCode == "" {
+		// 无租户编码（平台默认登录页）：沿用全量启用身份源
+		providers, err := s.providerRepo.ListAllEnabled(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return s.toListProvidersResponse(providers).GetItems(), nil
+	}
+	tenant, err := s.tenantRepo.GetByCode(ctx, tenantCode)
+	if err != nil || tenant == nil {
+		return []*identityV1.IdentityProvider{}, nil
+	}
+	providers, err := s.providerRepo.List(ctx, tenant.GetId(), true)
+	if err != nil {
+		return nil, err
+	}
+	raw := ""
+	if orgCode != "" && s.orgUnitRepo != nil {
+		if org, oerr := s.orgUnitRepo.GetByCode(ctx, tenant.GetId(), orgCode); oerr == nil && org != nil {
+			raw = org.GetIdpFilterJson()
+		}
+	}
+	items := s.toListProvidersResponse(providers).GetItems()
+	out := make([]*identityV1.IdentityProvider, 0, len(items))
+	for _, it := range items {
+		if idpFilterAllows(raw, it.GetName()) {
+			out = append(out, it)
+		}
+	}
+	return out, nil
+}
+
+// idpFilterAllows 组织 idp_filter_json 门控（纯函数内核 idpFilterAllowsRaw）：
+// 无组织编码 / 配置空 / 坏 JSON / 名单不含 = 放行（fail-open，白名单语义按配置生效）。
+func idpFilterAllows(raw string, providerName string) bool {
+	if strings.TrimSpace(raw) == "" {
+		return true
+	}
+	var names []string
+	if err := json.Unmarshal([]byte(raw), &names); err != nil {
+		return true
+	}
+	if len(names) == 0 {
+		return true
+	}
+	for _, n := range names {
+		if strings.EqualFold(strings.TrimSpace(n), providerName) {
+			return true
+		}
+	}
+	return false
+}
+
 // ListProviders 全部身份源（管理面）。
 func (s *FederationService) ListProviders(ctx context.Context, _ *emptypb.Empty) (*identityV1.ListProvidersResponse, error) {
 	tenantID := tenantIDFromContext(ctx)
@@ -101,17 +162,17 @@ func (s *FederationService) toListProvidersResponse(providers []*data.IdentityPr
 
 func toIdentityProviderProto(p *data.IdentityProvider) *identityV1.IdentityProvider {
 	return &identityV1.IdentityProvider{
-		Id:          p.ID,
-		Name:        p.Name,
-		Type:        p.Type,
-		DisplayName: p.DisplayName,
-		IconUrl:     p.IconURL,
-		Config:      p.Config,
+		Id:           p.ID,
+		Name:         p.Name,
+		Type:         p.Type,
+		DisplayName:  p.DisplayName,
+		IconUrl:      p.IconURL,
+		Config:       p.Config,
 		EmailDomains: p.EmailDomains,
-		Enabled:     p.Enabled,
-		SortOrder:   p.SortOrder,
-		CreatedAt:   timeToTimestamp(p.CreatedAt),
-		UpdatedAt:   timeToTimestamp(p.UpdatedAt),
+		Enabled:      p.Enabled,
+		SortOrder:    p.SortOrder,
+		CreatedAt:    timeToTimestamp(p.CreatedAt),
+		UpdatedAt:    timeToTimestamp(p.UpdatedAt),
 	}
 }
 
@@ -408,15 +469,15 @@ func (s *FederationService) CreateProvider(ctx context.Context, req *identityV1.
 	}
 
 	created, err := s.providerRepo.Create(ctx, &data.IdentityProvider{
-		TenantID:    tenantID,
-		Name:        req.GetName(),
-		Type:        req.GetType(),
-		DisplayName: firstNonEmptyStr(req.GetDisplayName(), req.GetName()),
-		IconURL:     req.GetIconUrl(),
-		Config:      req.GetConfig(),
+		TenantID:     tenantID,
+		Name:         req.GetName(),
+		Type:         req.GetType(),
+		DisplayName:  firstNonEmptyStr(req.GetDisplayName(), req.GetName()),
+		IconURL:      req.GetIconUrl(),
+		Config:       req.GetConfig(),
 		EmailDomains: req.GetEmailDomains(),
-		Enabled:     req.GetEnabled(),
-		SortOrder:   req.GetSortOrder(),
+		Enabled:      req.GetEnabled(),
+		SortOrder:    req.GetSortOrder(),
 	})
 	if err != nil {
 		s.log.Errorf("create provider failed: %v", err)
@@ -632,4 +693,10 @@ func fedRandomSuffix() string {
 		b[i] = alphabet[int(b[i])%len(alphabet)]
 	}
 	return string(b)
+}
+
+// SetB2BDeps 注入组织感知解析依赖（wiring 在构造完成后调用；nil 时不过滤）。
+func (s *FederationService) SetB2BDeps(tenantRepo *data.TenantRepo, orgUnitRepo *data.OrgUnitRepo) {
+	s.tenantRepo = tenantRepo
+	s.orgUnitRepo = orgUnitRepo
 }

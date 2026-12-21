@@ -79,6 +79,17 @@ func (s *redactedOrgUnitServiceServer) Get(ctx context.Context, in *GetOrgUnitRe
 	return res, err
 }
 
+// GetByCode is the redacted wrapper for the actual OrgUnitServiceServer.GetByCode method
+// Unary RPC
+func (s *redactedOrgUnitServiceServer) GetByCode(ctx context.Context, in *GetOrgUnitByCodeRequest) (*OrgUnit, error) {
+	res, err := s.srv.GetByCode(ctx, in)
+	if !s.bypass.CheckInternal(ctx) {
+		// Apply redaction to the response
+		redact.Apply(res)
+	}
+	return res, err
+}
+
 // Create is the redacted wrapper for the actual OrgUnitServiceServer.Create method
 // Unary RPC
 func (s *redactedOrgUnitServiceServer) Create(ctx context.Context, in *CreateOrgUnitRequest) (*emptypb.Empty, error) {
@@ -208,6 +219,12 @@ func (x *OrgUnit) Redact() string {
 	// Safe field: UpdatedAt
 
 	// Safe field: DeletedAt
+
+	// Safe field: BrandDisplayName
+
+	// Safe field: BrandPrimaryColor
+
+	// Safe field: IdpFilterJson
 	return x.String()
 }
 
@@ -220,6 +237,18 @@ func (x *ListOrgUnitResponse) Redact() string {
 	// Safe field: Items
 
 	// Safe field: Total
+	return x.String()
+}
+
+// Redact method implementation for GetOrgUnitByCodeRequest
+func (x *GetOrgUnitByCodeRequest) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: TenantId
+
+	// Safe field: Code
 	return x.String()
 }
 

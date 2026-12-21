@@ -24,6 +24,7 @@ const (
 	OrgUnitService_List_FullMethodName        = "/identity.service.v1.OrgUnitService/List"
 	OrgUnitService_Count_FullMethodName       = "/identity.service.v1.OrgUnitService/Count"
 	OrgUnitService_Get_FullMethodName         = "/identity.service.v1.OrgUnitService/Get"
+	OrgUnitService_GetByCode_FullMethodName   = "/identity.service.v1.OrgUnitService/GetByCode"
 	OrgUnitService_Create_FullMethodName      = "/identity.service.v1.OrgUnitService/Create"
 	OrgUnitService_Update_FullMethodName      = "/identity.service.v1.OrgUnitService/Update"
 	OrgUnitService_Delete_FullMethodName      = "/identity.service.v1.OrgUnitService/Delete"
@@ -42,6 +43,8 @@ type OrgUnitServiceClient interface {
 	Count(ctx context.Context, in *v1.PagingRequest, opts ...grpc.CallOption) (*CountOrgUnitResponse, error)
 	// 查询组织单元详情
 	Get(ctx context.Context, in *GetOrgUnitRequest, opts ...grpc.CallOption) (*OrgUnit, error)
+	// 按编码取组织单元（B2B 品牌覆盖/身份源过滤的解析用；租户内唯一）
+	GetByCode(ctx context.Context, in *GetOrgUnitByCodeRequest, opts ...grpc.CallOption) (*OrgUnit, error)
 	// 创建组织单元
 	Create(ctx context.Context, in *CreateOrgUnitRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// 更新组织单元
@@ -84,6 +87,16 @@ func (c *orgUnitServiceClient) Get(ctx context.Context, in *GetOrgUnitRequest, o
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(OrgUnit)
 	err := c.cc.Invoke(ctx, OrgUnitService_Get_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *orgUnitServiceClient) GetByCode(ctx context.Context, in *GetOrgUnitByCodeRequest, opts ...grpc.CallOption) (*OrgUnit, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OrgUnit)
+	err := c.cc.Invoke(ctx, OrgUnitService_GetByCode_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -142,6 +155,8 @@ type OrgUnitServiceServer interface {
 	Count(context.Context, *v1.PagingRequest) (*CountOrgUnitResponse, error)
 	// 查询组织单元详情
 	Get(context.Context, *GetOrgUnitRequest) (*OrgUnit, error)
+	// 按编码取组织单元（B2B 品牌覆盖/身份源过滤的解析用；租户内唯一）
+	GetByCode(context.Context, *GetOrgUnitByCodeRequest) (*OrgUnit, error)
 	// 创建组织单元
 	Create(context.Context, *CreateOrgUnitRequest) (*emptypb.Empty, error)
 	// 更新组织单元
@@ -168,6 +183,9 @@ func (UnimplementedOrgUnitServiceServer) Count(context.Context, *v1.PagingReques
 }
 func (UnimplementedOrgUnitServiceServer) Get(context.Context, *GetOrgUnitRequest) (*OrgUnit, error) {
 	return nil, status.Error(codes.Unimplemented, "method Get not implemented")
+}
+func (UnimplementedOrgUnitServiceServer) GetByCode(context.Context, *GetOrgUnitByCodeRequest) (*OrgUnit, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetByCode not implemented")
 }
 func (UnimplementedOrgUnitServiceServer) Create(context.Context, *CreateOrgUnitRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method Create not implemented")
@@ -252,6 +270,24 @@ func _OrgUnitService_Get_Handler(srv interface{}, ctx context.Context, dec func(
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(OrgUnitServiceServer).Get(ctx, req.(*GetOrgUnitRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _OrgUnitService_GetByCode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetOrgUnitByCodeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OrgUnitServiceServer).GetByCode(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OrgUnitService_GetByCode_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OrgUnitServiceServer).GetByCode(ctx, req.(*GetOrgUnitByCodeRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -346,6 +382,10 @@ var OrgUnitService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Get",
 			Handler:    _OrgUnitService_Get_Handler,
+		},
+		{
+			MethodName: "GetByCode",
+			Handler:    _OrgUnitService_GetByCode_Handler,
 		},
 		{
 			MethodName: "Create",

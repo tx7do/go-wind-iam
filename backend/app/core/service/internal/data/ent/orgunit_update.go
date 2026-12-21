@@ -306,6 +306,66 @@ func (_u *OrgUnitUpdate) ClearCode() *OrgUnitUpdate {
 	return _u
 }
 
+// SetBrandDisplayName sets the "brand_display_name" field.
+func (_u *OrgUnitUpdate) SetBrandDisplayName(v string) *OrgUnitUpdate {
+	_u.mutation.SetBrandDisplayName(v)
+	return _u
+}
+
+// SetNillableBrandDisplayName sets the "brand_display_name" field if the given value is not nil.
+func (_u *OrgUnitUpdate) SetNillableBrandDisplayName(v *string) *OrgUnitUpdate {
+	if v != nil {
+		_u.SetBrandDisplayName(*v)
+	}
+	return _u
+}
+
+// ClearBrandDisplayName clears the value of the "brand_display_name" field.
+func (_u *OrgUnitUpdate) ClearBrandDisplayName() *OrgUnitUpdate {
+	_u.mutation.ClearBrandDisplayName()
+	return _u
+}
+
+// SetBrandPrimaryColor sets the "brand_primary_color" field.
+func (_u *OrgUnitUpdate) SetBrandPrimaryColor(v string) *OrgUnitUpdate {
+	_u.mutation.SetBrandPrimaryColor(v)
+	return _u
+}
+
+// SetNillableBrandPrimaryColor sets the "brand_primary_color" field if the given value is not nil.
+func (_u *OrgUnitUpdate) SetNillableBrandPrimaryColor(v *string) *OrgUnitUpdate {
+	if v != nil {
+		_u.SetBrandPrimaryColor(*v)
+	}
+	return _u
+}
+
+// ClearBrandPrimaryColor clears the value of the "brand_primary_color" field.
+func (_u *OrgUnitUpdate) ClearBrandPrimaryColor() *OrgUnitUpdate {
+	_u.mutation.ClearBrandPrimaryColor()
+	return _u
+}
+
+// SetIdpFilterJSON sets the "idp_filter_json" field.
+func (_u *OrgUnitUpdate) SetIdpFilterJSON(v string) *OrgUnitUpdate {
+	_u.mutation.SetIdpFilterJSON(v)
+	return _u
+}
+
+// SetNillableIdpFilterJSON sets the "idp_filter_json" field if the given value is not nil.
+func (_u *OrgUnitUpdate) SetNillableIdpFilterJSON(v *string) *OrgUnitUpdate {
+	if v != nil {
+		_u.SetIdpFilterJSON(*v)
+	}
+	return _u
+}
+
+// ClearIdpFilterJSON clears the value of the "idp_filter_json" field.
+func (_u *OrgUnitUpdate) ClearIdpFilterJSON() *OrgUnitUpdate {
+	_u.mutation.ClearIdpFilterJSON()
+	return _u
+}
+
 // SetLeaderID sets the "leader_id" field.
 func (_u *OrgUnitUpdate) SetLeaderID(v int64) *OrgUnitUpdate {
 	_u.mutation.ResetLeaderID()
@@ -917,6 +977,24 @@ func (_u *OrgUnitUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.CodeCleared() {
 		_spec.ClearField(orgunit.FieldCode, field.TypeString)
 	}
+	if value, ok := _u.mutation.BrandDisplayName(); ok {
+		_spec.SetField(orgunit.FieldBrandDisplayName, field.TypeString, value)
+	}
+	if _u.mutation.BrandDisplayNameCleared() {
+		_spec.ClearField(orgunit.FieldBrandDisplayName, field.TypeString)
+	}
+	if value, ok := _u.mutation.BrandPrimaryColor(); ok {
+		_spec.SetField(orgunit.FieldBrandPrimaryColor, field.TypeString, value)
+	}
+	if _u.mutation.BrandPrimaryColorCleared() {
+		_spec.ClearField(orgunit.FieldBrandPrimaryColor, field.TypeString)
+	}
+	if value, ok := _u.mutation.IdpFilterJSON(); ok {
+		_spec.SetField(orgunit.FieldIdpFilterJSON, field.TypeString, value)
+	}
+	if _u.mutation.IdpFilterJSONCleared() {
+		_spec.ClearField(orgunit.FieldIdpFilterJSON, field.TypeString)
+	}
 	if value, ok := _u.mutation.LeaderID(); ok {
 		_spec.SetField(orgunit.FieldLeaderID, field.TypeInt64, value)
 	}
@@ -1422,6 +1500,66 @@ func (_u *OrgUnitUpdateOne) SetNillableCode(v *string) *OrgUnitUpdateOne {
 // ClearCode clears the value of the "code" field.
 func (_u *OrgUnitUpdateOne) ClearCode() *OrgUnitUpdateOne {
 	_u.mutation.ClearCode()
+	return _u
+}
+
+// SetBrandDisplayName sets the "brand_display_name" field.
+func (_u *OrgUnitUpdateOne) SetBrandDisplayName(v string) *OrgUnitUpdateOne {
+	_u.mutation.SetBrandDisplayName(v)
+	return _u
+}
+
+// SetNillableBrandDisplayName sets the "brand_display_name" field if the given value is not nil.
+func (_u *OrgUnitUpdateOne) SetNillableBrandDisplayName(v *string) *OrgUnitUpdateOne {
+	if v != nil {
+		_u.SetBrandDisplayName(*v)
+	}
+	return _u
+}
+
+// ClearBrandDisplayName clears the value of the "brand_display_name" field.
+func (_u *OrgUnitUpdateOne) ClearBrandDisplayName() *OrgUnitUpdateOne {
+	_u.mutation.ClearBrandDisplayName()
+	return _u
+}
+
+// SetBrandPrimaryColor sets the "brand_primary_color" field.
+func (_u *OrgUnitUpdateOne) SetBrandPrimaryColor(v string) *OrgUnitUpdateOne {
+	_u.mutation.SetBrandPrimaryColor(v)
+	return _u
+}
+
+// SetNillableBrandPrimaryColor sets the "brand_primary_color" field if the given value is not nil.
+func (_u *OrgUnitUpdateOne) SetNillableBrandPrimaryColor(v *string) *OrgUnitUpdateOne {
+	if v != nil {
+		_u.SetBrandPrimaryColor(*v)
+	}
+	return _u
+}
+
+// ClearBrandPrimaryColor clears the value of the "brand_primary_color" field.
+func (_u *OrgUnitUpdateOne) ClearBrandPrimaryColor() *OrgUnitUpdateOne {
+	_u.mutation.ClearBrandPrimaryColor()
+	return _u
+}
+
+// SetIdpFilterJSON sets the "idp_filter_json" field.
+func (_u *OrgUnitUpdateOne) SetIdpFilterJSON(v string) *OrgUnitUpdateOne {
+	_u.mutation.SetIdpFilterJSON(v)
+	return _u
+}
+
+// SetNillableIdpFilterJSON sets the "idp_filter_json" field if the given value is not nil.
+func (_u *OrgUnitUpdateOne) SetNillableIdpFilterJSON(v *string) *OrgUnitUpdateOne {
+	if v != nil {
+		_u.SetIdpFilterJSON(*v)
+	}
+	return _u
+}
+
+// ClearIdpFilterJSON clears the value of the "idp_filter_json" field.
+func (_u *OrgUnitUpdateOne) ClearIdpFilterJSON() *OrgUnitUpdateOne {
+	_u.mutation.ClearIdpFilterJSON()
 	return _u
 }
 
@@ -2065,6 +2203,24 @@ func (_u *OrgUnitUpdateOne) sqlSave(ctx context.Context) (_node *OrgUnit, err er
 	}
 	if _u.mutation.CodeCleared() {
 		_spec.ClearField(orgunit.FieldCode, field.TypeString)
+	}
+	if value, ok := _u.mutation.BrandDisplayName(); ok {
+		_spec.SetField(orgunit.FieldBrandDisplayName, field.TypeString, value)
+	}
+	if _u.mutation.BrandDisplayNameCleared() {
+		_spec.ClearField(orgunit.FieldBrandDisplayName, field.TypeString)
+	}
+	if value, ok := _u.mutation.BrandPrimaryColor(); ok {
+		_spec.SetField(orgunit.FieldBrandPrimaryColor, field.TypeString, value)
+	}
+	if _u.mutation.BrandPrimaryColorCleared() {
+		_spec.ClearField(orgunit.FieldBrandPrimaryColor, field.TypeString)
+	}
+	if value, ok := _u.mutation.IdpFilterJSON(); ok {
+		_spec.SetField(orgunit.FieldIdpFilterJSON, field.TypeString, value)
+	}
+	if _u.mutation.IdpFilterJSONCleared() {
+		_spec.ClearField(orgunit.FieldIdpFilterJSON, field.TypeString)
 	}
 	if value, ok := _u.mutation.LeaderID(); ok {
 		_spec.SetField(orgunit.FieldLeaderID, field.TypeInt64, value)

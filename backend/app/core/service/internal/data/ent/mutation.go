@@ -40608,6 +40608,9 @@ type OrgUnitMutation struct {
 	_path                  *string
 	name                   *string
 	code                   *string
+	brand_display_name     *string
+	brand_primary_color    *string
+	idp_filter_json        *string
 	leader_id              *int64
 	addleader_id           *int64
 	_type                  *orgunit.Type
@@ -41561,6 +41564,153 @@ func (m *OrgUnitMutation) CodeCleared() bool {
 func (m *OrgUnitMutation) ResetCode() {
 	m.code = nil
 	delete(m.clearedFields, orgunit.FieldCode)
+}
+
+// SetBrandDisplayName sets the "brand_display_name" field.
+func (m *OrgUnitMutation) SetBrandDisplayName(s string) {
+	m.brand_display_name = &s
+}
+
+// BrandDisplayName returns the value of the "brand_display_name" field in the mutation.
+func (m *OrgUnitMutation) BrandDisplayName() (r string, exists bool) {
+	v := m.brand_display_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBrandDisplayName returns the old "brand_display_name" field's value of the OrgUnit entity.
+// If the OrgUnit object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrgUnitMutation) OldBrandDisplayName(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBrandDisplayName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBrandDisplayName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBrandDisplayName: %w", err)
+	}
+	return oldValue.BrandDisplayName, nil
+}
+
+// ClearBrandDisplayName clears the value of the "brand_display_name" field.
+func (m *OrgUnitMutation) ClearBrandDisplayName() {
+	m.brand_display_name = nil
+	m.clearedFields[orgunit.FieldBrandDisplayName] = struct{}{}
+}
+
+// BrandDisplayNameCleared returns if the "brand_display_name" field was cleared in this mutation.
+func (m *OrgUnitMutation) BrandDisplayNameCleared() bool {
+	_, ok := m.clearedFields[orgunit.FieldBrandDisplayName]
+	return ok
+}
+
+// ResetBrandDisplayName resets all changes to the "brand_display_name" field.
+func (m *OrgUnitMutation) ResetBrandDisplayName() {
+	m.brand_display_name = nil
+	delete(m.clearedFields, orgunit.FieldBrandDisplayName)
+}
+
+// SetBrandPrimaryColor sets the "brand_primary_color" field.
+func (m *OrgUnitMutation) SetBrandPrimaryColor(s string) {
+	m.brand_primary_color = &s
+}
+
+// BrandPrimaryColor returns the value of the "brand_primary_color" field in the mutation.
+func (m *OrgUnitMutation) BrandPrimaryColor() (r string, exists bool) {
+	v := m.brand_primary_color
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBrandPrimaryColor returns the old "brand_primary_color" field's value of the OrgUnit entity.
+// If the OrgUnit object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrgUnitMutation) OldBrandPrimaryColor(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBrandPrimaryColor is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBrandPrimaryColor requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBrandPrimaryColor: %w", err)
+	}
+	return oldValue.BrandPrimaryColor, nil
+}
+
+// ClearBrandPrimaryColor clears the value of the "brand_primary_color" field.
+func (m *OrgUnitMutation) ClearBrandPrimaryColor() {
+	m.brand_primary_color = nil
+	m.clearedFields[orgunit.FieldBrandPrimaryColor] = struct{}{}
+}
+
+// BrandPrimaryColorCleared returns if the "brand_primary_color" field was cleared in this mutation.
+func (m *OrgUnitMutation) BrandPrimaryColorCleared() bool {
+	_, ok := m.clearedFields[orgunit.FieldBrandPrimaryColor]
+	return ok
+}
+
+// ResetBrandPrimaryColor resets all changes to the "brand_primary_color" field.
+func (m *OrgUnitMutation) ResetBrandPrimaryColor() {
+	m.brand_primary_color = nil
+	delete(m.clearedFields, orgunit.FieldBrandPrimaryColor)
+}
+
+// SetIdpFilterJSON sets the "idp_filter_json" field.
+func (m *OrgUnitMutation) SetIdpFilterJSON(s string) {
+	m.idp_filter_json = &s
+}
+
+// IdpFilterJSON returns the value of the "idp_filter_json" field in the mutation.
+func (m *OrgUnitMutation) IdpFilterJSON() (r string, exists bool) {
+	v := m.idp_filter_json
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIdpFilterJSON returns the old "idp_filter_json" field's value of the OrgUnit entity.
+// If the OrgUnit object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrgUnitMutation) OldIdpFilterJSON(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIdpFilterJSON is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIdpFilterJSON requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIdpFilterJSON: %w", err)
+	}
+	return oldValue.IdpFilterJSON, nil
+}
+
+// ClearIdpFilterJSON clears the value of the "idp_filter_json" field.
+func (m *OrgUnitMutation) ClearIdpFilterJSON() {
+	m.idp_filter_json = nil
+	m.clearedFields[orgunit.FieldIdpFilterJSON] = struct{}{}
+}
+
+// IdpFilterJSONCleared returns if the "idp_filter_json" field was cleared in this mutation.
+func (m *OrgUnitMutation) IdpFilterJSONCleared() bool {
+	_, ok := m.clearedFields[orgunit.FieldIdpFilterJSON]
+	return ok
+}
+
+// ResetIdpFilterJSON resets all changes to the "idp_filter_json" field.
+func (m *OrgUnitMutation) ResetIdpFilterJSON() {
+	m.idp_filter_json = nil
+	delete(m.clearedFields, orgunit.FieldIdpFilterJSON)
 }
 
 // SetLeaderID sets the "leader_id" field.
@@ -42733,7 +42883,7 @@ func (m *OrgUnitMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *OrgUnitMutation) Fields() []string {
-	fields := make([]string, 0, 34)
+	fields := make([]string, 0, 37)
 	if m.created_at != nil {
 		fields = append(fields, orgunit.FieldCreatedAt)
 	}
@@ -42778,6 +42928,15 @@ func (m *OrgUnitMutation) Fields() []string {
 	}
 	if m.code != nil {
 		fields = append(fields, orgunit.FieldCode)
+	}
+	if m.brand_display_name != nil {
+		fields = append(fields, orgunit.FieldBrandDisplayName)
+	}
+	if m.brand_primary_color != nil {
+		fields = append(fields, orgunit.FieldBrandPrimaryColor)
+	}
+	if m.idp_filter_json != nil {
+		fields = append(fields, orgunit.FieldIdpFilterJSON)
 	}
 	if m.leader_id != nil {
 		fields = append(fields, orgunit.FieldLeaderID)
@@ -42874,6 +43033,12 @@ func (m *OrgUnitMutation) Field(name string) (ent.Value, bool) {
 		return m.Name()
 	case orgunit.FieldCode:
 		return m.Code()
+	case orgunit.FieldBrandDisplayName:
+		return m.BrandDisplayName()
+	case orgunit.FieldBrandPrimaryColor:
+		return m.BrandPrimaryColor()
+	case orgunit.FieldIdpFilterJSON:
+		return m.IdpFilterJSON()
 	case orgunit.FieldLeaderID:
 		return m.LeaderID()
 	case orgunit.FieldType:
@@ -42951,6 +43116,12 @@ func (m *OrgUnitMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldName(ctx)
 	case orgunit.FieldCode:
 		return m.OldCode(ctx)
+	case orgunit.FieldBrandDisplayName:
+		return m.OldBrandDisplayName(ctx)
+	case orgunit.FieldBrandPrimaryColor:
+		return m.OldBrandPrimaryColor(ctx)
+	case orgunit.FieldIdpFilterJSON:
+		return m.OldIdpFilterJSON(ctx)
 	case orgunit.FieldLeaderID:
 		return m.OldLeaderID(ctx)
 	case orgunit.FieldType:
@@ -43102,6 +43273,27 @@ func (m *OrgUnitMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetCode(v)
+		return nil
+	case orgunit.FieldBrandDisplayName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBrandDisplayName(v)
+		return nil
+	case orgunit.FieldBrandPrimaryColor:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBrandPrimaryColor(v)
+		return nil
+	case orgunit.FieldIdpFilterJSON:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIdpFilterJSON(v)
 		return nil
 	case orgunit.FieldLeaderID:
 		v, ok := value.(int64)
@@ -43428,6 +43620,15 @@ func (m *OrgUnitMutation) ClearedFields() []string {
 	if m.FieldCleared(orgunit.FieldCode) {
 		fields = append(fields, orgunit.FieldCode)
 	}
+	if m.FieldCleared(orgunit.FieldBrandDisplayName) {
+		fields = append(fields, orgunit.FieldBrandDisplayName)
+	}
+	if m.FieldCleared(orgunit.FieldBrandPrimaryColor) {
+		fields = append(fields, orgunit.FieldBrandPrimaryColor)
+	}
+	if m.FieldCleared(orgunit.FieldIdpFilterJSON) {
+		fields = append(fields, orgunit.FieldIdpFilterJSON)
+	}
 	if m.FieldCleared(orgunit.FieldLeaderID) {
 		fields = append(fields, orgunit.FieldLeaderID)
 	}
@@ -43535,6 +43736,15 @@ func (m *OrgUnitMutation) ClearField(name string) error {
 	case orgunit.FieldCode:
 		m.ClearCode()
 		return nil
+	case orgunit.FieldBrandDisplayName:
+		m.ClearBrandDisplayName()
+		return nil
+	case orgunit.FieldBrandPrimaryColor:
+		m.ClearBrandPrimaryColor()
+		return nil
+	case orgunit.FieldIdpFilterJSON:
+		m.ClearIdpFilterJSON()
+		return nil
 	case orgunit.FieldLeaderID:
 		m.ClearLeaderID()
 		return nil
@@ -43641,6 +43851,15 @@ func (m *OrgUnitMutation) ResetField(name string) error {
 		return nil
 	case orgunit.FieldCode:
 		m.ResetCode()
+		return nil
+	case orgunit.FieldBrandDisplayName:
+		m.ResetBrandDisplayName()
+		return nil
+	case orgunit.FieldBrandPrimaryColor:
+		m.ResetBrandPrimaryColor()
+		return nil
+	case orgunit.FieldIdpFilterJSON:
+		m.ResetIdpFilterJSON()
 		return nil
 	case orgunit.FieldLeaderID:
 		m.ResetLeaderID()

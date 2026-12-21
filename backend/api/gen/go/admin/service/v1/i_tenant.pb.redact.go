@@ -139,6 +139,8 @@ func (x *GetBrandingRequest) Redact() string {
 	}
 
 	// Safe field: Code
+
+	// Safe field: Org
 	return x.String()
 }
 

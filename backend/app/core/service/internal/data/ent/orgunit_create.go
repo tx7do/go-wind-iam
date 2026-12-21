@@ -224,6 +224,48 @@ func (_c *OrgUnitCreate) SetNillableCode(v *string) *OrgUnitCreate {
 	return _c
 }
 
+// SetBrandDisplayName sets the "brand_display_name" field.
+func (_c *OrgUnitCreate) SetBrandDisplayName(v string) *OrgUnitCreate {
+	_c.mutation.SetBrandDisplayName(v)
+	return _c
+}
+
+// SetNillableBrandDisplayName sets the "brand_display_name" field if the given value is not nil.
+func (_c *OrgUnitCreate) SetNillableBrandDisplayName(v *string) *OrgUnitCreate {
+	if v != nil {
+		_c.SetBrandDisplayName(*v)
+	}
+	return _c
+}
+
+// SetBrandPrimaryColor sets the "brand_primary_color" field.
+func (_c *OrgUnitCreate) SetBrandPrimaryColor(v string) *OrgUnitCreate {
+	_c.mutation.SetBrandPrimaryColor(v)
+	return _c
+}
+
+// SetNillableBrandPrimaryColor sets the "brand_primary_color" field if the given value is not nil.
+func (_c *OrgUnitCreate) SetNillableBrandPrimaryColor(v *string) *OrgUnitCreate {
+	if v != nil {
+		_c.SetBrandPrimaryColor(*v)
+	}
+	return _c
+}
+
+// SetIdpFilterJSON sets the "idp_filter_json" field.
+func (_c *OrgUnitCreate) SetIdpFilterJSON(v string) *OrgUnitCreate {
+	_c.mutation.SetIdpFilterJSON(v)
+	return _c
+}
+
+// SetNillableIdpFilterJSON sets the "idp_filter_json" field if the given value is not nil.
+func (_c *OrgUnitCreate) SetNillableIdpFilterJSON(v *string) *OrgUnitCreate {
+	if v != nil {
+		_c.SetIdpFilterJSON(*v)
+	}
+	return _c
+}
+
 // SetLeaderID sets the "leader_id" field.
 func (_c *OrgUnitCreate) SetLeaderID(v int64) *OrgUnitCreate {
 	_c.mutation.SetLeaderID(v)
@@ -685,6 +727,18 @@ func (_c *OrgUnitCreate) createSpec() (*OrgUnit, *sqlgraph.CreateSpec) {
 		_spec.SetField(orgunit.FieldCode, field.TypeString, value)
 		_node.Code = &value
 	}
+	if value, ok := _c.mutation.BrandDisplayName(); ok {
+		_spec.SetField(orgunit.FieldBrandDisplayName, field.TypeString, value)
+		_node.BrandDisplayName = &value
+	}
+	if value, ok := _c.mutation.BrandPrimaryColor(); ok {
+		_spec.SetField(orgunit.FieldBrandPrimaryColor, field.TypeString, value)
+		_node.BrandPrimaryColor = &value
+	}
+	if value, ok := _c.mutation.IdpFilterJSON(); ok {
+		_spec.SetField(orgunit.FieldIdpFilterJSON, field.TypeString, value)
+		_node.IdpFilterJSON = &value
+	}
 	if value, ok := _c.mutation.LeaderID(); ok {
 		_spec.SetField(orgunit.FieldLeaderID, field.TypeInt64, value)
 		_node.LeaderID = &value
@@ -1089,6 +1143,60 @@ func (u *OrgUnitUpsert) UpdateCode() *OrgUnitUpsert {
 // ClearCode clears the value of the "code" field.
 func (u *OrgUnitUpsert) ClearCode() *OrgUnitUpsert {
 	u.SetNull(orgunit.FieldCode)
+	return u
+}
+
+// SetBrandDisplayName sets the "brand_display_name" field.
+func (u *OrgUnitUpsert) SetBrandDisplayName(v string) *OrgUnitUpsert {
+	u.Set(orgunit.FieldBrandDisplayName, v)
+	return u
+}
+
+// UpdateBrandDisplayName sets the "brand_display_name" field to the value that was provided on create.
+func (u *OrgUnitUpsert) UpdateBrandDisplayName() *OrgUnitUpsert {
+	u.SetExcluded(orgunit.FieldBrandDisplayName)
+	return u
+}
+
+// ClearBrandDisplayName clears the value of the "brand_display_name" field.
+func (u *OrgUnitUpsert) ClearBrandDisplayName() *OrgUnitUpsert {
+	u.SetNull(orgunit.FieldBrandDisplayName)
+	return u
+}
+
+// SetBrandPrimaryColor sets the "brand_primary_color" field.
+func (u *OrgUnitUpsert) SetBrandPrimaryColor(v string) *OrgUnitUpsert {
+	u.Set(orgunit.FieldBrandPrimaryColor, v)
+	return u
+}
+
+// UpdateBrandPrimaryColor sets the "brand_primary_color" field to the value that was provided on create.
+func (u *OrgUnitUpsert) UpdateBrandPrimaryColor() *OrgUnitUpsert {
+	u.SetExcluded(orgunit.FieldBrandPrimaryColor)
+	return u
+}
+
+// ClearBrandPrimaryColor clears the value of the "brand_primary_color" field.
+func (u *OrgUnitUpsert) ClearBrandPrimaryColor() *OrgUnitUpsert {
+	u.SetNull(orgunit.FieldBrandPrimaryColor)
+	return u
+}
+
+// SetIdpFilterJSON sets the "idp_filter_json" field.
+func (u *OrgUnitUpsert) SetIdpFilterJSON(v string) *OrgUnitUpsert {
+	u.Set(orgunit.FieldIdpFilterJSON, v)
+	return u
+}
+
+// UpdateIdpFilterJSON sets the "idp_filter_json" field to the value that was provided on create.
+func (u *OrgUnitUpsert) UpdateIdpFilterJSON() *OrgUnitUpsert {
+	u.SetExcluded(orgunit.FieldIdpFilterJSON)
+	return u
+}
+
+// ClearIdpFilterJSON clears the value of the "idp_filter_json" field.
+func (u *OrgUnitUpsert) ClearIdpFilterJSON() *OrgUnitUpsert {
+	u.SetNull(orgunit.FieldIdpFilterJSON)
 	return u
 }
 
@@ -1796,6 +1904,69 @@ func (u *OrgUnitUpsertOne) UpdateCode() *OrgUnitUpsertOne {
 func (u *OrgUnitUpsertOne) ClearCode() *OrgUnitUpsertOne {
 	return u.Update(func(s *OrgUnitUpsert) {
 		s.ClearCode()
+	})
+}
+
+// SetBrandDisplayName sets the "brand_display_name" field.
+func (u *OrgUnitUpsertOne) SetBrandDisplayName(v string) *OrgUnitUpsertOne {
+	return u.Update(func(s *OrgUnitUpsert) {
+		s.SetBrandDisplayName(v)
+	})
+}
+
+// UpdateBrandDisplayName sets the "brand_display_name" field to the value that was provided on create.
+func (u *OrgUnitUpsertOne) UpdateBrandDisplayName() *OrgUnitUpsertOne {
+	return u.Update(func(s *OrgUnitUpsert) {
+		s.UpdateBrandDisplayName()
+	})
+}
+
+// ClearBrandDisplayName clears the value of the "brand_display_name" field.
+func (u *OrgUnitUpsertOne) ClearBrandDisplayName() *OrgUnitUpsertOne {
+	return u.Update(func(s *OrgUnitUpsert) {
+		s.ClearBrandDisplayName()
+	})
+}
+
+// SetBrandPrimaryColor sets the "brand_primary_color" field.
+func (u *OrgUnitUpsertOne) SetBrandPrimaryColor(v string) *OrgUnitUpsertOne {
+	return u.Update(func(s *OrgUnitUpsert) {
+		s.SetBrandPrimaryColor(v)
+	})
+}
+
+// UpdateBrandPrimaryColor sets the "brand_primary_color" field to the value that was provided on create.
+func (u *OrgUnitUpsertOne) UpdateBrandPrimaryColor() *OrgUnitUpsertOne {
+	return u.Update(func(s *OrgUnitUpsert) {
+		s.UpdateBrandPrimaryColor()
+	})
+}
+
+// ClearBrandPrimaryColor clears the value of the "brand_primary_color" field.
+func (u *OrgUnitUpsertOne) ClearBrandPrimaryColor() *OrgUnitUpsertOne {
+	return u.Update(func(s *OrgUnitUpsert) {
+		s.ClearBrandPrimaryColor()
+	})
+}
+
+// SetIdpFilterJSON sets the "idp_filter_json" field.
+func (u *OrgUnitUpsertOne) SetIdpFilterJSON(v string) *OrgUnitUpsertOne {
+	return u.Update(func(s *OrgUnitUpsert) {
+		s.SetIdpFilterJSON(v)
+	})
+}
+
+// UpdateIdpFilterJSON sets the "idp_filter_json" field to the value that was provided on create.
+func (u *OrgUnitUpsertOne) UpdateIdpFilterJSON() *OrgUnitUpsertOne {
+	return u.Update(func(s *OrgUnitUpsert) {
+		s.UpdateIdpFilterJSON()
+	})
+}
+
+// ClearIdpFilterJSON clears the value of the "idp_filter_json" field.
+func (u *OrgUnitUpsertOne) ClearIdpFilterJSON() *OrgUnitUpsertOne {
+	return u.Update(func(s *OrgUnitUpsert) {
+		s.ClearIdpFilterJSON()
 	})
 }
 
@@ -2730,6 +2901,69 @@ func (u *OrgUnitUpsertBulk) UpdateCode() *OrgUnitUpsertBulk {
 func (u *OrgUnitUpsertBulk) ClearCode() *OrgUnitUpsertBulk {
 	return u.Update(func(s *OrgUnitUpsert) {
 		s.ClearCode()
+	})
+}
+
+// SetBrandDisplayName sets the "brand_display_name" field.
+func (u *OrgUnitUpsertBulk) SetBrandDisplayName(v string) *OrgUnitUpsertBulk {
+	return u.Update(func(s *OrgUnitUpsert) {
+		s.SetBrandDisplayName(v)
+	})
+}
+
+// UpdateBrandDisplayName sets the "brand_display_name" field to the value that was provided on create.
+func (u *OrgUnitUpsertBulk) UpdateBrandDisplayName() *OrgUnitUpsertBulk {
+	return u.Update(func(s *OrgUnitUpsert) {
+		s.UpdateBrandDisplayName()
+	})
+}
+
+// ClearBrandDisplayName clears the value of the "brand_display_name" field.
+func (u *OrgUnitUpsertBulk) ClearBrandDisplayName() *OrgUnitUpsertBulk {
+	return u.Update(func(s *OrgUnitUpsert) {
+		s.ClearBrandDisplayName()
+	})
+}
+
+// SetBrandPrimaryColor sets the "brand_primary_color" field.
+func (u *OrgUnitUpsertBulk) SetBrandPrimaryColor(v string) *OrgUnitUpsertBulk {
+	return u.Update(func(s *OrgUnitUpsert) {
+		s.SetBrandPrimaryColor(v)
+	})
+}
+
+// UpdateBrandPrimaryColor sets the "brand_primary_color" field to the value that was provided on create.
+func (u *OrgUnitUpsertBulk) UpdateBrandPrimaryColor() *OrgUnitUpsertBulk {
+	return u.Update(func(s *OrgUnitUpsert) {
+		s.UpdateBrandPrimaryColor()
+	})
+}
+
+// ClearBrandPrimaryColor clears the value of the "brand_primary_color" field.
+func (u *OrgUnitUpsertBulk) ClearBrandPrimaryColor() *OrgUnitUpsertBulk {
+	return u.Update(func(s *OrgUnitUpsert) {
+		s.ClearBrandPrimaryColor()
+	})
+}
+
+// SetIdpFilterJSON sets the "idp_filter_json" field.
+func (u *OrgUnitUpsertBulk) SetIdpFilterJSON(v string) *OrgUnitUpsertBulk {
+	return u.Update(func(s *OrgUnitUpsert) {
+		s.SetIdpFilterJSON(v)
+	})
+}
+
+// UpdateIdpFilterJSON sets the "idp_filter_json" field to the value that was provided on create.
+func (u *OrgUnitUpsertBulk) UpdateIdpFilterJSON() *OrgUnitUpsertBulk {
+	return u.Update(func(s *OrgUnitUpsert) {
+		s.UpdateIdpFilterJSON()
+	})
+}
+
+// ClearIdpFilterJSON clears the value of the "idp_filter_json" field.
+func (u *OrgUnitUpsertBulk) ClearIdpFilterJSON() *OrgUnitUpsertBulk {
+	return u.Update(func(s *OrgUnitUpsert) {
+		s.ClearIdpFilterJSON()
 	})
 }
 

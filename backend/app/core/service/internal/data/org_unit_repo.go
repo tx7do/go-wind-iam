@@ -194,6 +194,27 @@ func (r *OrgUnitRepo) Get(ctx context.Context, req *identityV1.GetOrgUnitRequest
 	return dto, err
 }
 
+// GetByCode 按租户内编码取组织单元（B2B 品牌覆盖 / 身份源过滤解析用）；
+// 未命中返回 nil（调用方静默回退租户主题）。
+func (r *OrgUnitRepo) GetByCode(ctx context.Context, tenantID int64, code string) (*identityV1.OrgUnit, error) {
+	if tenantID <= 0 || code == "" {
+		return nil, nil
+	}
+	builder := r.entClient.Client().OrgUnit.Query().Where(orgunit.CodeEQ(code))
+	if tenantID > 0 {
+		builder = builder.Where(orgunit.TenantIDEQ(tenantID))
+	}
+	entity, err := builder.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return nil, nil
+		}
+		r.log.Errorf("query org unit by code failed: %s", err.Error())
+		return nil, err
+	}
+	return r.mapper.ToDTO(entity), nil
+}
+
 // ListOrgUnitsByIds 通过多个ID获取组织列表
 func (r *OrgUnitRepo) ListOrgUnitsByIds(ctx context.Context, ids []int64) ([]*identityV1.OrgUnit, error) {
 	if len(ids) == 0 {

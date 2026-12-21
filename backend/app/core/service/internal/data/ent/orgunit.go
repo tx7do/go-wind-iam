@@ -49,6 +49,12 @@ type OrgUnit struct {
 	Name *string `json:"name,omitempty"`
 	// 唯一编码（可用于导入/识别）
 	Code *string `json:"code,omitempty"`
+	// 组织级登录页展示名（B2B 白标，空则回退租户）
+	BrandDisplayName *string `json:"brand_display_name,omitempty"`
+	// 组织级登录页主色（B2B 白标，空则回退租户）
+	BrandPrimaryColor *string `json:"brand_primary_color,omitempty"`
+	// 组织级联邦身份源过滤 JSON 数组（身份源 name 列表；空/缺省=不过滤）
+	IdpFilterJSON *string `json:"idp_filter_json,omitempty"`
 	// 负责人用户ID
 	LeaderID *int64 `json:"leader_id,omitempty"`
 	// 组织类型
@@ -137,7 +143,7 @@ func (*OrgUnit) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullFloat64)
 		case orgunit.FieldID, orgunit.FieldCreatedBy, orgunit.FieldUpdatedBy, orgunit.FieldDeletedBy, orgunit.FieldSortOrder, orgunit.FieldTenantID, orgunit.FieldParentID, orgunit.FieldLeaderID, orgunit.FieldLegalEntityOrgID, orgunit.FieldContactUserID:
 			values[i] = new(sql.NullInt64)
-		case orgunit.FieldStatus, orgunit.FieldRemark, orgunit.FieldDescription, orgunit.FieldPath, orgunit.FieldName, orgunit.FieldCode, orgunit.FieldType, orgunit.FieldExternalID, orgunit.FieldRegistrationNumber, orgunit.FieldTaxID, orgunit.FieldAddress, orgunit.FieldPhone, orgunit.FieldEmail, orgunit.FieldTimezone, orgunit.FieldCountry:
+		case orgunit.FieldStatus, orgunit.FieldRemark, orgunit.FieldDescription, orgunit.FieldPath, orgunit.FieldName, orgunit.FieldCode, orgunit.FieldBrandDisplayName, orgunit.FieldBrandPrimaryColor, orgunit.FieldIdpFilterJSON, orgunit.FieldType, orgunit.FieldExternalID, orgunit.FieldRegistrationNumber, orgunit.FieldTaxID, orgunit.FieldAddress, orgunit.FieldPhone, orgunit.FieldEmail, orgunit.FieldTimezone, orgunit.FieldCountry:
 			values[i] = new(sql.NullString)
 		case orgunit.FieldCreatedAt, orgunit.FieldUpdatedAt, orgunit.FieldDeletedAt, orgunit.FieldStartAt, orgunit.FieldEndAt:
 			values[i] = new(sql.NullTime)
@@ -266,6 +272,27 @@ func (_m *OrgUnit) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Code = new(string)
 				*_m.Code = value.String
+			}
+		case orgunit.FieldBrandDisplayName:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field brand_display_name", values[i])
+			} else if value.Valid {
+				_m.BrandDisplayName = new(string)
+				*_m.BrandDisplayName = value.String
+			}
+		case orgunit.FieldBrandPrimaryColor:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field brand_primary_color", values[i])
+			} else if value.Valid {
+				_m.BrandPrimaryColor = new(string)
+				*_m.BrandPrimaryColor = value.String
+			}
+		case orgunit.FieldIdpFilterJSON:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field idp_filter_json", values[i])
+			} else if value.Valid {
+				_m.IdpFilterJSON = new(string)
+				*_m.IdpFilterJSON = value.String
 			}
 		case orgunit.FieldLeaderID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -520,6 +547,21 @@ func (_m *OrgUnit) String() string {
 	builder.WriteString(", ")
 	if v := _m.Code; v != nil {
 		builder.WriteString("code=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.BrandDisplayName; v != nil {
+		builder.WriteString("brand_display_name=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.BrandPrimaryColor; v != nil {
+		builder.WriteString("brand_primary_color=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.IdpFilterJSON; v != nil {
+		builder.WriteString("idp_filter_json=")
 		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")

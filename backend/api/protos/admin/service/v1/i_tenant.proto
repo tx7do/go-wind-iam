@@ -81,6 +81,10 @@ message GetBrandingRequest {
     (gnostic.openapi.v3.property) = {description: "租户编码"},
     json_name = "code"
   ]; // 租户编码
+  string org = 2 [
+    (gnostic.openapi.v3.property) = {description: "组织编码（B2B 组织级品牌覆盖；可选）"},
+    json_name = "org"
+  ]; // 组织编码
 }
 
 // 查询登录页品牌 - 回应（白标展示字段 + 登录页配置；不含 secret 类敏感配置）

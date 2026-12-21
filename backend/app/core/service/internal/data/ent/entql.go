@@ -849,6 +849,9 @@ var schemaGraph = func() *sqlgraph.Schema {
 			orgunit.FieldPath:               {Type: field.TypeString, Column: orgunit.FieldPath},
 			orgunit.FieldName:               {Type: field.TypeString, Column: orgunit.FieldName},
 			orgunit.FieldCode:               {Type: field.TypeString, Column: orgunit.FieldCode},
+			orgunit.FieldBrandDisplayName:   {Type: field.TypeString, Column: orgunit.FieldBrandDisplayName},
+			orgunit.FieldBrandPrimaryColor:  {Type: field.TypeString, Column: orgunit.FieldBrandPrimaryColor},
+			orgunit.FieldIdpFilterJSON:      {Type: field.TypeString, Column: orgunit.FieldIdpFilterJSON},
 			orgunit.FieldLeaderID:           {Type: field.TypeInt64, Column: orgunit.FieldLeaderID},
 			orgunit.FieldType:               {Type: field.TypeEnum, Column: orgunit.FieldType},
 			orgunit.FieldBusinessScopes:     {Type: field.TypeJSON, Column: orgunit.FieldBusinessScopes},
@@ -5049,6 +5052,21 @@ func (f *OrgUnitFilter) WhereName(p entql.StringP) {
 // WhereCode applies the entql string predicate on the code field.
 func (f *OrgUnitFilter) WhereCode(p entql.StringP) {
 	f.Where(p.Field(orgunit.FieldCode))
+}
+
+// WhereBrandDisplayName applies the entql string predicate on the brand_display_name field.
+func (f *OrgUnitFilter) WhereBrandDisplayName(p entql.StringP) {
+	f.Where(p.Field(orgunit.FieldBrandDisplayName))
+}
+
+// WhereBrandPrimaryColor applies the entql string predicate on the brand_primary_color field.
+func (f *OrgUnitFilter) WhereBrandPrimaryColor(p entql.StringP) {
+	f.Where(p.Field(orgunit.FieldBrandPrimaryColor))
+}
+
+// WhereIdpFilterJSON applies the entql string predicate on the idp_filter_json field.
+func (f *OrgUnitFilter) WhereIdpFilterJSON(p entql.StringP) {
+	f.Where(p.Field(orgunit.FieldIdpFilterJSON))
 }
 
 // WhereLeaderID applies the entql int64 predicate on the leader_id field.

@@ -159,6 +159,15 @@ func (s *OrgUnitService) Get(ctx context.Context, req *identityV1.GetOrgUnitRequ
 	return resp, nil
 }
 
+// GetByCode 按租户内编码取组织单元（B2B 登录页品牌覆盖 / 身份源过滤解析用）；
+// 未命中返回 nil 不报错（调用方静默回退租户主题）。
+func (s *OrgUnitService) GetByCode(ctx context.Context, req *identityV1.GetOrgUnitByCodeRequest) (*identityV1.OrgUnit, error) {
+	if req == nil {
+		return nil, identityV1.ErrorBadRequest("invalid parameter")
+	}
+	return s.orgUnitRepo.GetByCode(ctx, req.GetTenantId(), req.GetCode())
+}
+
 func (s *OrgUnitService) Create(ctx context.Context, req *identityV1.CreateOrgUnitRequest) (*emptypb.Empty, error) {
 	if req.Data == nil {
 		return nil, identityV1.ErrorBadRequest("invalid parameter")

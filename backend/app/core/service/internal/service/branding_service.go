@@ -23,6 +23,9 @@ type BrandingService struct {
 	log *log.Helper
 
 	tenantRepo *data.TenantRepo
+
+	// orgUnitRepo 组织单元仓储（B2B 组织级品牌覆盖；nil 时跳过）。
+	orgUnitRepo *data.OrgUnitRepo
 }
 
 func NewBrandingService(ctx *bootstrap.Context, tenantRepo *data.TenantRepo) *BrandingService {
@@ -35,6 +38,13 @@ func NewBrandingService(ctx *bootstrap.Context, tenantRepo *data.TenantRepo) *Br
 // Resolve 按租户编码解析登录页品牌。
 // 租户不存在或解析失败时返回零值主题（调用方回退默认主题），不阻断登录。
 func (s *BrandingService) Resolve(ctx context.Context, tenantCode string) branding.Theme {
+	return s.ResolveFor(ctx, tenantCode, "")
+}
+
+// ResolveFor 组织感知解析（B2B 白标）：orgCode 非空时在该租户下取组织单元，
+// 组织级品牌字段覆盖租户级（org > tenant > 企业版接缝 > 默认）。
+// 解析失败静默回退租户主题（不阻断登录页渲染）。
+func (s *BrandingService) ResolveFor(ctx context.Context, tenantCode, orgCode string) branding.Theme {
 	ctx = appViewer.NewSystemViewerContext(ctx)
 
 	var theme branding.Theme
@@ -58,6 +68,20 @@ func (s *BrandingService) Resolve(ctx context.Context, tenantCode string) brandi
 		}
 	}
 
+	// 1.5) 组织级覆盖（B2B；org > tenant）
+	if orgCode != "" && s.orgUnitRepo != nil && theme != (branding.Theme{}) {
+		if tenantID := s.tenantIDOf(ctx, tenantCode); tenantID > 0 {
+			if org, oerr := s.orgUnitRepo.GetByCode(ctx, tenantID, orgCode); oerr == nil && org != nil {
+				if v := strings.TrimSpace(org.GetBrandDisplayName()); v != "" {
+					theme.DisplayName = v
+				}
+				if v := strings.TrimSpace(org.GetBrandPrimaryColor()); v != "" {
+					theme.PrimaryColor = v
+				}
+			}
+		}
+	}
+
 	// 2) 企业版接缝覆盖（社区版为 Noop，恒返回零值）
 	if override, err := branding.Resolve(ctx, tenantCode); err == nil {
 		if v := strings.TrimSpace(override.DisplayName); v != "" {
@@ -77,4 +101,19 @@ func (s *BrandingService) Resolve(ctx context.Context, tenantCode string) brandi
 	}
 
 	return theme
+}
+
+// SetOrgUnitRepo 注入组织单元仓储（wiring 在构造完成后调用；nil 时跳过组织覆盖）。
+func (s *BrandingService) SetOrgUnitRepo(r *data.OrgUnitRepo) { s.orgUnitRepo = r }
+
+// tenantIDOf 由租户编码反查租户 ID（失败/未知返回 0）。
+func (s *BrandingService) tenantIDOf(ctx context.Context, tenantCode string) int64 {
+	if tenantCode == "" || s.tenantRepo == nil {
+		return 0
+	}
+	t, err := s.tenantRepo.GetByCode(ctx, tenantCode)
+	if err != nil || t == nil {
+		return 0
+	}
+	return t.GetId()
 }

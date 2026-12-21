@@ -330,6 +330,8 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	}
 	mfaService := service.NewMfaService(ctx, mfaFactorRepo, mfaChallengeCache, authenticator, mfaRateLimiter, userRepo, oidcService, backupCodeRepo, webauthnService, webauthnCredRepo, notificationChannelRepo, verificationCodeCache, userCredentialRepo)
 	federationService := service.NewFederationService(identityProviderRepo, userIdentityRepo, federationStateCache, userRepo, roleRepo, authenticationService, authenticatorOption.GetFederation(), ctx.NewLoggerHelper("federation/service").Logger())
+	// B2B 组织感知（登录页身份源过滤）
+	federationService.SetB2BDeps(tenantRepo, orgUnitRepo)
 	scimProvisionTargetRepo := data.NewScimProvisionTargetRepo(ctx, entClient)
 	scimService := service.NewScimService(scimTokenRepo, scimExternalIDRepo, userRepo, orgUnitRepo, userOrgUnitRepo, scimProvisionTargetRepo, ctx.NewLoggerHelper("scim/service").Logger())
 	// 内置 LDAP/AD 连接器：注册进 directory 接缝，使 ListDirectoryConnectors 可见、
@@ -433,6 +435,8 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		dynamicGroupService, privilegeElevationService, directorySyncService, monitorAlertService, periodicStore)
 
 	brandingService := service.NewBrandingService(ctx, tenantRepo)
+	// B2B 组织级品牌覆盖（ResolveFor；nil 时跳过组织层）
+	brandingService.SetOrgUnitRepo(orgUnitRepo)
 
 	// 对外 SAML IdP：签名私钥复用 OIDC JWT 签名密钥（同一 PEM），证书未配置时
 	// 从该私钥自签派生；应用行 saml_config_json 注册 SP。
@@ -444,7 +448,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		return nil, nil, samlIdpErr
 	}
 	samlIdpService.SetRedis(redisClient)
-	protocolServer := server.NewProtocolServer(ctx, oidcService, brandingService, samlIdpService)
+	protocolServer := server.NewProtocolServer(ctx, oidcService, brandingService, samlIdpService, federationService)
 
 	// RADIUS 服务端（VPN/NAS PAP 接入；authenticator.yaml radius 段，默认关闭）。
 	// 监听失败只记日志不阻断主服务（fail-open 启动）。

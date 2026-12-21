@@ -38,6 +38,21 @@ func (OrgUnit) Fields() []ent.Field {
 			Nillable().
 			Comment("唯一编码（可用于导入/识别）"),
 
+		field.String("brand_display_name").
+			Comment("组织级登录页展示名（B2B 白标，空则回退租户）").
+			Optional().
+			Nillable(),
+
+		field.String("brand_primary_color").
+			Comment("组织级登录页主色（B2B 白标，空则回退租户）").
+			Optional().
+			Nillable(),
+
+		field.String("idp_filter_json").
+			Comment("组织级联邦身份源过滤 JSON 数组（身份源 name 列表；空/缺省=不过滤）").
+			Optional().
+			Nillable(),
+
 		field.Int64("leader_id").
 			Optional().
 			Nillable().

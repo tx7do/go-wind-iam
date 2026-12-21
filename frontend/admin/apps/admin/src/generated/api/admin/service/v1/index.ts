@@ -6979,6 +6979,8 @@ export type identityservicev1_ListOrgUnitResponse = {
 export type identityservicev1_OrgUnit = {
   address?: string;
   attributes: { [key: string]: string } | undefined;
+  brandDisplayName?: string;
+  brandPrimaryColor?: string;
   businessScopes: string[] | undefined;
   children: identityservicev1_OrgUnit[] | undefined;
   code?: string;
@@ -6994,6 +6996,7 @@ export type identityservicev1_OrgUnit = {
   endAt?: wellKnownTimestamp;
   externalId?: string;
   id?: string;
+  idpFilterJson?: string;
   isLegalEntity?: boolean;
   latitude?: number;
   leaderId?: string;
@@ -7035,7 +7038,6 @@ export type identityservicev1_OrgUnit_Type =
 export type identityservicev1_OrgUnit_Status =
   | 'OFF'
   | 'ON';
-// 获取组织单元数据 - 请求
 export type identityservicev1_GetOrgUnitRequest = {
   id?: string;
   viewMask?: wellKnownFieldMask;
@@ -10397,6 +10399,7 @@ export type taskservicev1_ControlTaskRequest_ControlType =
 // 查询登录页品牌 - 请求
 export type GetBrandingRequest = {
   code: string | undefined;
+  org: string | undefined;
 };
 
 // 查询登录页品牌 - 回应（白标展示字段 + 登录页配置；不含 secret 类敏感配置）
@@ -10637,6 +10640,11 @@ export function createTenantServiceClient(
       if (request.code) {
         queryParams.push(
           `code=${encodeURIComponent(request.code.toString())}`,
+        );
+      }
+      if (request.org) {
+        queryParams.push(
+          `org=${encodeURIComponent(request.org.toString())}`,
         );
       }
       let uri = path;

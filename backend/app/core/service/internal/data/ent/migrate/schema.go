@@ -1476,6 +1476,9 @@ var (
 		{Name: "path", Type: field.TypeString, Nullable: true, Size: 512, Comment: "树路径，规范： 根节点: /，非根节点: /1/2/3/（以 / 开头且以 / 结尾）。禁止空字符串（NULL 表示未设置）。"},
 		{Name: "name", Type: field.TypeString, Comment: "名称"},
 		{Name: "code", Type: field.TypeString, Nullable: true, Comment: "唯一编码（可用于导入/识别）"},
+		{Name: "brand_display_name", Type: field.TypeString, Nullable: true, Comment: "组织级登录页展示名（B2B 白标，空则回退租户）"},
+		{Name: "brand_primary_color", Type: field.TypeString, Nullable: true, Comment: "组织级登录页主色（B2B 白标，空则回退租户）"},
+		{Name: "idp_filter_json", Type: field.TypeString, Nullable: true, Comment: "组织级联邦身份源过滤 JSON 数组（身份源 name 列表；空/缺省=不过滤）"},
 		{Name: "leader_id", Type: field.TypeInt64, Nullable: true, Comment: "负责人用户ID"},
 		{Name: "type", Type: field.TypeEnum, Comment: "组织类型", Enums: []string{"COMPANY", "DIVISION", "DEPARTMENT", "TEAM", "PROJECT", "COMMITTEE", "REGION", "OTHER"}, Default: "DEPARTMENT"},
 		{Name: "business_scopes", Type: field.TypeJSON, Nullable: true, Comment: "组织的业务范围/服务条线"},
@@ -1506,7 +1509,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "sys_org_units_sys_org_units_children",
-				Columns:    []*schema.Column{SysOrgUnitsColumns[34]},
+				Columns:    []*schema.Column{SysOrgUnitsColumns[37]},
 				RefColumns: []*schema.Column{SysOrgUnitsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -1520,12 +1523,12 @@ var (
 			{
 				Name:    "uix_org_tenant_parent_name",
 				Unique:  true,
-				Columns: []*schema.Column{SysOrgUnitsColumns[9], SysOrgUnitsColumns[34], SysOrgUnitsColumns[13]},
+				Columns: []*schema.Column{SysOrgUnitsColumns[9], SysOrgUnitsColumns[37], SysOrgUnitsColumns[13]},
 			},
 			{
 				Name:    "uix_org_tenant_parent_path",
 				Unique:  true,
-				Columns: []*schema.Column{SysOrgUnitsColumns[9], SysOrgUnitsColumns[34], SysOrgUnitsColumns[12]},
+				Columns: []*schema.Column{SysOrgUnitsColumns[9], SysOrgUnitsColumns[37], SysOrgUnitsColumns[12]},
 			},
 			{
 				Name:    "idx_org_tenant_path",
@@ -1535,42 +1538,42 @@ var (
 			{
 				Name:    "idx_org_parent_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysOrgUnitsColumns[34]},
+				Columns: []*schema.Column{SysOrgUnitsColumns[37]},
 			},
 			{
 				Name:    "idx_org_leader_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysOrgUnitsColumns[15]},
+				Columns: []*schema.Column{SysOrgUnitsColumns[18]},
 			},
 			{
 				Name:    "idx_org_contact_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysOrgUnitsColumns[32]},
+				Columns: []*schema.Column{SysOrgUnitsColumns[35]},
 			},
 			{
 				Name:    "idx_org_type",
 				Unique:  false,
-				Columns: []*schema.Column{SysOrgUnitsColumns[16]},
+				Columns: []*schema.Column{SysOrgUnitsColumns[19]},
 			},
 			{
 				Name:    "idx_org_external_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysOrgUnitsColumns[18]},
+				Columns: []*schema.Column{SysOrgUnitsColumns[21]},
 			},
 			{
 				Name:    "idx_org_is_legal_entity",
 				Unique:  false,
-				Columns: []*schema.Column{SysOrgUnitsColumns[19]},
+				Columns: []*schema.Column{SysOrgUnitsColumns[22]},
 			},
 			{
 				Name:    "idx_org_start_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysOrgUnitsColumns[30]},
+				Columns: []*schema.Column{SysOrgUnitsColumns[33]},
 			},
 			{
 				Name:    "idx_org_end_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysOrgUnitsColumns[31]},
+				Columns: []*schema.Column{SysOrgUnitsColumns[34]},
 			},
 			{
 				Name:    "uix_org_tenant_code",

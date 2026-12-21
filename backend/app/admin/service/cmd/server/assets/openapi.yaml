@@ -714,6 +714,10 @@ paths:
                   in: query
                   schema:
                     type: string
+                - name: org
+                  in: query
+                  schema:
+                    type: string
             responses:
                 "200":
                     description: OK
@@ -11441,6 +11445,15 @@ components:
                     type: string
                     description: 删除时间
                     format: date-time
+                brandDisplayName:
+                    type: string
+                    description: 组织级登录页展示名（B2B 白标）
+                brandPrimaryColor:
+                    type: string
+                    description: 组织级登录页主色（B2B 白标）
+                idpFilterJson:
+                    type: string
+                    description: 组织级联邦身份源过滤（name JSON 数组；空=不过滤）
             description: 组织单元
         OrgUnitSnapshot:
             type: object

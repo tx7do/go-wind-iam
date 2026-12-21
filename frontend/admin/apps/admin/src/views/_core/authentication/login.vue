@@ -14,7 +14,7 @@ import {
   federationAuthorizeApi,
   fetchBranding,
   fetchCapabilities,
-  listEnabledProvidersApi,
+  listIdentitySourcesApi,
   sendLoginOtpCodeApi,
   ssoAuthorize,
   startMfaChallenge,
@@ -102,16 +102,16 @@ function loadCaptchaScript() {
   s.src = src;
   s.async = true;
   s.defer = true;
-  document.head.appendChild(s);
+  document.head.append(s);
   // widget 容器在 onMounted 后已渲染，这里直接显式渲染
-  s.onload = () => {
+  s.addEventListener('load', () => {
     nextTick(() => renderCaptchaWidget());
-  };
+  });
 }
 
 /** 显式渲染 widget（避免依赖 DOM 扫描时序）。 */
 function renderCaptchaWidget() {
-  const el = document.getElementById('gowind-captcha-box');
+  const el = document.querySelector('#gowind-captcha-box');
   if (!el || captchaWidgetId.value) return;
   const cfg = captchaConfig.value;
   if (!cfg) return;
@@ -154,10 +154,12 @@ const brand = ref<{
 } | null>(null);
 
 onMounted(async () => {
-  // 白标：按租户编码（?tenant=）拉取品牌主题，失败静默回退默认主题
+  // 白标：按租户编码（?tenant=）拉取品牌主题，失败静默回退默认主题；
+  // B2B 组织覆盖：?org= 组织级品牌（org > tenant）
   const tenantCode = (route.query.tenant as string | undefined) ?? '';
+  const orgCode = (route.query.org as string | undefined) ?? '';
   try {
-    const resp = await fetchBranding(tenantCode);
+    const resp = await fetchBranding(tenantCode, orgCode || undefined);
     if (resp) {
       brand.value = {
         displayName: resp.displayName || '',
@@ -195,7 +197,11 @@ onMounted(async () => {
     ssoEnabled.value = false;
   }
   try {
-    federationProviders.value = await listEnabledProvidersApi();
+    // B2B 组织感知身份源（core 协议端点优先，失败回退 admin 全量）
+    federationProviders.value = await listIdentitySourcesApi(
+      tenantCode || undefined,
+      orgCode || undefined,
+    );
   } catch {
     federationProviders.value = [];
   }

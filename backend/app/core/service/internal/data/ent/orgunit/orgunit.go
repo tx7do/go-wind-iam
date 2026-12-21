@@ -45,6 +45,12 @@ const (
 	FieldName = "name"
 	// FieldCode holds the string denoting the code field in the database.
 	FieldCode = "code"
+	// FieldBrandDisplayName holds the string denoting the brand_display_name field in the database.
+	FieldBrandDisplayName = "brand_display_name"
+	// FieldBrandPrimaryColor holds the string denoting the brand_primary_color field in the database.
+	FieldBrandPrimaryColor = "brand_primary_color"
+	// FieldIdpFilterJSON holds the string denoting the idp_filter_json field in the database.
+	FieldIdpFilterJSON = "idp_filter_json"
 	// FieldLeaderID holds the string denoting the leader_id field in the database.
 	FieldLeaderID = "leader_id"
 	// FieldType holds the string denoting the type field in the database.
@@ -117,6 +123,9 @@ var Columns = []string{
 	FieldPath,
 	FieldName,
 	FieldCode,
+	FieldBrandDisplayName,
+	FieldBrandPrimaryColor,
+	FieldIdpFilterJSON,
 	FieldLeaderID,
 	FieldType,
 	FieldBusinessScopes,
@@ -309,6 +318,21 @@ func ByName(opts ...sql.OrderTermOption) OrderOption {
 // ByCode orders the results by the code field.
 func ByCode(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCode, opts...).ToFunc()
+}
+
+// ByBrandDisplayName orders the results by the brand_display_name field.
+func ByBrandDisplayName(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBrandDisplayName, opts...).ToFunc()
+}
+
+// ByBrandPrimaryColor orders the results by the brand_primary_color field.
+func ByBrandPrimaryColor(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBrandPrimaryColor, opts...).ToFunc()
+}
+
+// ByIdpFilterJSON orders the results by the idp_filter_json field.
+func ByIdpFilterJSON(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIdpFilterJSON, opts...).ToFunc()
 }
 
 // ByLeaderID orders the results by the leader_id field.

@@ -59,6 +59,8 @@ func (m *GetBrandingRequest) validate(all bool) error {
 
 	// no validation rules for Code
 
+	// no validation rules for Org
+
 	if len(errors) > 0 {
 		return GetBrandingRequestMultiError(errors)
 	}

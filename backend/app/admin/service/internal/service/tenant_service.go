@@ -30,6 +30,7 @@ type TenantService struct {
 	userCredentialServiceClient authenticationV1.UserCredentialServiceClient
 	tenantServiceClient         identityV1.TenantServiceClient
 	roleServiceClient           permissionV1.RoleServiceClient
+	orgUnitServiceClient        identityV1.OrgUnitServiceClient
 	// captchaCfgFn 登录页人机校验配置现读（authenticator.yaml captcha 段；
 	// nil 视为未启用）。wiring 构造后注入。
 	captchaCfgFn func() captcha.Config
@@ -41,6 +42,7 @@ func NewTenantService(
 	userCredentialServiceClient authenticationV1.UserCredentialServiceClient,
 	tenantServiceClient identityV1.TenantServiceClient,
 	roleServiceClient permissionV1.RoleServiceClient,
+	orgUnitServiceClient identityV1.OrgUnitServiceClient,
 ) *TenantService {
 	svc := &TenantService{
 		log:                         ctx.NewLoggerHelper("tenant/service/admin-service"),
@@ -176,6 +178,21 @@ func (s *TenantService) GetBranding(ctx context.Context, req *adminV1.GetBrandin
 		resp.LogoUrl = tenantDeref(tenant.LogoUrl)
 		resp.PrimaryColor = tenantDeref(tenant.BrandPrimaryColor)
 		resp.LoginDomain = tenantDeref(tenant.BrandLoginDomain)
+
+		// B2B 组织级覆盖（org 编码非空时；组织字段 > 租户字段）
+		if orgCode := req.GetOrg(); orgCode != "" && s.orgUnitServiceClient != nil {
+			if org, oerr := s.orgUnitServiceClient.GetByCode(ctx, &identityV1.GetOrgUnitByCodeRequest{
+				TenantId: tenant.GetId(),
+				Code:     orgCode,
+			}); oerr == nil && org != nil {
+				if v := org.GetBrandDisplayName(); v != "" {
+					resp.DisplayName = v
+				}
+				if v := org.GetBrandPrimaryColor(); v != "" {
+					resp.PrimaryColor = v
+				}
+			}
+		}
 		// 认证流编排：租户 captcha=off 时不下发 widget（与 core 登录链免校验同口径）
 		if authflow.Parse(tenant.GetAuthFlowJson()).CaptchaOff() && resp.Captcha != nil {
 			resp.Captcha.Enabled = false

@@ -30,6 +30,7 @@ const (
 type GetBrandingRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"` // 租户编码
+	Org           string                 `protobuf:"bytes,2,opt,name=org,proto3" json:"org,omitempty"`   // 组织编码
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -67,6 +68,13 @@ func (*GetBrandingRequest) Descriptor() ([]byte, []int) {
 func (x *GetBrandingRequest) GetCode() string {
 	if x != nil {
 		return x.Code
+	}
+	return ""
+}
+
+func (x *GetBrandingRequest) GetOrg() string {
+	if x != nil {
+		return x.Org
 	}
 	return ""
 }
@@ -223,9 +231,10 @@ var File_admin_service_v1_i_tenant_proto protoreflect.FileDescriptor
 
 const file_admin_service_v1_i_tenant_proto_rawDesc = "" +
 	"\n" +
-	"\x1fadmin/service/v1/i_tenant.proto\x12\x10admin.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1epagination/v1/pagination.proto\x1a identity/service/v1/tenant.proto\"<\n" +
+	"\x1fadmin/service/v1/i_tenant.proto\x12\x10admin.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1epagination/v1/pagination.proto\x1a identity/service/v1/tenant.proto\"\x8a\x01\n" +
 	"\x12GetBrandingRequest\x12&\n" +
-	"\x04code\x18\x01 \x01(\tB\x12\xbaG\x0f\x92\x02\f租户编码R\x04code\"\x80\x03\n" +
+	"\x04code\x18\x01 \x01(\tB\x12\xbaG\x0f\x92\x02\f租户编码R\x04code\x12L\n" +
+	"\x03org\x18\x02 \x01(\tB:\xbaG7\x92\x024组织编码（B2B 组织级品牌覆盖；可选）R\x03org\"\x80\x03\n" +
 	"\x10BrandingResponse\x123\n" +
 	"\vtenant_code\x18\x01 \x01(\tB\x12\xbaG\x0f\x92\x02\f租户编码R\n" +
 	"tenantCode\x122\n" +

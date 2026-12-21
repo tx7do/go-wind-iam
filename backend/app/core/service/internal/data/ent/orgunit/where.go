@@ -125,6 +125,21 @@ func Code(v string) predicate.OrgUnit {
 	return predicate.OrgUnit(sql.FieldEQ(FieldCode, v))
 }
 
+// BrandDisplayName applies equality check predicate on the "brand_display_name" field. It's identical to BrandDisplayNameEQ.
+func BrandDisplayName(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldEQ(FieldBrandDisplayName, v))
+}
+
+// BrandPrimaryColor applies equality check predicate on the "brand_primary_color" field. It's identical to BrandPrimaryColorEQ.
+func BrandPrimaryColor(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldEQ(FieldBrandPrimaryColor, v))
+}
+
+// IdpFilterJSON applies equality check predicate on the "idp_filter_json" field. It's identical to IdpFilterJSONEQ.
+func IdpFilterJSON(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldEQ(FieldIdpFilterJSON, v))
+}
+
 // LeaderID applies equality check predicate on the "leader_id" field. It's identical to LeaderIDEQ.
 func LeaderID(v int64) predicate.OrgUnit {
 	return predicate.OrgUnit(sql.FieldEQ(FieldLeaderID, v))
@@ -1018,6 +1033,231 @@ func CodeEqualFold(v string) predicate.OrgUnit {
 // CodeContainsFold applies the ContainsFold predicate on the "code" field.
 func CodeContainsFold(v string) predicate.OrgUnit {
 	return predicate.OrgUnit(sql.FieldContainsFold(FieldCode, v))
+}
+
+// BrandDisplayNameEQ applies the EQ predicate on the "brand_display_name" field.
+func BrandDisplayNameEQ(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldEQ(FieldBrandDisplayName, v))
+}
+
+// BrandDisplayNameNEQ applies the NEQ predicate on the "brand_display_name" field.
+func BrandDisplayNameNEQ(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldNEQ(FieldBrandDisplayName, v))
+}
+
+// BrandDisplayNameIn applies the In predicate on the "brand_display_name" field.
+func BrandDisplayNameIn(vs ...string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldIn(FieldBrandDisplayName, vs...))
+}
+
+// BrandDisplayNameNotIn applies the NotIn predicate on the "brand_display_name" field.
+func BrandDisplayNameNotIn(vs ...string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldNotIn(FieldBrandDisplayName, vs...))
+}
+
+// BrandDisplayNameGT applies the GT predicate on the "brand_display_name" field.
+func BrandDisplayNameGT(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldGT(FieldBrandDisplayName, v))
+}
+
+// BrandDisplayNameGTE applies the GTE predicate on the "brand_display_name" field.
+func BrandDisplayNameGTE(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldGTE(FieldBrandDisplayName, v))
+}
+
+// BrandDisplayNameLT applies the LT predicate on the "brand_display_name" field.
+func BrandDisplayNameLT(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldLT(FieldBrandDisplayName, v))
+}
+
+// BrandDisplayNameLTE applies the LTE predicate on the "brand_display_name" field.
+func BrandDisplayNameLTE(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldLTE(FieldBrandDisplayName, v))
+}
+
+// BrandDisplayNameContains applies the Contains predicate on the "brand_display_name" field.
+func BrandDisplayNameContains(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldContains(FieldBrandDisplayName, v))
+}
+
+// BrandDisplayNameHasPrefix applies the HasPrefix predicate on the "brand_display_name" field.
+func BrandDisplayNameHasPrefix(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldHasPrefix(FieldBrandDisplayName, v))
+}
+
+// BrandDisplayNameHasSuffix applies the HasSuffix predicate on the "brand_display_name" field.
+func BrandDisplayNameHasSuffix(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldHasSuffix(FieldBrandDisplayName, v))
+}
+
+// BrandDisplayNameIsNil applies the IsNil predicate on the "brand_display_name" field.
+func BrandDisplayNameIsNil() predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldIsNull(FieldBrandDisplayName))
+}
+
+// BrandDisplayNameNotNil applies the NotNil predicate on the "brand_display_name" field.
+func BrandDisplayNameNotNil() predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldNotNull(FieldBrandDisplayName))
+}
+
+// BrandDisplayNameEqualFold applies the EqualFold predicate on the "brand_display_name" field.
+func BrandDisplayNameEqualFold(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldEqualFold(FieldBrandDisplayName, v))
+}
+
+// BrandDisplayNameContainsFold applies the ContainsFold predicate on the "brand_display_name" field.
+func BrandDisplayNameContainsFold(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldContainsFold(FieldBrandDisplayName, v))
+}
+
+// BrandPrimaryColorEQ applies the EQ predicate on the "brand_primary_color" field.
+func BrandPrimaryColorEQ(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldEQ(FieldBrandPrimaryColor, v))
+}
+
+// BrandPrimaryColorNEQ applies the NEQ predicate on the "brand_primary_color" field.
+func BrandPrimaryColorNEQ(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldNEQ(FieldBrandPrimaryColor, v))
+}
+
+// BrandPrimaryColorIn applies the In predicate on the "brand_primary_color" field.
+func BrandPrimaryColorIn(vs ...string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldIn(FieldBrandPrimaryColor, vs...))
+}
+
+// BrandPrimaryColorNotIn applies the NotIn predicate on the "brand_primary_color" field.
+func BrandPrimaryColorNotIn(vs ...string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldNotIn(FieldBrandPrimaryColor, vs...))
+}
+
+// BrandPrimaryColorGT applies the GT predicate on the "brand_primary_color" field.
+func BrandPrimaryColorGT(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldGT(FieldBrandPrimaryColor, v))
+}
+
+// BrandPrimaryColorGTE applies the GTE predicate on the "brand_primary_color" field.
+func BrandPrimaryColorGTE(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldGTE(FieldBrandPrimaryColor, v))
+}
+
+// BrandPrimaryColorLT applies the LT predicate on the "brand_primary_color" field.
+func BrandPrimaryColorLT(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldLT(FieldBrandPrimaryColor, v))
+}
+
+// BrandPrimaryColorLTE applies the LTE predicate on the "brand_primary_color" field.
+func BrandPrimaryColorLTE(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldLTE(FieldBrandPrimaryColor, v))
+}
+
+// BrandPrimaryColorContains applies the Contains predicate on the "brand_primary_color" field.
+func BrandPrimaryColorContains(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldContains(FieldBrandPrimaryColor, v))
+}
+
+// BrandPrimaryColorHasPrefix applies the HasPrefix predicate on the "brand_primary_color" field.
+func BrandPrimaryColorHasPrefix(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldHasPrefix(FieldBrandPrimaryColor, v))
+}
+
+// BrandPrimaryColorHasSuffix applies the HasSuffix predicate on the "brand_primary_color" field.
+func BrandPrimaryColorHasSuffix(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldHasSuffix(FieldBrandPrimaryColor, v))
+}
+
+// BrandPrimaryColorIsNil applies the IsNil predicate on the "brand_primary_color" field.
+func BrandPrimaryColorIsNil() predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldIsNull(FieldBrandPrimaryColor))
+}
+
+// BrandPrimaryColorNotNil applies the NotNil predicate on the "brand_primary_color" field.
+func BrandPrimaryColorNotNil() predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldNotNull(FieldBrandPrimaryColor))
+}
+
+// BrandPrimaryColorEqualFold applies the EqualFold predicate on the "brand_primary_color" field.
+func BrandPrimaryColorEqualFold(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldEqualFold(FieldBrandPrimaryColor, v))
+}
+
+// BrandPrimaryColorContainsFold applies the ContainsFold predicate on the "brand_primary_color" field.
+func BrandPrimaryColorContainsFold(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldContainsFold(FieldBrandPrimaryColor, v))
+}
+
+// IdpFilterJSONEQ applies the EQ predicate on the "idp_filter_json" field.
+func IdpFilterJSONEQ(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldEQ(FieldIdpFilterJSON, v))
+}
+
+// IdpFilterJSONNEQ applies the NEQ predicate on the "idp_filter_json" field.
+func IdpFilterJSONNEQ(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldNEQ(FieldIdpFilterJSON, v))
+}
+
+// IdpFilterJSONIn applies the In predicate on the "idp_filter_json" field.
+func IdpFilterJSONIn(vs ...string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldIn(FieldIdpFilterJSON, vs...))
+}
+
+// IdpFilterJSONNotIn applies the NotIn predicate on the "idp_filter_json" field.
+func IdpFilterJSONNotIn(vs ...string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldNotIn(FieldIdpFilterJSON, vs...))
+}
+
+// IdpFilterJSONGT applies the GT predicate on the "idp_filter_json" field.
+func IdpFilterJSONGT(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldGT(FieldIdpFilterJSON, v))
+}
+
+// IdpFilterJSONGTE applies the GTE predicate on the "idp_filter_json" field.
+func IdpFilterJSONGTE(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldGTE(FieldIdpFilterJSON, v))
+}
+
+// IdpFilterJSONLT applies the LT predicate on the "idp_filter_json" field.
+func IdpFilterJSONLT(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldLT(FieldIdpFilterJSON, v))
+}
+
+// IdpFilterJSONLTE applies the LTE predicate on the "idp_filter_json" field.
+func IdpFilterJSONLTE(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldLTE(FieldIdpFilterJSON, v))
+}
+
+// IdpFilterJSONContains applies the Contains predicate on the "idp_filter_json" field.
+func IdpFilterJSONContains(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldContains(FieldIdpFilterJSON, v))
+}
+
+// IdpFilterJSONHasPrefix applies the HasPrefix predicate on the "idp_filter_json" field.
+func IdpFilterJSONHasPrefix(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldHasPrefix(FieldIdpFilterJSON, v))
+}
+
+// IdpFilterJSONHasSuffix applies the HasSuffix predicate on the "idp_filter_json" field.
+func IdpFilterJSONHasSuffix(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldHasSuffix(FieldIdpFilterJSON, v))
+}
+
+// IdpFilterJSONIsNil applies the IsNil predicate on the "idp_filter_json" field.
+func IdpFilterJSONIsNil() predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldIsNull(FieldIdpFilterJSON))
+}
+
+// IdpFilterJSONNotNil applies the NotNil predicate on the "idp_filter_json" field.
+func IdpFilterJSONNotNil() predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldNotNull(FieldIdpFilterJSON))
+}
+
+// IdpFilterJSONEqualFold applies the EqualFold predicate on the "idp_filter_json" field.
+func IdpFilterJSONEqualFold(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldEqualFold(FieldIdpFilterJSON, v))
+}
+
+// IdpFilterJSONContainsFold applies the ContainsFold predicate on the "idp_filter_json" field.
+func IdpFilterJSONContainsFold(v string) predicate.OrgUnit {
+	return predicate.OrgUnit(sql.FieldContainsFold(FieldIdpFilterJSON, v))
 }
 
 // LeaderIDEQ applies the EQ predicate on the "leader_id" field.

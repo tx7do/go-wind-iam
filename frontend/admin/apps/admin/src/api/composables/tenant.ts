@@ -249,6 +249,6 @@ export function tenantAuditStatusToColor(
 // ==============================
 // 登录页品牌（白标主题；公开接口，登录前可读）
 // ==============================
-export async function fetchBranding(code: string) {
-  return apiClient.tenantService.GetBranding({ code });
+export async function fetchBranding(code: string, org?: string) {
+  return apiClient.tenantService.GetBranding({ code, org });
 }

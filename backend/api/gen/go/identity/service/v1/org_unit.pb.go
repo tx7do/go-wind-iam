@@ -187,6 +187,9 @@ type OrgUnit struct {
 	CreatedAt          *timestamppb.Timestamp `protobuf:"bytes,520,opt,name=created_at,json=createdAt,proto3,oneof" json:"created_at,omitempty"`                                                      // 创建时间
 	UpdatedAt          *timestamppb.Timestamp `protobuf:"bytes,521,opt,name=updated_at,json=updatedAt,proto3,oneof" json:"updated_at,omitempty"`                                                      // 更新时间
 	DeletedAt          *timestamppb.Timestamp `protobuf:"bytes,522,opt,name=deleted_at,json=deletedAt,proto3,oneof" json:"deleted_at,omitempty"`                                                      // 删除时间
+	BrandDisplayName   *string                `protobuf:"bytes,523,opt,name=brand_display_name,json=brandDisplayName,proto3,oneof" json:"brand_display_name,omitempty"`                               // 组织级登录页展示名
+	BrandPrimaryColor  *string                `protobuf:"bytes,524,opt,name=brand_primary_color,json=brandPrimaryColor,proto3,oneof" json:"brand_primary_color,omitempty"`                            // 组织级登录页主色
+	IdpFilterJson      *string                `protobuf:"bytes,525,opt,name=idp_filter_json,json=idpFilterJson,proto3,oneof" json:"idp_filter_json,omitempty"`                                        // 组织级联邦身份源过滤
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -501,6 +504,27 @@ func (x *OrgUnit) GetDeletedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *OrgUnit) GetBrandDisplayName() string {
+	if x != nil && x.BrandDisplayName != nil {
+		return *x.BrandDisplayName
+	}
+	return ""
+}
+
+func (x *OrgUnit) GetBrandPrimaryColor() string {
+	if x != nil && x.BrandPrimaryColor != nil {
+		return *x.BrandPrimaryColor
+	}
+	return ""
+}
+
+func (x *OrgUnit) GetIdpFilterJson() string {
+	if x != nil && x.IdpFilterJson != nil {
+		return *x.IdpFilterJson
+	}
+	return ""
+}
+
 // 获取组织单元列表 - 答复
 type ListOrgUnitResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -555,6 +579,58 @@ func (x *ListOrgUnitResponse) GetTotal() int64 {
 }
 
 // 获取组织单元数据 - 请求
+type GetOrgUnitByCodeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TenantId      int64                  `protobuf:"varint,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"` // 租户 ID
+	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`                          // 组织编码
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetOrgUnitByCodeRequest) Reset() {
+	*x = GetOrgUnitByCodeRequest{}
+	mi := &file_identity_service_v1_org_unit_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetOrgUnitByCodeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetOrgUnitByCodeRequest) ProtoMessage() {}
+
+func (x *GetOrgUnitByCodeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_identity_service_v1_org_unit_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetOrgUnitByCodeRequest.ProtoReflect.Descriptor instead.
+func (*GetOrgUnitByCodeRequest) Descriptor() ([]byte, []int) {
+	return file_identity_service_v1_org_unit_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GetOrgUnitByCodeRequest) GetTenantId() int64 {
+	if x != nil {
+		return x.TenantId
+	}
+	return 0
+}
+
+func (x *GetOrgUnitByCodeRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
 type GetOrgUnitRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to QueryBy:
@@ -568,7 +644,7 @@ type GetOrgUnitRequest struct {
 
 func (x *GetOrgUnitRequest) Reset() {
 	*x = GetOrgUnitRequest{}
-	mi := &file_identity_service_v1_org_unit_proto_msgTypes[2]
+	mi := &file_identity_service_v1_org_unit_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -580,7 +656,7 @@ func (x *GetOrgUnitRequest) String() string {
 func (*GetOrgUnitRequest) ProtoMessage() {}
 
 func (x *GetOrgUnitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_org_unit_proto_msgTypes[2]
+	mi := &file_identity_service_v1_org_unit_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -593,7 +669,7 @@ func (x *GetOrgUnitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOrgUnitRequest.ProtoReflect.Descriptor instead.
 func (*GetOrgUnitRequest) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_org_unit_proto_rawDescGZIP(), []int{2}
+	return file_identity_service_v1_org_unit_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *GetOrgUnitRequest) GetQueryBy() isGetOrgUnitRequest_QueryBy {
@@ -639,7 +715,7 @@ type CreateOrgUnitRequest struct {
 
 func (x *CreateOrgUnitRequest) Reset() {
 	*x = CreateOrgUnitRequest{}
-	mi := &file_identity_service_v1_org_unit_proto_msgTypes[3]
+	mi := &file_identity_service_v1_org_unit_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -651,7 +727,7 @@ func (x *CreateOrgUnitRequest) String() string {
 func (*CreateOrgUnitRequest) ProtoMessage() {}
 
 func (x *CreateOrgUnitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_org_unit_proto_msgTypes[3]
+	mi := &file_identity_service_v1_org_unit_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -664,7 +740,7 @@ func (x *CreateOrgUnitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateOrgUnitRequest.ProtoReflect.Descriptor instead.
 func (*CreateOrgUnitRequest) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_org_unit_proto_rawDescGZIP(), []int{3}
+	return file_identity_service_v1_org_unit_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *CreateOrgUnitRequest) GetData() *OrgUnit {
@@ -687,7 +763,7 @@ type UpdateOrgUnitRequest struct {
 
 func (x *UpdateOrgUnitRequest) Reset() {
 	*x = UpdateOrgUnitRequest{}
-	mi := &file_identity_service_v1_org_unit_proto_msgTypes[4]
+	mi := &file_identity_service_v1_org_unit_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -699,7 +775,7 @@ func (x *UpdateOrgUnitRequest) String() string {
 func (*UpdateOrgUnitRequest) ProtoMessage() {}
 
 func (x *UpdateOrgUnitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_org_unit_proto_msgTypes[4]
+	mi := &file_identity_service_v1_org_unit_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -712,7 +788,7 @@ func (x *UpdateOrgUnitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateOrgUnitRequest.ProtoReflect.Descriptor instead.
 func (*UpdateOrgUnitRequest) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_org_unit_proto_rawDescGZIP(), []int{4}
+	return file_identity_service_v1_org_unit_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *UpdateOrgUnitRequest) GetId() int64 {
@@ -756,7 +832,7 @@ type DeleteOrgUnitRequest struct {
 
 func (x *DeleteOrgUnitRequest) Reset() {
 	*x = DeleteOrgUnitRequest{}
-	mi := &file_identity_service_v1_org_unit_proto_msgTypes[5]
+	mi := &file_identity_service_v1_org_unit_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -768,7 +844,7 @@ func (x *DeleteOrgUnitRequest) String() string {
 func (*DeleteOrgUnitRequest) ProtoMessage() {}
 
 func (x *DeleteOrgUnitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_org_unit_proto_msgTypes[5]
+	mi := &file_identity_service_v1_org_unit_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -781,7 +857,7 @@ func (x *DeleteOrgUnitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteOrgUnitRequest.ProtoReflect.Descriptor instead.
 func (*DeleteOrgUnitRequest) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_org_unit_proto_rawDescGZIP(), []int{5}
+	return file_identity_service_v1_org_unit_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *DeleteOrgUnitRequest) GetQueryBy() isDeleteOrgUnitRequest_QueryBy {
@@ -819,7 +895,7 @@ type BatchCreateOrgUnitsRequest struct {
 
 func (x *BatchCreateOrgUnitsRequest) Reset() {
 	*x = BatchCreateOrgUnitsRequest{}
-	mi := &file_identity_service_v1_org_unit_proto_msgTypes[6]
+	mi := &file_identity_service_v1_org_unit_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -831,7 +907,7 @@ func (x *BatchCreateOrgUnitsRequest) String() string {
 func (*BatchCreateOrgUnitsRequest) ProtoMessage() {}
 
 func (x *BatchCreateOrgUnitsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_org_unit_proto_msgTypes[6]
+	mi := &file_identity_service_v1_org_unit_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -844,7 +920,7 @@ func (x *BatchCreateOrgUnitsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchCreateOrgUnitsRequest.ProtoReflect.Descriptor instead.
 func (*BatchCreateOrgUnitsRequest) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_org_unit_proto_rawDescGZIP(), []int{6}
+	return file_identity_service_v1_org_unit_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *BatchCreateOrgUnitsRequest) GetItems() []*OrgUnit {
@@ -863,7 +939,7 @@ type BatchCreateOrgUnitsResponse struct {
 
 func (x *BatchCreateOrgUnitsResponse) Reset() {
 	*x = BatchCreateOrgUnitsResponse{}
-	mi := &file_identity_service_v1_org_unit_proto_msgTypes[7]
+	mi := &file_identity_service_v1_org_unit_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -875,7 +951,7 @@ func (x *BatchCreateOrgUnitsResponse) String() string {
 func (*BatchCreateOrgUnitsResponse) ProtoMessage() {}
 
 func (x *BatchCreateOrgUnitsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_org_unit_proto_msgTypes[7]
+	mi := &file_identity_service_v1_org_unit_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -888,7 +964,7 @@ func (x *BatchCreateOrgUnitsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchCreateOrgUnitsResponse.ProtoReflect.Descriptor instead.
 func (*BatchCreateOrgUnitsResponse) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_org_unit_proto_rawDescGZIP(), []int{7}
+	return file_identity_service_v1_org_unit_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *BatchCreateOrgUnitsResponse) GetCreatedIds() []int64 {
@@ -907,7 +983,7 @@ type CountOrgUnitResponse struct {
 
 func (x *CountOrgUnitResponse) Reset() {
 	*x = CountOrgUnitResponse{}
-	mi := &file_identity_service_v1_org_unit_proto_msgTypes[8]
+	mi := &file_identity_service_v1_org_unit_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -919,7 +995,7 @@ func (x *CountOrgUnitResponse) String() string {
 func (*CountOrgUnitResponse) ProtoMessage() {}
 
 func (x *CountOrgUnitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_service_v1_org_unit_proto_msgTypes[8]
+	mi := &file_identity_service_v1_org_unit_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -932,7 +1008,7 @@ func (x *CountOrgUnitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CountOrgUnitResponse.ProtoReflect.Descriptor instead.
 func (*CountOrgUnitResponse) Descriptor() ([]byte, []int) {
-	return file_identity_service_v1_org_unit_proto_rawDescGZIP(), []int{8}
+	return file_identity_service_v1_org_unit_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *CountOrgUnitResponse) GetCount() int64 {
@@ -946,7 +1022,7 @@ var File_identity_service_v1_org_unit_proto protoreflect.FileDescriptor
 
 const file_identity_service_v1_org_unit_proto_rawDesc = "" +
 	"\n" +
-	"\"identity/service/v1/org_unit.proto\x12\x13identity.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a google/protobuf/field_mask.proto\x1a\x1epagination/v1/pagination.proto\"\xa2\x1c\n" +
+	"\"identity/service/v1/org_unit.proto\x12\x13identity.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a google/protobuf/field_mask.proto\x1a\x1epagination/v1/pagination.proto\"\xac\x1f\n" +
 	"\aOrgUnit\x12)\n" +
 	"\x02id\x18\x01 \x01(\x03B\x14\xbaG\x11\x92\x02\x0e组织单元IDH\x00R\x02id\x88\x01\x01\x121\n" +
 	"\x04name\x18\x02 \x01(\tB\x18\xbaG\x15\x92\x02\x12组织单元名称H\x01R\x04name\x88\x01\x01\x12\xac\x01\n" +
@@ -1001,7 +1077,10 @@ const file_identity_service_v1_org_unit_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\x89\x04 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\"R\tupdatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"deleted_at\x18\x8a\x04 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H#R\tdeletedAt\x88\x01\x01\x1a=\n" +
+	"deleted_at\x18\x8a\x04 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H#R\tdeletedAt\x88\x01\x01\x12e\n" +
+	"\x12brand_display_name\x18\x8b\x04 \x01(\tB1\xbaG.\x92\x02+组织级登录页展示名（B2B 白标）H$R\x10brandDisplayName\x88\x01\x01\x12d\n" +
+	"\x13brand_primary_color\x18\x8c\x04 \x01(\tB.\xbaG+\x92\x02(组织级登录页主色（B2B 白标）H%R\x11brandPrimaryColor\x88\x01\x01\x12x\n" +
+	"\x0fidp_filter_json\x18\x8d\x04 \x01(\tBJ\xbaGG\x92\x02D组织级联邦身份源过滤（name JSON 数组；空=不过滤）H&R\ridpFilterJson\x88\x01\x01\x1a=\n" +
 	"\x0fAttributesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x19\n" +
@@ -1064,10 +1143,16 @@ const file_identity_service_v1_org_unit_proto_rawDesc = "" +
 	"\v_deleted_byB\r\n" +
 	"\v_created_atB\r\n" +
 	"\v_updated_atB\r\n" +
-	"\v_deleted_at\"_\n" +
+	"\v_deleted_atB\x15\n" +
+	"\x13_brand_display_nameB\x16\n" +
+	"\x14_brand_primary_colorB\x12\n" +
+	"\x10_idp_filter_json\"_\n" +
 	"\x13ListOrgUnitResponse\x122\n" +
 	"\x05items\x18\x01 \x03(\v2\x1c.identity.service.v1.OrgUnitR\x05items\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x03R\x05total\"\xc4\x01\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\"J\n" +
+	"\x17GetOrgUnitByCodeRequest\x12\x1b\n" +
+	"\ttenant_id\x18\x01 \x01(\x03R\btenantId\x12\x12\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code\"\xc4\x01\n" +
 	"\x11GetOrgUnitRequest\x12\x1c\n" +
 	"\x02id\x18\x01 \x01(\x03B\n" +
 	"\xbaG\a\x18\x01\x92\x02\x02IDH\x00R\x02id\x12w\n" +
@@ -1096,11 +1181,12 @@ const file_identity_service_v1_org_unit_proto_rawDesc = "" +
 	"\vcreated_ids\x18\x01 \x03(\x03B)\xbaG&\x92\x02#创建成功的组织单元ID列表R\n" +
 	"createdIds\",\n" +
 	"\x14CountOrgUnitResponse\x12\x14\n" +
-	"\x05count\x18\x01 \x01(\x03R\x05count2\xe0\x04\n" +
+	"\x05count\x18\x01 \x01(\x03R\x05count2\xbb\x05\n" +
 	"\x0eOrgUnitService\x12M\n" +
 	"\x04List\x12\x19.pagination.PagingRequest\x1a(.identity.service.v1.ListOrgUnitResponse\"\x00\x12O\n" +
 	"\x05Count\x12\x19.pagination.PagingRequest\x1a).identity.service.v1.CountOrgUnitResponse\"\x00\x12M\n" +
-	"\x03Get\x12&.identity.service.v1.GetOrgUnitRequest\x1a\x1c.identity.service.v1.OrgUnit\"\x00\x12M\n" +
+	"\x03Get\x12&.identity.service.v1.GetOrgUnitRequest\x1a\x1c.identity.service.v1.OrgUnit\"\x00\x12Y\n" +
+	"\tGetByCode\x12,.identity.service.v1.GetOrgUnitByCodeRequest\x1a\x1c.identity.service.v1.OrgUnit\"\x00\x12M\n" +
 	"\x06Create\x12).identity.service.v1.CreateOrgUnitRequest\x1a\x16.google.protobuf.Empty\"\x00\x12M\n" +
 	"\x06Update\x12).identity.service.v1.UpdateOrgUnitRequest\x1a\x16.google.protobuf.Empty\"\x00\x12M\n" +
 	"\x06Delete\x12).identity.service.v1.DeleteOrgUnitRequest\x1a\x16.google.protobuf.Empty\"\x00\x12r\n" +
@@ -1120,57 +1206,60 @@ func file_identity_service_v1_org_unit_proto_rawDescGZIP() []byte {
 }
 
 var file_identity_service_v1_org_unit_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_identity_service_v1_org_unit_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_identity_service_v1_org_unit_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_identity_service_v1_org_unit_proto_goTypes = []any{
 	(OrgUnit_Status)(0),                 // 0: identity.service.v1.OrgUnit.Status
 	(OrgUnit_Type)(0),                   // 1: identity.service.v1.OrgUnit.Type
 	(*OrgUnit)(nil),                     // 2: identity.service.v1.OrgUnit
 	(*ListOrgUnitResponse)(nil),         // 3: identity.service.v1.ListOrgUnitResponse
-	(*GetOrgUnitRequest)(nil),           // 4: identity.service.v1.GetOrgUnitRequest
-	(*CreateOrgUnitRequest)(nil),        // 5: identity.service.v1.CreateOrgUnitRequest
-	(*UpdateOrgUnitRequest)(nil),        // 6: identity.service.v1.UpdateOrgUnitRequest
-	(*DeleteOrgUnitRequest)(nil),        // 7: identity.service.v1.DeleteOrgUnitRequest
-	(*BatchCreateOrgUnitsRequest)(nil),  // 8: identity.service.v1.BatchCreateOrgUnitsRequest
-	(*BatchCreateOrgUnitsResponse)(nil), // 9: identity.service.v1.BatchCreateOrgUnitsResponse
-	(*CountOrgUnitResponse)(nil),        // 10: identity.service.v1.CountOrgUnitResponse
-	nil,                                 // 11: identity.service.v1.OrgUnit.AttributesEntry
-	(*timestamppb.Timestamp)(nil),       // 12: google.protobuf.Timestamp
-	(*fieldmaskpb.FieldMask)(nil),       // 13: google.protobuf.FieldMask
-	(*v1.PagingRequest)(nil),            // 14: pagination.PagingRequest
-	(*emptypb.Empty)(nil),               // 15: google.protobuf.Empty
+	(*GetOrgUnitByCodeRequest)(nil),     // 4: identity.service.v1.GetOrgUnitByCodeRequest
+	(*GetOrgUnitRequest)(nil),           // 5: identity.service.v1.GetOrgUnitRequest
+	(*CreateOrgUnitRequest)(nil),        // 6: identity.service.v1.CreateOrgUnitRequest
+	(*UpdateOrgUnitRequest)(nil),        // 7: identity.service.v1.UpdateOrgUnitRequest
+	(*DeleteOrgUnitRequest)(nil),        // 8: identity.service.v1.DeleteOrgUnitRequest
+	(*BatchCreateOrgUnitsRequest)(nil),  // 9: identity.service.v1.BatchCreateOrgUnitsRequest
+	(*BatchCreateOrgUnitsResponse)(nil), // 10: identity.service.v1.BatchCreateOrgUnitsResponse
+	(*CountOrgUnitResponse)(nil),        // 11: identity.service.v1.CountOrgUnitResponse
+	nil,                                 // 12: identity.service.v1.OrgUnit.AttributesEntry
+	(*timestamppb.Timestamp)(nil),       // 13: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),       // 14: google.protobuf.FieldMask
+	(*v1.PagingRequest)(nil),            // 15: pagination.PagingRequest
+	(*emptypb.Empty)(nil),               // 16: google.protobuf.Empty
 }
 var file_identity_service_v1_org_unit_proto_depIdxs = []int32{
 	1,  // 0: identity.service.v1.OrgUnit.type:type_name -> identity.service.v1.OrgUnit.Type
 	0,  // 1: identity.service.v1.OrgUnit.status:type_name -> identity.service.v1.OrgUnit.Status
-	12, // 2: identity.service.v1.OrgUnit.start_at:type_name -> google.protobuf.Timestamp
-	12, // 3: identity.service.v1.OrgUnit.end_at:type_name -> google.protobuf.Timestamp
-	11, // 4: identity.service.v1.OrgUnit.attributes:type_name -> identity.service.v1.OrgUnit.AttributesEntry
+	13, // 2: identity.service.v1.OrgUnit.start_at:type_name -> google.protobuf.Timestamp
+	13, // 3: identity.service.v1.OrgUnit.end_at:type_name -> google.protobuf.Timestamp
+	12, // 4: identity.service.v1.OrgUnit.attributes:type_name -> identity.service.v1.OrgUnit.AttributesEntry
 	2,  // 5: identity.service.v1.OrgUnit.children:type_name -> identity.service.v1.OrgUnit
-	12, // 6: identity.service.v1.OrgUnit.created_at:type_name -> google.protobuf.Timestamp
-	12, // 7: identity.service.v1.OrgUnit.updated_at:type_name -> google.protobuf.Timestamp
-	12, // 8: identity.service.v1.OrgUnit.deleted_at:type_name -> google.protobuf.Timestamp
+	13, // 6: identity.service.v1.OrgUnit.created_at:type_name -> google.protobuf.Timestamp
+	13, // 7: identity.service.v1.OrgUnit.updated_at:type_name -> google.protobuf.Timestamp
+	13, // 8: identity.service.v1.OrgUnit.deleted_at:type_name -> google.protobuf.Timestamp
 	2,  // 9: identity.service.v1.ListOrgUnitResponse.items:type_name -> identity.service.v1.OrgUnit
-	13, // 10: identity.service.v1.GetOrgUnitRequest.view_mask:type_name -> google.protobuf.FieldMask
+	14, // 10: identity.service.v1.GetOrgUnitRequest.view_mask:type_name -> google.protobuf.FieldMask
 	2,  // 11: identity.service.v1.CreateOrgUnitRequest.data:type_name -> identity.service.v1.OrgUnit
 	2,  // 12: identity.service.v1.UpdateOrgUnitRequest.data:type_name -> identity.service.v1.OrgUnit
-	13, // 13: identity.service.v1.UpdateOrgUnitRequest.update_mask:type_name -> google.protobuf.FieldMask
+	14, // 13: identity.service.v1.UpdateOrgUnitRequest.update_mask:type_name -> google.protobuf.FieldMask
 	2,  // 14: identity.service.v1.BatchCreateOrgUnitsRequest.items:type_name -> identity.service.v1.OrgUnit
-	14, // 15: identity.service.v1.OrgUnitService.List:input_type -> pagination.PagingRequest
-	14, // 16: identity.service.v1.OrgUnitService.Count:input_type -> pagination.PagingRequest
-	4,  // 17: identity.service.v1.OrgUnitService.Get:input_type -> identity.service.v1.GetOrgUnitRequest
-	5,  // 18: identity.service.v1.OrgUnitService.Create:input_type -> identity.service.v1.CreateOrgUnitRequest
-	6,  // 19: identity.service.v1.OrgUnitService.Update:input_type -> identity.service.v1.UpdateOrgUnitRequest
-	7,  // 20: identity.service.v1.OrgUnitService.Delete:input_type -> identity.service.v1.DeleteOrgUnitRequest
-	8,  // 21: identity.service.v1.OrgUnitService.BatchCreate:input_type -> identity.service.v1.BatchCreateOrgUnitsRequest
-	3,  // 22: identity.service.v1.OrgUnitService.List:output_type -> identity.service.v1.ListOrgUnitResponse
-	10, // 23: identity.service.v1.OrgUnitService.Count:output_type -> identity.service.v1.CountOrgUnitResponse
-	2,  // 24: identity.service.v1.OrgUnitService.Get:output_type -> identity.service.v1.OrgUnit
-	15, // 25: identity.service.v1.OrgUnitService.Create:output_type -> google.protobuf.Empty
-	15, // 26: identity.service.v1.OrgUnitService.Update:output_type -> google.protobuf.Empty
-	15, // 27: identity.service.v1.OrgUnitService.Delete:output_type -> google.protobuf.Empty
-	9,  // 28: identity.service.v1.OrgUnitService.BatchCreate:output_type -> identity.service.v1.BatchCreateOrgUnitsResponse
-	22, // [22:29] is the sub-list for method output_type
-	15, // [15:22] is the sub-list for method input_type
+	15, // 15: identity.service.v1.OrgUnitService.List:input_type -> pagination.PagingRequest
+	15, // 16: identity.service.v1.OrgUnitService.Count:input_type -> pagination.PagingRequest
+	5,  // 17: identity.service.v1.OrgUnitService.Get:input_type -> identity.service.v1.GetOrgUnitRequest
+	4,  // 18: identity.service.v1.OrgUnitService.GetByCode:input_type -> identity.service.v1.GetOrgUnitByCodeRequest
+	6,  // 19: identity.service.v1.OrgUnitService.Create:input_type -> identity.service.v1.CreateOrgUnitRequest
+	7,  // 20: identity.service.v1.OrgUnitService.Update:input_type -> identity.service.v1.UpdateOrgUnitRequest
+	8,  // 21: identity.service.v1.OrgUnitService.Delete:input_type -> identity.service.v1.DeleteOrgUnitRequest
+	9,  // 22: identity.service.v1.OrgUnitService.BatchCreate:input_type -> identity.service.v1.BatchCreateOrgUnitsRequest
+	3,  // 23: identity.service.v1.OrgUnitService.List:output_type -> identity.service.v1.ListOrgUnitResponse
+	11, // 24: identity.service.v1.OrgUnitService.Count:output_type -> identity.service.v1.CountOrgUnitResponse
+	2,  // 25: identity.service.v1.OrgUnitService.Get:output_type -> identity.service.v1.OrgUnit
+	2,  // 26: identity.service.v1.OrgUnitService.GetByCode:output_type -> identity.service.v1.OrgUnit
+	16, // 27: identity.service.v1.OrgUnitService.Create:output_type -> google.protobuf.Empty
+	16, // 28: identity.service.v1.OrgUnitService.Update:output_type -> google.protobuf.Empty
+	16, // 29: identity.service.v1.OrgUnitService.Delete:output_type -> google.protobuf.Empty
+	10, // 30: identity.service.v1.OrgUnitService.BatchCreate:output_type -> identity.service.v1.BatchCreateOrgUnitsResponse
+	23, // [23:31] is the sub-list for method output_type
+	15, // [15:23] is the sub-list for method input_type
 	15, // [15:15] is the sub-list for extension type_name
 	15, // [15:15] is the sub-list for extension extendee
 	0,  // [0:15] is the sub-list for field type_name
@@ -1182,11 +1271,11 @@ func file_identity_service_v1_org_unit_proto_init() {
 		return
 	}
 	file_identity_service_v1_org_unit_proto_msgTypes[0].OneofWrappers = []any{}
-	file_identity_service_v1_org_unit_proto_msgTypes[2].OneofWrappers = []any{
+	file_identity_service_v1_org_unit_proto_msgTypes[3].OneofWrappers = []any{
 		(*GetOrgUnitRequest_Id)(nil),
 	}
-	file_identity_service_v1_org_unit_proto_msgTypes[4].OneofWrappers = []any{}
-	file_identity_service_v1_org_unit_proto_msgTypes[5].OneofWrappers = []any{
+	file_identity_service_v1_org_unit_proto_msgTypes[5].OneofWrappers = []any{}
+	file_identity_service_v1_org_unit_proto_msgTypes[6].OneofWrappers = []any{
 		(*DeleteOrgUnitRequest_Id)(nil),
 	}
 	type x struct{}
@@ -1195,7 +1284,7 @@ func file_identity_service_v1_org_unit_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_identity_service_v1_org_unit_proto_rawDesc), len(file_identity_service_v1_org_unit_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   10,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

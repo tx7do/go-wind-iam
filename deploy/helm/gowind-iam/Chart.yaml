@@ -1,0 +1,15 @@
+apiVersion: v2
+name: gowind-iam
+description: GoWind IAM — 统一身份认证中心（OIDC / OAuth2 / SAML / CAS / SCIM）
+type: application
+version: 0.1.0
+appVersion: "latest"
+home: https://github.com/tx7do/go-wind-iam
+keywords:
+  - iam
+  - oidc
+  - sso
+  - saml
+  - scim
+maintainers:
+  - name: tx7do

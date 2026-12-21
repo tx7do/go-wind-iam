@@ -1,0 +1,76 @@
+{{- /* admin Deployment + Service（控制台 BFF :5600；admin 无独立健康端点，探针走 TCP） */ -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "gowind-iam.fullname" . }}-admin
+  labels:
+    {{- include "gowind-iam.labels" . | nindent 4 }}
+    app.kubernetes.io/component: admin
+spec:
+  replicas: {{ .Values.admin.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "gowind-iam.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: admin
+  template:
+    metadata:
+      labels:
+        {{- include "gowind-iam.labels" . | nindent 8 }}
+        app.kubernetes.io/component: admin
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "gowind-iam.serviceAccountName" . }}
+      containers:
+        - name: admin
+          image: "{{ .Values.image.adminRepository }}:{{ include "gowind-iam.imageTag" . }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["-c", "/etc/gowind/configs"]
+          ports:
+            - name: http
+              containerPort: {{ .Values.admin.port }}
+          env:
+            {{- toYaml .Values.admin.extraEnv | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/gowind/configs
+              readOnly: true
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          {{- with .Values.admin.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "gowind-iam.fullname" . }}-admin-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "gowind-iam.fullname" . }}-admin
+  labels:
+    {{- include "gowind-iam.labels" . | nindent 4 }}
+    app.kubernetes.io/component: admin
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: {{ .Values.admin.port }}
+      targetPort: http
+  selector:
+    app.kubernetes.io/name: {{ include "gowind-iam.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: admin

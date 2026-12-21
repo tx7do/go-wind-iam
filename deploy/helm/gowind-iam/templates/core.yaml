@@ -1,0 +1,78 @@
+{{- /* core Deployment + Service（协议端点 :7790，探针走 /healthz /readyz） */ -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "gowind-iam.fullname" . }}-core
+  labels:
+    {{- include "gowind-iam.labels" . | nindent 4 }}
+    app.kubernetes.io/component: core
+spec:
+  replicas: {{ .Values.core.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "gowind-iam.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: core
+  template:
+    metadata:
+      labels:
+        {{- include "gowind-iam.labels" . | nindent 8 }}
+        app.kubernetes.io/component: core
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "gowind-iam.serviceAccountName" . }}
+      containers:
+        - name: core
+          image: "{{ .Values.image.coreRepository }}:{{ include "gowind-iam.imageTag" . }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["-c", "/etc/gowind/configs"]
+          ports:
+            - name: http
+              containerPort: {{ .Values.core.port }}
+          env:
+            {{- toYaml .Values.core.extraEnv | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/gowind/configs
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          {{- with .Values.core.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "gowind-iam.fullname" . }}-core-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "gowind-iam.fullname" . }}-core
+  labels:
+    {{- include "gowind-iam.labels" . | nindent 4 }}
+    app.kubernetes.io/component: core
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: {{ .Values.core.port }}
+      targetPort: http
+  selector:
+    app.kubernetes.io/name: {{ include "gowind-iam.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: core

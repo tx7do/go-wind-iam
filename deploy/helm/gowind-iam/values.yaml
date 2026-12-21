@@ -1,0 +1,83 @@
+# GoWind IAM Helm 默认值。
+#
+# 依赖形态：PostgreSQL 与 Redis 一律走**外部实例**（本 Chart 不捆绑数据库——
+# 单机体验用仓库根的 docker-compose.libs.yaml；生产由 DBA/K8s 运营提供）。
+
+## ── 全局 ──
+fullnameOverride: ""
+nameOverride: ""
+
+image:
+  registry: ghcr.io
+  # 镜像构建：仓库根 Makefile / 各服务 cmd/server，产物名建议 gowind-iam-core / gowind-iam-admin
+  coreRepository: ghcr.io/tx7do/go-wind-iam-core
+  adminRepository: ghcr.io/tx7do/go-wind-iam-admin
+  tag: ""            # 空 = .Chart.AppVersion
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+serviceAccount:
+  create: true
+  name: ""
+
+## ── core（协议端点 + 身份领域核心，:7790）──
+core:
+  replicaCount: 2
+  port: 7790
+  resources: {}
+  #   requests: {cpu: 100m, memory: 128Mi}
+  #   limits: {cpu: "1", memory: 512Mi}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  extraEnv: []
+  #   - name: IAM_COOKIE_SECURE
+  #     value: "true"
+
+## ── admin（控制台 BFF，:5600）──
+admin:
+  replicaCount: 1
+  port: 5600
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  extraEnv: []
+
+## ── 外部 PostgreSQL ──
+database:
+  host: postgres
+  port: 5432
+  username: postgres
+  password: ""       # 生产请经 --set-file / secret 管理注入
+  name: gw_iam
+  maxOpenConnections: 25
+
+## ── 外部 Redis（会话/风控信号/asynq 队列共用）──
+redis:
+  addr: redis:6379
+  password: ""
+  # asynq 使用独立 DB 编号
+  asynqDB: 1
+
+## ── 协议面 ──
+protocol:
+  # 对外 issuer（浏览器可达的协议基地址；影响 discovery 全部端点 URL）
+  issuer: http://localhost:7790
+  # 签名私钥 PEM 挂载路径（空=内置开发密钥，生产必须换）
+  signingKeyFile: ""
+  # 密钥经已有 Secret 挂载：secret 名与其中 PEM 键名
+  signingKeyExistingSecret: ""
+  signingKeyExistingSecretKey: ""
+
+## ── 访问入口 ──
+ingress:
+  enabled: false
+  className: ""
+  # 协议端点域名（issuer 应与其一致）
+  coreHost: auth.example.com
+  # 控制台 API 域名
+  adminHost: iam-admin.example.com
+  tls: []
+  #   - secretName: gowind-iam-tls
+  #     hosts: [auth.example.com, iam-admin.example.com]

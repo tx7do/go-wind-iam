@@ -27,16 +27,33 @@ export function clearMfaEnrollmentPending() {
   sessionStorage.removeItem('iam-mfa-enroll-required');
 }
 
+/** 强制改密引导标志（登录响应 must_change_password → 登录成功回写）。 */
+export function isMustChangePasswordPending(): boolean {
+  return sessionStorage.getItem('iam-must-change-password') === '1';
+}
+
+export function clearMustChangePasswordPending() {
+  sessionStorage.removeItem('iam-must-change-password');
+}
+
+const ENROLLMENT_ALLOW = ['/user-profile', '/auth/logout', '/auth/login'];
+
 function setupMfaEnrollmentGuard(router: Router) {
   router.beforeEach((to) => {
-    if (!isMfaEnrollmentPending()) {
-      return true;
+    // 强制改密优先级最高：改密是账号安全底线（管理员重置后必须先改）
+    if (isMustChangePasswordPending()) {
+      if (ENROLLMENT_ALLOW.some((p) => to.path.startsWith(p))) {
+        return true;
+      }
+      return { path: '/user-profile', query: { mustChangePassword: '1' } };
     }
-    const allow = ['/user-profile', '/auth/logout', '/auth/login'];
-    if (allow.some((p) => to.path.startsWith(p))) {
-      return true;
+    if (isMfaEnrollmentPending()) {
+      if (ENROLLMENT_ALLOW.some((p) => to.path.startsWith(p))) {
+        return true;
+      }
+      return { path: '/user-profile', query: { mfaEnroll: '1' } };
     }
-    return { path: '/user-profile', query: { mfaEnroll: '1' } };
+    return true;
   });
 }
 

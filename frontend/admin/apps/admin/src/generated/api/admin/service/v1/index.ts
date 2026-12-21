@@ -1678,6 +1678,9 @@ export type authenticationservicev1_LoginResponse = {
   mfa_operation_id?: string;
   // 令牌绑定到的 mTLS 证书指纹（未绑定时为空）。
   mtls_x5t_s256?: string;
+  // 强制改密标志：管理员重置/创建（初始密码）后置 true——前端应引导至改密页
+  // 完成修改（本人改密成功后清除并全端下线）。
+  must_change_password?: boolean;
   refresh_expires_in?: string;
   refresh_token?: string;
   scope?: string;
@@ -10755,6 +10758,9 @@ export type identityservicev1_User = {
   lastLoginIp?: string;
   lockedUntil?: wellKnownTimestamp;
   mobile?: string;
+  // 强制改密标志：管理员重置/初始密码后置 true，登录响应透出引导；
+  // 用户本人完成改密后清除。
+  mustChangePassword?: boolean;
   nickname?: string;
   orgUnitId?: string;
   orgUnitIds: string[] | undefined;

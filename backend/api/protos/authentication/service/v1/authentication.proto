@@ -627,6 +627,15 @@ message LoginResponse {
       description: "是否需要注册 MFA 因子（强制策略命中且未绑定）"
     }
   ]; // 是否需要注册 MFA 因子
+
+  // 强制改密标志：管理员重置/创建（初始密码）后置 true——前端应引导至改密页
+  // 完成修改（本人改密成功后清除并全端下线）。
+  optional bool must_change_password = 14 [
+    json_name = "must_change_password",
+    (gnostic.openapi.v3.property) = {
+      description: "是否需要强制修改密码"
+    }
+  ]; // 是否需要强制修改密码
   optional string device_token = 12 [
     json_name = "device_token",
     (gnostic.openapi.v3.property) = {

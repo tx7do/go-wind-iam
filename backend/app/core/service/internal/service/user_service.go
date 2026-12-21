@@ -24,6 +24,7 @@ import (
 	appViewer "go-wind-iam/pkg/entgo/viewer"
 	"go-wind-iam/pkg/hook"
 	"go-wind-iam/pkg/metadata"
+	"go-wind-iam/pkg/middleware/auth"
 )
 
 type UserService struct {
@@ -475,12 +476,17 @@ func (s *UserService) Create(ctx context.Context, req *identityV1.CreateUserRequ
 		return nil, err
 	}
 
+	// 强制改密语义：创建用户即初始密码（显式给定或默认密码），首次登录必须改密。
+	mustChangePassword := true
 	if len(req.GetPassword()) == 0 {
 		// 如果没有设置密码，则设置为默认密码。
 		req.Password = trans.Ptr(constants.DefaultUserPassword)
 	}
 
 	if len(req.GetPassword()) > 0 {
+		if err = s.userRepo.SetMustChangePassword(ctx, user.GetId(), mustChangePassword); err != nil {
+			s.log.Errorf("set must_change_password for new user [%d] failed: %s", user.GetId(), err.Error())
+		}
 		if err = s.userCredentialRepo.Create(ctx, &authenticationV1.CreateUserCredentialRequest{
 			Data: &authenticationV1.UserCredential{
 				UserId:   user.Id,
@@ -609,6 +615,10 @@ func (s *UserService) Update(ctx context.Context, req *identityV1.UpdateUserRequ
 			NewCredential: req.GetPassword(),
 		}); err != nil {
 			return nil, err
+		}
+		// 管理员重置密码：置强制改密标志，目标用户下次登录必须完成改密。
+		if err := s.userRepo.SetMustChangePassword(ctx, req.Data.GetId(), true); err != nil {
+			s.log.Errorf("set must_change_password for user [%d] failed: %s", req.Data.GetId(), err.Error())
 		}
 		// 审计#3-3:更新时改了密码同样全端下线（fail-open）
 		s.revokeAllForUser(ctx, req.Data.GetTenantId(), req.Data.GetId())
@@ -749,6 +759,17 @@ func (s *UserService) EditUserPassword(ctx context.Context, req *identityV1.Edit
 	}); err != nil {
 		s.log.Errorf("reset user password err: %v", err)
 		return nil, err
+	}
+
+	// 强制改密标志：本人（已认证会话内自助改密）清除；管理员改他人置 true。
+	if op, oerr := auth.FromContext(ctx); oerr == nil && op != nil && op.GetUserId() == req.GetUserId() {
+		if cerr := s.userRepo.SetMustChangePassword(ctx, req.GetUserId(), false); cerr != nil {
+			s.log.Errorf("clear must_change_password for user [%d] failed: %s", req.GetUserId(), cerr.Error())
+		}
+	} else {
+		if serr := s.userRepo.SetMustChangePassword(ctx, req.GetUserId(), true); serr != nil {
+			s.log.Errorf("set must_change_password for user [%d] failed: %s", req.GetUserId(), serr.Error())
+		}
 	}
 
 	// 审计#3-3:改密即全端下线（与找回密码同语义;fail-open）

@@ -325,6 +325,14 @@ export const useAuthStore = defineStore('auth', () => {
         sessionStorage.removeItem('iam-mfa-enroll-required');
       }
 
+      // 强制改密引导：管理员重置/初始密码 → sessionStorage 标志,
+      // 路由守卫重定向到个人中心改密卡（本人改密成功即清除;后端同时全端下线）
+      if ((resp as any)?.must_change_password) {
+        sessionStorage.setItem('iam-must-change-password', '1');
+      } else {
+        sessionStorage.removeItem('iam-must-change-password');
+      }
+
       // 登录成功：服务端按 remember_device 签发信任设备令牌时落盘（30 天），
       // 下次登录在 device_token 里带上即可跳过 MFA 挑战。
       const trustedToken = (resp as any)?.device_token;

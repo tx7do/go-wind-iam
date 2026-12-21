@@ -10,8 +10,10 @@ import type {
   authenticationservicev1_GetMFAStatusResponse,
 } from '#/generated/api/admin/service/v1';
 
-import { computed, onMounted, ref } from 'vue';
-import { clearMfaEnrollmentPending } from '#/router/guard';
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useRouter } from 'vue-router';
+
+import { useUserStore } from '@vben/stores';
 
 import { Card, Input, message, Tag } from 'ant-design-vue';
 
@@ -21,6 +23,11 @@ import {
   getMfaStatus,
   startMfaEnroll,
 } from '#/api/composables/mfa';
+import {
+  clearMfaEnrollmentPending,
+  clearMustChangePasswordPending,
+  isMustChangePasswordPending,
+} from '#/router/guard';
 
 const status = ref<authenticationservicev1_GetMFAStatusResponse>();
 const loading = ref(false);
@@ -43,6 +50,44 @@ const smsSending = ref(false);
 const disableCode = ref('');
 const disablePassword = ref('');
 const disableTarget = ref<authenticationservicev1_EnrolledMethod>();
+
+// ── 强制改密卡（登录响应 must_change_password=true 时路由守卫引导至此）──
+const mustChange = isMustChangePasswordPending();
+const pwdForm = reactive({ confirm: '', newPassword: '' });
+const pwdSubmitting = ref(false);
+const router = useRouter();
+const userStore = useUserStore();
+
+/** 本人改密：成功后清标志（后端同时全端下线,重新登录即为干净会话）。 */
+async function submitChangePassword() {
+  if (!pwdForm.newPassword || pwdForm.newPassword.length < 8) {
+    message.warning('新密码至少 8 位');
+    return;
+  }
+  if (pwdForm.newPassword !== pwdForm.confirm) {
+    message.warning('两次输入的密码不一致');
+    return;
+  }
+  const uid = userStore.userInfo?.userId ?? userStore.userInfo?.id;
+  if (!uid) {
+    message.error('无法识别当前用户');
+    return;
+  }
+  pwdSubmitting.value = true;
+  try {
+    await editUserPassword({
+      newPassword: pwdForm.newPassword,
+      userId: uid as any,
+    });
+    clearMustChangePasswordPending();
+    message.success('密码已修改，请使用新密码重新登录');
+    await router.replace('/auth/logout');
+  } catch (error: any) {
+    message.error(error?.message || '修改失败');
+  } finally {
+    pwdSubmitting.value = false;
+  }
+}
 
 /** 是否已绑定 SMS 因子（从已启用因子列表判定）。 */
 const smsEnabled = computed(() =>
@@ -195,6 +240,34 @@ onMounted(refresh);
 
 <template>
   <div class="flex flex-col gap-4">
+    <Card v-if="mustChange" title="修改密码（首次登录 / 密码已由管理员重置）">
+      <p class="text-muted-foreground mb-3 text-sm">
+        安全策略要求：完成密码修改后才能使用控制台其他功能。
+      </p>
+      <div class="mb-3 max-w-sm">
+        <Input.Password
+          v-model:value="pwdForm.newPassword"
+          :maxlength="72"
+          placeholder="新密码（至少 8 位）"
+        />
+        <Input.Password
+          v-model:value="pwdForm.confirm"
+          class="mt-2"
+          :maxlength="72"
+          placeholder="确认新密码"
+          @press-enter="submitChangePassword"
+        />
+        <a-button
+          :loading="pwdSubmitting"
+          class="mt-3"
+          type="primary"
+          @click="submitChangePassword"
+        >
+          修改并重新登录
+        </a-button>
+      </div>
+    </Card>
+
     <Card :loading="loading" title="两步验证（TOTP）">
       <template #extra>
         <Tag v-if="status?.enabled" color="green">已启用</Tag>

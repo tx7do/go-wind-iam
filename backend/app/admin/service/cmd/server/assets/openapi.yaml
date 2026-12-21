@@ -10465,6 +10465,9 @@ components:
                 mfa_enrollment_required:
                     type: boolean
                     description: 是否需要注册 MFA 因子（强制策略命中且未绑定）
+                must_change_password:
+                    type: boolean
+                    description: 是否需要强制修改密码
                 device_token:
                     type: string
                     description: 信任设备令牌
@@ -13555,6 +13558,9 @@ components:
                     type: string
                     description: 删除时间
                     format: date-time
+                mustChangePassword:
+                    type: boolean
+                    description: 是否需要强制修改密码
             description: 用户
         UserExistsResponse:
             type: object

@@ -42,6 +42,7 @@ type UserRepo interface {
 	Get(ctx context.Context, req *identityV1.GetUserRequest) (*identityV1.User, error)
 
 	Create(ctx context.Context, req *identityV1.CreateUserRequest) (*identityV1.User, error)
+	SetMustChangePassword(ctx context.Context, userID int64, required bool) error
 	CreateWithTx(ctx context.Context, tx *ent.Tx, data *identityV1.User) (*identityV1.User, error)
 
 	Update(ctx context.Context, req *identityV1.UpdateUserRequest) error
@@ -603,6 +604,7 @@ func (r *userRepo) Update(ctx context.Context, req *identityV1.UpdateUserRequest
 		func(dto *identityV1.User) {
 			builder.
 				SetNillableNickname(req.Data.Nickname).
+				SetNillableMustChangePassword(req.Data.MustChangePassword).
 				SetNillableRealname(req.Data.Realname).
 				SetNillableAvatar(req.Data.Avatar).
 				SetNillableEmail(req.Data.Email).
@@ -1077,4 +1079,11 @@ func (r *userRepo) ListUserIDsByPositionIDs(ctx context.Context, positionIDs []i
 
 func (r *userRepo) ListUserIDsByRoleIDs(ctx context.Context, roleIDs []int64, excludeExpired bool) ([]int64, error) {
 	return r.userRoleRepo.ListUserIDsByRoleIDs(ctx, roleIDs, excludeExpired)
+}
+
+// SetMustChangePassword 置/清强制改密标志（管理员重置置 true，本人改密清除）。
+func (r *userRepo) SetMustChangePassword(ctx context.Context, userID int64, required bool) error {
+	return r.entClient.Client().User.UpdateOneID(userID).
+		SetMustChangePassword(required).
+		Exec(ctx)
 }

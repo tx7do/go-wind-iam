@@ -889,6 +889,8 @@ func (x *LoginResponse) Redact() string {
 
 	// Safe field: MfaEnrollmentRequired
 
+	// Safe field: MustChangePassword
+
 	// Safe field: DeviceToken
 
 	// Safe field: DpopJkt

@@ -211,6 +211,11 @@ func (s *AuthenticationService) ResetPasswordByCode(ctx context.Context, req *au
 		return nil, authenticationV1.ErrorInternalServerError("reset password failed")
 	}
 
+	// 自助找回（邮箱验证码已验证身份）：清除强制改密标志。
+	if err = s.userRepo.SetMustChangePassword(ctx, user.GetId(), false); err != nil {
+		s.log.Errorf("clear must_change_password for user [%d] failed: %s", user.GetId(), err.Error())
+	}
+
 	// 全端下线：吊销该用户全部会话（OIDC 授权码流程的 refresh token 随会话一并吊销）
 	if s.oidcService != nil {
 		s.oidcService.RevokeAllSessions(ctx, user.GetTenantId(), user.GetId(), "")

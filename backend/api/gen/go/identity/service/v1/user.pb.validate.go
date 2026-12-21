@@ -325,6 +325,10 @@ func (m *User) validate(all bool) error {
 
 	}
 
+	if m.MustChangePassword != nil {
+		// no validation rules for MustChangePassword
+	}
+
 	if len(errors) > 0 {
 		return UserMultiError(errors)
 	}

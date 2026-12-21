@@ -62,6 +62,8 @@ const (
 	FieldStatus = "status"
 	// FieldExtraAttributes holds the string denoting the extra_attributes field in the database.
 	FieldExtraAttributes = "extra_attributes"
+	// FieldMustChangePassword holds the string denoting the must_change_password field in the database.
+	FieldMustChangePassword = "must_change_password"
 	// Table holds the table name of the user in the database.
 	Table = "sys_users"
 )
@@ -93,6 +95,7 @@ var Columns = []string{
 	FieldLockedUntil,
 	FieldStatus,
 	FieldExtraAttributes,
+	FieldMustChangePassword,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -134,6 +137,8 @@ var (
 	DefaultRegion string
 	// DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	DescriptionValidator func(string) error
+	// DefaultMustChangePassword holds the default value on creation for the "must_change_password" field.
+	DefaultMustChangePassword bool
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
 	IDValidator func(int64) error
 )
@@ -321,4 +326,9 @@ func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 // ByExtraAttributes orders the results by the extra_attributes field.
 func ByExtraAttributes(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldExtraAttributes, opts...).ToFunc()
+}
+
+// ByMustChangePassword orders the results by the must_change_password field.
+func ByMustChangePassword(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMustChangePassword, opts...).ToFunc()
 }

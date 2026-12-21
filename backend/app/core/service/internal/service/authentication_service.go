@@ -868,6 +868,7 @@ func (s *AuthenticationService) issueTokensForUserWithDevice(
 		DpopJkt:               tokenPayload.DpopJkt,
 		MtlsX5TS256:           tokenPayload.MtlsX5TS256,
 		MfaEnrollmentRequired: trans.Ptr(enrollmentRequired),
+		MustChangePassword:    trans.Ptr(user.GetMustChangePassword()),
 	}, nil
 }
 

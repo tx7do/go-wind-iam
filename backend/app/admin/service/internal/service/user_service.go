@@ -22,6 +22,7 @@ import (
 	"go-wind-iam/pkg/masking"
 	"go-wind-iam/pkg/middleware/auth"
 	"go-wind-iam/pkg/utils"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
 )
 
 type UserService struct {
@@ -434,6 +435,30 @@ func (s *UserService) EditUserPassword(ctx context.Context, req *identityV1.Edit
 	}); err != nil {
 		s.log.Errorf("reset user password err: %v", err)
 		return nil, err
+	}
+
+	// 强制改密标志：操作者==本人（已认证会话内自助改密）清除；管理员改他人置
+	// true（重置的密码对目标用户是"初始密码"，下次登录必须完成改密）。
+	operator, oerr := auth.FromContext(ctx)
+	s.log.Infof("edit password operator probe: err=%v operatorNil=%v uid=%d target=%d",
+		oerr, operator == nil, func() int64 {
+			if operator != nil {
+				return operator.GetUserId()
+			}
+			return -1
+		}(), req.GetUserId())
+	if oerr == nil && operator != nil {
+		isSelf := operator.GetUserId() == req.GetUserId()
+		if _, uerr := s.userServiceClient.Update(ctx, &identityV1.UpdateUserRequest{
+			Id:   req.GetUserId(),
+			Data: &identityV1.User{MustChangePassword: trans.Ptr(!isSelf)},
+			UpdateMask: &fieldmaskpb.FieldMask{
+				Paths: []string{"mustChangePassword"},
+			},
+		}); uerr != nil {
+			s.log.Errorf("set must_change_password for user [%d] (self=%v) failed: %s",
+				req.GetUserId(), isSelf, uerr.Error())
+		}
 	}
 
 	return &emptypb.Empty{}, nil

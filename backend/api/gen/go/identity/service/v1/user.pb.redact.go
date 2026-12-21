@@ -275,6 +275,8 @@ func (x *User) Redact() string {
 	// Safe field: UpdatedAt
 
 	// Safe field: DeletedAt
+
+	// Safe field: MustChangePassword
 	return x.String()
 }
 

@@ -136,6 +136,12 @@ func (User) Fields() []ent.Field {
 			Comment("用户自定义属性(JSON object 文本;管理台+API 可读写)").
 			Optional().
 			Nillable(),
+
+		// 强制改密标志：管理员重置/创建(初始密码)后置 true,登录响应透出引导;
+		// 用户本人完成改密后清除。与 mfa_enrollment_required 同款引导语义。
+		field.Bool("must_change_password").
+			Comment("强制改密标志(管理员重置/初始密码后置 true,本人改密清除)").
+			Default(false),
 	}
 }
 

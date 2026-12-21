@@ -164,6 +164,11 @@ func ExtraAttributes(v string) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldExtraAttributes, v))
 }
 
+// MustChangePassword applies equality check predicate on the "must_change_password" field. It's identical to MustChangePasswordEQ.
+func MustChangePassword(v bool) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldMustChangePassword, v))
+}
+
 // CreatedByEQ applies the EQ predicate on the "created_by" field.
 func CreatedByEQ(v int64) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldCreatedBy, v))
@@ -1647,6 +1652,16 @@ func ExtraAttributesEqualFold(v string) predicate.User {
 // ExtraAttributesContainsFold applies the ContainsFold predicate on the "extra_attributes" field.
 func ExtraAttributesContainsFold(v string) predicate.User {
 	return predicate.User(sql.FieldContainsFold(FieldExtraAttributes, v))
+}
+
+// MustChangePasswordEQ applies the EQ predicate on the "must_change_password" field.
+func MustChangePasswordEQ(v bool) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldMustChangePassword, v))
+}
+
+// MustChangePasswordNEQ applies the NEQ predicate on the "must_change_password" field.
+func MustChangePasswordNEQ(v bool) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldMustChangePassword, v))
 }
 
 // And groups predicates with the AND operator between them.

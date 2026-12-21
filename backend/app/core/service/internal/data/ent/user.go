@@ -66,7 +66,9 @@ type User struct {
 	Status *user.Status `json:"status,omitempty"`
 	// 用户自定义属性(JSON object 文本;管理台+API 可读写)
 	ExtraAttributes *string `json:"extra_attributes,omitempty"`
-	selectValues    sql.SelectValues
+	// 强制改密标志(管理员重置/初始密码后置 true,本人改密清除)
+	MustChangePassword bool `json:"must_change_password,omitempty"`
+	selectValues       sql.SelectValues
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -74,6 +76,8 @@ func (*User) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case user.FieldMustChangePassword:
+			values[i] = new(sql.NullBool)
 		case user.FieldID, user.FieldCreatedBy, user.FieldUpdatedBy, user.FieldDeletedBy, user.FieldTenantID:
 			values[i] = new(sql.NullInt64)
 		case user.FieldRemark, user.FieldUsername, user.FieldNickname, user.FieldRealname, user.FieldEmail, user.FieldMobile, user.FieldTelephone, user.FieldAvatar, user.FieldAddress, user.FieldRegion, user.FieldDescription, user.FieldGender, user.FieldLastLoginIP, user.FieldStatus, user.FieldExtraAttributes:
@@ -269,6 +273,12 @@ func (_m *User) assignValues(columns []string, values []any) error {
 				_m.ExtraAttributes = new(string)
 				*_m.ExtraAttributes = value.String
 			}
+		case user.FieldMustChangePassword:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field must_change_password", values[i])
+			} else if value.Valid {
+				_m.MustChangePassword = value.Bool
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -424,6 +434,9 @@ func (_m *User) String() string {
 		builder.WriteString("extra_attributes=")
 		builder.WriteString(*v)
 	}
+	builder.WriteString(", ")
+	builder.WriteString("must_change_password=")
+	builder.WriteString(fmt.Sprintf("%v", _m.MustChangePassword))
 	builder.WriteByte(')')
 	return builder.String()
 }

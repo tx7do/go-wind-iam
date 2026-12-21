@@ -9,6 +9,7 @@ import (
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
 
 	"go-wind-iam/pkg/hook"
+	"go-wind-iam/pkg/metrics"
 	"go-wind-iam/pkg/risk"
 )
 
@@ -59,6 +60,8 @@ type loginFlow struct {
 	clientIP          string
 	userAgent         string
 	deviceFingerprint string
+	// method 登录方式（指标标签；密码=sso=passkey 等入口在构造后设置）。
+	method string
 
 	decision risk.Decision
 	state    loginFlowState
@@ -97,6 +100,7 @@ func (f *loginFlow) evaluateRisk() error {
 	f.decision = decision
 
 	if decision.Deny {
+		metrics.LoginAttempts.Inc(f.method, "risk_denied")
 		f.svc.emitRiskAlert(f.ctx, f.user.GetTenantId(), f.user.GetId(), f.username, f.clientIP, decision.Reason, decision)
 		f.svc.emitHook(f.ctx, hook.EventLoginFailed, f.user.GetTenantId(), f.user.GetId(), f.user.GetId(), map[string]any{
 			"username":  f.username,
@@ -146,10 +150,17 @@ func (f *loginFlow) finalize(p finalizeParams) (*authenticationV1.LoginResponse,
 		f.decision.RequireMFA, false, p.DpopJkt,
 	)
 	if err != nil {
+		metrics.LoginAttempts.Inc(f.method, "failed")
 		return nil, err
 	}
 	if p.MtlsX5TS256 != "" {
 		resp.MtlsX5TS256 = &p.MtlsX5TS256
+	}
+	// 登录结果指标：停在 MFA 挑战（真 token 走 VerifyMFAChallenge 兑换）单独计数
+	if resp.GetMfaOperationId() != "" {
+		metrics.LoginAttempts.Inc(f.method, "mfa_pending")
+	} else {
+		metrics.LoginAttempts.Inc(f.method, "success")
 	}
 
 	f.svc.recordLoginRiskProfile(f.ctx, f.user, f.clientIP, f.userAgent, f.deviceFingerprint)

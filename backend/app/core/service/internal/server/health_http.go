@@ -12,6 +12,7 @@ import (
 	"github.com/tx7do/go-crud/entgo"
 
 	"go-wind-iam/app/core/service/internal/data/ent"
+	"go-wind-iam/pkg/metrics"
 )
 
 // 健康端点（/healthz 存活探针、/readyz 就绪探针）与轻量指标端点（/metrics）。
@@ -155,7 +156,9 @@ func RegisterHealthRoutes(srv *kratoshttp.Server, checker *HealthChecker) {
 			"# HELP iam_build_info 构建信息（值为 1）。\n" +
 			"# TYPE iam_build_info gauge\n" +
 			"iam_build_info 1\n" +
-			hookMetrics
+			hookMetrics +
+			// 业务指标（登录尝试/耗时、OIDC 令牌签发/吊销）：pkg/metrics 注册表
+			metrics.RenderText()
 
 		rw := ctx.Response()
 		if rw == nil {

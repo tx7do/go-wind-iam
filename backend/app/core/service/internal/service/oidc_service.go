@@ -23,8 +23,10 @@ import (
 
 	entCrud "github.com/tx7do/go-crud/entgo"
 	"github.com/tx7do/go-utils/geoip"
+
 	"github.com/tx7do/go-utils/geoip/geolite"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
+	"go-wind-iam/pkg/metrics"
 
 	"go-wind-iam/app/core/service/internal/data"
 	appViewer "go-wind-iam/pkg/entgo/viewer"
@@ -34,9 +36,9 @@ import (
 
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
+	"gopkg.in/yaml.v3"
 	"os"
 	"path/filepath"
-	"gopkg.in/yaml.v3"
 )
 
 // OidcService OIDC Provider 协议流程服务。
@@ -1048,14 +1050,29 @@ func containsStringOIDC(list []string, want string) bool {
 // 返回令牌响应或协议错误;授权码一次性语义(重复消费即判失败)。
 func (s *OidcService) ExchangeAuthorizationCode(ctx context.Context, req *TokenRequest) (*oidcLib.TokenResponse, *oidcLib.ProtocolError) {
 	ctx = appViewer.NewSystemViewerContext(ctx)
+	started := time.Now()
+	defer func() { metrics.OidcTokenDuration.Observe(time.Since(started).Seconds()) }()
+
 	if req.GrantType == oidcLib.GrantTypeRefreshToken {
-		return s.RefreshGrant(ctx, req)
+		resp, perr := s.RefreshGrant(ctx, req)
+		if perr == nil {
+			metrics.OidcTokens.Inc(oidcLib.GrantTypeRefreshToken)
+		}
+		return resp, perr
 	}
 	if req.GrantType == oidcLib.GrantTypeTokenExchange {
-		return s.TokenExchange(ctx, req)
+		resp, perr := s.TokenExchange(ctx, req)
+		if perr == nil {
+			metrics.OidcTokens.Inc(oidcLib.GrantTypeTokenExchange)
+		}
+		return resp, perr
 	}
 	if req.GrantType == oidcLib.GrantTypeClientCredentials {
-		return s.ClientCredentialsGrant(ctx, req)
+		resp, perr := s.ClientCredentialsGrant(ctx, req)
+		if perr == nil {
+			metrics.OidcTokens.Inc(oidcLib.GrantTypeClientCredentials)
+		}
+		return resp, perr
 	}
 	if req.GrantType != oidcLib.GrantTypeAuthorizationCode {
 		return nil, oidcLib.NewProtocolError(oidcLib.ErrUnsupportedGrant, "unsupported grant_type", http.StatusBadRequest)
@@ -1143,6 +1160,7 @@ func (s *OidcService) ExchangeAuthorizationCode(ctx context.Context, req *TokenR
 			s.redisClient.Del(ctx, codeSessionKey(rec.Code))
 		}
 	}
+	metrics.OidcTokens.Inc(oidcLib.GrantTypeAuthorizationCode)
 	return resp, nil
 }
 
@@ -1220,8 +1238,8 @@ func (s *OidcService) RevokeRefreshToken(ctx context.Context, refreshToken strin
 //   - access_token(JWT):验签取 sid,吊销同会话名下全部 refresh 登记
 //     (RFC 7009 §2.1 SHOULD——同授权的授权链不可续期;AT 本体短 TTL 自然过期,
 //     无状态 JWT 不建逐枚举吊销名单)。
-//   RFC 7009 §2.2:无效/过期/他人令牌一律 200,不泄露令牌存在性;
-//   仅 client 认证失败与 token 参数缺失返回错误。
+//     RFC 7009 §2.2:无效/过期/他人令牌一律 200,不泄露令牌存在性;
+//     仅 client 认证失败与 token 参数缺失返回错误。
 func (s *OidcService) RevokeToken(ctx context.Context, clientID, clientSecret, token, tokenTypeHint string) *oidcLib.ProtocolError {
 	ctx = appViewer.NewSystemViewerContext(ctx)
 
@@ -1244,6 +1262,7 @@ func (s *OidcService) revokeTokenDispatch(ctx context.Context, clientID, token, 
 			var rec storedRefresh
 			if json.Unmarshal(raw, &rec) == nil && rec.ClientID == clientID {
 				s.RevokeRefreshToken(ctx, token)
+				metrics.OidcRevocations.Inc("refresh_token")
 			}
 		}
 		return
@@ -1256,6 +1275,7 @@ func (s *OidcService) revokeTokenDispatch(ctx context.Context, clientID, token, 
 	}
 	if sid, _ := claims["sid"].(string); sid != "" {
 		s.revokeSessionRefreshTokens(ctx, sid)
+		metrics.OidcRevocations.Inc("access_token")
 	}
 }
 

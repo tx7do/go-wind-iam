@@ -30,9 +30,10 @@ import (
 	appViewer "go-wind-iam/pkg/entgo/viewer"
 	"go-wind-iam/pkg/hook"
 	"go-wind-iam/pkg/metadata"
+	"go-wind-iam/pkg/metrics"
+	mfaenforcement "go-wind-iam/pkg/mfaenforcement"
 	"go-wind-iam/pkg/middleware/auth"
 	"go-wind-iam/pkg/netutil"
-	mfaenforcement "go-wind-iam/pkg/mfaenforcement"
 	networkpolicy "go-wind-iam/pkg/networkpolicy"
 	"go-wind-iam/pkg/risk"
 )
@@ -53,9 +54,9 @@ type AuthenticationService struct {
 	userCredentialRepo *data.UserCredentialRepo
 
 	// 验证码缓存与邮件发送（自助注册 / 找回密码 / 邮箱换绑）
-	verificationCodeCache   *data.VerificationCodeCache
+	verificationCodeCache *data.VerificationCodeCache
 	// webauthnService Passkey 优先登录用（wiring 构造后注入）。
-	webauthnService *WebauthnService
+	webauthnService         *WebauthnService
 	notificationChannelRepo *data.NotificationChannelRepo
 	transactionalMailer     *TransactionMailer
 
@@ -566,12 +567,14 @@ func (s *AuthenticationService) CompletePasskeyLogin(ctx context.Context, req *a
 
 	clientIP := clientIPFromContext(ctx)
 	if nperr := networkpolicy.CheckLoginIP(clientIP); nperr != nil {
+		metrics.LoginAttempts.Inc("passkey", "denied")
 		s.log.Warnf("passkey login blocked by network policy: ip=%s", clientIP)
 		return nil, authenticationV1.ErrorForbidden("login from this network is not allowed")
 	}
 
 	userID, credID, err := s.webauthnService.FinishDiscoverableLogin(ctx, 0, req.GetOperationId(), []byte(req.GetResponseJson()))
 	if err != nil {
+		metrics.LoginAttempts.Inc("passkey", "failed")
 		return nil, authenticationV1.ErrorBadRequest("passkey assertion rejected: %s", err.Error())
 	}
 
@@ -587,6 +590,7 @@ func (s *AuthenticationService) CompletePasskeyLogin(ctx context.Context, req *a
 
 	flow := newLoginFlow(s, ctx, user)
 	flow.deviceFingerprint = req.GetDeviceId()
+	flow.method = "passkey"
 	if ferr := flow.evaluateRisk(); ferr != nil {
 		return nil, ferr
 	}
@@ -605,12 +609,16 @@ func (s *AuthenticationService) CompletePasskeyLogin(ctx context.Context, req *a
 }
 
 func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *authenticationV1.LoginRequest) (*authenticationV1.LoginResponse, error) {
+	started := time.Now()
+	defer func() { metrics.LoginDuration.Observe(time.Since(started).Seconds()) }()
+
 	username := req.GetUsername()
 	clientIP := clientIPFromContext(ctx)
 
 	// 网络访问策略：deny 命中 / allow 未命中即拒（authenticator.yaml
 	// network_policy 段，管理可改现读现生效；未装配/未启用全放行）。
 	if nperr := networkpolicy.CheckLoginIP(clientIP); nperr != nil {
+		metrics.LoginAttempts.Inc("password", "denied")
 		s.log.Warnf("login blocked by network policy: ip=%s username=%s", clientIP, req.GetUsername())
 		return nil, authenticationV1.ErrorForbidden("login from this network is not allowed")
 	}
@@ -618,6 +626,7 @@ func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *au
 	// 人机校验（authenticator.yaml captcha 段；enabled=true 时强制校验 token）。
 	// 校验器 nil/未启用零开销；siteverify 网络失败由校验器 fail-open。
 	if cerr := s.captchaVerifier.Verify(clientIP, req.GetCaptchaToken()); cerr != nil {
+		metrics.LoginAttempts.Inc("password", "denied")
 		s.log.Warnf("login blocked by captcha: ip=%s username=%s err=%s", clientIP, username, cerr.Error())
 		return nil, authenticationV1.ErrorForbidden("captcha verification failed")
 	}
@@ -634,6 +643,7 @@ func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *au
 		if minutes < 1 {
 			minutes = 1
 		}
+		metrics.LoginAttempts.Inc("password", "locked")
 		return nil, authenticationV1.ErrorLocked("账号已被临时锁定，请约 %d 分钟后再试", minutes)
 	}
 
@@ -646,6 +656,7 @@ func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *au
 	}); err != nil {
 		// 密码错误才计数；账号不存在等其它错误不计数，避免被用来探测用户名是否存在
 		s.loginLockoutCache.RecordFailure(ctx, lockoutTenantID, username, clientIP, policy)
+		metrics.LoginAttempts.Inc("password", "failed")
 		s.emitHook(ctx, hook.EventLoginFailed, 0, 0, 0, map[string]any{
 			"username":  username,
 			"client_ip": clientIP,
@@ -725,6 +736,7 @@ func (s *AuthenticationService) SsoLogin(ctx context.Context, req *authenticatio
 		return nil, authenticationV1.ErrorBadRequest("unsupported identity type: %s", req.GetIdentityType())
 	}
 	if err != nil {
+		metrics.LoginAttempts.Inc("sso", "failed")
 		return nil, err
 	}
 
@@ -732,6 +744,7 @@ func (s *AuthenticationService) SsoLogin(ctx context.Context, req *authenticatio
 	// SSO 不再遗漏低风险告警与画像口径）。
 	flow := newLoginFlow(s, ctx, user)
 	flow.deviceFingerprint = req.GetDeviceId()
+	flow.method = "sso"
 
 	if ferr := flow.evaluateRisk(); ferr != nil {
 		return nil, ferr

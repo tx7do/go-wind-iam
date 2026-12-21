@@ -87,6 +87,10 @@ func (x *RiskPolicy) Redact() string {
 	// Safe field: NewDeviceWeight
 
 	// Safe field: NewIpWeight
+
+	// Safe field: ImpossibleTravelWeight
+
+	// Safe field: ImpossibleTravelWindowMinutes
 	return x.String()
 }
 

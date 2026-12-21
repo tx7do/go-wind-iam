@@ -89,15 +89,17 @@ func (s *ConfigStore) Save(p ScoringPolicy) error {
 	}
 
 	section := map[string]any{
-		"enabled":            p.Enabled,
-		"threshold_mfa":      p.ThresholdMFA,
-		"threshold_deny":     p.ThresholdDeny,
-		"fail_weight":        p.FailWeight,
-		"fail_cap":           p.FailCap,
-		"distinct_ip_weight": p.DistinctIPWeight,
-		"new_device_weight":  p.NewDeviceWeight,
-		"new_ip_weight":      p.NewIPWeight,
-		"observe_only":       p.ObserveOnly,
+		"enabled":                          p.Enabled,
+		"threshold_mfa":                    p.ThresholdMFA,
+		"threshold_deny":                   p.ThresholdDeny,
+		"fail_weight":                      p.FailWeight,
+		"fail_cap":                         p.FailCap,
+		"distinct_ip_weight":               p.DistinctIPWeight,
+		"new_device_weight":                p.NewDeviceWeight,
+		"new_ip_weight":                    p.NewIPWeight,
+		"impossible_travel_weight":         p.ImpossibleTravelWeight,
+		"impossible_travel_window_minutes": p.ImpossibleTravelWindowMinutes,
+		"observe_only":                     p.ObserveOnly,
 	}
 	if len(overrides) > 0 {
 		section["tenant_overrides"] = overrides
@@ -182,8 +184,12 @@ func ValidatePolicy(p ScoringPolicy) error {
 	if p.ThresholdMFA > 0 && p.ThresholdDeny > 0 && p.ThresholdMFA > p.ThresholdDeny {
 		return errors.New("risk: threshold_mfa must not exceed threshold_deny")
 	}
-	if p.FailWeight < 0 || p.DistinctIPWeight < 0 || p.NewDeviceWeight < 0 || p.NewIPWeight < 0 {
+	if p.FailWeight < 0 || p.DistinctIPWeight < 0 || p.NewDeviceWeight < 0 || p.NewIPWeight < 0 ||
+		p.ImpossibleTravelWeight < 0 {
 		return errors.New("risk: weight must not be negative")
+	}
+	if p.ImpossibleTravelWindowMinutes < 0 {
+		return errors.New("risk: impossible_travel_window_minutes must not be negative")
 	}
 	if p.FailCap < 0 {
 		return errors.New("risk: fail_cap must not be negative")
@@ -222,15 +228,17 @@ func policyFromYAML(doc map[string]any) ScoringPolicy {
 		return ScoringPolicy{}
 	}
 	policy := ScoringPolicy{
-		Enabled:          boolOf(r["enabled"]),
-		ThresholdMFA:     intOf(r["threshold_mfa"]),
-		ThresholdDeny:    intOf(r["threshold_deny"]),
-		FailWeight:       intOf(r["fail_weight"]),
-		FailCap:          intOf(r["fail_cap"]),
-		DistinctIPWeight: intOf(r["distinct_ip_weight"]),
-		NewDeviceWeight:  intOf(r["new_device_weight"]),
-		NewIPWeight:      intOf(r["new_ip_weight"]),
-		ObserveOnly:      boolOf(r["observe_only"]),
+		Enabled:                       boolOf(r["enabled"]),
+		ThresholdMFA:                  intOf(r["threshold_mfa"]),
+		ThresholdDeny:                 intOf(r["threshold_deny"]),
+		FailWeight:                    intOf(r["fail_weight"]),
+		FailCap:                       intOf(r["fail_cap"]),
+		DistinctIPWeight:              intOf(r["distinct_ip_weight"]),
+		NewDeviceWeight:               intOf(r["new_device_weight"]),
+		NewIPWeight:                   intOf(r["new_ip_weight"]),
+		ImpossibleTravelWeight:        intOf(r["impossible_travel_weight"]),
+		ImpossibleTravelWindowMinutes: intOf(r["impossible_travel_window_minutes"]),
+		ObserveOnly:                   boolOf(r["observe_only"]),
 	}
 	if rawOv, ok := r["tenant_overrides"].(map[string]any); ok {
 		ov := map[string]TenantRiskOverride{}

@@ -1,9 +1,9 @@
 package data
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"context"
 	"os"
 	"time"
 
@@ -109,14 +109,16 @@ func (a *Authenticator) RiskPolicy() risk.ScoringPolicy {
 		return risk.ScoringPolicy{}
 	}
 	return risk.ScoringPolicy{
-		Enabled:          r.GetEnabled(),
-		ThresholdMFA:     int(r.GetThresholdMfa()),
-		ThresholdDeny:    int(r.GetThresholdDeny()),
-		FailWeight:       int(r.GetFailWeight()),
-		FailCap:          int(r.GetFailCap()),
-		DistinctIPWeight: int(r.GetDistinctIpWeight()),
-		NewDeviceWeight:  int(r.GetNewDeviceWeight()),
-		NewIPWeight:      int(r.GetNewIpWeight()),
+		Enabled:                       r.GetEnabled(),
+		ThresholdMFA:                  int(r.GetThresholdMfa()),
+		ThresholdDeny:                 int(r.GetThresholdDeny()),
+		FailWeight:                    int(r.GetFailWeight()),
+		FailCap:                       int(r.GetFailCap()),
+		DistinctIPWeight:              int(r.GetDistinctIpWeight()),
+		NewDeviceWeight:               int(r.GetNewDeviceWeight()),
+		NewIPWeight:                   int(r.GetNewIpWeight()),
+		ImpossibleTravelWeight:        int(r.GetImpossibleTravelWeight()),
+		ImpossibleTravelWindowMinutes: int(r.GetImpossibleTravelWindowMinutes()),
 	}
 }
 

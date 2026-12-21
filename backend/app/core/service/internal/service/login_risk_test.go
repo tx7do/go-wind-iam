@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
+
+	"github.com/tx7do/go-utils/geoip"
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/go-kratos/kratos/v2/log"
@@ -67,7 +70,7 @@ func TestEvaluateLoginRisk_Signals(t *testing.T) {
 
 	// 设定上次成功登录画像：IP 10.0.0.9 / UA-BASE
 	riskCache.Clear(ctx, 1, "alice")
-	riskCache.RecordLogin(ctx, 1, "alice", "10.0.0.9", "UA-BASE", "")
+	riskCache.RecordLogin(ctx, 1, "alice", "10.0.0.9", "UA-BASE", "", "")
 
 	// 同 IP 同 UA：无新信号 → 放行（集合 {10.0.0.9} = 1 个，不计分）
 	d, err = svc.evaluateLoginRisk(ctx, "alice", user, "10.0.0.9", "UA-BASE", "")
@@ -166,4 +169,24 @@ func TestEmitRiskAlert(t *testing.T) {
 	// 未注入 notifier：只记日志
 	svc2, _ := newLoginRiskSvcForTest(t)
 	svc2.emitRiskAlert(context.Background(), 1, 100, "alice", "10.0.0.5", "new_ip", risk.Decision{Level: risk.LevelLow})
+}
+
+// TestImpossibleTravelBetween 地理速达纯函数判定：
+// 窗口内国家变更命中；超窗/缺国家/解析失败不命中（fail-open）。
+func TestImpossibleTravelBetween(t *testing.T) {
+	now := time.Now()
+	last := &data.LastLoginProfile{IP: "1.2.3.4", Country: "China", At: now.Add(-10 * time.Minute)}
+
+	// 同国：不命中
+	require.False(t, impossibleTravelBetween(last, &geoip.Result{Country: "China"}, now))
+	// 异国且在窗口内：命中
+	require.True(t, impossibleTravelBetween(last, &geoip.Result{Country: "United States"}, now))
+	// 超出观察窗口（默认 60 分钟）：不命中
+	require.False(t, impossibleTravelBetween(last, &geoip.Result{Country: "United States"}, now.Add(61*time.Minute)))
+	// 旧画像无国家：不命中
+	require.False(t, impossibleTravelBetween(&data.LastLoginProfile{IP: "1.2.3.4", At: now.Add(-time.Minute)}, &geoip.Result{Country: "US"}, now))
+	// geoip 解析失败（nil）：不命中
+	require.False(t, impossibleTravelBetween(last, nil, now))
+	// 画像无时间戳：不命中
+	require.False(t, impossibleTravelBetween(&data.LastLoginProfile{Country: "China"}, &geoip.Result{Country: "US"}, now))
 }

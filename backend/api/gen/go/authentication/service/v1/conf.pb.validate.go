@@ -571,6 +571,10 @@ func (m *RiskPolicy) validate(all bool) error {
 
 	// no validation rules for NewIpWeight
 
+	// no validation rules for ImpossibleTravelWeight
+
+	// no validation rules for ImpossibleTravelWindowMinutes
+
 	if len(errors) > 0 {
 		return RiskPolicyMultiError(errors)
 	}

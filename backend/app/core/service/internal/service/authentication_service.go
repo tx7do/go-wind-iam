@@ -178,6 +178,9 @@ func (s *AuthenticationService) evaluateLoginRisk(ctx context.Context, username 
 			if last.IP != "" && clientIP != "" && last.IP != clientIP {
 				snap.NewIP = true
 			}
+			// 地理速达（impossible travel）：观察窗口内来源国家变更。
+			// 解析失败/画像无国家（旧数据）时 fail-open 不加信号。
+			snap.ImpossibleTravel = impossibleTravelBetween(last, resolveLocation(clientIP), snap.AuthAt)
 		}
 	}
 
@@ -239,12 +242,35 @@ func (s *AuthenticationService) recordRiskEvent(ctx context.Context, tenantID, u
 	}
 }
 
-// recordLoginRiskProfile 登录成功后记录画像（IP / UA / 设备指纹），供下次「陌生设备」判定用。
+// recordLoginRiskProfile 登录成功后记录画像（IP / UA / 设备指纹 / 国家），
+// 供下次「陌生设备 / 地理速达」判定用。
 func (s *AuthenticationService) recordLoginRiskProfile(ctx context.Context, user *identityV1.User, clientIP, userAgent, deviceFingerprint string) {
 	if s.loginRiskCache == nil || user == nil || user.GetUsername() == "" {
 		return
 	}
-	s.loginRiskCache.RecordLogin(ctx, user.GetTenantId(), user.GetUsername(), clientIP, userAgent, deviceFingerprint)
+	country := ""
+	if loc := resolveLocation(clientIP); loc != nil {
+		country = loc.Country
+	}
+	s.loginRiskCache.RecordLogin(ctx, user.GetTenantId(), user.GetUsername(), clientIP, userAgent, deviceFingerprint, country)
+}
+
+// impossibleTravelBetween 地理速达判定（纯函数，便于单测）：
+// 最近成功登录画像带国家、距今在观察窗口内，且本次来源国家与之不同 → 命中。
+// 窗口取当前风控策略的 impossible_travel_window_minutes；任一前提缺失（旧画像
+// 无国家 / geoip 解析失败 / 超窗）一律不命中（fail-open，宁漏勿冤）。
+func impossibleTravelBetween(last *data.LastLoginProfile, cur *geoip.Result, now time.Time) bool {
+	if last == nil || cur == nil || last.Country == "" || cur.Country == "" {
+		return false
+	}
+	if last.At.IsZero() || now.Sub(last.At) <= 0 {
+		return false
+	}
+	window := time.Duration(risk.CurrentScoringPolicy().ImpossibleTravelWindowMinutes) * time.Minute
+	if now.Sub(last.At) > window {
+		return false
+	}
+	return last.Country != cur.Country
 }
 
 // Login 登录

@@ -194,3 +194,30 @@ func TestEffectiveFor(t *testing.T) {
 	require.True(t, d.ObserveOnly)
 	require.False(t, d.Deny)
 }
+
+// TestScore_ImpossibleTravel 地理速达信号：命中加分并进 reason；未命中不影响总分。
+func TestScore_ImpossibleTravel(t *testing.T) {
+	p := DefaultScoringPolicy()
+
+	// 仅速达：50 分 → MFA 档（40 ≤ 50 < 80）
+	d := p.Decide(Signals{ImpossibleTravel: true})
+	require.Equal(t, LevelMedium, d.Level)
+	require.True(t, d.RequireMFA)
+	require.False(t, d.Deny)
+	require.Contains(t, d.Reason, "impossible_travel")
+
+	// 速达 + 新设备（50+25=75）仍 MFA 档；再加陌生 IP（+15=90）入拒绝档
+	require.Equal(t, LevelMedium, p.Decide(Signals{ImpossibleTravel: true, NewDevice: true}).Level)
+	require.Equal(t, LevelHigh, p.Decide(Signals{ImpossibleTravel: true, NewDevice: true, NewIP: true}).Level)
+
+	// 无速达时不加分
+	require.Equal(t, LevelNone, p.Decide(Signals{}).Level)
+	require.NotContains(t, reasonOf(Signals{NewIP: true}), "impossible_travel")
+}
+
+// TestCurrentScoringPolicy 包级策略读取：未装配评分器时回默认（含 normalize）。
+func TestCurrentScoringPolicy(t *testing.T) {
+	p := CurrentScoringPolicy()
+	require.Equal(t, 50, p.ImpossibleTravelWeight)
+	require.Equal(t, 60, p.ImpossibleTravelWindowMinutes)
+}

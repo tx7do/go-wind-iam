@@ -248,9 +248,13 @@ type RiskPolicy struct {
 	// 陌生设备（UserAgent 变化）的分值
 	NewDeviceWeight uint32 `protobuf:"varint,7,opt,name=new_device_weight,json=newDeviceWeight,proto3" json:"new_device_weight,omitempty"`
 	// 陌生 IP 的分值
-	NewIpWeight   uint32 `protobuf:"varint,8,opt,name=new_ip_weight,json=newIpWeight,proto3" json:"new_ip_weight,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	NewIpWeight uint32 `protobuf:"varint,8,opt,name=new_ip_weight,json=newIpWeight,proto3" json:"new_ip_weight,omitempty"`
+	// 地理速达（impossible travel：观察窗口内来源国家变更）的分值
+	ImpossibleTravelWeight uint32 `protobuf:"varint,9,opt,name=impossible_travel_weight,json=impossibleTravelWeight,proto3" json:"impossible_travel_weight,omitempty"`
+	// 地理速达的观察窗口（分钟）：距上次成功登录超过该时长不判速达
+	ImpossibleTravelWindowMinutes uint32 `protobuf:"varint,10,opt,name=impossible_travel_window_minutes,json=impossibleTravelWindowMinutes,proto3" json:"impossible_travel_window_minutes,omitempty"`
+	unknownFields                 protoimpl.UnknownFields
+	sizeCache                     protoimpl.SizeCache
 }
 
 func (x *RiskPolicy) Reset() {
@@ -335,6 +339,20 @@ func (x *RiskPolicy) GetNewDeviceWeight() uint32 {
 func (x *RiskPolicy) GetNewIpWeight() uint32 {
 	if x != nil {
 		return x.NewIpWeight
+	}
+	return 0
+}
+
+func (x *RiskPolicy) GetImpossibleTravelWeight() uint32 {
+	if x != nil {
+		return x.ImpossibleTravelWeight
+	}
+	return 0
+}
+
+func (x *RiskPolicy) GetImpossibleTravelWindowMinutes() uint32 {
+	if x != nil {
+		return x.ImpossibleTravelWindowMinutes
 	}
 	return 0
 }
@@ -861,7 +879,7 @@ const file_authentication_service_v1_conf_proto_rawDesc = "" +
 	"\x05Hooks\x12\x1d\n" +
 	"\n" +
 	"hooks_json\x18\x01 \x01(\tR\thooksJson\x12\x18\n" +
-	"\aenabled\x18\x02 \x01(\bR\aenabled\"\xac\x02\n" +
+	"\aenabled\x18\x02 \x01(\bR\aenabled\"\xaf\x03\n" +
 	"\n" +
 	"RiskPolicy\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12#\n" +
@@ -872,7 +890,10 @@ const file_authentication_service_v1_conf_proto_rawDesc = "" +
 	"\bfail_cap\x18\x05 \x01(\rR\afailCap\x12,\n" +
 	"\x12distinct_ip_weight\x18\x06 \x01(\rR\x10distinctIpWeight\x12*\n" +
 	"\x11new_device_weight\x18\a \x01(\rR\x0fnewDeviceWeight\x12\"\n" +
-	"\rnew_ip_weight\x18\b \x01(\rR\vnewIpWeight\"\xb8\x01\n" +
+	"\rnew_ip_weight\x18\b \x01(\rR\vnewIpWeight\x128\n" +
+	"\x18impossible_travel_weight\x18\t \x01(\rR\x16impossibleTravelWeight\x12G\n" +
+	" impossible_travel_window_minutes\x18\n" +
+	" \x01(\rR\x1dimpossibleTravelWindowMinutes\"\xb8\x01\n" +
 	"\aLockout\x12!\n" +
 	"\fmax_failures\x18\x01 \x01(\rR\vmaxFailures\x12:\n" +
 	"\bduration\x18\x02 \x01(\v2\x19.google.protobuf.DurationH\x00R\bduration\x88\x01\x01\x126\n" +

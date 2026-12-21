@@ -36,6 +36,9 @@ type Signals struct {
 	NewDevice bool
 	// NewIP 本次 IP 与最近一次成功登录的 IP 不一致。
 	NewIP bool
+	// ImpossibleTravel 地理速达：观察窗口内来源国家变更（粗粒度启发式——
+	// geoip 只有国家/省市，无经纬度；国家级跨域在窗口内物理不可达）。
+	ImpossibleTravel bool
 }
 
 // ScoringPolicy 评分型风控的策略（可在配置里调）。
@@ -56,6 +59,11 @@ type ScoringPolicy struct {
 	NewDeviceWeight int
 	// NewIPWeight 陌生 IP 的分值。
 	NewIPWeight int
+	// ImpossibleTravelWeight 地理速达（impossible travel）的分值。
+	ImpossibleTravelWeight int
+	// ImpossibleTravelWindowMinutes 地理速达的观察窗口（分钟）：
+	// 距上次成功登录超过该时长不判速达（跨时差大的旅行是合法的）。
+	ImpossibleTravelWindowMinutes int
 	// ObserveOnly 仅观察模式：判定照常打分与告警，但 MFA/Deny 降级为放行
 	// （「仅记录不拦截」，用于灰度观察阈值是否误伤）。
 	ObserveOnly bool
@@ -105,6 +113,10 @@ func DefaultScoringPolicy() ScoringPolicy {
 		DistinctIPWeight: 15,
 		NewDeviceWeight:  25,
 		NewIPWeight:      15,
+		// 地理速达默认开（仅在 risk.enabled 主开关下生效）：单信号 50 分
+		// 落在 MFA 档（40）与拒绝档（80）之间——要求第二因子而不至于拒登。
+		ImpossibleTravelWeight:        50,
+		ImpossibleTravelWindowMinutes: 60,
 	}
 }
 
@@ -132,6 +144,12 @@ func (p ScoringPolicy) normalize() ScoringPolicy {
 	if p.NewIPWeight == 0 {
 		p.NewIPWeight = d.NewIPWeight
 	}
+	if p.ImpossibleTravelWeight == 0 {
+		p.ImpossibleTravelWeight = d.ImpossibleTravelWeight
+	}
+	if p.ImpossibleTravelWindowMinutes <= 0 {
+		p.ImpossibleTravelWindowMinutes = d.ImpossibleTravelWindowMinutes
+	}
 	return p
 }
 
@@ -156,6 +174,9 @@ func (p ScoringPolicy) Score(s Signals) int {
 	}
 	if s.NewIP {
 		score += p.NewIPWeight
+	}
+	if s.ImpossibleTravel {
+		score += p.ImpossibleTravelWeight
 	}
 
 	return score
@@ -209,6 +230,9 @@ func reasonOf(s Signals) string {
 	}
 	if s.NewIP {
 		parts = append(parts, "new_ip")
+	}
+	if s.ImpossibleTravel {
+		parts = append(parts, "impossible_travel")
 	}
 	return strings.Join(parts, ",")
 }
@@ -289,7 +313,9 @@ type SignalSnapshot struct {
 	DistinctIPs    int
 	NewDevice      bool
 	NewIP          bool
-	AuthAt         time.Time
+	// ImpossibleTravel 地理速达（采集侧按最近画像国家 + 观察窗口判定后置入）。
+	ImpossibleTravel bool
+	AuthAt           time.Time
 	// DeviceFingerprint 本次登录上报的设备指纹（device_id）；采集侧优先用它
 	// 与最近成功登录的指纹比较（稳定），缺失时回退比较 UserAgent。
 	DeviceFingerprint string
@@ -298,9 +324,10 @@ type SignalSnapshot struct {
 // ToSignals 转成评分用的 Signals。
 func (s SignalSnapshot) ToSignals() Signals {
 	return Signals{
-		FailedAttempts: s.FailedAttempts,
-		DistinctIPs:    s.DistinctIPs,
-		NewDevice:      s.NewDevice,
-		NewIP:          s.NewIP,
+		FailedAttempts:   s.FailedAttempts,
+		DistinctIPs:      s.DistinctIPs,
+		NewDevice:        s.NewDevice,
+		NewIP:            s.NewIP,
+		ImpossibleTravel: s.ImpossibleTravel,
 	}
 }

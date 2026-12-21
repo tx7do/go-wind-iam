@@ -85,6 +85,10 @@ message RiskPolicy {
   uint32 new_device_weight = 7;
   // 陌生 IP 的分值
   uint32 new_ip_weight = 8;
+  // 地理速达（impossible travel：观察窗口内来源国家变更）的分值
+  uint32 impossible_travel_weight = 9;
+  // 地理速达的观察窗口（分钟）：距上次成功登录超过该时长不判速达
+  uint32 impossible_travel_window_minutes = 10;
 }
 
 // 登录失败锁定策略（按账号 + IP 双维度计数）。

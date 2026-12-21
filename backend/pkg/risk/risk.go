@@ -136,3 +136,17 @@ func ReloadScoringPolicy(p ScoringPolicy) bool {
 	se.SetPolicy(p)
 	return true
 }
+
+// CurrentScoringPolicy 返回当前评分型评估器的生效策略（对社区默认评估器
+// 返回默认策略）。登录链路采集侧（如地理速达的观察窗口）据此取参，
+// 不必自己维护一份配置副本。
+func CurrentScoringPolicy() ScoringPolicy {
+	mu.RLock()
+	cur := current
+	mu.RUnlock()
+
+	if se, ok := cur.(*ScoringEvaluator); ok {
+		return se.CurrentPolicy().normalize()
+	}
+	return DefaultScoringPolicy().normalize()
+}

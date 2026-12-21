@@ -3,6 +3,7 @@ package data
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/go-kratos/kratos/v2/log"
@@ -44,7 +45,7 @@ func TestLoginRiskCache_LastLogin(t *testing.T) {
 
 	require.Nil(t, c.LastLogin(ctx, 1, "alice"), "无画像返回 nil")
 
-	c.RecordLogin(ctx, 1, "alice", "10.0.0.1", "Mozilla/5.0 (X11)", "")
+	c.RecordLogin(ctx, 1, "alice", "10.0.0.1", "Mozilla/5.0 (X11)", "", "")
 	last := c.LastLogin(ctx, 1, "alice")
 	require.NotNil(t, last)
 	require.Equal(t, "10.0.0.1", last.IP)
@@ -65,7 +66,7 @@ func TestLoginRiskCache_Clear(t *testing.T) {
 	ctx := context.Background()
 
 	c.RecordIP(ctx, 1, "alice", "10.0.0.1")
-	c.RecordLogin(ctx, 1, "alice", "10.0.0.1", "UA", "")
+	c.RecordLogin(ctx, 1, "alice", "10.0.0.1", "UA", "", "")
 
 	c.Clear(ctx, 1, "alice")
 	require.Equal(t, 0, c.DistinctIPCount(ctx, 1, "alice"))
@@ -80,7 +81,7 @@ func TestLoginRiskCache_NilSafe(t *testing.T) {
 	require.Equal(t, 0, c.RecordIP(ctx, 1, "alice", "10.0.0.1"))
 	require.Equal(t, 0, c.DistinctIPCount(ctx, 1, "alice"))
 	require.Nil(t, c.LastLogin(ctx, 1, "alice"))
-	c.RecordLogin(ctx, 1, "alice", "10.0.0.1", "UA", "")
+	c.RecordLogin(ctx, 1, "alice", "10.0.0.1", "UA", "", "")
 	c.Clear(ctx, 1, "alice")
 
 	c2, _ := newLoginRiskCacheForTest(t)
@@ -112,4 +113,38 @@ func itoa(n int) string {
 		n /= 10
 	}
 	return string(buf[i:])
+}
+
+// TestLoginRiskCache_ProfileCountrySegment 画像五段编解码：国家字段写入可读回；
+// 旧三段/四段格式解析兼容（country 为空串，不判速达）。
+func TestLoginRiskCache_ProfileCountrySegment(t *testing.T) {
+	ctx := context.Background()
+	c, _ := newLoginRiskCacheForTest(t)
+
+	c.RecordLogin(ctx, 1, "alice", "10.0.0.1", "UA", "fp-1", "China")
+	last := c.LastLogin(ctx, 1, "alice")
+	require.NotNil(t, last)
+	require.Equal(t, "10.0.0.1", last.IP)
+	require.Equal(t, "fp-1", last.DeviceFingerprint)
+	require.Equal(t, "China", last.Country)
+
+	// 旧四段（无国家）兼容
+	raw := "1.2.3.4" + lastLoginSep + "UA-OLD" + lastLoginSep + "fp-old" + lastLoginSep + "1700000000"
+	p2 := &LastLoginProfile{}
+	ip, ua, fp, country, at := parseLastLogin(raw)
+	p2.IP, p2.UserAgent, p2.DeviceFingerprint, p2.Country = ip, ua, fp, country
+	if at > 0 {
+		p2.At = time.Unix(at, 0)
+	}
+	require.Equal(t, "fp-old", p2.DeviceFingerprint)
+	require.Empty(t, p2.Country, "旧格式无国家段")
+	require.Equal(t, int64(1700000000), p2.At.Unix())
+
+	// 旧三段（无指纹无国家）兼容
+	ip3, ua3, fp3, country3, at3 := parseLastLogin("5.6.7.8" + lastLoginSep + "UA3" + lastLoginSep + "1700000001")
+	require.Equal(t, "5.6.7.8", ip3)
+	require.Equal(t, "UA3", ua3)
+	require.Empty(t, fp3)
+	require.Empty(t, country3)
+	require.Equal(t, int64(1700000001), at3)
 }

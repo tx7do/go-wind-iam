@@ -37,7 +37,8 @@ authenticator:
   # 总分 ≥ threshold_deny 直接拒绝。未配置 risk 段则等同 AllowAll。
   # 默认值（也可只写 enabled: true 使用内置默认策略）：
   #   threshold_mfa: 40, threshold_deny: 80, fail_weight: 10, fail_cap: 3,
-  #   distinct_ip_weight: 15, new_device_weight: 25, new_ip_weight: 15
+  #   distinct_ip_weight: 15, new_device_weight: 25, new_ip_weight: 15,
+  #   impossible_travel_weight: 50, impossible_travel_window_minutes: 60
   risk:
     enabled: false
     threshold_mfa: 40
@@ -47,6 +48,10 @@ authenticator:
     distinct_ip_weight: 15
     new_device_weight: 25
     new_ip_weight: 15
+    # 地理速达（impossible travel）：观察窗口内来源国家变更加分；
+    # 仅在 enabled: true 时生效，单信号默认落在 MFA 档
+    impossible_travel_weight: 50
+    impossible_travel_window_minutes: 60
   # 事件钩子（Hook / Action）：关键事件发生时回调外部 HTTP 端点。
   # hooks_json 为 JSON 数组文本，每项一条钩子：
   #   name（动作名，唯一）、event（事件类型，空=全部事件）、url（回调地址）、

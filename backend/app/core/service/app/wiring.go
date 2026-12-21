@@ -438,6 +438,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		rollback()
 		return nil, nil, samlIdpErr
 	}
+	samlIdpService.SetRedis(redisClient)
 	protocolServer := server.NewProtocolServer(ctx, oidcService, brandingService, samlIdpService)
 
 	// 健康/指标端点（/healthz /readyz /metrics）：挂在协议端口的手写路由上，

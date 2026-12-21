@@ -750,6 +750,24 @@ func (s *OidcService) DeleteSession(ctx context.Context, sessionID string) {
 	s.revokeSessionRefreshTokens(ctx, sessionID)
 }
 
+// ClearSessionCookie 清除 IAM_OIDC_SESSION 会话 cookie（SLO / 登出共用）。
+func (s *OidcService) ClearSessionCookie(w http.ResponseWriter) {
+	secure := false
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("IAM_COOKIE_SECURE"))) {
+	case "1", "true", "yes", "on":
+		secure = true
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name:     sessionCookieName,
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+		Secure:   secure,
+		SameSite: http.SameSiteLaxMode,
+	})
+}
+
 // RevokeSession 踢出指定会话:先 back-channel 通知授权过的 client,再删会话。
 func (s *OidcService) RevokeSession(ctx context.Context, sessionID string) bool {
 	sess := s.GetSession(ctx, sessionID)

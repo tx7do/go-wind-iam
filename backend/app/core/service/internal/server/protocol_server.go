@@ -27,7 +27,6 @@ import (
 	oidcLib "go-wind-iam/pkg/oidc"
 )
 
-
 // basicClientCredentials 从 Authorization: Basic 头解 client_id/client_secret。
 func basicClientCredentials(header string) (clientID, clientSecret string, ok bool) {
 	if !strings.HasPrefix(header, "Basic ") {
@@ -106,8 +105,12 @@ func NewProtocolServer(
 		_, _ = ctx.Response().Write(raw)
 		return nil
 	})
+	// GET/POST /saml/v2/sso：SP-initiated（SAMLRequest）与 IdP-initiated
+	// （unsolicited：无 SAMLRequest、RelayState=SP EntityID，SPRelayState=
+	// 透传给 SP 的应用状态）统一由 ServeSsoOrIdpInitiated 分派；
+	// 未登录时经会话桥 302 登录页，登录后 saml_sso=1 原查询接力续走。
 	r.GET("saml/v2/sso", func(ctx kratoshttp.Context) error {
-		samlIdpService.NewIdPHandler().ServeSSO(ctx.Response(), ctx.Request())
+		samlIdpService.ServeSsoOrIdpInitiated(ctx.Response(), ctx.Request())
 		return nil
 	})
 	r.POST("saml/v2/sso", func(ctx kratoshttp.Context) error {
@@ -117,7 +120,22 @@ func NewProtocolServer(
 			oidcLib.WriteError(ctx.Response(), oidcLib.NewProtocolError(oidcLib.ErrInvalidRequest, "bad form", 400))
 			return nil
 		}
-		samlIdpService.NewIdPHandler().ServeSSO(ctx.Response(), ctx.Request())
+		samlIdpService.ServeSsoOrIdpInitiated(ctx.Response(), ctx.Request())
+		return nil
+	})
+
+	// ── SAML SLO（接收 SP LogoutRequest：作废 IAM 会话 → 回 LogoutResponse；
+	// 参与方在案时向其它 SP 传播 LogoutRequest）──
+	r.GET("saml/v2/slo", func(ctx kratoshttp.Context) error {
+		samlIdpService.ServeSLO(ctx.Response(), ctx.Request())
+		return nil
+	})
+	r.POST("saml/v2/slo", func(ctx kratoshttp.Context) error {
+		if err := ctx.Request().ParseForm(); err != nil {
+			oidcLib.WriteError(ctx.Response(), oidcLib.NewProtocolError(oidcLib.ErrInvalidRequest, "bad form", 400))
+			return nil
+		}
+		samlIdpService.ServeSLO(ctx.Response(), ctx.Request())
 		return nil
 	})
 

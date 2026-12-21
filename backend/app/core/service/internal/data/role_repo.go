@@ -3,6 +3,7 @@ package data
 import (
 	"context"
 	"github.com/go-kratos/kratos/v2/log"
+	conf "github.com/tx7do/kratos-bootstrap/api/gen/go/conf/v1"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -808,6 +809,10 @@ func NewRoleRepoForTest(entClient *entCrud.EntClient[*ent.Client], logHelper *lo
 		rolePermissionRepo: &RolePermissionRepo{entClient: entClient, log: logHelper},
 	}
 	repo.init()
+	repo.roleMetadataRepo = NewRoleMetadataRepo(
+		bootstrap.NewContextWithParam(context.Background(), nil, &conf.Bootstrap{}, log.DefaultLogger),
+		entClient,
+	)
 	return repo
 }
 

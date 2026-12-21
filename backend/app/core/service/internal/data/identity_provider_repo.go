@@ -38,18 +38,18 @@ func NewIdentityProviderRepo(ctx *bootstrap.Context, entClient *entCrud.EntClien
 
 // IdentityProvider 身份源视图。
 type IdentityProvider struct {
-	ID          int64
-	TenantID    int64
-	Name        string
-	Type        string
-	DisplayName string
-	IconURL     string
-	Config      string
+	ID           int64
+	TenantID     int64
+	Name         string
+	Type         string
+	DisplayName  string
+	IconURL      string
+	Config       string
 	EmailDomains []string
-	Enabled     bool
-	SortOrder   int32
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	Enabled      bool
+	SortOrder    int32
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
 }
 
 func (r *IdentityProviderRepo) toView(row *ent.IdentityProvider) *IdentityProvider {
@@ -57,18 +57,18 @@ func (r *IdentityProviderRepo) toView(row *ent.IdentityProvider) *IdentityProvid
 		return nil
 	}
 	return &IdentityProvider{
-		ID:          row.ID,
-		TenantID:    derefInt64(row.TenantID),
-		Name:        row.Name,
-		Type:        row.Type,
-		DisplayName: row.DisplayName,
-		IconURL:     row.IconURL,
-		Config:      row.Config,
+		ID:           row.ID,
+		TenantID:     derefInt64(row.TenantID),
+		Name:         row.Name,
+		Type:         row.Type,
+		DisplayName:  row.DisplayName,
+		IconURL:      row.IconURL,
+		Config:       row.Config,
 		EmailDomains: row.EmailDomains,
-		Enabled:     row.Enabled,
-		SortOrder:   row.SortOrder,
-		CreatedAt:   derefTime(row.CreatedAt),
-		UpdatedAt:   derefTime(row.UpdatedAt),
+		Enabled:      row.Enabled,
+		SortOrder:    row.SortOrder,
+		CreatedAt:    derefTime(row.CreatedAt),
+		UpdatedAt:    derefTime(row.UpdatedAt),
 	}
 }
 

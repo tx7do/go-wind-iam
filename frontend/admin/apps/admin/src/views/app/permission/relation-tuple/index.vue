@@ -105,7 +105,8 @@ const gridOptions: VxeGridProps<RelationTuple> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 200,
+      // 检查/编辑/删除 三钮并排，210 起放得下
+      width: 210,
     },
   ],
 };

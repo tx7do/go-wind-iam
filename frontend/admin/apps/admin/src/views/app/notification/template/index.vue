@@ -129,7 +129,8 @@ const gridOptions: VxeGridProps<NotificationTemplate> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 200,
+      // 编辑/预览/删除 三钮并排，210 起放得下
+      width: 210,
     },
   ],
 };

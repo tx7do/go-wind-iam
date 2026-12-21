@@ -151,7 +151,8 @@ const gridOptions: VxeGridProps<Application> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 210,
+      // 编辑/调试/重置密钥 行内 + "更多"：重置密钥 4 字钮，250 起放得下
+      width: 250,
     },
   ],
 };

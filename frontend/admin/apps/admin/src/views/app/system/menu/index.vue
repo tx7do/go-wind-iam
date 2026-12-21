@@ -139,7 +139,8 @@ const gridOptions: VxeGridProps<Menu> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 90,
+      // 两个纯图标钮（编辑/删除），按 user-list 实测 ~43px/个，120 起放得下
+      width: 120,
     },
   ],
 };

@@ -170,7 +170,8 @@ const gridOptions: VxeGridProps<NotificationChannel> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 210,
+      // 编辑/测试发送（4 字）/删除 三钮并排，230 起放得下
+      width: 230,
     },
   ],
 };

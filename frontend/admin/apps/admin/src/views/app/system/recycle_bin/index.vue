@@ -103,7 +103,8 @@ const gridOptions: VxeGridProps<RecycleBinItem> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 160,
+      // 恢复 + 彻底删除（4 字钮），170 起放得下
+      width: 170,
     },
   ],
 };

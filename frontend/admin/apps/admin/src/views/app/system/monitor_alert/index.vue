@@ -150,7 +150,7 @@ const gridOptions: VxeGridProps<MonitorAlertRule> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 110,
+      width: 140,
     },
   ],
 };

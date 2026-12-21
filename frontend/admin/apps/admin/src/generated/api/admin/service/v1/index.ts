@@ -10810,6 +10810,178 @@ export type identityservicev1_TenantExistsResponse = {
   exist: boolean | undefined;
 };
 
+// 租户配置导出 / 导入（BFF 代理 core TenantConfigService）。
+export interface TenantConfigService {
+  // 导出租户配置（JSON 快照；include_secrets=true 原文含凭据，需平台管理员权限）
+  ExportTenantConfig(
+    request: identityservicev1_ExportTenantConfigRequest,
+  ): Promise<identityservicev1_TenantConfigExport>;
+  // 导入租户配置（dry_run=true 只校验返回摘要）
+  ImportTenantConfig(
+    request: identityservicev1_ImportTenantConfigRequest,
+  ): Promise<identityservicev1_ImportTenantConfigResponse>;
+}
+
+export function createTenantConfigServiceClient(
+  transport: ClientTransport,
+): TenantConfigService {
+  return {
+    ExportTenantConfig(request) {
+      const path = `/admin/v1/tenant-config/export`;
+      const body = null;
+      const queryParams: string[] = [];
+      if (request.tenantId) {
+        queryParams.push(
+          `tenantId=${encodeURIComponent(request.tenantId.toString())}`,
+        );
+      }
+      if (request.includeSecrets) {
+        queryParams.push(
+          `includeSecrets=${encodeURIComponent(request.includeSecrets.toString())}`,
+        );
+      }
+      let uri = path;
+      if (queryParams.length > 0) {
+        uri += `?${queryParams.join('&')}`;
+      }
+      return transport.unary(uri, 'GET', body, {
+        service: 'TenantConfigService',
+        method: 'ExportTenantConfig',
+      }) as Promise<identityservicev1_TenantConfigExport>;
+    },
+    ImportTenantConfig(request) {
+      const path = `/admin/v1/tenant-config/import`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'TenantConfigService',
+        method: 'ImportTenantConfig',
+      }) as Promise<identityservicev1_ImportTenantConfigResponse>;
+    },
+  };
+}
+export type identityservicev1_ExportTenantConfigRequest = {
+  // include_secrets 身份源 config 是否原文导出（含 bind_password 等凭据；默认脱敏）
+  includeSecrets: boolean | undefined;
+  // tenant_id 目标租户（平台管理员可指定任意租户；租户管理员按自身租户）
+  tenantId: string | undefined;
+};
+
+// TenantConfigExport 租户配置快照（版本化，向前兼容）。
+export type identityservicev1_TenantConfigExport = {
+  applications: identityservicev1_ApplicationExport[] | undefined;
+  // exported_at 导出时间（RFC3339）
+  exportedAt: string | undefined;
+  // format_version 快照格式版本（当前 1）
+  formatVersion: number | undefined;
+  identityProviders: identityservicev1_IdentityProviderExport[] | undefined;
+  orgUnits: identityservicev1_OrgUnitSnapshot[] | undefined;
+  positions: identityservicev1_PositionSnapshot[] | undefined;
+  roles: identityservicev1_RoleExport[] | undefined;
+  tenant: identityservicev1_TenantSnapshot | undefined;
+  // tenant_id 归属租户
+  tenantId: string | undefined;
+};
+
+// TenantSnapshot 租户本体（展示与白标字段）。
+export type identityservicev1_TenantSnapshot = {
+  brandDisplayName: string | undefined;
+  brandLoginDomain: string | undefined;
+  brandPrimaryColor: string | undefined;
+  code: string | undefined;
+  id: string | undefined;
+  // 白标字段
+  logoUrl: string | undefined;
+  name: string | undefined;
+  remark: string | undefined;
+  status: string | undefined;
+};
+
+// OrgUnitSnapshot 组织单元（id/parent_id 为快照内引用键，仅导出）。
+export type identityservicev1_OrgUnitSnapshot = {
+  code: string | undefined;
+  id: string | undefined;
+  name: string | undefined;
+  parentId: string | undefined;
+  sortOrder: number | undefined;
+  status: string | undefined;
+  type: string | undefined;
+};
+
+// PositionSnapshot 职位。
+export type identityservicev1_PositionSnapshot = {
+  code: string | undefined;
+  id: string | undefined;
+  name: string | undefined;
+  sortOrder: number | undefined;
+  status: string | undefined;
+};
+
+// RoleExport 角色 + 其权限码绑定（导入按权限码重绑，不携带本地权限 ID）。
+export type identityservicev1_RoleExport = {
+  code: string | undefined;
+  description: string | undefined;
+  id: string | undefined;
+  name: string | undefined;
+  // parent_code 父角色 code（导入按 code 重挂 parent；空=根角色）
+  parentCode: string | undefined;
+  permissionCodes: string[] | undefined;
+  status: string | undefined;
+  type: string | undefined;
+};
+
+// ApplicationExport 接入应用（密钥不出库——导入后需重置密钥）。
+export type identityservicev1_ApplicationExport = {
+  backchannelLogoutUri: string | undefined;
+  clientId: string | undefined;
+  // 协议配置（JSON 原样）
+  customClaimsJson: string | undefined;
+  description: string | undefined;
+  frontchannelLogoutUri: string | undefined;
+  grantTypes: string[] | undefined;
+  hasClientSecret: boolean | undefined;
+  logoUrl: string | undefined;
+  name: string | undefined;
+  redirectUris: string[] | undefined;
+  remark: string | undefined;
+  samlConfigJson: string | undefined;
+  scopes: string[] | undefined;
+  status: string | undefined;
+};
+
+// IdentityProviderExport 身份源（config 按 include_secrets 决定是否脱敏）。
+export type identityservicev1_IdentityProviderExport = {
+  config: string | undefined;
+  configMasked: boolean | undefined;
+  displayName: string | undefined;
+  emailDomains: string[] | undefined;
+  enabled: boolean | undefined;
+  iconUrl: string | undefined;
+  name: string | undefined;
+  sortOrder: number | undefined;
+  type: string | undefined;
+};
+
+export type identityservicev1_ImportTenantConfigRequest = {
+  data: identityservicev1_TenantConfigExport | undefined;
+  // dry_run 只校验并返回 would_* 计数，不落库
+  dryRun: boolean | undefined;
+  // include_secrets 导入身份源 config 原文（脱敏快照的凭据字段保留既有值）
+  includeSecrets: boolean | undefined;
+};
+
+// ImportTenantConfigResponse 导入摘要（幂等 upsert：存在即更新，不存在即创建）。
+export type identityservicev1_ImportTenantConfigResponse = {
+  applicationsCreated: number | undefined;
+  applicationsUpdated: number | undefined;
+  dryRun: boolean | undefined;
+  // errors 逐条导入错误（跳过失败项继续导入，全部失败不回滚已成功项）
+  errors: string[] | undefined;
+  identityProvidersCreated: number | undefined;
+  identityProvidersUpdated: number | undefined;
+  rolesCreated: number | undefined;
+  rolesUpdated: number | undefined;
+};
+
 // 用户管理服务
 export interface UserService {
   // 获取用户列表
@@ -11443,6 +11615,7 @@ export class ApiClient {
   private _scimTokenService?: ScimTokenService;
   private _sessionService?: SessionService;
   private _taskService?: TaskService;
+  private _tenantConfigService?: TenantConfigService;
   private _tenantService?: TenantService;
   private readonly _transport: ClientTransport;
   private _userProfileService?: UserProfileService;
@@ -11638,6 +11811,10 @@ export class ApiClient {
 
   get taskService(): TaskService {
     return this._taskService ??= createTaskServiceClient(this._transport);
+  }
+
+  get tenantConfigService(): TenantConfigService {
+    return this._tenantConfigService ??= createTenantConfigServiceClient(this._transport);
   }
 
   get tenantService(): TenantService {

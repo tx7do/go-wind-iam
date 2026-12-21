@@ -186,6 +186,7 @@ SPA 用 `@go-wind-iam/iam-sdk`（授权码 + PKCE，静默续期）；细节见
 | 签名密钥轮换 | JWKS 双 kid 平滑过渡（新钥签发 + 旧钥仅验证），配置 prev 密钥文件即启用 |
 | API 令牌 | Scoped 管理 API 令牌：at_ 前缀一次性明文（SHA-256 落库）、scope 为 API path 模式（精确 / /* 前缀 / * 通配），停用即失效；管理台可创建/启停/删除 |
 | RADIUS 服务端 | VPN / NAS / 网络设备 PAP 接入：Access-Request → 本地用户凭据校验 → Access-Accept/Reject（authenticator.yaml radius 段，默认关闭，共享密钥必配） |
+| LDAP 服务端 | 存量系统目录接入（glauth 同款库）：bind（uid=<username>,ou=users,<base_dn> 或裸用户名 + 平台密码，匿名浏览放行）+ search（uid/cn/mail 条目，等值过滤）；写操作一律拒绝（ldap 配置段默认关闭） |
 
 ### 登录与身份鉴别
 
@@ -266,6 +267,7 @@ SPA 用 `@go-wind-iam/iam-sdk`（授权码 + PKCE，静默续期）；细节见
 | 监控告警 | 指标告警规则（周期扫描），邮件 / 短信 / Webhook / 站内信四渠道投递，台账可查 |
 | OIDC 集成调试器 | 应用级调试抽屉：服务端走真实协议链（建码 → 兑令牌 → userinfo → claims 解码）时间线呈现 |
 | 租户配置导出/导入 | realm 式快照：租户白标 / 组织 / 职位 / 角色（权限码绑定）/ 接入应用 / 身份源一键导出 JSON；导入幂等 upsert（角色/应用/身份源，dry_run 校验），身份源凭据默认脱敏 |
+| B2B 组织自助 | 组织级品牌覆盖（登录页展示名/主色，org > 租户，`?org=` 透传）与组织级身份源过滤（idp_filter_json 白名单，协议面 identity-sources 端点组织感知下发） |
 | 业务指标 | /metrics 暴露登录尝试/耗时、OIDC 令牌签发/吊销计数（Prometheus 文本格式，零依赖注册表；密码/SSO/Passkey/RADIUS 全入口覆盖） |
 
 ---
@@ -301,8 +303,9 @@ Terraform Provider（terraform-provider-gowind）、CAS 3.0 服务端、飞书 /
 目录 Connector 与设备指纹（风控陌生设备判定）。四轮（对标主流补差）：RFC 7009 吊销端点、
 风控地理速达信号、DPoP-Nonce Redis 存储（多副本）、管理员模拟登录、/metrics 业务指标、
 token.issued 钩子 + claims 模板、租户配置导出/导入（realm 快照）、AD/LDAP 密码写回、
-SAML IdP-Initiated SSO 与 SLO、RADIUS 服务端、Helm Chart 交付件。后续候选（未排期）按
-既有扩展点落地，见 [docs/README.md](./docs/README.md)。
+SAML IdP-Initiated SSO 与 SLO、RADIUS 服务端、Helm Chart 交付件、租户级认证流编排
+（captcha/risk/mfa 步骤开关）、LDAP 服务端、B2B 组织自助（组织级品牌/身份源覆盖）。
+后续候选（未排期）按既有扩展点落地，见 [docs/README.md](./docs/README.md)。
 
 ## License
 

@@ -126,7 +126,7 @@
 
 > 每阶段收尾都必须：`go build/vet/test` 全绿 + 前端 `vue-tsc` 全绿 + 该阶段 E2E 脚本入仓 + 文档更新。契约改动一律 proto → `make api`。
 
-### P21 — 四轮对标收尾（2026-12-21）— ✅ 已完成（10/12 项）
+### P21 — 四轮对标收尾（2026-12-21）— ✅ 已完成（12/12 项，代码侧全部闭环）
 
 针对「对标主流产品是否还有差距」复评（RFC 7009 缺口为代码核实漏报，其余为行级矩阵未覆盖面）：
 10 项已交付，2 项留设计待下一批。
@@ -145,7 +145,9 @@
 | 10 | RADIUS 服务端 MVP（layeh.com/radius：PAP + 本地凭据校验，`radius` 配置段，默认关闭） | B | ✅ |
 | 11 | Helm Chart（deploy/helm/gowind-iam：core/admin 双 Deployment + 外部 PG/Redis + 可选双域名 Ingress；模板未经 helm CLI 本地渲染验证） | B | ✅ |
 | 12 | **认证流可编排 MVP**（`sys_tenants.auth_flow_json` + pkg/authflow；captcha 收敛门控/risk off·observe/mfa enforce；租户抽屉三步骤 Select；见下） | P1 | ✅ |
-| 13 | **LDAP 服务端**（BER 级自研或引入 glauth 库；LDAP 客户端同步已有，服务端缺口对标 authentik outpost） | B | 📝 留待后续 |
+| 13 | **LDAP 服务端**（nmcclain/glauth 同款库：bind=平台凭据+匿名浏览，search=uid/cn/mail 只读面；写操作拒绝；`ldap` 配置段默认关闭） | B | ✅ |
+
+| 14 | **B2B 组织自助**（评估漏排项，补上）：组织级品牌覆盖 + 组织级身份源过滤（idp_filter_json 白名单）；`OrgUnitService.GetByCode` + 协议面 `/oauth2/v2/identity-sources?tenant=&org=` + 登录页 `?org=` 透传 | P1 | ✅ |
 
 **OIDF conformance 认证**为线下组织动作（非代码侧）：本轮已把协议面补齐到可跑套件的
 程度（吊销端点、SAML 双向、PAR/CIBA/Device Flow 齐备），建议在 staging 环境跑

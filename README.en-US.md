@@ -173,6 +173,7 @@ SPAs use `@go-wind-iam/iam-sdk` (authorization code + PKCE, silent renewal); det
 | Signing key rotation | JWKS dual-kid smooth rotation (new key signs, previous key verifies only) — enable by configuring the previous key file |
 | API tokens | Scoped admin API tokens: one-time plaintext with at_ prefix (SHA-256 stored), scopes as API path patterns (exact / /* prefix / * wildcard), revocation takes effect immediately; create/enable/disable/delete in the admin console |
 | RADIUS server | VPN / NAS / network-device PAP access: Access-Request → local credential verification → Access-Accept/Reject (authenticator.yaml `radius` section, disabled by default, shared secret required) |
+| LDAP server | Legacy-system directory access (glauth's library): bind (`uid=<username>,ou=users,<base_dn>` or bare username + platform password; anonymous browse allowed) + search (uid/cn/mail entries, equality filters); writes are rejected (`ldap` section, disabled by default) |
 | OTP code login | Email / mobile verification-code login running the full login state machine (risk / MFA / network policy on the same path); failure-count throttling in the code cache |
 
 ### Login & identity assurance

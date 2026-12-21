@@ -317,6 +317,14 @@ export const useAuthStore = defineStore('auth', () => {
         return { mfaOperationId, userInfo };
       }
 
+      // 强制 MFA 注册引导：命中策略且未绑定因子 → sessionStorage 标志,
+      // 全局路由守卫把除绑定页外的路由重定向到个人中心（绑定完成即清除）
+      if ((resp as any)?.mfa_enrollment_required) {
+        sessionStorage.setItem('iam-mfa-enroll-required', '1');
+      } else {
+        sessionStorage.removeItem('iam-mfa-enroll-required');
+      }
+
       // 登录成功：服务端按 remember_device 签发信任设备令牌时落盘（30 天），
       // 下次登录在 device_token 里带上即可跳过 MFA 挑战。
       const trustedToken = (resp as any)?.device_token;

@@ -17,6 +17,7 @@ import (
 
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	"go-wind-iam/pkg/captcha"
+	"go-wind-iam/pkg/mfaenforcement"
 	"go-wind-iam/pkg/directory"
 	"go-wind-iam/pkg/hook"
 	networkpolicy "go-wind-iam/pkg/networkpolicy"
@@ -311,6 +312,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	}
 	// 登录人机校验（authenticator.yaml captcha 段；enabled=false/无段时校验器
 	// 恒通过，登录链零开销）。
+	authenticationService.SetMfaEnforcement(mfaenforcement.NewCache(mfaenforcement.DefaultConfigPath()))
 	captchaStore := captcha.NewConfigStore(captcha.DefaultConfigPath())
 	authenticationService.SetCaptchaVerifier(captcha.NewVerifier(captchaStore.Load, ctx.GetLogger()))
 	// MFA 挑战限流器：错码计入账号+IP 双维度锁定（审计修复——此前传 nil,

@@ -32,6 +32,7 @@ import (
 	"go-wind-iam/pkg/metadata"
 	"go-wind-iam/pkg/middleware/auth"
 	"go-wind-iam/pkg/netutil"
+	mfaenforcement "go-wind-iam/pkg/mfaenforcement"
 	networkpolicy "go-wind-iam/pkg/networkpolicy"
 	"go-wind-iam/pkg/risk"
 )
@@ -66,6 +67,9 @@ type AuthenticationService struct {
 	captchaVerifier *captcha.Verifier
 	// apiTokenRepo Scoped 管理 API 令牌仓储（ValidateApiToken 用；wiring 注入）。
 	apiTokenRepo *data.ApiTokenRepo
+	// mfaEnforcement 强制 MFA 静态策略（authenticator.yaml mfa_enforcement 段；
+	// wiring 构造后注入，nil=策略关闭）。
+	mfaEnforcement *mfaenforcement.Cache
 	// riskEventRepo 风控判定事件落表（管理面回溯）。为 nil 时跳过落表（兼容单测）。
 	riskEventRepo *data.RiskEventRepo
 	// hookDeliveryRepo 钩子派发记录查询（管理面回溯）。为 nil 时返回空列表。
@@ -503,6 +507,11 @@ func (s *AuthenticationService) SetApiTokenRepo(r *data.ApiTokenRepo) {
 	s.apiTokenRepo = r
 }
 
+// SetMfaEnforcement 注入强制 MFA 策略缓存（nil=策略关闭）。
+func (s *AuthenticationService) SetMfaEnforcement(c *mfaenforcement.Cache) {
+	s.mfaEnforcement = c
+}
+
 // StartPasskeyLogin Passkey 优先登录第一步：无用户名断言挑战（公开）。
 func (s *AuthenticationService) StartPasskeyLogin(ctx context.Context, _ *emptypb.Empty) (*authenticationV1.StartPasskeyLoginResponse, error) {
 	if s.webauthnService == nil {
@@ -839,15 +848,26 @@ func (s *AuthenticationService) issueTokensForUserWithDevice(
 	case tokenPayload.GetMtlsX5TS256() != "":
 		tokenType = authenticationV1.TokenType_mtls
 	}
+
+	// 强制 MFA 静态策略：命中租户/角色且未绑定任何因子 → 响应带注册引导标志
+	//（token 照常签发不破坏可用性；前端收到后强制引导至绑定页完成注册）。
+	enrollmentRequired := false
+	if s.mfaEnforcement != nil {
+		if hasFactor, ferr := s.mfaFactorRepo.HasEnabledMfa(ctx, user.GetTenantId(), user.GetId()); ferr == nil {
+			enrollmentRequired = !hasFactor && s.mfaEnforcement.RequiredFor(user.GetTenantId(), roleCodes)
+		}
+	}
+
 	return &authenticationV1.LoginResponse{
-		TokenType:        tokenType,
-		AccessToken:      accessToken,
-		RefreshToken:     trans.Ptr(refreshToken),
-		ExpiresIn:        int64(s.authenticator.GetAccessTokenExpires(clientType).Seconds()),
-		RefreshExpiresIn: trans.Ptr(int64(s.authenticator.GetRefreshTokenExpires(clientType).Seconds())),
-		SessionId:        trans.Ptr(s.startConsoleSession(ctx, user.GetId(), user.GetTenantId(), user.GetUsername(), false)),
-		DpopJkt:          tokenPayload.DpopJkt,
-		MtlsX5TS256:      tokenPayload.MtlsX5TS256,
+		TokenType:             tokenType,
+		AccessToken:           accessToken,
+		RefreshToken:          trans.Ptr(refreshToken),
+		ExpiresIn:             int64(s.authenticator.GetAccessTokenExpires(clientType).Seconds()),
+		RefreshExpiresIn:      trans.Ptr(int64(s.authenticator.GetRefreshTokenExpires(clientType).Seconds())),
+		SessionId:             trans.Ptr(s.startConsoleSession(ctx, user.GetId(), user.GetTenantId(), user.GetUsername(), false)),
+		DpopJkt:               tokenPayload.DpopJkt,
+		MtlsX5TS256:           tokenPayload.MtlsX5TS256,
+		MfaEnrollmentRequired: trans.Ptr(enrollmentRequired),
 	}, nil
 }
 

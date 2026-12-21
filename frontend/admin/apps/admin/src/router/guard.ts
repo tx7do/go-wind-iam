@@ -15,6 +15,31 @@ import { generateAccess } from './access';
  * 通用守卫配置
  * @param router
  */
+/**
+ * 强制 MFA 注册引导：登录响应命中 mfa_enrollment_required（强制策略命中且未
+ * 绑定因子）时，除登录页/绑定页/登出外的所有路由重定向到绑定页，直至注册完成。
+ */
+export function isMfaEnrollmentPending(): boolean {
+  return sessionStorage.getItem('iam-mfa-enroll-required') === '1';
+}
+
+export function clearMfaEnrollmentPending() {
+  sessionStorage.removeItem('iam-mfa-enroll-required');
+}
+
+function setupMfaEnrollmentGuard(router: Router) {
+  router.beforeEach((to) => {
+    if (!isMfaEnrollmentPending()) {
+      return true;
+    }
+    const allow = ['/user-profile', '/auth/logout', '/auth/login'];
+    if (allow.some((p) => to.path.startsWith(p))) {
+      return true;
+    }
+    return { path: '/user-profile', query: { mfaEnroll: '1' } };
+  });
+}
+
 function setupCommonGuard(router: Router) {
   // 记录已经加载的页面
   const loadedPaths = new Set<string>();
@@ -133,6 +158,7 @@ function setupAccessGuard(router: Router) {
  */
 function createRouterGuard(router: Router) {
   /** 通用 */
+  setupMfaEnrollmentGuard(router);
   setupCommonGuard(router);
   /** 权限访问 */
   setupAccessGuard(router);

@@ -3390,6 +3390,10 @@ func (m *LoginResponse) validate(all bool) error {
 		// no validation rules for SessionId
 	}
 
+	if m.MfaEnrollmentRequired != nil {
+		// no validation rules for MfaEnrollmentRequired
+	}
+
 	if m.DeviceToken != nil {
 		// no validation rules for DeviceToken
 	}

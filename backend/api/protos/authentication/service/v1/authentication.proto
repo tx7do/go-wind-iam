@@ -618,6 +618,15 @@ message LoginResponse {
   ];
   // 信任设备令牌：仅当请求带 remember_device=true 且登录成功时返回；
   // 客户端保存后，下次登录在 device_token 里带上即可跳过 MFA 挑战。
+
+  // 强制 MFA 注册标志：用户命中强制 MFA 策略（authenticator.yaml 的
+  // mfa_enforcement 段）且尚未绑定任何因子——前端应引导至绑定页完成注册。
+  optional bool mfa_enrollment_required = 13 [
+    json_name = "mfa_enrollment_required",
+    (gnostic.openapi.v3.property) = {
+      description: "是否需要注册 MFA 因子（强制策略命中且未绑定）"
+    }
+  ]; // 是否需要注册 MFA 因子
   optional string device_token = 12 [
     json_name = "device_token",
     (gnostic.openapi.v3.property) = {

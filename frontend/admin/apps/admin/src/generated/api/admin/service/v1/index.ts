@@ -1663,13 +1663,14 @@ export type authenticationservicev1_ClientType =
 // 用户登录 - 回应
 export type authenticationservicev1_LoginResponse = {
   access_token: string | undefined;
-  // 信任设备令牌：仅当请求带 remember_device=true 且登录成功时返回；
-  // 客户端保存后，下次登录在 device_token 里带上即可跳过 MFA 挑战。
   device_token?: string;
   // 令牌绑定到的 DPoP 公钥指纹（请求未带 dpop_jkt 时为空）。
   dpop_jkt?: string;
   expires_in: string | undefined;
   id_token?: string;
+  // 强制 MFA 注册标志：用户命中强制 MFA 策略（authenticator.yaml 的
+  // mfa_enforcement 段）且尚未绑定任何因子——前端应引导至绑定页完成注册。
+  mfa_enrollment_required?: boolean;
   // MFA 挑战操作标识：当用户绑定了 MFA 因子且密码校验通过时，服务端不签发
   // access_token，而是返回此 operation_id。前端据此跳转 MFA 挑战页，提交
   // TOTP 验证码到 MFAService.VerifyMFAChallenge。该字段非空时 access_token

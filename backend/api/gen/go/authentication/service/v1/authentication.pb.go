@@ -2114,9 +2114,10 @@ type LoginResponse struct {
 	// 本次登录对应的设备会话标识。控制台登录也会落会话，「我的登录设备」据此
 	// 把当前这台标出来；空值表示服务端未启用会话（不影响登录）。
 	SessionId *string `protobuf:"bytes,9,opt,name=session_id,json=sessionId,proto3,oneof" json:"session_id,omitempty"`
-	// 信任设备令牌：仅当请求带 remember_device=true 且登录成功时返回；
-	// 客户端保存后，下次登录在 device_token 里带上即可跳过 MFA 挑战。
-	DeviceToken *string `protobuf:"bytes,12,opt,name=device_token,proto3,oneof" json:"device_token,omitempty"`
+	// 强制 MFA 注册标志：用户命中强制 MFA 策略（authenticator.yaml 的
+	// mfa_enforcement 段）且尚未绑定任何因子——前端应引导至绑定页完成注册。
+	MfaEnrollmentRequired *bool   `protobuf:"varint,13,opt,name=mfa_enrollment_required,proto3,oneof" json:"mfa_enrollment_required,omitempty"` // 是否需要注册 MFA 因子
+	DeviceToken           *string `protobuf:"bytes,12,opt,name=device_token,proto3,oneof" json:"device_token,omitempty"`
 	// 令牌绑定到的 DPoP 公钥指纹（请求未带 dpop_jkt 时为空）。
 	DpopJkt *string `protobuf:"bytes,10,opt,name=dpop_jkt,proto3,oneof" json:"dpop_jkt,omitempty"`
 	// 令牌绑定到的 mTLS 证书指纹（未绑定时为空）。
@@ -2216,6 +2217,13 @@ func (x *LoginResponse) GetSessionId() string {
 		return *x.SessionId
 	}
 	return ""
+}
+
+func (x *LoginResponse) GetMfaEnrollmentRequired() bool {
+	if x != nil && x.MfaEnrollmentRequired != nil {
+		return *x.MfaEnrollmentRequired
+	}
+	return false
 }
 
 func (x *LoginResponse) GetDeviceToken() string {
@@ -4102,7 +4110,7 @@ const file_authentication_service_v1_authentication_proto_rawDesc = "" +
 	"\x0e_mtls_x5t_s256B\x12\n" +
 	"\x10_remember_deviceB\x0f\n" +
 	"\r_device_tokenB\x10\n" +
-	"\x0e_captcha_token\"\xc9\r\n" +
+	"\x0e_captcha_token\"\xee\x0e\n" +
 	"\rLoginResponse\x12\xdb\x01\n" +
 	"\n" +
 	"token_type\x18\x01 \x01(\x0e2$.authentication.service.v1.TokenTypeB\x94\x01\xbaG\x90\x01\x8a\x02\b\x1a\x06Bearer\x92\x02\x81\x01令牌的类型，该值大小写不敏感，必选项，可以是bearer类型或mac类型，通常只是字符串“Bearer”。R\n" +
@@ -4117,17 +4125,19 @@ const file_authentication_service_v1_authentication_proto_rawDesc = "" +
 	"\bid_token\x18\a \x01(\tBD\xbaGA\x92\x02>ID 令牌，OpenID Connect 扩展中定义的 JWT 格式令牌H\x03R\bid_token\x88\x01\x01\x12\x91\x01\n" +
 	"\x10mfa_operation_id\x18\b \x01(\tB`\xbaG]\x92\x02ZMFA 挑战操作标识。非空表示登录需二次验证，此时 access_token 为空。H\x04R\x10mfa_operation_id\x88\x01\x01\x12o\n" +
 	"\n" +
-	"session_id\x18\t \x01(\tBK\xbaGH\x92\x02E登录设备会话标识（用于设备列表标记当前设备）。H\x05R\tsessionId\x88\x01\x01\x12A\n" +
-	"\fdevice_token\x18\f \x01(\tB\x18\xbaG\x15\x92\x02\x12信任设备令牌H\x06R\fdevice_token\x88\x01\x01\x12H\n" +
+	"session_id\x18\t \x01(\tBK\xbaGH\x92\x02E登录设备会话标识（用于设备列表标记当前设备）。H\x05R\tsessionId\x88\x01\x01\x12\x86\x01\n" +
+	"\x17mfa_enrollment_required\x18\r \x01(\bBG\xbaGD\x92\x02A是否需要注册 MFA 因子（强制策略命中且未绑定）H\x06R\x17mfa_enrollment_required\x88\x01\x01\x12A\n" +
+	"\fdevice_token\x18\f \x01(\tB\x18\xbaG\x15\x92\x02\x12信任设备令牌H\aR\fdevice_token\x88\x01\x01\x12H\n" +
 	"\bdpop_jkt\x18\n" +
-	" \x01(\tB'\xbaG$\x92\x02!DPoP 公钥指纹(JWK thumbprint)H\aR\bdpop_jkt\x88\x01\x01\x12U\n" +
-	"\rmtls_x5t_s256\x18\v \x01(\tB*\xbaG'\x92\x02$mTLS 客户端证书指纹(x5t#S256)H\bR\rmtls_x5t_s256\x88\x01\x01B\x10\n" +
+	" \x01(\tB'\xbaG$\x92\x02!DPoP 公钥指纹(JWK thumbprint)H\bR\bdpop_jkt\x88\x01\x01\x12U\n" +
+	"\rmtls_x5t_s256\x18\v \x01(\tB*\xbaG'\x92\x02$mTLS 客户端证书指纹(x5t#S256)H\tR\rmtls_x5t_s256\x88\x01\x01B\x10\n" +
 	"\x0e_refresh_tokenB\b\n" +
 	"\x06_scopeB\x15\n" +
 	"\x13_refresh_expires_inB\v\n" +
 	"\t_id_tokenB\x13\n" +
 	"\x11_mfa_operation_idB\r\n" +
-	"\v_session_idB\x0f\n" +
+	"\v_session_idB\x1a\n" +
+	"\x18_mfa_enrollment_requiredB\x0f\n" +
 	"\r_device_tokenB\v\n" +
 	"\t_dpop_jktB\x10\n" +
 	"\x0e_mtls_x5t_s256\"\x97\x01\n" +

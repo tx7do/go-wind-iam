@@ -10462,6 +10462,9 @@ components:
                 sessionId:
                     type: string
                     description: 登录设备会话标识（用于设备列表标记当前设备）。
+                mfa_enrollment_required:
+                    type: boolean
+                    description: 是否需要注册 MFA 因子（强制策略命中且未绑定）
                 device_token:
                     type: string
                     description: 信任设备令牌

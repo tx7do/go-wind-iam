@@ -11,6 +11,7 @@ import type {
 } from '#/generated/api/admin/service/v1';
 
 import { computed, onMounted, ref } from 'vue';
+import { clearMfaEnrollmentPending } from '#/router/guard';
 
 import { Card, Input, message, Tag } from 'ant-design-vue';
 
@@ -87,6 +88,7 @@ async function confirmEnroll() {
     )) as any;
     if (resp?.success) {
       message.success('两步验证已启用');
+      clearMfaEnrollmentPending();
       enrollOpen.value = false;
       enrollOp.value = undefined;
       enrollCode.value = '';
@@ -173,6 +175,7 @@ async function confirmSmsEnroll() {
     )) as any;
     if (resp?.success) {
       message.success('短信验证已启用');
+      clearMfaEnrollmentPending();
       smsEnrollOp.value = undefined;
       smsEnrollCode.value = '';
       smsPhone.value = '';

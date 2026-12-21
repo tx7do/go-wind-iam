@@ -53,6 +53,22 @@ func (x *AuthenticatorOption) Redact() string {
 	// Safe field: StrictKeys
 
 	// Safe field: Radius
+
+	// Safe field: Ldap
+	return x.String()
+}
+
+// Redact method implementation for Ldap
+func (x *Ldap) Redact() string {
+	if x == nil {
+		return ""
+	}
+
+	// Safe field: Enabled
+
+	// Safe field: Listen
+
+	// Safe field: BaseDn
 	return x.String()
 }
 

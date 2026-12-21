@@ -50,6 +50,19 @@ message AuthenticatorOption {
 
   // RADIUS 服务端（VPN/NAS/网络设备 PAP 接入）
   Radius radius = 13;
+
+  // LDAP 服务端（存量系统目录接入：bind/search 只读面）
+  Ldap ldap = 14;
+}
+
+// LDAP 服务端配置（authenticator.yaml ldap 段）。
+message Ldap {
+  // 是否启用 LDAP 监听
+  bool enabled = 1;
+  // 监听地址（TCP；默认 :1389）
+  string listen = 2;
+  // 目录根 DN（如 dc=example,dc=com；用户条目挂 ou=users,<base_dn> 下）
+  string base_dn = 3;
 }
 
 // RADIUS 服务端配置（authenticator.yaml radius 段）。

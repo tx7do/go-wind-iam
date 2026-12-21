@@ -59,6 +59,13 @@ authenticator:
   #   enabled: false
   #   listen: ":1812"
   #   secret: "change-me-nas-secret"
+  # LDAP 服务端（存量系统目录接入；默认关闭）。
+  # 只读面：bind（uid=<username>,ou=users,<base_dn> 或裸用户名 + 平台密码）
+  # 与 search（uid/cn/mail 条目）。写操作一律拒绝——目录事实源在 AD/本平台。
+  # ldap:
+  #   enabled: false
+  #   listen: ":1389"
+  #   base_dn: "dc=example,dc=com"
   # 事件钩子（Hook / Action）：关键事件发生时回调外部 HTTP 端点。
   # hooks_json 为 JSON 数组文本，每项一条钩子：
   #   name（动作名，唯一）、event（事件类型，空=全部事件）、url（回调地址）、

@@ -2,6 +2,10 @@ package app
 
 import (
 	"context"
+	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
+	"github.com/tx7do/go-utils/trans"
+	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
+	appViewer "go-wind-iam/pkg/entgo/viewer"
 	"os"
 	"path/filepath"
 	"strings"
@@ -460,6 +464,48 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 				go func() {
 					if rerr := radiusSrv.Start(ctx.Context()); rerr != nil {
 						ctx.NewLoggerHelper("radius/core-service").Warnf("radius server stopped: %v", rerr)
+					}
+				}()
+			}
+
+			// LDAP 服务端（存量系统目录接入；同段守卫形态）
+			lc := wrapper.GetAuthenticator().GetLdap()
+			if lc.GetEnabled() && lc.GetBaseDn() != "" {
+				listen := lc.GetListen()
+				if listen == "" {
+					listen = ":1389"
+				}
+				ldapSrv := server.NewLdapServer(ctx.NewLoggerHelper("ldap/core-service"), listen, lc.GetBaseDn(),
+					func(vctx context.Context, username, password string) error {
+						_, verr := userCredentialService.VerifyCredential(vctx, &authenticationV1.VerifyCredentialRequest{
+							IdentityType: authenticationV1.UserCredential_USERNAME,
+							Identifier:   username,
+							Credential:   password,
+							NeedDecrypt:  true,
+						})
+						return verr
+					},
+					func() []server.LdapUser {
+						users, lerr := userService.List(appViewer.NewSystemViewerContext(ctx.Context()), &paginationV1.PagingRequest{NoPaging: trans.Ptr(true)})
+						if lerr != nil {
+							return nil
+						}
+						out := make([]server.LdapUser, 0, len(users.GetItems()))
+						for _, u := range users.GetItems() {
+							if u.GetStatus() != identityV1.User_NORMAL {
+								continue
+							}
+							out = append(out, server.LdapUser{
+								Username:    u.GetUsername(),
+								DisplayName: u.GetRealname(),
+								Email:       u.GetEmail(),
+							})
+						}
+						return out
+					})
+				go func() {
+					if lerr := ldapSrv.Start(ctx.Context()); lerr != nil {
+						ctx.NewLoggerHelper("ldap/core-service").Warnf("ldap server stopped: %v", lerr)
 					}
 				}()
 			}

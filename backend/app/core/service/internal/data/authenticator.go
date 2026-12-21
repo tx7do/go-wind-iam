@@ -1,6 +1,8 @@
 package data
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"context"
 	"os"
 	"time"
@@ -438,11 +440,34 @@ func (a *Authenticator) VerifyRefreshToken(
 		return authenticationV1.ErrorServiceUnavailable("verify refresh token failed")
 	}
 	if !valid {
+		// 重放检测：已在「已轮换消费」档案里的 RT 本体指纹再次提交 = 该 RT 曾被
+		// 用过 = 泄露信号（合法客户端只持有最新一枚 RT）。撤销该用户该端全部
+		// 令牌对，把攻击者与合法客户端一起踢下线重新认证。
+		fp := refreshTokenFingerprint(refreshToken)
+		consumed, cerr := a.userTokenCache.IsRefreshTokenConsumed(ctx, clientType, userId, fp)
+		if cerr == nil && consumed {
+			a.log.Warnf("refresh token REUSE detected for user [%d] fp [%s] — revoking all token pairs", userId, fp)
+			if rerr := a.userTokenCache.RevokeToken(ctx, clientType, userId); rerr != nil {
+				a.log.Errorf("revoke all token pairs after reuse failed for user [%d]: %v", userId, rerr)
+			}
+			return authenticationV1.ErrorIncorrectRefreshToken("refresh token reuse detected; all sessions revoked")
+		}
 		a.log.Errorf("invalid refresh token for user [%d]", userId)
 		return authenticationV1.ErrorIncorrectRefreshToken("invalid refresh token")
 	}
 
+	// 轮换成功：旧 RT 的本体指纹进消费档案（TTL=RT 有效期，与在库 RT 同生命周期）
+	if merr := a.userTokenCache.MarkRefreshTokenConsumed(ctx, clientType, userId, refreshTokenFingerprint(refreshToken), a.GetRefreshTokenExpires(clientType)); merr != nil {
+		a.log.Warnf("mark consumed refresh token failed for user [%d]: %v（不影响本次刷新）", userId, merr)
+	}
+
 	return nil
+}
+
+// refreshTokenFingerprint 已消费 RT 的档案指纹（SHA-256 前 24 hex）。
+func refreshTokenFingerprint(refreshToken string) string {
+	sum := sha256.Sum256([]byte(refreshToken))
+	return hex.EncodeToString(sum[:])[:24]
 }
 
 // GetAccessTokens 获取用户的所有访问令牌

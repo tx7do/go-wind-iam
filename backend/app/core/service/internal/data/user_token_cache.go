@@ -30,6 +30,10 @@ const (
 	// BlacklistKeyFormat 访问令牌黑名单键格式 bl:{jti}
 	BlacklistKeyFormat = ProjectPrefix + "bl:%s"
 
+	// RefreshTokenConsumedKeyFormat 已轮换消费的刷新令牌指纹集合 rt:consumed:{ct}:{uid}
+	// （成员=jti；重放检测：已消费的 RT 再次提交即泄露信号）
+	RefreshTokenConsumedKeyFormat = ProjectPrefix + "rt:consumed:%d:%d"
+
 	// DPoPProofKeyFormat DPoP 证明防重放键格式 dpop:{jti}（RFC 9449 §4.3）
 	DPoPProofKeyFormat = ProjectPrefix + "dpop:%s"
 
@@ -341,6 +345,36 @@ func (r *UserTokenCache) VerifyAndRevokeTokenPair(
 	}
 
 	return result == 1, nil
+}
+
+// MarkRefreshTokenConsumed 轮换成功后保留已消费 RT 的本体指纹（TTL=RT 有效期）。
+// 重放检测依据：指纹（SHA-256 前缀）已在档 = 该 RT 曾被用过 = 泄露信号。
+// 用本体指纹而非 jti——重放者提交旧 RT 时，请求侧 jti 是攻击者当前会话的，
+// 与被重放 RT 的原始 jti 无关。
+func (r *UserTokenCache) MarkRefreshTokenConsumed(
+	ctx context.Context,
+	clientType authenticationV1.ClientType,
+	userId int64,
+	fingerprint string,
+	ttl time.Duration,
+) error {
+	key := fmt.Sprintf(RefreshTokenConsumedKeyFormat, clientType.Number(), userId)
+	if err := r.rdb.SAdd(ctx, key, fingerprint).Err(); err != nil {
+		r.log.Errorf("mark refresh token consumed failed for user [%d] fp [%s]: %v", userId, fingerprint, err)
+		return err
+	}
+	return r.rdb.Expire(ctx, key, ttl).Err()
+}
+
+// IsRefreshTokenConsumed 该指纹的 RT 是否已被轮换消费过。
+func (r *UserTokenCache) IsRefreshTokenConsumed(
+	ctx context.Context,
+	clientType authenticationV1.ClientType,
+	userId int64,
+	fingerprint string,
+) (bool, error) {
+	key := fmt.Sprintf(RefreshTokenConsumedKeyFormat, clientType.Number(), userId)
+	return r.rdb.SIsMember(ctx, key, fingerprint).Result()
 }
 
 // ==============================

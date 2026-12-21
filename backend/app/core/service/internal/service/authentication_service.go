@@ -885,10 +885,12 @@ func (s *AuthenticationService) doGrantTypeRefreshToken(ctx context.Context, req
 		return nil, err
 	}
 
-	// 验证刷新令牌
+	// 验证刷新令牌。错误透传（不重包装）：重放检测的「reuse detected; all
+	// sessions revoked」文案要到达客户端——它提示合法用户会话已全体失效，
+	// 应重新认证。普通 invalid 的防枚举语义不变（两者同为 401 形态）。
 	if err = s.authenticator.VerifyRefreshToken(ctx, req.GetClientType(), req.GetUserId(), req.GetJti(), req.GetRefreshToken()); err != nil {
 		s.log.Errorf("verify refresh token failed for user [%d]: [%s]", req.GetUserId(), err)
-		return nil, authenticationV1.ErrorIncorrectRefreshToken("invalid refresh token")
+		return nil, err
 	}
 
 	roleCodes, err := s.roleRepo.ListRoleCodesByIdsForUser(ctx, user.GetRoleIds(), user.GetId())

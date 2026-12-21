@@ -202,6 +202,7 @@ type TenantSnapshot struct {
 	BrandPrimaryColor string `protobuf:"bytes,7,opt,name=brand_primary_color,json=brandPrimaryColor,proto3" json:"brand_primary_color,omitempty"`
 	BrandLoginDomain  string `protobuf:"bytes,8,opt,name=brand_login_domain,json=brandLoginDomain,proto3" json:"brand_login_domain,omitempty"`
 	Remark            string `protobuf:"bytes,9,opt,name=remark,proto3" json:"remark,omitempty"`
+	AuthFlowJson      string `protobuf:"bytes,10,opt,name=auth_flow_json,json=authFlowJson,proto3" json:"auth_flow_json,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -295,6 +296,13 @@ func (x *TenantSnapshot) GetBrandLoginDomain() string {
 func (x *TenantSnapshot) GetRemark() string {
 	if x != nil {
 		return x.Remark
+	}
+	return ""
+}
+
+func (x *TenantSnapshot) GetAuthFlowJson() string {
+	if x != nil {
+		return x.AuthFlowJson
 	}
 	return ""
 }
@@ -1012,7 +1020,7 @@ const file_identity_service_v1_tenant_config_proto_rawDesc = "" +
 	"\tpositions\x18\x06 \x03(\v2%.identity.service.v1.PositionSnapshotR\tpositions\x125\n" +
 	"\x05roles\x18\a \x03(\v2\x1f.identity.service.v1.RoleExportR\x05roles\x12J\n" +
 	"\fapplications\x18\b \x03(\v2&.identity.service.v1.ApplicationExportR\fapplications\x12Z\n" +
-	"\x12identity_providers\x18\t \x03(\v2+.identity.service.v1.IdentityProviderExportR\x11identityProviders\"\x9f\x02\n" +
+	"\x12identity_providers\x18\t \x03(\v2+.identity.service.v1.IdentityProviderExportR\x11identityProviders\"\xc5\x02\n" +
 	"\x0eTenantSnapshot\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\x12\x12\n" +
@@ -1022,7 +1030,9 @@ const file_identity_service_v1_tenant_config_proto_rawDesc = "" +
 	"\x12brand_display_name\x18\x06 \x01(\tR\x10brandDisplayName\x12.\n" +
 	"\x13brand_primary_color\x18\a \x01(\tR\x11brandPrimaryColor\x12,\n" +
 	"\x12brand_login_domain\x18\b \x01(\tR\x10brandLoginDomain\x12\x16\n" +
-	"\x06remark\x18\t \x01(\tR\x06remark\"\xb1\x01\n" +
+	"\x06remark\x18\t \x01(\tR\x06remark\x12$\n" +
+	"\x0eauth_flow_json\x18\n" +
+	" \x01(\tR\fauthFlowJson\"\xb1\x01\n" +
 	"\x0fOrgUnitSnapshot\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
 	"\tparent_id\x18\x02 \x01(\x03R\bparentId\x12\x12\n" +

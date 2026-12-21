@@ -344,6 +344,20 @@ func (_c *TenantCreate) SetNillableBrandLoginDomain(v *string) *TenantCreate {
 	return _c
 }
 
+// SetAuthFlowJSON sets the "auth_flow_json" field.
+func (_c *TenantCreate) SetAuthFlowJSON(v string) *TenantCreate {
+	_c.mutation.SetAuthFlowJSON(v)
+	return _c
+}
+
+// SetNillableAuthFlowJSON sets the "auth_flow_json" field if the given value is not nil.
+func (_c *TenantCreate) SetNillableAuthFlowJSON(v *string) *TenantCreate {
+	if v != nil {
+		_c.SetAuthFlowJSON(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *TenantCreate) SetID(v int64) *TenantCreate {
 	_c.mutation.SetID(v)
@@ -551,6 +565,10 @@ func (_c *TenantCreate) createSpec() (*Tenant, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.BrandLoginDomain(); ok {
 		_spec.SetField(tenant.FieldBrandLoginDomain, field.TypeString, value)
 		_node.BrandLoginDomain = &value
+	}
+	if value, ok := _c.mutation.AuthFlowJSON(); ok {
+		_spec.SetField(tenant.FieldAuthFlowJSON, field.TypeString, value)
+		_node.AuthFlowJSON = &value
 	}
 	return _node, _spec
 }
@@ -1021,6 +1039,24 @@ func (u *TenantUpsert) UpdateBrandLoginDomain() *TenantUpsert {
 // ClearBrandLoginDomain clears the value of the "brand_login_domain" field.
 func (u *TenantUpsert) ClearBrandLoginDomain() *TenantUpsert {
 	u.SetNull(tenant.FieldBrandLoginDomain)
+	return u
+}
+
+// SetAuthFlowJSON sets the "auth_flow_json" field.
+func (u *TenantUpsert) SetAuthFlowJSON(v string) *TenantUpsert {
+	u.Set(tenant.FieldAuthFlowJSON, v)
+	return u
+}
+
+// UpdateAuthFlowJSON sets the "auth_flow_json" field to the value that was provided on create.
+func (u *TenantUpsert) UpdateAuthFlowJSON() *TenantUpsert {
+	u.SetExcluded(tenant.FieldAuthFlowJSON)
+	return u
+}
+
+// ClearAuthFlowJSON clears the value of the "auth_flow_json" field.
+func (u *TenantUpsert) ClearAuthFlowJSON() *TenantUpsert {
+	u.SetNull(tenant.FieldAuthFlowJSON)
 	return u
 }
 
@@ -1562,6 +1598,27 @@ func (u *TenantUpsertOne) UpdateBrandLoginDomain() *TenantUpsertOne {
 func (u *TenantUpsertOne) ClearBrandLoginDomain() *TenantUpsertOne {
 	return u.Update(func(s *TenantUpsert) {
 		s.ClearBrandLoginDomain()
+	})
+}
+
+// SetAuthFlowJSON sets the "auth_flow_json" field.
+func (u *TenantUpsertOne) SetAuthFlowJSON(v string) *TenantUpsertOne {
+	return u.Update(func(s *TenantUpsert) {
+		s.SetAuthFlowJSON(v)
+	})
+}
+
+// UpdateAuthFlowJSON sets the "auth_flow_json" field to the value that was provided on create.
+func (u *TenantUpsertOne) UpdateAuthFlowJSON() *TenantUpsertOne {
+	return u.Update(func(s *TenantUpsert) {
+		s.UpdateAuthFlowJSON()
+	})
+}
+
+// ClearAuthFlowJSON clears the value of the "auth_flow_json" field.
+func (u *TenantUpsertOne) ClearAuthFlowJSON() *TenantUpsertOne {
+	return u.Update(func(s *TenantUpsert) {
+		s.ClearAuthFlowJSON()
 	})
 }
 
@@ -2269,6 +2326,27 @@ func (u *TenantUpsertBulk) UpdateBrandLoginDomain() *TenantUpsertBulk {
 func (u *TenantUpsertBulk) ClearBrandLoginDomain() *TenantUpsertBulk {
 	return u.Update(func(s *TenantUpsert) {
 		s.ClearBrandLoginDomain()
+	})
+}
+
+// SetAuthFlowJSON sets the "auth_flow_json" field.
+func (u *TenantUpsertBulk) SetAuthFlowJSON(v string) *TenantUpsertBulk {
+	return u.Update(func(s *TenantUpsert) {
+		s.SetAuthFlowJSON(v)
+	})
+}
+
+// UpdateAuthFlowJSON sets the "auth_flow_json" field to the value that was provided on create.
+func (u *TenantUpsertBulk) UpdateAuthFlowJSON() *TenantUpsertBulk {
+	return u.Update(func(s *TenantUpsert) {
+		s.UpdateAuthFlowJSON()
+	})
+}
+
+// ClearAuthFlowJSON clears the value of the "auth_flow_json" field.
+func (u *TenantUpsertBulk) ClearAuthFlowJSON() *TenantUpsertBulk {
+	return u.Update(func(s *TenantUpsert) {
+		s.ClearAuthFlowJSON()
 	})
 }
 

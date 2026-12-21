@@ -16,6 +16,7 @@ import (
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
 	permissionV1 "go-wind-iam/api/gen/go/permission/service/v1"
 
+	"go-wind-iam/pkg/authflow"
 	"go-wind-iam/pkg/captcha"
 	"go-wind-iam/pkg/middleware/auth"
 )
@@ -175,6 +176,10 @@ func (s *TenantService) GetBranding(ctx context.Context, req *adminV1.GetBrandin
 		resp.LogoUrl = tenantDeref(tenant.LogoUrl)
 		resp.PrimaryColor = tenantDeref(tenant.BrandPrimaryColor)
 		resp.LoginDomain = tenantDeref(tenant.BrandLoginDomain)
+		// 认证流编排：租户 captcha=off 时不下发 widget（与 core 登录链免校验同口径）
+		if authflow.Parse(tenant.GetAuthFlowJson()).CaptchaOff() && resp.Captcha != nil {
+			resp.Captcha.Enabled = false
+		}
 	}
 
 	return resp, nil

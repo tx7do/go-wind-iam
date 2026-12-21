@@ -712,7 +712,11 @@
     "brandDisplayName": "Login page display name",
     "brandPrimaryColor": "Login page primary color",
     "brandPrimaryColorPlaceholder": "e.g. #1677ff (empty = default theme)",
-    "brandLoginDomain": "Dedicated login domain"
+    "brandLoginDomain": "Dedicated login domain",
+      "authFlow": "Auth flow steps",
+      "authFlowCaptcha": "CAPTCHA",
+      "authFlowRisk": "Risk scoring",
+      "authFlowMfa": "MFA (second factor)"
   },
   "task": {
     "moduleName": "Task",

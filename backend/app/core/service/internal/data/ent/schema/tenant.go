@@ -134,6 +134,11 @@ func (Tenant) Fields() []ent.Field {
 			Comment("独立登录域名（白标，空则共用部署域名）").
 			Optional().
 			Nillable(),
+
+		field.String("auth_flow_json").
+			Comment("认证流编排配置 JSON：captcha/risk/mfa 三键，取值 inherit|on|off、inherit|on|observe|off、inherit|enforce；缺省键 inherit=沿用全局策略").
+			Optional().
+			Nillable(),
 	}
 }
 

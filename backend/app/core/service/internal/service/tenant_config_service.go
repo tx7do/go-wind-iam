@@ -100,15 +100,16 @@ func (s *TenantConfigService) ExportTenantConfig(ctx context.Context, req *ident
 		return nil, err
 	}
 	out.Tenant = &identityV1.TenantSnapshot{
-		Id:                 tenant.GetId(),
-		Code:               tenant.GetCode(),
-		Name:               tenant.GetName(),
-		Status:             tenant.GetStatus().String(),
-		LogoUrl:            tenant.GetLogoUrl(),
-		BrandDisplayName:   tenant.GetBrandDisplayName(),
-		BrandPrimaryColor:  tenant.GetBrandPrimaryColor(),
-		BrandLoginDomain:   tenant.GetBrandLoginDomain(),
-		Remark:             tenant.GetRemark(),
+		Id:                tenant.GetId(),
+		Code:              tenant.GetCode(),
+		Name:              tenant.GetName(),
+		Status:            tenant.GetStatus().String(),
+		LogoUrl:           tenant.GetLogoUrl(),
+		BrandDisplayName:  tenant.GetBrandDisplayName(),
+		BrandPrimaryColor: tenant.GetBrandPrimaryColor(),
+		BrandLoginDomain:  tenant.GetBrandLoginDomain(),
+		Remark:            tenant.GetRemark(),
+		AuthFlowJson:      tenant.GetAuthFlowJson(),
 	}
 
 	// ── 组织单元 / 职位（仅导出） ──

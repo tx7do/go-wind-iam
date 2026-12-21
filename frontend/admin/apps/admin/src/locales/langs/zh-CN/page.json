@@ -712,7 +712,11 @@
     "brandDisplayName": "登录页展示名",
     "brandPrimaryColor": "登录页主色",
     "brandPrimaryColorPlaceholder": "如 #1677ff（留空用默认主题）",
-    "brandLoginDomain": "独立登录域名"
+    "brandLoginDomain": "独立登录域名",
+      "authFlow": "认证流编排（步骤开关）",
+      "authFlowCaptcha": "人机校验（captcha）",
+      "authFlowRisk": "风控（risk）",
+      "authFlowMfa": "MFA（第二因子）"
   },
   "task": {
     "moduleName": "任务",

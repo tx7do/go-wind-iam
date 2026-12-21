@@ -8,6 +8,7 @@ import (
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
 
+	"go-wind-iam/pkg/authflow"
 	"go-wind-iam/pkg/hook"
 	"go-wind-iam/pkg/metrics"
 	"go-wind-iam/pkg/risk"
@@ -62,6 +63,8 @@ type loginFlow struct {
 	deviceFingerprint string
 	// method 登录方式（指标标签；密码=sso=passkey 等入口在构造后设置）。
 	method string
+	// authFlow 租户级认证流编排（构造时解析；nil 仓储/解析失败=全 inherit）。
+	authFlow authflow.Config
 
 	decision risk.Decision
 	state    loginFlowState
@@ -78,8 +81,23 @@ func newLoginFlow(svc *AuthenticationService, ctx context.Context, user *identit
 		clientIP:          netutil.ClientIPFromContext(ctx),
 		userAgent:         clientUserAgentFromContext(ctx),
 		deviceFingerprint: "",
+		authFlow:          svc.tenantAuthFlow(ctx, user.GetTenantId()),
 		state:             flowStateCredentialVerified,
 	}
+}
+
+// applyRiskMode 认证流编排的 risk 步骤生效（纯函数）：
+// off=直接放行（跳过评估结果置 None）；observe=判定命中降级为仅观察；on/inherit=原样。
+func applyRiskMode(d risk.Decision, flow authflow.Config) risk.Decision {
+	if flow.RiskOff() {
+		return risk.Decision{Level: risk.LevelNone}
+	}
+	if flow.RiskObserve() && (d.Deny || d.RequireMFA) {
+		d.ObserveOnly = true
+		d.Deny = false
+		d.RequireMFA = false
+	}
+	return d
 }
 
 // evaluateRisk 推进风控阶段：评估、fail-closed、Deny 终结、统一告警。
@@ -99,6 +117,7 @@ func (f *loginFlow) evaluateRisk() error {
 	}
 	f.decision = decision
 
+	decision = applyRiskMode(decision, f.authFlow)
 	if decision.Deny {
 		metrics.LoginAttempts.Inc(f.method, "risk_denied")
 		f.svc.emitRiskAlert(f.ctx, f.user.GetTenantId(), f.user.GetId(), f.username, f.clientIP, decision.Reason, decision)
@@ -133,6 +152,8 @@ type finalizeParams struct {
 	// GrantType / AuthMethod 成功钩子里的登录方式标注。
 	GrantType  string
 	AuthMethod string
+	// AuthFlow 租户认证流编排（mfa=enforce 时未绑定用户按强制注册引导）。
+	AuthFlow authflow.Config
 	// HookExtra 成功钩子的附加字段（如 SSO 的 identity 类型）。
 	HookExtra map[string]any
 }
@@ -145,9 +166,9 @@ func (f *loginFlow) finalize(p finalizeParams) (*authenticationV1.LoginResponse,
 		return nil, authenticationV1.ErrorInternalServerError("invalid login flow state")
 	}
 
-	resp, err := f.svc.issueTokensForUserWithDevice(
+	resp, err := f.svc.issueTokensForUserWithDeviceAndFlow(
 		f.ctx, f.user, p.ClientType, &p.ClientID, &p.DeviceID, p.DeviceToken,
-		f.decision.RequireMFA, false, p.DpopJkt,
+		f.decision.RequireMFA, false, p.AuthFlow, p.DpopJkt,
 	)
 	if err != nil {
 		metrics.LoginAttempts.Inc(f.method, "failed")

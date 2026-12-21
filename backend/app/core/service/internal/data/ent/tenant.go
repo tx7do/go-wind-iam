@@ -64,7 +64,9 @@ type Tenant struct {
 	BrandPrimaryColor *string `json:"brand_primary_color,omitempty"`
 	// 独立登录域名（白标，空则共用部署域名）
 	BrandLoginDomain *string `json:"brand_login_domain,omitempty"`
-	selectValues     sql.SelectValues
+	// 认证流编排配置 JSON：captcha/risk/mfa 三键，取值 inherit|on|off、inherit|on|observe|off、inherit|enforce；缺省键 inherit=沿用全局策略
+	AuthFlowJSON *string `json:"auth_flow_json,omitempty"`
+	selectValues sql.SelectValues
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -74,7 +76,7 @@ func (*Tenant) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case tenant.FieldID, tenant.FieldCreatedBy, tenant.FieldUpdatedBy, tenant.FieldDeletedBy, tenant.FieldAdminUserID:
 			values[i] = new(sql.NullInt64)
-		case tenant.FieldRemark, tenant.FieldName, tenant.FieldCode, tenant.FieldLogoURL, tenant.FieldDomain, tenant.FieldIndustry, tenant.FieldStatus, tenant.FieldType, tenant.FieldAuditStatus, tenant.FieldSubscriptionPlan, tenant.FieldBrandDisplayName, tenant.FieldBrandPrimaryColor, tenant.FieldBrandLoginDomain:
+		case tenant.FieldRemark, tenant.FieldName, tenant.FieldCode, tenant.FieldLogoURL, tenant.FieldDomain, tenant.FieldIndustry, tenant.FieldStatus, tenant.FieldType, tenant.FieldAuditStatus, tenant.FieldSubscriptionPlan, tenant.FieldBrandDisplayName, tenant.FieldBrandPrimaryColor, tenant.FieldBrandLoginDomain, tenant.FieldAuthFlowJSON:
 			values[i] = new(sql.NullString)
 		case tenant.FieldCreatedAt, tenant.FieldUpdatedAt, tenant.FieldDeletedAt, tenant.FieldSubscriptionAt, tenant.FieldUnsubscribeAt, tenant.FieldExpiredAt:
 			values[i] = new(sql.NullTime)
@@ -260,6 +262,13 @@ func (_m *Tenant) assignValues(columns []string, values []any) error {
 				_m.BrandLoginDomain = new(string)
 				*_m.BrandLoginDomain = value.String
 			}
+		case tenant.FieldAuthFlowJSON:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field auth_flow_json", values[i])
+			} else if value.Valid {
+				_m.AuthFlowJSON = new(string)
+				*_m.AuthFlowJSON = value.String
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -408,6 +417,11 @@ func (_m *Tenant) String() string {
 	builder.WriteString(", ")
 	if v := _m.BrandLoginDomain; v != nil {
 		builder.WriteString("brand_login_domain=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.AuthFlowJSON; v != nil {
+		builder.WriteString("auth_flow_json=")
 		builder.WriteString(*v)
 	}
 	builder.WriteByte(')')

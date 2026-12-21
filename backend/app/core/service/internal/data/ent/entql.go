@@ -1373,6 +1373,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			tenant.FieldBrandDisplayName:  {Type: field.TypeString, Column: tenant.FieldBrandDisplayName},
 			tenant.FieldBrandPrimaryColor: {Type: field.TypeString, Column: tenant.FieldBrandPrimaryColor},
 			tenant.FieldBrandLoginDomain:  {Type: field.TypeString, Column: tenant.FieldBrandLoginDomain},
+			tenant.FieldAuthFlowJSON:      {Type: field.TypeString, Column: tenant.FieldAuthFlowJSON},
 		},
 	}
 	graph.Nodes[47] = &sqlgraph.Node{
@@ -7249,6 +7250,11 @@ func (f *TenantFilter) WhereBrandPrimaryColor(p entql.StringP) {
 // WhereBrandLoginDomain applies the entql string predicate on the brand_login_domain field.
 func (f *TenantFilter) WhereBrandLoginDomain(p entql.StringP) {
 	f.Where(p.Field(tenant.FieldBrandLoginDomain))
+}
+
+// WhereAuthFlowJSON applies the entql string predicate on the auth_flow_json field.
+func (f *TenantFilter) WhereAuthFlowJSON(p entql.StringP) {
+	f.Where(p.Field(tenant.FieldAuthFlowJSON))
 }
 
 // addPredicate implements the predicateAdder interface.

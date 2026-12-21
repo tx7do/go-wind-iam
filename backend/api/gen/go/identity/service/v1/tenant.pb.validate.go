@@ -108,6 +108,10 @@ func (m *Tenant) validate(all bool) error {
 		// no validation rules for BrandLoginDomain
 	}
 
+	if m.AuthFlowJson != nil {
+		// no validation rules for AuthFlowJson
+	}
+
 	if m.SubscriptionAt != nil {
 
 		if all {

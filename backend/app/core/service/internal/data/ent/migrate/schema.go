@@ -2590,6 +2590,7 @@ var (
 		{Name: "brand_display_name", Type: field.TypeString, Nullable: true, Comment: "登录页展示名（白标，空则回退租户名称）"},
 		{Name: "brand_primary_color", Type: field.TypeString, Nullable: true, Comment: "登录页主色（白标，如 #1677ff，空则默认主题）"},
 		{Name: "brand_login_domain", Type: field.TypeString, Nullable: true, Comment: "独立登录域名（白标，空则共用部署域名）"},
+		{Name: "auth_flow_json", Type: field.TypeString, Nullable: true, Comment: "认证流编排配置 JSON：captcha/risk/mfa 三键，取值 inherit|on|off、inherit|on|observe|off、inherit|enforce；缺省键 inherit=沿用全局策略"},
 	}
 	// SysTenantsTable holds the schema information for the "sys_tenants" table.
 	SysTenantsTable = &schema.Table{

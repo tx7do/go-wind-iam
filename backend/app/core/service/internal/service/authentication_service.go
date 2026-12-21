@@ -25,6 +25,7 @@ import (
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
 	notificationV1 "go-wind-iam/api/gen/go/notification/service/v1"
+	"go-wind-iam/pkg/authflow"
 	"go-wind-iam/pkg/captcha"
 	"go-wind-iam/pkg/constants"
 	appViewer "go-wind-iam/pkg/entgo/viewer"
@@ -272,6 +273,21 @@ func impossibleTravelBetween(last *data.LastLoginProfile, cur *geoip.Result, now
 		return false
 	}
 	return last.Country != cur.Country
+}
+
+// tenantAuthFlow 解析租户认证流编排（nil 仓储/查询失败/解析失败一律全 inherit，
+// fail-open——编排配置读不到绝不阻断登录）。
+func (s *AuthenticationService) tenantAuthFlow(ctx context.Context, tenantID int64) authflow.Config {
+	if s.tenantRepo == nil || tenantID <= 0 {
+		return authflow.Config{}
+	}
+	t, err := s.tenantRepo.Get(ctx, &identityV1.GetTenantRequest{
+		QueryBy: &identityV1.GetTenantRequest_Id{Id: tenantID},
+	})
+	if err != nil || t == nil {
+		return authflow.Config{}
+	}
+	return authflow.Parse(t.GetAuthFlowJson())
 }
 
 // Login 登录
@@ -623,14 +639,6 @@ func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *au
 		return nil, authenticationV1.ErrorForbidden("login from this network is not allowed")
 	}
 
-	// 人机校验（authenticator.yaml captcha 段；enabled=true 时强制校验 token）。
-	// 校验器 nil/未启用零开销；siteverify 网络失败由校验器 fail-open。
-	if cerr := s.captchaVerifier.Verify(clientIP, req.GetCaptchaToken()); cerr != nil {
-		metrics.LoginAttempts.Inc("password", "denied")
-		s.log.Warnf("login blocked by captcha: ip=%s username=%s err=%s", clientIP, username, cerr.Error())
-		return nil, authenticationV1.ErrorForbidden("captcha verification failed")
-	}
-
 	policy := s.authenticator.LockoutPolicy()
 
 	// 账号维度按用户名计数，登录名不区分租户（登录请求不带租户），故用 tenantID=0。
@@ -674,9 +682,24 @@ func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *au
 		return nil, err
 	}
 
+	// 人机校验（认证流编排门控）：租户 captcha=off 时本租户用户免校验
+	// （GetBranding 同口径不下发 widget）。校验器 nil/全局未启用零开销；
+	// siteverify 网络失败由校验器 fail-open。校验位置在凭据校验之后——
+	// 租户身份此时才可解析（编排语义优先于防 bot 前置，见 gap_analysis P21-12）。
+	tenantFlow := s.tenantAuthFlow(ctx, user.GetTenantId())
+	if authflow.EffectiveCaptcha(s.captchaVerifier.Enabled(), tenantFlow) {
+		if cerr := s.captchaVerifier.Verify(clientIP, req.GetCaptchaToken()); cerr != nil {
+			metrics.LoginAttempts.Inc("password", "denied")
+			s.log.Warnf("login blocked by captcha: ip=%s username=%s err=%s", clientIP, username, cerr.Error())
+			return nil, authenticationV1.ErrorForbidden("captcha verification failed")
+		}
+	}
+
 	// 风控 → 签发收尾走统一的登录流程状态机（密码/SSO/后续联邦入口共用）。
 	flow := newLoginFlow(s, ctx, user)
 	flow.deviceFingerprint = req.GetDeviceId()
+	flow.method = "password" // 指标标签（此前误落在 passkey 块上，密码流恒空标签，顺修）
+	flow.authFlow = tenantFlow
 
 	if ferr := flow.evaluateRisk(); ferr != nil {
 		return nil, ferr // 拒绝/内部错误已携带具体错误,不存在空响应歧义态
@@ -838,6 +861,24 @@ func (s *AuthenticationService) issueTokensForUserWithDevice(
 	skipMfa bool,
 	dpopJkt ...string,
 ) (*authenticationV1.LoginResponse, error) {
+	return s.issueTokensForUserWithDeviceAndFlow(ctx, user, clientType, clientId, deviceId,
+		deviceToken, forceMfa, skipMfa, authflow.Config{}, dpopJkt...)
+}
+
+// issueTokensForUserWithDeviceAndFlow 同 issueTokensForUserWithDevice，额外接受
+// 租户认证流编排（mfa=enforce 时未绑定第二因子的用户按强制注册引导处理——
+// 复用 mfa_enforcement 语义；刻意不支持 outright 关闭 MFA）。
+func (s *AuthenticationService) issueTokensForUserWithDeviceAndFlow(
+	ctx context.Context,
+	user *identityV1.User,
+	clientType authenticationV1.ClientType,
+	clientId, deviceId *string,
+	deviceToken string,
+	forceMfa bool,
+	skipMfa bool,
+	authFlow authflow.Config,
+	dpopJkt ...string,
+) (*authenticationV1.LoginResponse, error) {
 	tokenPayload := &authenticationV1.UserTokenPayload{
 		UserId:   user.GetId(),
 		TenantId: user.TenantId,
@@ -891,9 +932,10 @@ func (s *AuthenticationService) issueTokensForUserWithDevice(
 	// 强制 MFA 静态策略：命中租户/角色且未绑定任何因子 → 响应带注册引导标志
 	//（token 照常签发不破坏可用性；前端收到后强制引导至绑定页完成注册）。
 	enrollmentRequired := false
-	if s.mfaEnforcement != nil {
+	if s.mfaFactorRepo != nil {
 		if hasFactor, ferr := s.mfaFactorRepo.HasEnabledMfa(ctx, user.GetTenantId(), user.GetId()); ferr == nil {
-			enrollmentRequired = !hasFactor && s.mfaEnforcement.RequiredFor(user.GetTenantId(), roleCodes)
+			enforced := s.mfaEnforcement != nil && s.mfaEnforcement.RequiredFor(user.GetTenantId(), roleCodes)
+			enrollmentRequired = !hasFactor && (enforced || authFlow.MFAEnforced())
 		}
 	}
 

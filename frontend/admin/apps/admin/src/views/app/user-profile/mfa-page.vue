@@ -17,6 +17,7 @@ import { useUserStore } from '@vben/stores';
 
 import { Card, Input, message, Tag } from 'ant-design-vue';
 
+import { useEditUserPassword } from '#/api';
 import {
   confirmMfaEnroll,
   disableMfa,
@@ -57,6 +58,8 @@ const pwdForm = reactive({ confirm: '', newPassword: '' });
 const pwdSubmitting = ref(false);
 const router = useRouter();
 const userStore = useUserStore();
+
+const { mutateAsync: editUserPassword } = useEditUserPassword();
 
 /** 本人改密：成功后清标志（后端同时全端下线,重新登录即为干净会话）。 */
 async function submitChangePassword() {

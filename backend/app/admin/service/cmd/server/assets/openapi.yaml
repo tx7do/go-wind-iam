@@ -13044,6 +13044,9 @@ components:
                 brandLoginDomain:
                     type: string
                     description: 独立登录域名（白标）
+                authFlowJson:
+                    type: string
+                    description: 认证流编排配置 JSON（captcha/risk/mfa 步骤开关；缺省键 inherit=沿用全局）
                 subscriptionAt:
                     type: string
                     description: 订阅时间（首次订阅/续费时间，NULL表示未订阅）
@@ -13166,6 +13169,8 @@ components:
                 brandLoginDomain:
                     type: string
                 remark:
+                    type: string
+                authFlowJson:
                     type: string
             description: TenantSnapshot 租户本体（展示与白标字段）。
         TestDispatchNotificationRequest:

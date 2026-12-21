@@ -135,6 +135,11 @@ message Tenant {
     (gnostic.openapi.v3.property) = {description: "独立登录域名（白标）"}
   ];  // 独立登录域名（白标）
 
+  optional string auth_flow_json = 18 [
+    json_name = "authFlowJson",
+    (gnostic.openapi.v3.property) = {description: "认证流编排配置 JSON（captcha/risk/mfa 步骤开关；缺省键 inherit=沿用全局）"}
+  ];  // 认证流编排配置 JSON
+
   optional google.protobuf.Timestamp subscription_at = 20 [
     json_name = "subscriptionAt",
     (gnostic.openapi.v3.property) = {description: "订阅时间（首次订阅/续费时间，NULL表示未订阅）"}

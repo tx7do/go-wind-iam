@@ -68153,6 +68153,7 @@ type TenantMutation struct {
 	brand_display_name  *string
 	brand_primary_color *string
 	brand_login_domain  *string
+	auth_flow_json      *string
 	clearedFields       map[string]struct{}
 	done                bool
 	oldValue            func(context.Context) (*Tenant, error)
@@ -69474,6 +69475,55 @@ func (m *TenantMutation) ResetBrandLoginDomain() {
 	delete(m.clearedFields, tenant.FieldBrandLoginDomain)
 }
 
+// SetAuthFlowJSON sets the "auth_flow_json" field.
+func (m *TenantMutation) SetAuthFlowJSON(s string) {
+	m.auth_flow_json = &s
+}
+
+// AuthFlowJSON returns the value of the "auth_flow_json" field in the mutation.
+func (m *TenantMutation) AuthFlowJSON() (r string, exists bool) {
+	v := m.auth_flow_json
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAuthFlowJSON returns the old "auth_flow_json" field's value of the Tenant entity.
+// If the Tenant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMutation) OldAuthFlowJSON(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAuthFlowJSON is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAuthFlowJSON requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAuthFlowJSON: %w", err)
+	}
+	return oldValue.AuthFlowJSON, nil
+}
+
+// ClearAuthFlowJSON clears the value of the "auth_flow_json" field.
+func (m *TenantMutation) ClearAuthFlowJSON() {
+	m.auth_flow_json = nil
+	m.clearedFields[tenant.FieldAuthFlowJSON] = struct{}{}
+}
+
+// AuthFlowJSONCleared returns if the "auth_flow_json" field was cleared in this mutation.
+func (m *TenantMutation) AuthFlowJSONCleared() bool {
+	_, ok := m.clearedFields[tenant.FieldAuthFlowJSON]
+	return ok
+}
+
+// ResetAuthFlowJSON resets all changes to the "auth_flow_json" field.
+func (m *TenantMutation) ResetAuthFlowJSON() {
+	m.auth_flow_json = nil
+	delete(m.clearedFields, tenant.FieldAuthFlowJSON)
+}
+
 // Where appends a list predicates to the TenantMutation builder.
 func (m *TenantMutation) Where(ps ...predicate.Tenant) {
 	m.predicates = append(m.predicates, ps...)
@@ -69508,7 +69558,7 @@ func (m *TenantMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TenantMutation) Fields() []string {
-	fields := make([]string, 0, 23)
+	fields := make([]string, 0, 24)
 	if m.created_at != nil {
 		fields = append(fields, tenant.FieldCreatedAt)
 	}
@@ -69578,6 +69628,9 @@ func (m *TenantMutation) Fields() []string {
 	if m.brand_login_domain != nil {
 		fields = append(fields, tenant.FieldBrandLoginDomain)
 	}
+	if m.auth_flow_json != nil {
+		fields = append(fields, tenant.FieldAuthFlowJSON)
+	}
 	return fields
 }
 
@@ -69632,6 +69685,8 @@ func (m *TenantMutation) Field(name string) (ent.Value, bool) {
 		return m.BrandPrimaryColor()
 	case tenant.FieldBrandLoginDomain:
 		return m.BrandLoginDomain()
+	case tenant.FieldAuthFlowJSON:
+		return m.AuthFlowJSON()
 	}
 	return nil, false
 }
@@ -69687,6 +69742,8 @@ func (m *TenantMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldBrandPrimaryColor(ctx)
 	case tenant.FieldBrandLoginDomain:
 		return m.OldBrandLoginDomain(ctx)
+	case tenant.FieldAuthFlowJSON:
+		return m.OldAuthFlowJSON(ctx)
 	}
 	return nil, fmt.Errorf("unknown Tenant field %s", name)
 }
@@ -69857,6 +69914,13 @@ func (m *TenantMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetBrandLoginDomain(v)
 		return nil
+	case tenant.FieldAuthFlowJSON:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAuthFlowJSON(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Tenant field %s", name)
 }
@@ -70007,6 +70071,9 @@ func (m *TenantMutation) ClearedFields() []string {
 	if m.FieldCleared(tenant.FieldBrandLoginDomain) {
 		fields = append(fields, tenant.FieldBrandLoginDomain)
 	}
+	if m.FieldCleared(tenant.FieldAuthFlowJSON) {
+		fields = append(fields, tenant.FieldAuthFlowJSON)
+	}
 	return fields
 }
 
@@ -70090,6 +70157,9 @@ func (m *TenantMutation) ClearField(name string) error {
 	case tenant.FieldBrandLoginDomain:
 		m.ClearBrandLoginDomain()
 		return nil
+	case tenant.FieldAuthFlowJSON:
+		m.ClearAuthFlowJSON()
+		return nil
 	}
 	return fmt.Errorf("unknown Tenant nullable field %s", name)
 }
@@ -70166,6 +70236,9 @@ func (m *TenantMutation) ResetField(name string) error {
 		return nil
 	case tenant.FieldBrandLoginDomain:
 		m.ResetBrandLoginDomain()
+		return nil
+	case tenant.FieldAuthFlowJSON:
+		m.ResetAuthFlowJSON()
 		return nil
 	}
 	return fmt.Errorf("unknown Tenant field %s", name)

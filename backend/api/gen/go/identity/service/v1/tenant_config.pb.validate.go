@@ -488,6 +488,8 @@ func (m *TenantSnapshot) validate(all bool) error {
 
 	// no validation rules for Remark
 
+	// no validation rules for AuthFlowJson
+
 	if len(errors) > 0 {
 		return TenantSnapshotMultiError(errors)
 	}

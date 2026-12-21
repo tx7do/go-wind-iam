@@ -154,6 +154,11 @@ func BrandLoginDomain(v string) predicate.Tenant {
 	return predicate.Tenant(sql.FieldEQ(FieldBrandLoginDomain, v))
 }
 
+// AuthFlowJSON applies equality check predicate on the "auth_flow_json" field. It's identical to AuthFlowJSONEQ.
+func AuthFlowJSON(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldEQ(FieldAuthFlowJSON, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Tenant {
 	return predicate.Tenant(sql.FieldEQ(FieldCreatedAt, v))
@@ -1492,6 +1497,81 @@ func BrandLoginDomainEqualFold(v string) predicate.Tenant {
 // BrandLoginDomainContainsFold applies the ContainsFold predicate on the "brand_login_domain" field.
 func BrandLoginDomainContainsFold(v string) predicate.Tenant {
 	return predicate.Tenant(sql.FieldContainsFold(FieldBrandLoginDomain, v))
+}
+
+// AuthFlowJSONEQ applies the EQ predicate on the "auth_flow_json" field.
+func AuthFlowJSONEQ(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldEQ(FieldAuthFlowJSON, v))
+}
+
+// AuthFlowJSONNEQ applies the NEQ predicate on the "auth_flow_json" field.
+func AuthFlowJSONNEQ(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldNEQ(FieldAuthFlowJSON, v))
+}
+
+// AuthFlowJSONIn applies the In predicate on the "auth_flow_json" field.
+func AuthFlowJSONIn(vs ...string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldIn(FieldAuthFlowJSON, vs...))
+}
+
+// AuthFlowJSONNotIn applies the NotIn predicate on the "auth_flow_json" field.
+func AuthFlowJSONNotIn(vs ...string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldNotIn(FieldAuthFlowJSON, vs...))
+}
+
+// AuthFlowJSONGT applies the GT predicate on the "auth_flow_json" field.
+func AuthFlowJSONGT(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldGT(FieldAuthFlowJSON, v))
+}
+
+// AuthFlowJSONGTE applies the GTE predicate on the "auth_flow_json" field.
+func AuthFlowJSONGTE(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldGTE(FieldAuthFlowJSON, v))
+}
+
+// AuthFlowJSONLT applies the LT predicate on the "auth_flow_json" field.
+func AuthFlowJSONLT(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldLT(FieldAuthFlowJSON, v))
+}
+
+// AuthFlowJSONLTE applies the LTE predicate on the "auth_flow_json" field.
+func AuthFlowJSONLTE(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldLTE(FieldAuthFlowJSON, v))
+}
+
+// AuthFlowJSONContains applies the Contains predicate on the "auth_flow_json" field.
+func AuthFlowJSONContains(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldContains(FieldAuthFlowJSON, v))
+}
+
+// AuthFlowJSONHasPrefix applies the HasPrefix predicate on the "auth_flow_json" field.
+func AuthFlowJSONHasPrefix(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldHasPrefix(FieldAuthFlowJSON, v))
+}
+
+// AuthFlowJSONHasSuffix applies the HasSuffix predicate on the "auth_flow_json" field.
+func AuthFlowJSONHasSuffix(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldHasSuffix(FieldAuthFlowJSON, v))
+}
+
+// AuthFlowJSONIsNil applies the IsNil predicate on the "auth_flow_json" field.
+func AuthFlowJSONIsNil() predicate.Tenant {
+	return predicate.Tenant(sql.FieldIsNull(FieldAuthFlowJSON))
+}
+
+// AuthFlowJSONNotNil applies the NotNil predicate on the "auth_flow_json" field.
+func AuthFlowJSONNotNil() predicate.Tenant {
+	return predicate.Tenant(sql.FieldNotNull(FieldAuthFlowJSON))
+}
+
+// AuthFlowJSONEqualFold applies the EqualFold predicate on the "auth_flow_json" field.
+func AuthFlowJSONEqualFold(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldEqualFold(FieldAuthFlowJSON, v))
+}
+
+// AuthFlowJSONContainsFold applies the ContainsFold predicate on the "auth_flow_json" field.
+func AuthFlowJSONContainsFold(v string) predicate.Tenant {
+	return predicate.Tenant(sql.FieldContainsFold(FieldAuthFlowJSON, v))
 }
 
 // And groups predicates with the AND operator between them.

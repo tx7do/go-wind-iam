@@ -121,6 +121,8 @@ func (x *TenantSnapshot) Redact() string {
 	// Safe field: BrandLoginDomain
 
 	// Safe field: Remark
+
+	// Safe field: AuthFlowJson
 	return x.String()
 }
 

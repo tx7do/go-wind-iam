@@ -188,6 +188,8 @@ func (x *Tenant) Redact() string {
 
 	// Safe field: BrandLoginDomain
 
+	// Safe field: AuthFlowJson
+
 	// Safe field: SubscriptionAt
 
 	// Safe field: UnsubscribeAt

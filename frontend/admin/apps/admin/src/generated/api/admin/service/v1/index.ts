@@ -10661,6 +10661,7 @@ export type identityservicev1_Tenant = {
   adminUserId?: string;
   adminUserName?: string;
   auditStatus?: identityservicev1_Tenant_AuditStatus;
+  authFlowJson?: string;
   brandDisplayName?: string;
   brandLoginDomain?: string;
   brandPrimaryColor?: string;
@@ -10884,6 +10885,7 @@ export type identityservicev1_TenantConfigExport = {
 
 // TenantSnapshot 租户本体（展示与白标字段）。
 export type identityservicev1_TenantSnapshot = {
+  authFlowJson: string | undefined;
   brandDisplayName: string | undefined;
   brandLoginDomain: string | undefined;
   brandPrimaryColor: string | undefined;

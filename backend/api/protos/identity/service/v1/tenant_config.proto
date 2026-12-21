@@ -62,6 +62,7 @@ message TenantSnapshot {
   string brand_primary_color = 7;
   string brand_login_domain = 8;
   string remark = 9;
+  string auth_flow_json = 10;
 }
 
 // OrgUnitSnapshot 组织单元（id/parent_id 为快照内引用键，仅导出）。

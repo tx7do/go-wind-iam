@@ -156,6 +156,81 @@ const [BaseForm, baseFormApi] = useVbenForm({
 
     {
       component: 'Divider',
+      fieldName: 'dividerAuthFlow',
+      hideLabel: true,
+      dependencies: {
+        show: (_values) => {
+          return !data.value?.create;
+        },
+        triggerFields: ['type'],
+      },
+      renderComponentContent() {
+        return {
+          default: () => $t('page.tenant.authFlow'),
+        };
+      },
+    },
+
+    {
+      component: 'Select',
+      fieldName: 'captchaMode',
+      defaultValue: 'inherit',
+      label: $t('page.tenant.authFlowCaptcha'),
+      dependencies: {
+        show: (_values) => {
+          return !data.value?.create;
+        },
+        triggerFields: ['type'],
+      },
+      componentProps: {
+        options: [
+          { label: 'inherit', value: 'inherit' },
+          { label: 'on', value: 'on' },
+          { label: 'off', value: 'off' },
+        ],
+      },
+    },
+    {
+      component: 'Select',
+      fieldName: 'riskMode',
+      defaultValue: 'inherit',
+      label: $t('page.tenant.authFlowRisk'),
+      dependencies: {
+        show: (_values) => {
+          return !data.value?.create;
+        },
+        triggerFields: ['type'],
+      },
+      componentProps: {
+        options: [
+          { label: 'inherit', value: 'inherit' },
+          { label: 'on', value: 'on' },
+          { label: 'observe', value: 'observe' },
+          { label: 'off', value: 'off' },
+        ],
+      },
+    },
+    {
+      component: 'Select',
+      fieldName: 'mfaMode',
+      defaultValue: 'inherit',
+      label: $t('page.tenant.authFlowMfa'),
+      dependencies: {
+        show: (_values) => {
+          return !data.value?.create;
+        },
+        triggerFields: ['type'],
+      },
+      componentProps: {
+        options: [
+          { label: 'inherit', value: 'inherit' },
+          { label: 'enforce', value: 'enforce' },
+        ],
+      },
+    },
+
+    {
+      component: 'Divider',
       fieldName: 'divider1',
       hideLabel: true,
       dependencies: {
@@ -289,8 +364,19 @@ const [Drawer, drawerApi] = useVbenDrawer({
       // 获取传入的数据
       data.value = drawerApi.getData<Record<string, any>>();
 
-      // 为表单赋值
-      await baseFormApi.setValues(data.value?.row);
+      // 为表单赋值（认证流编排 JSON → 三个步骤 Select）
+      const row = { ...data.value?.row };
+      try {
+        const flow = JSON.parse(row.authFlowJson ?? '{}') ?? {};
+        row.captchaMode = flow.captcha ?? 'inherit';
+        row.riskMode = flow.risk ?? 'inherit';
+        row.mfaMode = flow.mfa ?? 'inherit';
+      } catch {
+        row.captchaMode = 'inherit';
+        row.riskMode = 'inherit';
+        row.mfaMode = 'inherit';
+      }
+      await baseFormApi.setValues(row);
       await closeGuard.syncBaseline();
 
       setLoading(false);
@@ -404,8 +490,21 @@ async function updateTenant(values: any) {
     password: _password,
     passwordConfirm: _passwordConfirm,
     divider1: _divider1,
+    dividerAuthFlow: _dividerAuthFlow,
+    captchaMode,
+    riskMode,
+    mfaMode,
     ...tenantValues
   } = values ?? {};
+
+  // 认证流编排：三步骤 Select → authFlowJson（全 inherit = 空串，清除租户覆盖）
+  const flowPicked: Record<string, string> = {};
+  if (captchaMode && captchaMode !== 'inherit')
+    flowPicked.captcha = captchaMode;
+  if (riskMode && riskMode !== 'inherit') flowPicked.risk = riskMode;
+  if (mfaMode && mfaMode !== 'inherit') flowPicked.mfa = mfaMode;
+  tenantValues.authFlowJson =
+    Object.keys(flowPicked).length > 0 ? JSON.stringify(flowPicked) : '';
 
   try {
     await updateTenantMut({ id: data.value.row.id, values: tenantValues });

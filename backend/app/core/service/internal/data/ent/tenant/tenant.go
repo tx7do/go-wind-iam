@@ -60,6 +60,8 @@ const (
 	FieldBrandPrimaryColor = "brand_primary_color"
 	// FieldBrandLoginDomain holds the string denoting the brand_login_domain field in the database.
 	FieldBrandLoginDomain = "brand_login_domain"
+	// FieldAuthFlowJSON holds the string denoting the auth_flow_json field in the database.
+	FieldAuthFlowJSON = "auth_flow_json"
 	// Table holds the table name of the tenant in the database.
 	Table = "sys_tenants"
 )
@@ -90,6 +92,7 @@ var Columns = []string{
 	FieldBrandDisplayName,
 	FieldBrandPrimaryColor,
 	FieldBrandLoginDomain,
+	FieldAuthFlowJSON,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -319,4 +322,9 @@ func ByBrandPrimaryColor(opts ...sql.OrderTermOption) OrderOption {
 // ByBrandLoginDomain orders the results by the brand_login_domain field.
 func ByBrandLoginDomain(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldBrandLoginDomain, opts...).ToFunc()
+}
+
+// ByAuthFlowJSON orders the results by the auth_flow_json field.
+func ByAuthFlowJSON(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAuthFlowJSON, opts...).ToFunc()
 }

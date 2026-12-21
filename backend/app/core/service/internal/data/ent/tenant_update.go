@@ -497,6 +497,26 @@ func (_u *TenantUpdate) ClearBrandLoginDomain() *TenantUpdate {
 	return _u
 }
 
+// SetAuthFlowJSON sets the "auth_flow_json" field.
+func (_u *TenantUpdate) SetAuthFlowJSON(v string) *TenantUpdate {
+	_u.mutation.SetAuthFlowJSON(v)
+	return _u
+}
+
+// SetNillableAuthFlowJSON sets the "auth_flow_json" field if the given value is not nil.
+func (_u *TenantUpdate) SetNillableAuthFlowJSON(v *string) *TenantUpdate {
+	if v != nil {
+		_u.SetAuthFlowJSON(*v)
+	}
+	return _u
+}
+
+// ClearAuthFlowJSON clears the value of the "auth_flow_json" field.
+func (_u *TenantUpdate) ClearAuthFlowJSON() *TenantUpdate {
+	_u.mutation.ClearAuthFlowJSON()
+	return _u
+}
+
 // Mutation returns the TenantMutation object of the builder.
 func (_u *TenantUpdate) Mutation() *TenantMutation {
 	return _u.mutation
@@ -723,6 +743,12 @@ func (_u *TenantUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.BrandLoginDomainCleared() {
 		_spec.ClearField(tenant.FieldBrandLoginDomain, field.TypeString)
+	}
+	if value, ok := _u.mutation.AuthFlowJSON(); ok {
+		_spec.SetField(tenant.FieldAuthFlowJSON, field.TypeString, value)
+	}
+	if _u.mutation.AuthFlowJSONCleared() {
+		_spec.ClearField(tenant.FieldAuthFlowJSON, field.TypeString)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -1214,6 +1240,26 @@ func (_u *TenantUpdateOne) ClearBrandLoginDomain() *TenantUpdateOne {
 	return _u
 }
 
+// SetAuthFlowJSON sets the "auth_flow_json" field.
+func (_u *TenantUpdateOne) SetAuthFlowJSON(v string) *TenantUpdateOne {
+	_u.mutation.SetAuthFlowJSON(v)
+	return _u
+}
+
+// SetNillableAuthFlowJSON sets the "auth_flow_json" field if the given value is not nil.
+func (_u *TenantUpdateOne) SetNillableAuthFlowJSON(v *string) *TenantUpdateOne {
+	if v != nil {
+		_u.SetAuthFlowJSON(*v)
+	}
+	return _u
+}
+
+// ClearAuthFlowJSON clears the value of the "auth_flow_json" field.
+func (_u *TenantUpdateOne) ClearAuthFlowJSON() *TenantUpdateOne {
+	_u.mutation.ClearAuthFlowJSON()
+	return _u
+}
+
 // Mutation returns the TenantMutation object of the builder.
 func (_u *TenantUpdateOne) Mutation() *TenantMutation {
 	return _u.mutation
@@ -1470,6 +1516,12 @@ func (_u *TenantUpdateOne) sqlSave(ctx context.Context) (_node *Tenant, err erro
 	}
 	if _u.mutation.BrandLoginDomainCleared() {
 		_spec.ClearField(tenant.FieldBrandLoginDomain, field.TypeString)
+	}
+	if value, ok := _u.mutation.AuthFlowJSON(); ok {
+		_spec.SetField(tenant.FieldAuthFlowJSON, field.TypeString, value)
+	}
+	if _u.mutation.AuthFlowJSONCleared() {
+		_spec.ClearField(tenant.FieldAuthFlowJSON, field.TypeString)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Tenant{config: _u.config}

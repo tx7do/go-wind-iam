@@ -111,6 +111,17 @@ func NewVerifier(cfgFn func() Config, logger log.Logger) *Verifier {
 
 // Verify 校验人机校验令牌。cfg 未启用时恒通过（登录链零开销）；
 // token 为空即拒；siteverify 网络错误 fail-open（告警，可用性优先）。
+// Enabled 全局开关现读（nil 接收器安全；认证流编排按租户收敛时用）。
+func (v *Verifier) Enabled() bool {
+	if v == nil {
+		return false
+	}
+	if v.cfgFn == nil {
+		return false
+	}
+	return v.cfgFn().Enabled
+}
+
 func (v *Verifier) Verify(remoteIP, token string) error {
 	if v == nil {
 		return nil

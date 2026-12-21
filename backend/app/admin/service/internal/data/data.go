@@ -216,6 +216,14 @@ func NewTenantServiceClient(ctx *bootstrap.Context, r registry.Discovery) identi
 	return identityV1.NewTenantServiceClient(cli)
 }
 
+func NewTenantConfigServiceClient(ctx *bootstrap.Context, r registry.Discovery) identityV1.TenantConfigServiceClient {
+	cli, err := rpc.CreateGrpcClient(ctx.Context(), r, serviceid.NewDiscoveryName(serviceid.CoreService), ctx.GetConfig())
+	if err != nil {
+		return nil
+	}
+	return identityV1.NewTenantConfigServiceClient(cli)
+}
+
 func NewRoleServiceClient(ctx *bootstrap.Context, r registry.Discovery) permissionV1.RoleServiceClient {
 	cli, err := rpc.CreateGrpcClient(ctx.Context(), r, serviceid.NewDiscoveryName(serviceid.CoreService), ctx.GetConfig())
 	if err != nil {

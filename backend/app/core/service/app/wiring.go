@@ -17,9 +17,9 @@ import (
 
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	"go-wind-iam/pkg/captcha"
-	"go-wind-iam/pkg/mfaenforcement"
 	"go-wind-iam/pkg/directory"
 	"go-wind-iam/pkg/hook"
+	"go-wind-iam/pkg/mfaenforcement"
 	networkpolicy "go-wind-iam/pkg/networkpolicy"
 	oidcLib "go-wind-iam/pkg/oidc"
 	"go-wind-iam/pkg/passwordpolicy"
@@ -346,6 +346,10 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 
 	// ── register:service ── 新模块服务在此行后注册(make register 工具锚点,勿删)
 
+	// 租户配置导出 / 导入（realm 快照；导入 upsert 走调用方审计链）
+	tenantConfigService := service.NewTenantConfigService(ctx, tenantRepo, orgUnitRepo, positionRepo,
+		roleRepo, rolePermissionRepo, permissionRepo, applicationRepo, identityProviderRepo)
+
 	// ═══════════════════════ 四、传输层(internal/server) ═══════════════════════
 
 	grpcMiddlewares := server.NewGrpcMiddleware(ctx)
@@ -376,6 +380,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		dictEntryService,
 		languageService,
 		tenantService,
+		tenantConfigService,
 		userService,
 		roleService,
 		positionService,

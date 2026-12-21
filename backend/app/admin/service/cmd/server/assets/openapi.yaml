@@ -6921,6 +6921,49 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/ListTaskTypeNameResponse'
+    /admin/v1/tenant-config/export:
+        get:
+            tags:
+                - TenantConfigService
+            description: 导出租户配置（JSON 快照；include_secrets=true 原文含凭据，需平台管理员权限）
+            operationId: TenantConfigService_ExportTenantConfig
+            parameters:
+                - name: tenantId
+                  in: query
+                  description: tenant_id 目标租户（平台管理员可指定任意租户；租户管理员按自身租户）
+                  schema:
+                    type: string
+                - name: includeSecrets
+                  in: query
+                  description: include_secrets 身份源 config 是否原文导出（含 bind_password 等凭据；默认脱敏）
+                  schema:
+                    type: boolean
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/TenantConfigExport'
+    /admin/v1/tenant-config/import:
+        post:
+            tags:
+                - TenantConfigService
+            description: 导入租户配置（dry_run=true 只校验返回摘要）
+            operationId: TenantConfigService_ImportTenantConfig
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ImportTenantConfigRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ImportTenantConfigResponse'
     /admin/v1/tenants:
         get:
             tags:
@@ -7850,6 +7893,45 @@ components:
                     description: 删除时间
                     format: date-time
             description: 接入应用：第三方系统接入 IAM 单点登录的 OIDC client 注册记录。
+        ApplicationExport:
+            type: object
+            properties:
+                clientId:
+                    type: string
+                name:
+                    type: string
+                redirectUris:
+                    type: array
+                    items:
+                        type: string
+                grantTypes:
+                    type: array
+                    items:
+                        type: string
+                scopes:
+                    type: array
+                    items:
+                        type: string
+                logoUrl:
+                    type: string
+                description:
+                    type: string
+                status:
+                    type: string
+                hasClientSecret:
+                    type: boolean
+                backchannelLogoutUri:
+                    type: string
+                frontchannelLogoutUri:
+                    type: string
+                remark:
+                    type: string
+                customClaimsJson:
+                    type: string
+                    description: 协议配置（JSON 原样）
+                samlConfigJson:
+                    type: string
+            description: ApplicationExport 接入应用（密钥不出库——导入后需重置密钥）。
         ApprovePrivilegeElevationRequest:
             type: object
             properties:
@@ -9338,6 +9420,31 @@ components:
                     type: string
                     format: date-time
             description: 身份源
+        IdentityProviderExport:
+            type: object
+            properties:
+                name:
+                    type: string
+                type:
+                    type: string
+                displayName:
+                    type: string
+                iconUrl:
+                    type: string
+                config:
+                    type: string
+                configMasked:
+                    type: boolean
+                enabled:
+                    type: boolean
+                sortOrder:
+                    type: integer
+                    format: int32
+                emailDomains:
+                    type: array
+                    items:
+                        type: string
+            description: IdentityProviderExport 身份源（config 按 include_secrets 决定是否脱敏）。
         ImpersonateUserRequest:
             type: object
             properties:
@@ -9348,6 +9455,46 @@ components:
                     type: string
                     description: 模拟原因（审计记录用）
             description: 用户模拟登录请求（管理员排障；操作者身份取认证上下文）
+        ImportTenantConfigRequest:
+            type: object
+            properties:
+                data:
+                    $ref: '#/components/schemas/TenantConfigExport'
+                dryRun:
+                    type: boolean
+                    description: dry_run 只校验并返回 would_* 计数，不落库
+                includeSecrets:
+                    type: boolean
+                    description: include_secrets 导入身份源 config 原文（脱敏快照的凭据字段保留既有值）
+        ImportTenantConfigResponse:
+            type: object
+            properties:
+                dryRun:
+                    type: boolean
+                rolesCreated:
+                    type: integer
+                    format: int32
+                rolesUpdated:
+                    type: integer
+                    format: int32
+                applicationsCreated:
+                    type: integer
+                    format: int32
+                applicationsUpdated:
+                    type: integer
+                    format: int32
+                identityProvidersCreated:
+                    type: integer
+                    format: int32
+                identityProvidersUpdated:
+                    type: integer
+                    format: int32
+                errors:
+                    type: array
+                    items:
+                        type: string
+                    description: errors 逐条导入错误（跳过失败项继续导入，全部失败不回滚已成功项）
+            description: ImportTenantConfigResponse 导入摘要（幂等 upsert：存在即更新，不存在即创建）。
         InitialContextResponse:
             type: object
             properties:
@@ -11295,6 +11442,25 @@ components:
                     description: 删除时间
                     format: date-time
             description: 组织单元
+        OrgUnitSnapshot:
+            type: object
+            properties:
+                id:
+                    type: string
+                parentId:
+                    type: string
+                code:
+                    type: string
+                name:
+                    type: string
+                sortOrder:
+                    type: integer
+                    format: int32
+                status:
+                    type: string
+                type:
+                    type: string
+            description: OrgUnitSnapshot 组织单元（id/parent_id 为快照内引用键，仅导出）。
         PasswordPolicy:
             type: object
             properties:
@@ -11765,6 +11931,21 @@ components:
                     description: 删除时间
                     format: date-time
             description: 职位
+        PositionSnapshot:
+            type: object
+            properties:
+                id:
+                    type: string
+                code:
+                    type: string
+                name:
+                    type: string
+                sortOrder:
+                    type: integer
+                    format: int32
+                status:
+                    type: string
+            description: PositionSnapshot 职位。
         PreviewDynamicGroupRequest:
             type: object
             properties:
@@ -12363,6 +12544,29 @@ components:
                     description: 删除时间
                     format: date-time
             description: 角色
+        RoleExport:
+            type: object
+            properties:
+                id:
+                    type: string
+                code:
+                    type: string
+                name:
+                    type: string
+                description:
+                    type: string
+                type:
+                    type: string
+                status:
+                    type: string
+                parentCode:
+                    type: string
+                    description: parent_code 父角色 code（导入按 code 重挂 parent；空=根角色）
+                permissionCodes:
+                    type: array
+                    items:
+                        type: string
+            description: RoleExport 角色 + 其权限码绑定（导入按权限码重绑，不携带本地权限 ID）。
         RuleEvaluation:
             type: object
             properties:
@@ -12899,12 +13103,71 @@ components:
                     description: 删除时间
                     format: date-time
             description: 租户
+        TenantConfigExport:
+            type: object
+            properties:
+                formatVersion:
+                    type: integer
+                    description: format_version 快照格式版本（当前 1）
+                    format: int32
+                exportedAt:
+                    type: string
+                    description: exported_at 导出时间（RFC3339）
+                tenantId:
+                    type: string
+                    description: tenant_id 归属租户
+                tenant:
+                    $ref: '#/components/schemas/TenantSnapshot'
+                orgUnits:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/OrgUnitSnapshot'
+                positions:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/PositionSnapshot'
+                roles:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/RoleExport'
+                applications:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ApplicationExport'
+                identityProviders:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/IdentityProviderExport'
+            description: TenantConfigExport 租户配置快照（版本化，向前兼容）。
         TenantExistsResponse:
             type: object
             properties:
                 exist:
                     type: boolean
             description: 租户是否存在 - 答复
+        TenantSnapshot:
+            type: object
+            properties:
+                id:
+                    type: string
+                code:
+                    type: string
+                name:
+                    type: string
+                status:
+                    type: string
+                logoUrl:
+                    type: string
+                    description: 白标字段
+                brandDisplayName:
+                    type: string
+                brandPrimaryColor:
+                    type: string
+                brandLoginDomain:
+                    type: string
+                remark:
+                    type: string
+            description: TenantSnapshot 租户本体（展示与白标字段）。
         TestDispatchNotificationRequest:
             type: object
             properties:
@@ -13816,6 +14079,8 @@ tags:
          已授权应用——不是只删一条 Redis key。
     - name: TaskService
       description: 调度任务管理服务
+    - name: TenantConfigService
+      description: 租户配置导出 / 导入（BFF 代理 core TenantConfigService）。
     - name: TenantService
       description: 租户管理服务
     - name: UserProfileService

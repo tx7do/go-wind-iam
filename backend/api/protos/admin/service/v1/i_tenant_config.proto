@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package admin.service.v1;
+
+import "gnostic/openapi/v3/annotations.proto";
+import "google/api/annotations.proto";
+
+import "identity/service/v1/tenant_config.proto";
+
+option go_package = "go-wind-iam/api/gen/go/admin/service/v1;adminv1";
+
+// 租户配置导出 / 导入（BFF 代理 core TenantConfigService）。
+service TenantConfigService {
+  // 导出租户配置（JSON 快照；include_secrets=true 原文含凭据，需平台管理员权限）
+  rpc ExportTenantConfig (identity.service.v1.ExportTenantConfigRequest) returns (identity.service.v1.TenantConfigExport) {
+    option (google.api.http) = {
+      get: "/admin/v1/tenant-config/export"
+    };
+  }
+
+  // 导入租户配置（dry_run=true 只校验返回摘要）
+  rpc ImportTenantConfig (identity.service.v1.ImportTenantConfigRequest) returns (identity.service.v1.ImportTenantConfigResponse) {
+    option (google.api.http) = {
+      post: "/admin/v1/tenant-config/import"
+      body: "*"
+    };
+  }
+}

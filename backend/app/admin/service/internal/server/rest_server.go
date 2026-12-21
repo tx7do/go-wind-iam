@@ -171,6 +171,7 @@ func NewRestServer(
 	userProfileService *service.UserProfileService,
 	roleService *service.RoleService,
 	tenantService *service.TenantService,
+	tenantConfigService *service.TenantConfigService,
 	orgUnitService *service.OrgUnitService,
 	positionService *service.PositionService,
 
@@ -266,6 +267,7 @@ func NewRestServer(
 	adminV1.RegisterUserServiceHTTPServer(srv, userService)
 	adminV1.RegisterRoleServiceHTTPServer(srv, roleService)
 	adminV1.RegisterTenantServiceHTTPServer(srv, tenantService)
+	adminV1.RegisterTenantConfigServiceHTTPServer(srv, tenantConfigService)
 	adminV1.RegisterOrgUnitServiceHTTPServer(srv, orgUnitService)
 	adminV1.RegisterPositionServiceHTTPServer(srv, positionService)
 

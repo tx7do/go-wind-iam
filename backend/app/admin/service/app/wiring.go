@@ -271,6 +271,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	apiTokenServiceClient := data.NewApiTokenServiceClient(ctx, discovery)
 	apiTokenService := service.NewApiTokenService(ctx, apiTokenServiceClient)
 	tenantService := service.NewTenantService(ctx, userServiceClient, userCredentialServiceClient, tenantServiceClient, roleServiceClient)
+	tenantConfigService := service.NewTenantConfigService(ctx, data.NewTenantConfigServiceClient(ctx, discovery))
 	tenantService.SetCaptchaCfgFn(captcha.NewConfigStore(authenticatorConfigPath(ctx)).Load) // 登录页 captcha 配置下发
 	orgUnitService := service.NewOrgUnitService(ctx, orgUnitServiceClient, userServiceClient)
 	positionService := service.NewPositionService(ctx, positionServiceClient, orgUnitServiceClient)
@@ -370,6 +371,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		userProfileService,
 		roleService,
 		tenantService,
+		tenantConfigService,
 		orgUnitService,
 		positionService,
 		menuService,

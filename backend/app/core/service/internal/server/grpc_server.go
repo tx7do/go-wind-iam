@@ -74,6 +74,7 @@ func NewGrpcServer(
 	languageService *service.LanguageService,
 
 	tenantService *service.TenantService,
+	tenantConfigService *service.TenantConfigService,
 	userService *service.UserService,
 	roleService *service.RoleService,
 	positionService *service.PositionService,
@@ -154,6 +155,7 @@ func NewGrpcServer(
 	identityV1.RegisterOrgUnitServiceServer(srv, orgUnitService)
 	identityV1.RegisterPositionServiceServer(srv, positionService)
 	identityV1.RegisterTenantServiceServer(srv, tenantService)
+	identityV1.RegisterTenantConfigServiceServer(srv, tenantConfigService)
 
 	auditV1.RegisterLoginAuditLogServiceServer(srv, loginAuditLogService)
 	auditV1.RegisterApiAuditLogServiceServer(srv, apiAuditLogService)

@@ -204,6 +204,11 @@ SPA 用 `@go-wind-iam/iam-sdk`（授权码 + PKCE，静默续期）；细节见
 | SMS MFA 因子 | 短信验证码两步验证：绑定手机号（发码验证落库）→ 登录挑战向绑定号发码 → 验证通过签发令牌；与 TOTP 并列可选，SMS-only 用户解绑走口令 step-up |
 | 登录人机校验 | Cloudflare Turnstile / hCaptcha siteverify（配置驱动，enabled 时密码登录强制校验）；site_key 随品牌端点下发渲染 widget；siteverify 网络失败 fail-open（可用性优先，暴力面由登录限流兜底） |
 | 并发会话上限 | session.max_per_user 可配置（热改生效），超限按最后活跃时间逐最旧——淘汰而非拒绝新建，登录体验优先 |
+| 会话空闲超时 | session.idle_timeout 可配置（懒淘汰，无需后台扫描）；固定 TTL 仍为绝对上限，两者独立生效 |
+| 强制改密 | 管理员重置/初始密码后登录强制完成改密（must_change_password 引导 + 全局路由守卫），本人改密或邮箱验证码自助找回后清除 |
+| 强制 MFA 策略 | mfa_enforcement 按租户/角色要求注册第二因子：未绑定用户登录响应带注册引导标志，全局路由守卫强制引导，绑定后回到常规二段挑战 |
+| RT 重放检测 | 刷新令牌轮换 + 已消费指纹档案：被轮换的 RT 再次提交即判定泄露，全家撤销（攻击者与合法客户端一起重新认证） |
+| OIDC Session Management | check_session_iframe（discovery 声明）+ 会话状态镜像 cookie：RP 隐藏 iframe postMessage 轮询会话状态，镜像读不到时保守回 changed（fail-safe） |
 
 ### 组织与授权
 

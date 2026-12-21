@@ -192,6 +192,11 @@ SPAs use `@go-wind-iam/iam-sdk` (authorization code + PKCE, silent renewal); det
 | SMS MFA factor | SMS code second factor: bind a phone number (code-verified enrollment) -> login challenge sends the code to the bound number -> token issued on verification; selectable alongside TOTP, SMS-only users unlock unbinding via password step-up |
 | Login CAPTCHA | Cloudflare Turnstile / hCaptcha siteverify (config-driven, enforced for password logins when enabled); site_key served via the branding endpoint to render the widget; siteverify network failures fail open (availability first, brute-force guarded by login rate limiting) |
 | Concurrent session cap | Configurable session.max_per_user (hot-reloaded); over-limit evicts the least recently active first — eviction rather than rejection, sign-in experience first |
+| Session idle timeout | Configurable session.idle_timeout (lazy eviction, no background scanner); the fixed TTL remains the absolute ceiling, both take effect independently |
+| Forced password change | After an admin reset (or initial password), the next login must complete a password change (must_change_password flag + global route guard); cleared by a self-service change or email-code recovery |
+| Forced MFA policy | mfa_enforcement requires enrolling a second factor per tenant/role: unenrolled users get an enrollment flag in the login response and a global route guard forces the enrollment page; after enrollment the regular two-factor challenge applies |
+| RT replay detection | Refresh token rotation + consumed-fingerprint archive: re-submitting a rotated RT is treated as a leak and revokes the whole family (attacker and legitimate client re-authenticate together) |
+| OIDC Session Management | check_session_iframe (declared in discovery) + session state mirror cookie: RPs poll session state via a hidden iframe postMessage; an unreadable mirror conservatively reports changed (fail-safe) |
 
 ### Organization & authorization
 

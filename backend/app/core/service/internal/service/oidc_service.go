@@ -1075,7 +1075,8 @@ func (s *OidcService) ExchangeAuthorizationCode(ctx context.Context, req *TokenR
 	}
 	if rec.Used {
 		// 重放检测:已消费的码再次出现,吊销该码签发的所有令牌属进阶语义,
-		// 社区版先拒绝并审计(日志),重放防护(ref token rotation)在 P3 补。
+		// 重放防护已实现(refresh_reuse_test):轮换消费档案命中即全家撤销,
+		// 此处保留拒绝+审计语义作为档案未命中的兜底(如档案 TTL 过期)。
 		s.log.Warnf("authorization code replay detected for client [%s]", req.ClientID)
 		return nil, oidcLib.NewProtocolError(oidcLib.ErrInvalidGrant, "authorization code already used", http.StatusBadRequest)
 	}

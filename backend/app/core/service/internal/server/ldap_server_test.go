@@ -7,6 +7,8 @@ import (
 
 	nldap "github.com/nmcclain/ldap"
 	"github.com/stretchr/testify/require"
+
+	"go-wind-iam/pkg/metrics"
 )
 
 func testLdapServer(verifier LdapVerifier, users []LdapUser) *LdapServer {
@@ -16,6 +18,7 @@ func testLdapServer(verifier LdapVerifier, users []LdapUser) *LdapServer {
 // TestLdapUserName DN 解析：uid= 形态取 RDN；裸用户名直用；DN 形态非 uid 返回空。
 func TestLdapUserName(t *testing.T) {
 	require.Equal(t, "alice", ldapUserName("uid=alice,ou=users,dc=example,dc=com", "dc=example,dc=com"))
+	require.Equal(t, "alice", ldapUserName("uid=  alice,ou=users,dc=example,dc=com", "dc=example,dc=com"))
 	require.Equal(t, "alice", ldapUserName("alice", "dc=example,dc=com"))
 	require.Equal(t, "", ldapUserName("cn=alice,dc=example,dc=com", "dc=example,dc=com"), "非 uid DN 不取名")
 	require.Equal(t, "", ldapUserName("", "dc=example,dc=com"))
@@ -44,6 +47,11 @@ func TestLdapServer_Bind(t *testing.T) {
 
 	code, _ = s.Bind("uid=ghost,ou=users,dc=example,dc=com", "x", nil)
 	require.EqualValues(t, nldap.LDAPResultInvalidCredentials, code)
+
+	// 指标埋点回归：Bind accept/reject 须记入 metrics.LoginAttempts
+	rendered := metrics.RenderText()
+	require.Contains(t, rendered, `method="ldap",result="accept"`)
+	require.Contains(t, rendered, `method="ldap",result="reject"`)
 }
 
 // TestLdapServer_Search 条目返回、filter 等值匹配、越权 base_dn 拒绝。
@@ -73,6 +81,20 @@ func TestLdapServer_Search(t *testing.T) {
 	// 非 & 顶层与的复杂 filter：fail-open 全量
 	res, _ = s.Search("", nldap.SearchRequest{BaseDN: "dc=example,dc=com", Filter: "(|(uid=alice)(uid=bob))"}, nil)
 	require.Len(t, res.Entries, 2)
+
+	// 复合过滤含 (objectClass=*) 通配：不得把 alice 过滤掉
+	res, _ = s.Search("", nldap.SearchRequest{BaseDN: "dc=example,dc=com", Filter: "(&(objectClass=*)(uid=alice))"}, nil)
+	require.Len(t, res.Entries, 1)
+	require.Equal(t, "uid=alice,ou=users,dc=example,dc=com", res.Entries[0].DN)
+
+	// 子树 base_dn 允许
+	res, _ = s.Search("", nldap.SearchRequest{BaseDN: "ou=users,dc=example,dc=com"}, nil)
+	require.EqualValues(t, nldap.LDAPResultSuccess, res.ResultCode)
+	require.Len(t, res.Entries, 2)
+
+	// base_dn 边界越权：无逗号分隔的伪后缀必须拒绝
+	res, _ = s.Search("", nldap.SearchRequest{BaseDN: "xdc=example,dc=com"}, nil)
+	require.EqualValues(t, nldap.LDAPResultNoSuchObject, res.ResultCode)
 
 	// base_dn 越权
 	res, _ = s.Search("", nldap.SearchRequest{BaseDN: "dc=other,dc=com"}, nil)

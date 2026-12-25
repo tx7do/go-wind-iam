@@ -109,15 +109,20 @@ func (f *loginFlow) evaluateRisk() error {
 		return authenticationV1.ErrorInternalServerError("invalid login flow state")
 	}
 
-	decision, rerr := f.svc.evaluateLoginRisk(f.ctx, f.username, f.user, f.clientIP, f.userAgent, f.deviceFingerprint)
-	if rerr != nil {
-		f.svc.log.Warnf("evaluate login risk failed: %v", rerr)
-		// 判定失败 fail-closed：按「要求增强认证」处理，不放行可疑登录。
-		decision = risk.Decision{Level: risk.LevelMedium, RequireMFA: true, Reason: "evaluator_error"}
+	var decision risk.Decision
+	if !f.authFlow.RiskOff() {
+		var rerr error
+		decision, rerr = f.svc.evaluateLoginRisk(f.ctx, f.username, f.user, f.clientIP, f.userAgent, f.deviceFingerprint)
+		if rerr != nil {
+			f.svc.log.Warnf("evaluate login risk failed: %v", rerr)
+			// 判定失败 fail-closed：按「要求增强认证」处理，不放行可疑登录。
+			decision = risk.Decision{Level: risk.LevelMedium, RequireMFA: true, Reason: "evaluator_error"}
+		}
 	}
-	f.decision = decision
 
 	decision = applyRiskMode(decision, f.authFlow)
+	// 必须先 applyRiskMode 再落 f.decision，否则 risk=off / risk=observe 无法在 finalize 抑制 RequireMFA。
+	f.decision = decision
 	if decision.Deny {
 		metrics.LoginAttempts.Inc(f.method, "risk_denied")
 		f.svc.emitRiskAlert(f.ctx, f.user.GetTenantId(), f.user.GetId(), f.username, f.clientIP, decision.Reason, decision)
@@ -166,9 +171,14 @@ func (f *loginFlow) finalize(p finalizeParams) (*authenticationV1.LoginResponse,
 		return nil, authenticationV1.ErrorInternalServerError("invalid login flow state")
 	}
 
+	// 默认沿用流程上的租户认证流配置，避免调用方漏传 p.AuthFlow 时 mfa=enforce 静默失效。
+	effectiveFlow := p.AuthFlow
+	if effectiveFlow == (authflow.Config{}) {
+		effectiveFlow = f.authFlow
+	}
 	resp, err := f.svc.issueTokensForUserWithDeviceAndFlow(
 		f.ctx, f.user, p.ClientType, &p.ClientID, &p.DeviceID, p.DeviceToken,
-		f.decision.RequireMFA, false, p.AuthFlow, p.DpopJkt,
+		f.decision.RequireMFA, false, effectiveFlow, p.DpopJkt,
 	)
 	if err != nil {
 		metrics.LoginAttempts.Inc(f.method, "failed")

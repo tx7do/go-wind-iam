@@ -178,6 +178,51 @@ func TestApiTokenScopeAuthorizer(t *testing.T) {
 	ok, err = authz.IsAuthorized(badCtx, "s", "GET", "/admin/v1/users", "p")
 	require.NoError(t, err)
 	require.False(t, ok)
+
+	// Name / SetPolicies / ProjectsAuthorized / FilterAuthorized* 覆盖
+	require.Equal(t, "stub+api-token-scope", authz.Name())
+	require.NoError(t, authz.SetPolicies(context.Background(), nil, nil))
+
+	projects := authzEngine.Projects{"p1", "p2"}
+	gotProj, err := authz.ProjectsAuthorized(ctx, nil, "GET", "/admin/v1/users", projects)
+	require.NoError(t, err)
+	require.Equal(t, projects, gotProj)
+	gotProj, err = authz.ProjectsAuthorized(ctx, nil, "GET", "/admin/v1/forbidden", projects)
+	require.NoError(t, err)
+	require.Nil(t, gotProj)
+	gotProj, err = authz.ProjectsAuthorized(badCtx, nil, "GET", "/admin/v1/users", projects)
+	require.NoError(t, err)
+	require.Nil(t, gotProj)
+
+	pairs := authzEngine.Pairs{{Resource: "/a", Action: "GET"}}
+	gotPairs, err := authz.FilterAuthorizedPairs(context.Background(), nil, pairs)
+	require.NoError(t, err)
+	require.Equal(t, pairs, gotPairs)
+	gotProj, err = authz.FilterAuthorizedProjects(context.Background(), nil)
+	require.NoError(t, err)
+	require.Nil(t, gotProj)
+
+	// inner == nil 分支安全兜底
+	nilInner := NewApiTokenScopeAuthorizer(nil, func(context.Context, string) ([]string, bool) { return nil, false })
+	require.Equal(t, "api-token-scope", nilInner.Name())
+	ok, err = nilInner.IsAuthorized(context.Background(), "s", "GET", "/a", "p")
+	require.NoError(t, err)
+	require.False(t, ok)
+	gotProj, err = nilInner.ProjectsAuthorized(context.Background(), nil, "GET", "/a", projects)
+	require.NoError(t, err)
+	require.Nil(t, gotProj)
+	gotPairs, err = nilInner.FilterAuthorizedPairs(context.Background(), nil, pairs)
+	require.NoError(t, err)
+	require.Nil(t, gotPairs)
+	gotProj, err = nilInner.FilterAuthorizedProjects(context.Background(), nil)
+	require.NoError(t, err)
+	require.Nil(t, gotProj)
+
+	// WrapTokenCheckerWithApiToken + 非 at_ IsBlockedAccessToken 透传
+	wrapped := WrapTokenCheckerWithApiToken(&stubChecker{
+		isValidFn: func(string) (bool, *authenticationV1.UserTokenPayload) { return true, nil },
+	}, func(context.Context, string) (*authenticationV1.UserTokenPayload, bool) { return nil, false })
+	require.False(t, wrapped.IsBlockedAccessToken(context.Background(), "jwt-token"))
 }
 
 // stubAuthorizer 最小 Authorizer 桩：只实现 IsAuthorized 行为探针。

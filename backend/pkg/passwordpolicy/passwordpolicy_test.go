@@ -1,6 +1,10 @@
 package passwordpolicy
 
 import (
+	"crypto/sha1"
+	"encoding/hex"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -86,5 +90,107 @@ func TestConfigStoreLoadMissingFile(t *testing.T) {
 	}
 	if policy.MinLength != 8 {
 		t.Errorf("missing file policy = %+v, want Default", policy)
+	}
+}
+
+func TestConfigStoreSavePersistsCheckLeaked(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "authenticator.yaml")
+	store := NewConfigStore(path)
+	if err := store.Save(Policy{MinLength: 12, RequireSpecial: true, CheckLeaked: true}); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+	got, err := store.Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if !got.CheckLeaked || got.MinLength != 12 || !got.RequireSpecial {
+		t.Fatalf("Save/Load dropped fields: %+v", got)
+	}
+	if store.Path() != path {
+		t.Fatalf("Path = %q, want %q", store.Path(), path)
+	}
+	var nilStore *ConfigStore
+	if nilStore.Path() != "" {
+		t.Fatalf("nil store Path = %q", nilStore.Path())
+	}
+}
+
+func TestPolicyForTenantAndGlobalValidate(t *testing.T) {
+	content := `authenticator:
+  password_policy:
+    min_length: 8
+    require_lowercase: true
+  tenant_overrides:
+    42:
+      min_length: 12
+      require_uppercase: true
+      require_digit: true
+      require_special: true
+`
+	path := filepath.Join(t.TempDir(), "authenticator.yaml")
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store := NewConfigStore(path)
+	SetStore(store)
+	t.Cleanup(func() { SetStore(nil) })
+
+	if v := ValidatePassword("abcdefgh"); len(v) != 0 {
+		t.Fatalf("base policy unexpected violations: %v", v)
+	}
+	if v := ValidatePasswordForTenant(42, "abcdefgh"); len(v) == 0 {
+		t.Fatal("tenant 42 override must reject weak password")
+	}
+	if v := ValidatePasswordForTenant(42, "Abcdefgh12!@"); len(v) != 0 {
+		t.Fatalf("tenant 42 strong password rejected: %v", v)
+	}
+	if v := store.Validate("short"); len(v) == 0 {
+		t.Fatal("store.Validate must reject short password")
+	}
+}
+
+func TestHIBPCheckLeaked(t *testing.T) {
+	orig := HIBPAPIBase
+	t.Cleanup(func() { HIBPAPIBase = orig })
+
+	pw := "Password123!"
+	sum := sha1.Sum([]byte(pw))
+	h := strings.ToUpper(hex.EncodeToString(sum[:]))
+	prefix, suffix := h[:5], h[5:]
+
+	var status int
+	var body string
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/"+prefix {
+			http.NotFound(w, r)
+			return
+		}
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(body))
+	}))
+	defer ts.Close()
+	HIBPAPIBase = ts.URL + "/"
+
+	// count > 0 → leaked
+	status = http.StatusOK
+	body = suffix + ":42\n"
+	if !hibpCheckLeaked(pw) {
+		t.Fatal("expected leaked=true for count > 0")
+	}
+	if v := validateAgainst(Policy{MinLength: 8, CheckLeaked: true}, pw); len(v) == 0 {
+		t.Fatal("validateAgainst must flag leaked password")
+	}
+
+	// count == 0 → not leaked
+	body = suffix + ":0\n"
+	if hibpCheckLeaked(pw) {
+		t.Fatal("expected leaked=false for count == 0")
+	}
+
+	// non-200 → fail-open
+	status = http.StatusTooManyRequests
+	body = suffix + ":99\n"
+	if hibpCheckLeaked(pw) {
+		t.Fatal("expected fail-open (false) on non-200 status")
 	}
 }

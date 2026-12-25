@@ -97,6 +97,7 @@ func (s *AuthenticationService) LoginByOtp(ctx context.Context, req *authenticat
 	// 复用登录流程状态机：风控 → MFA 闸门 → 令牌签发 → 成功钩子
 	flow := newLoginFlow(s, ctx, user)
 	flow.deviceFingerprint = req.GetDeviceId()
+	flow.method = "otp"
 
 	if ferr := flow.evaluateRisk(); ferr != nil {
 		return nil, ferr

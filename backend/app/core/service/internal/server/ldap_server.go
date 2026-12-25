@@ -9,6 +9,8 @@ import (
 
 	"github.com/go-kratos/kratos/v2/log"
 	nldap "github.com/nmcclain/ldap"
+
+	"go-wind-iam/pkg/metrics"
 )
 
 // ═══════════════════════ LDAP 服务端（存量系统目录接入） ═══════════════════════
@@ -89,7 +91,7 @@ func ldapUserName(bindDN, baseDN string) string {
 		if idx := strings.Index(dn, ","); idx > 0 {
 			dn = dn[:idx]
 		}
-		return strings.TrimPrefix(dn[4:], " ")
+		return strings.TrimSpace(dn[4:])
 	}
 	// 裸用户名（不含 = 且不是本服务 base_dn 形态）直用
 	if !strings.Contains(dn, "=") {
@@ -106,6 +108,7 @@ func (s *LdapServer) Bind(bindDN, bindSimplePw string, _ net.Conn) (nldap.LDAPRe
 		return nldap.LDAPResultSuccess, nil // 匿名 bind 放行
 	}
 	if username == "" || bindSimplePw == "" {
+		metrics.LoginAttempts.Inc("ldap", "reject")
 		return nldap.LDAPResultInvalidCredentials, nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -114,8 +117,10 @@ func (s *LdapServer) Bind(bindDN, bindSimplePw string, _ net.Conn) (nldap.LDAPRe
 		if s.log != nil {
 			s.log.Warnf("ldap bind reject: user=%s err=%v", username, err)
 		}
+		metrics.LoginAttempts.Inc("ldap", "reject")
 		return nldap.LDAPResultInvalidCredentials, nil
 	}
+	metrics.LoginAttempts.Inc("ldap", "accept")
 	return nldap.LDAPResultSuccess, nil
 }
 
@@ -150,7 +155,7 @@ func ldapFilterMatches(filter string, username, displayName, email string) bool 
 			cur := map[string]string{"uid": username, "cn": displayName, "mail": email}[attr]
 			matched = append(matched, strings.EqualFold(cur, val))
 		case "objectclass":
-			matched = append(matched, strings.EqualFold(val, "person") || strings.EqualFold(val, "inetorgperson"))
+			matched = append(matched, val == "*" || strings.EqualFold(val, "person") || strings.EqualFold(val, "inetorgperson"))
 		default:
 			matched = append(matched, true) // 未知属性不卡（访问面仅公开属性）
 		}
@@ -227,7 +232,7 @@ func splitTopLevelConds(filter string) []string {
 func (s *LdapServer) Search(boundDN string, req nldap.SearchRequest, _ net.Conn) (nldap.ServerSearchResult, error) {
 	base := strings.ToLower(strings.TrimSpace(req.BaseDN))
 	root := strings.ToLower(strings.TrimSpace(s.baseDN))
-	if base != "" && base != root && !strings.HasSuffix(base, root) {
+	if base != "" && base != root && !strings.HasSuffix(base, ","+root) {
 		return nldap.ServerSearchResult{Entries: []*nldap.Entry{}, Referrals: []string{}, Controls: []nldap.Control{}, ResultCode: nldap.LDAPResultNoSuchObject}, nil
 	}
 

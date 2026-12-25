@@ -132,4 +132,33 @@ func TestExportValueHelpers(t *testing.T) {
 	if exportTimestamp(nil) != "" {
 		t.Error("nil timestamp must export as empty string")
 	}
+	if exportInt64(nil) != "" || exportInt64(trans.Ptr(int64(42))) != "42" {
+		t.Error("exportInt64 mismatch")
+	}
+	if exportBool(nil) != "" || exportBool(trans.Ptr(true)) != "true" || exportBool(trans.Ptr(false)) != "false" {
+		t.Error("exportBool mismatch")
+	}
+	if exportUint32(trans.Ptr(uint32(7))) != "7" {
+		t.Error("exportUint32 mismatch")
+	}
+}
+
+func TestBuildExportErrorAndCancel(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err := BuildExport(ctx, ExportOptions[int]{
+		FilenameBase: "cancel",
+		FetchPage:    func(context.Context, int64, int64) ([]int, error) { return nil, nil },
+	})
+	if err == nil {
+		t.Fatal("expected context canceled error")
+	}
+
+	_, err = BuildExport(context.Background(), ExportOptions[int]{
+		FilenameBase: "err",
+		FetchPage:    func(context.Context, int64, int64) ([]int, error) { return nil, context.DeadlineExceeded },
+	})
+	if err == nil {
+		t.Fatal("expected fetch error")
+	}
 }

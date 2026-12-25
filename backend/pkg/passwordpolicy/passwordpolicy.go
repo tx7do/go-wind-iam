@@ -12,6 +12,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -170,6 +171,7 @@ func (s *ConfigStore) Save(p Policy) error {
 		"require_lowercase": p.RequireLowercase,
 		"require_digit":     p.RequireDigit,
 		"require_special":   p.RequireSpecial,
+		"check_leaked":      p.CheckLeaked,
 	})
 	if err != nil {
 		return fmt.Errorf("passwordpolicy: %s", err.Error())
@@ -272,13 +274,19 @@ func hibpCheckLeaked(password string) bool {
 		return false
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return false
+	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
 		return false
 	}
 	for _, line := range strings.Split(string(body), "\n") {
 		if idx := strings.IndexByte(line, ':'); idx > 0 && strings.TrimSpace(line[:idx]) == suffix {
-			return true
+			countStr := strings.TrimSpace(line[idx+1:])
+			if n, perr := strconv.Atoi(countStr); perr == nil && n > 0 {
+				return true
+			}
 		}
 	}
 	return false

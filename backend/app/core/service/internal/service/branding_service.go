@@ -48,10 +48,12 @@ func (s *BrandingService) ResolveFor(ctx context.Context, tenantCode, orgCode st
 	ctx = appViewer.NewSystemViewerContext(ctx)
 
 	var theme branding.Theme
+	var tenantID int64
 
 	// 1) 租户表自带字段（含白标持久化字段：展示名 / 主色 / 独立登录域名）
 	if tenantCode != "" && s.tenantRepo != nil {
 		if tenant, err := s.tenantRepo.GetByCode(ctx, tenantCode); err == nil && tenant != nil {
+			tenantID = tenant.GetId()
 			theme.DisplayName = strings.TrimSpace(tenant.GetName())
 			theme.LogoURL = strings.TrimSpace(tenant.GetLogoUrl())
 			if v := strings.TrimSpace(tenant.GetBrandDisplayName()); v != "" {
@@ -68,16 +70,14 @@ func (s *BrandingService) ResolveFor(ctx context.Context, tenantCode, orgCode st
 		}
 	}
 
-	// 1.5) 组织级覆盖（B2B；org > tenant）
-	if orgCode != "" && s.orgUnitRepo != nil && theme != (branding.Theme{}) {
-		if tenantID := s.tenantIDOf(ctx, tenantCode); tenantID > 0 {
-			if org, oerr := s.orgUnitRepo.GetByCode(ctx, tenantID, orgCode); oerr == nil && org != nil {
-				if v := strings.TrimSpace(org.GetBrandDisplayName()); v != "" {
-					theme.DisplayName = v
-				}
-				if v := strings.TrimSpace(org.GetBrandPrimaryColor()); v != "" {
-					theme.PrimaryColor = v
-				}
+	// 1.5) 组织级覆盖（B2B；org > tenant；复用步骤 1 的 tenantID 避免二次查库）
+	if orgCode != "" && s.orgUnitRepo != nil && tenantID > 0 {
+		if org, oerr := s.orgUnitRepo.GetByCode(ctx, tenantID, orgCode); oerr == nil && org != nil {
+			if v := strings.TrimSpace(org.GetBrandDisplayName()); v != "" {
+				theme.DisplayName = v
+			}
+			if v := strings.TrimSpace(org.GetBrandPrimaryColor()); v != "" {
+				theme.PrimaryColor = v
 			}
 		}
 	}
@@ -105,15 +105,3 @@ func (s *BrandingService) ResolveFor(ctx context.Context, tenantCode, orgCode st
 
 // SetOrgUnitRepo 注入组织单元仓储（wiring 在构造完成后调用；nil 时跳过组织覆盖）。
 func (s *BrandingService) SetOrgUnitRepo(r *data.OrgUnitRepo) { s.orgUnitRepo = r }
-
-// tenantIDOf 由租户编码反查租户 ID（失败/未知返回 0）。
-func (s *BrandingService) tenantIDOf(ctx context.Context, tenantCode string) int64 {
-	if tenantCode == "" || s.tenantRepo == nil {
-		return 0
-	}
-	t, err := s.tenantRepo.GetByCode(ctx, tenantCode)
-	if err != nil || t == nil {
-		return 0
-	}
-	return t.GetId()
-}

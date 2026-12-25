@@ -457,11 +457,12 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 			rc := wrapper.GetAuthenticator().GetRadius()
 			if rc.GetEnabled() && rc.GetSecret() != "" {
 				radiusSrv := server.NewRadiusServer(ctx.NewLoggerHelper("radius/core-service"), rc.GetSecret(), rc.GetListen(), func(vctx context.Context, username, password string) error {
-					_, verr := userCredentialService.VerifyCredential(vctx, &authenticationV1.VerifyCredentialRequest{
+					// RADIUS PAP 携带明文口令，不得走前端 AES 信封解密；协议面无操作者 viewer，须包系统 viewer。
+					_, verr := userCredentialService.VerifyCredential(appViewer.NewSystemViewerContext(vctx), &authenticationV1.VerifyCredentialRequest{
 						IdentityType: authenticationV1.UserCredential_USERNAME,
 						Identifier:   username,
 						Credential:   password,
-						NeedDecrypt:  true,
+						NeedDecrypt:  false,
 					})
 					return verr
 				})
@@ -481,11 +482,12 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 				}
 				ldapSrv := server.NewLdapServer(ctx.NewLoggerHelper("ldap/core-service"), listen, lc.GetBaseDn(),
 					func(vctx context.Context, username, password string) error {
-						_, verr := userCredentialService.VerifyCredential(vctx, &authenticationV1.VerifyCredentialRequest{
+						// LDAP Simple Bind 携带明文口令，不得走前端 AES 信封解密；协议面无操作者 viewer，须包系统 viewer。
+						_, verr := userCredentialService.VerifyCredential(appViewer.NewSystemViewerContext(vctx), &authenticationV1.VerifyCredentialRequest{
 							IdentityType: authenticationV1.UserCredential_USERNAME,
 							Identifier:   username,
 							Credential:   password,
-							NeedDecrypt:  true,
+							NeedDecrypt:  false,
 						})
 						return verr
 					},

@@ -458,6 +458,14 @@ func (s *TenantConfigService) ImportTenantConfig(ctx context.Context, req *ident
 		}
 		existing, gerr := s.applicationRepo.GetByClientID(ctx, item.GetClientId())
 		if gerr == nil && existing != nil && existing.ID > 0 {
+			existingTenantID := int64(0)
+			if existing.TenantID != nil {
+				existingTenantID = *existing.TenantID
+			}
+			if existingTenantID != tenantID {
+				resp.Errors = append(resp.Errors, fmt.Sprintf("application [%s]: client_id belongs to another tenant, skipped", item.GetClientId()))
+				continue
+			}
 			if req.GetDryRun() {
 				resp.ApplicationsUpdated++
 				continue

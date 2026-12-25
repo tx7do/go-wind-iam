@@ -85,7 +85,8 @@ func (p *AuthorizerProvider) ProvidePolicies(ctx context.Context) (authorizer.Pe
 			})
 		}
 		if len(dataArray) > 0 {
-			result[item.GetRoleCode()] = dataArray
+			// 不同租户可能拥有相同 role_code（如均叫 editor），必须 append 合并而非覆盖。
+			result[item.GetRoleCode()] = append(result[item.GetRoleCode()], dataArray...)
 		}
 	}
 

@@ -208,3 +208,46 @@ func TestTenantConfigImport_CreatesMissing(t *testing.T) {
 	require.Len(t, exported.GetRoles(), 1)
 	require.ElementsMatch(t, []string{"perm.x"}, exported.GetRoles()[0].GetPermissionCodes())
 }
+
+// TestTenantConfigImport_CrossTenantClientIDRejected 回归：租户 B 导入包含租户 A 的 client_id 时，
+// 必须拒绝并记错误，不得跨租户覆写租户 A 的接入应用。
+func TestTenantConfigImport_CrossTenantClientIDRejected(t *testing.T) {
+	client, svc, _ := tenantConfigStackForTest(t)
+	ctx := appViewer.NewSystemViewerContext(context.Background())
+
+	tenantA, err := client.Tenant.Create().SetName("Tenant A").SetCode("ta").Save(ctx)
+	require.NoError(t, err)
+	tenantB, err := client.Tenant.Create().SetName("Tenant B").SetCode("tb").Save(ctx)
+	require.NoError(t, err)
+
+	appA, err := client.Application.Create().
+		SetName("App A").SetClientID("shared-client-id").
+		SetTenantID(tenantA.ID).
+		SetClientSecretHash("hash-a").
+		SetRedirectUris([]string{"https://a.example/cb"}).
+		SetGrantTypes([]string{"authorization_code"}).
+		SetScopes([]string{"openid"}).
+		Save(ctx)
+	require.NoError(t, err)
+
+	resp, err := svc.ImportTenantConfig(ctx, &identityV1.ImportTenantConfigRequest{
+		Data: &identityV1.TenantConfigExport{
+			TenantId: tenantB.ID,
+			Applications: []*identityV1.ApplicationExport{
+				{ClientId: "shared-client-id", Name: "Hijacked App"},
+			},
+		},
+	})
+	require.NoError(t, err)
+	require.Equal(t, int32(0), resp.GetApplicationsUpdated())
+	require.Equal(t, int32(0), resp.GetApplicationsCreated())
+	require.NotEmpty(t, resp.GetErrors())
+	require.Contains(t, resp.GetErrors()[0], "another tenant")
+
+	// 原租户 A 应用未被修改
+	after, err := client.Application.Get(ctx, appA.ID)
+	require.NoError(t, err)
+	require.NotNil(t, after.TenantID)
+	require.Equal(t, tenantA.ID, *after.TenantID)
+	require.Equal(t, "App A", after.Name)
+}

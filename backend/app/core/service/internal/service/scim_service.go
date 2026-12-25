@@ -418,7 +418,7 @@ func (s *ScimService) GetScimGroup(ctx context.Context, req *identityV1.GetScimG
 	ou, err := s.orgUnitRepo.Get(ctx, &identityV1.GetOrgUnitRequest{
 		QueryBy: &identityV1.GetOrgUnitRequest_Id{Id: groupID},
 	})
-	if err != nil || ou == nil {
+	if err != nil || ou == nil || !orgUnitTenantMatch(ou, req.GetTenantId()) {
 		return nil, identityV1.ErrorNotFound("group not found")
 	}
 
@@ -475,7 +475,7 @@ func (s *ScimService) UpdateScimGroup(ctx context.Context, req *identityV1.Updat
 	existing, err := s.orgUnitRepo.Get(ctx, &identityV1.GetOrgUnitRequest{
 		QueryBy: &identityV1.GetOrgUnitRequest_Id{Id: groupID},
 	})
-	if err != nil || existing == nil {
+	if err != nil || existing == nil || !orgUnitTenantMatch(existing, tenantID) {
 		return nil, identityV1.ErrorNotFound("group not found")
 	}
 
@@ -518,6 +518,13 @@ func (s *ScimService) DeleteScimGroup(ctx context.Context, req *identityV1.Delet
 		return nil, identityV1.ErrorBadRequest("invalid id")
 	}
 
+	existing, err := s.orgUnitRepo.Get(ctx, &identityV1.GetOrgUnitRequest{
+		QueryBy: &identityV1.GetOrgUnitRequest_Id{Id: groupID},
+	})
+	if err != nil || existing == nil || !orgUnitTenantMatch(existing, req.GetTenantId()) {
+		return nil, identityV1.ErrorNotFound("group not found")
+	}
+
 	if err = s.orgUnitRepo.Delete(ctx, &identityV1.DeleteOrgUnitRequest{
 		QueryBy: &identityV1.DeleteOrgUnitRequest_Id{Id: groupID},
 	}); err != nil {
@@ -526,6 +533,14 @@ func (s *ScimService) DeleteScimGroup(ctx context.Context, req *identityV1.Delet
 	_ = s.externalIDRepo.DeleteByResource(ctx, req.GetTenantId(), scimResourceTypeGroup, groupID)
 
 	return &emptypb.Empty{}, nil
+}
+
+// orgUnitTenantMatch 校验组织单元是否归属目标租户（防 SCIM Group 跨租户越权读写/删除）。
+func orgUnitTenantMatch(ou *identityV1.OrgUnit, tenantID int64) bool {
+	if ou == nil {
+		return false
+	}
+	return ou.GetTenantId() == tenantID
 }
 
 // ────────────────────────── 内部工具 ──────────────────────────

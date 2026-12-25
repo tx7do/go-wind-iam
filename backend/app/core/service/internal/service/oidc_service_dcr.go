@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -196,10 +197,11 @@ func (s *OidcService) RegisterDynamicClient(
 func (s *OidcService) VerifyRegistrationToken(ctx context.Context, clientID, bearerToken string) (*data.DynamicClientRow, error) {
 	bearerToken = strings.TrimSpace(bearerToken)
 	app, err := s.applicationRepo.GetByClientID(ctx, clientID)
-	if err != nil || app.RegistrationTokenHash == nil || *app.RegistrationTokenHash == "" {
+	if err != nil || app == nil || app.RegistrationTokenHash == nil || *app.RegistrationTokenHash == "" {
 		return nil, os.ErrNotExist
 	}
-	if bearerToken == "" || sha256HexSecret(bearerToken) != *app.RegistrationTokenHash {
+	gotHash := sha256HexSecret(bearerToken)
+	if bearerToken == "" || subtle.ConstantTimeCompare([]byte(gotHash), []byte(*app.RegistrationTokenHash)) != 1 {
 		return nil, os.ErrPermission
 	}
 	return data.DynamicRowOf(app), nil

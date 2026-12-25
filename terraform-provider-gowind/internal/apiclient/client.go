@@ -78,7 +78,7 @@ func (c *Client) login() (string, error) {
 		"password":  pwd,
 		"grantType": "password",
 	})
-	req, err := http.NewRequest(http.MethodPost, c.cfg.Endpoint+"/admin/v1/login", bytes.NewReader(body))
+	req, err := http.NewRequest(http.MethodPost, strings.TrimRight(c.cfg.Endpoint, "/")+"/admin/v1/login", bytes.NewReader(body))
 	if err != nil {
 		return "", err
 	}

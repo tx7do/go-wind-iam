@@ -181,18 +181,25 @@ func (s *OidcService) PollCiba(ctx context.Context, authReqID string) (*oidcLib.
 	if rec.LastPollAt.Add(time.Duration(rec.Interval-1) * time.Second).After(time.Now()) {
 		return nil, oidcLib.NewProtocolError(oidcLib.ErrSlowDown, "slow down", 400)
 	}
-	rec.LastPollAt = time.Now()
-	s.redisClient.Set(ctx, cibaKey(authReqID), oidcLib.MustJSON(rec),
-		time.Until(rec.CreatedAt.Add(cibaTTL)))
+	remainingTTL := time.Until(rec.CreatedAt.Add(cibaTTL))
+	if remainingTTL <= 0 {
+		s.redisClient.Del(ctx, cibaKey(authReqID))
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrExpiredToken, "auth_req_id expired", 400)
+	}
 
 	switch rec.Status {
 	case cibaStatusDenied:
+		s.redisClient.Del(ctx, cibaKey(authReqID))
 		return nil, oidcLib.NewProtocolError(oidcLib.ErrAccessDenied, "user denied the request", 403)
 	case cibaStatusPending:
-		if time.Since(rec.CreatedAt) > cibaTTL {
-			return nil, oidcLib.NewProtocolError(oidcLib.ErrExpiredToken, "auth_req_id expired", 400)
-		}
+		rec.LastPollAt = time.Now()
+		_ = s.redisClient.Set(ctx, cibaKey(authReqID), oidcLib.MustJSON(rec), remainingTTL).Err()
 		return nil, oidcLib.NewProtocolError(oidcLib.ErrAuthorizationPending, "authorization pending", 400)
+	case cibaStatusApproved:
+		// 继续签发令牌
+	default:
+		s.redisClient.Del(ctx, cibaKey(authReqID))
+		return nil, oidcLib.NewProtocolError(oidcLib.ErrExpiredToken, "invalid ciba record status", 400)
 	}
 
 	// approved：签发令牌并消费记录（claims 形态与 device flow 一致）
@@ -230,6 +237,9 @@ func (s *OidcService) ApproveCiba(ctx context.Context, authReqID string, userID,
 	if rec.UserID != userID {
 		return fmt.Errorf("ciba request is not addressed to this user")
 	}
+	if rec.Status != cibaStatusPending {
+		return fmt.Errorf("ciba request already processed")
+	}
 	rec.Status = cibaStatusApproved
 	rec.TenantID = tenantID
 	rec.RoleCodes = roleCodes
@@ -244,6 +254,9 @@ func (s *OidcService) DenyCiba(ctx context.Context, authReqID string, userID int
 	}
 	if rec.UserID != userID {
 		return fmt.Errorf("ciba request is not addressed to this user")
+	}
+	if rec.Status != cibaStatusPending {
+		return fmt.Errorf("ciba request already processed")
 	}
 	rec.Status = cibaStatusDenied
 	return s.saveCibaRecord(ctx, authReqID, rec)
@@ -280,6 +293,10 @@ func (s *OidcService) loadCibaRecord(ctx context.Context, authReqID string) (*ci
 }
 
 func (s *OidcService) saveCibaRecord(ctx context.Context, authReqID string, rec *cibaRecord) error {
-	return s.redisClient.Set(ctx, cibaKey(authReqID), oidcLib.MustJSON(rec),
-		time.Until(rec.CreatedAt.Add(cibaTTL))).Err()
+	remainingTTL := time.Until(rec.CreatedAt.Add(cibaTTL))
+	if remainingTTL <= 0 {
+		s.redisClient.Del(ctx, cibaKey(authReqID))
+		return fmt.Errorf("auth_req_id expired")
+	}
+	return s.redisClient.Set(ctx, cibaKey(authReqID), oidcLib.MustJSON(rec), remainingTTL).Err()
 }

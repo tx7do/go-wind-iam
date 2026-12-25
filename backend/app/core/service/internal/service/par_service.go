@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/base64"
 	"fmt"
 	"net/url"
@@ -51,7 +52,7 @@ func (s *OidcService) authorizeClientApp(ctx context.Context, clientID, clientSe
 		// public client：应用必须本来就没有 secret
 		return app, storedHash == ""
 	}
-	return app, sha256HexSecret(trimmed) == storedHash
+	return app, subtle.ConstantTimeCompare([]byte(sha256HexSecret(trimmed)), []byte(storedHash)) == 1
 }
 
 // authorizeClientOK PAR 的布尔形态包装（存在且认证通过）。

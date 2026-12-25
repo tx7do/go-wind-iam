@@ -178,6 +178,7 @@ func (r *IdentityProviderRepo) Update(ctx context.Context, p *IdentityProvider) 
 		SetDisplayName(p.DisplayName).
 		SetIconURL(p.IconURL).
 		SetConfig(p.Config).
+		SetEmailDomains(p.EmailDomains).
 		SetEnabled(p.Enabled).
 		SetSortOrder(p.SortOrder).
 		Save(ctx)

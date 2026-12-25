@@ -93,7 +93,7 @@ func (s *ScimService) PushUserToTargets(ctx context.Context, req *identityV1.Pus
 	u, err := s.userRepo.Get(ctx, &identityV1.GetUserRequest{
 		QueryBy: &identityV1.GetUserRequest_Id{Id: req.GetUserId()},
 	})
-	if err != nil || u == nil {
+	if err != nil || u == nil || !tenantMatch(u, req.GetTenantId()) {
 		return nil, identityV1.ErrorNotFound("user not found")
 	}
 
@@ -125,7 +125,7 @@ func (s *ScimService) PushGroupToTargets(ctx context.Context, req *identityV1.Pu
 	ou, err := s.orgUnitRepo.Get(ctx, &identityV1.GetOrgUnitRequest{
 		QueryBy: &identityV1.GetOrgUnitRequest_Id{Id: req.GetOrgUnitId()},
 	})
-	if err != nil || ou == nil {
+	if err != nil || ou == nil || !orgUnitTenantMatch(ou, req.GetTenantId()) {
 		return nil, identityV1.ErrorNotFound("org unit not found")
 	}
 

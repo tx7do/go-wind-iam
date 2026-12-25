@@ -93,3 +93,25 @@ func TestCookieSecure(t *testing.T) {
 	t.Setenv("IAM_COOKIE_SECURE", "0")
 	require.False(t, cookieSecure())
 }
+
+func TestAppendQueryParam(t *testing.T) {
+	require.Equal(t, "https://app.example/cb?ticket=ST-1", appendQueryParam("https://app.example/cb", "ticket", "ST-1"))
+	require.Equal(t, "https://app.example/cb?foo=bar&ticket=ST-1+2", appendQueryParam("https://app.example/cb?foo=bar", "ticket", "ST-1 2"))
+}
+
+func TestBasicClientCredentialsAndBearerOf(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("Authorization", "Bearer tok123")
+	require.Equal(t, "tok123", bearerOf(req))
+
+	req.Header.Set("Authorization", "Basic dXNlcjpwYXNz")
+	require.Equal(t, "", bearerOf(req))
+
+	id, sec, ok := basicClientCredentials("Basic dXNlcjpwYXNz")
+	require.True(t, ok)
+	require.Equal(t, "user", id)
+	require.Equal(t, "pass", sec)
+
+	_, _, ok = basicClientCredentials("Bearer tok")
+	require.False(t, ok)
+}

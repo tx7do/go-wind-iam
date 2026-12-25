@@ -1,6 +1,7 @@
 package server
 
 import (
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -26,6 +27,15 @@ import (
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	oidcLib "go-wind-iam/pkg/oidc"
 )
+
+// appendQueryParam 安全追加查询参数：已有 ? 时用 &，避免生成非法双 ? URL。
+func appendQueryParam(rawURL, key, value string) string {
+	sep := "?"
+	if strings.Contains(rawURL, "?") {
+		sep = "&"
+	}
+	return rawURL + sep + url.QueryEscape(key) + "=" + url.QueryEscape(value)
+}
 
 // basicClientCredentials 从 Authorization: Basic 头解 client_id/client_secret。
 func basicClientCredentials(header string) (clientID, clientSecret string, ok bool) {
@@ -148,7 +158,7 @@ func NewProtocolServer(
 			return true
 		}
 		h := ctx.Request().Header.Get("Authorization")
-		return h == "Bearer "+expect
+		return subtle.ConstantTimeCompare([]byte(h), []byte("Bearer "+expect)) == 1
 	}
 	dcrRegAuth := func(ctx kratoshttp.Context) bool {
 		if dcrInitialToken == "" {
@@ -270,7 +280,7 @@ func NewProtocolServer(
 				dcrWriteErr(ctx, 500, "ticket issue failed")
 				return nil
 			}
-			ctx.Response().Header().Set("Location", svcURL+"?ticket="+url.QueryEscape(ticket))
+			ctx.Response().Header().Set("Location", appendQueryParam(svcURL, "ticket", ticket))
 			ctx.Response().WriteHeader(nethttp.StatusFound)
 			return nil
 		}

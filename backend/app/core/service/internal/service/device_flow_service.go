@@ -109,18 +109,25 @@ func (s *OidcService) PollDeviceFlow(ctx context.Context, deviceCode string) (*o
 	if rec.LastPollAt.Add(time.Duration(rec.Interval-1) * time.Second).After(time.Now()) {
 		return nil, oidc.NewProtocolError(oidc.ErrSlowDown, "slow down", 400)
 	}
-	rec.LastPollAt = time.Now()
-	s.redisClient.Set(ctx, deviceCodeKey(deviceCode), oidc.MustJSON(rec),
-		time.Until(rec.CreatedAt.Add(deviceFlowTTL)))
+	remainingTTL := time.Until(rec.CreatedAt.Add(deviceFlowTTL))
+	if remainingTTL <= 0 {
+		s.redisClient.Del(ctx, deviceCodeKey(deviceCode), userCodeKey(rec.UserCode))
+		return nil, oidc.NewProtocolError(oidc.ErrExpiredToken, "device code expired", 400)
+	}
 
 	switch rec.Status {
 	case deviceFlowStatusDenied:
+		s.redisClient.Del(ctx, deviceCodeKey(deviceCode), userCodeKey(rec.UserCode))
 		return nil, oidc.NewProtocolError(oidc.ErrAccessDenied, "user denied the request", 403)
 	case deviceFlowStatusPending:
-		if time.Since(rec.CreatedAt) > deviceFlowTTL {
-			return nil, oidc.NewProtocolError(oidc.ErrExpiredToken, "device code expired", 400)
-		}
+		rec.LastPollAt = time.Now()
+		s.redisClient.Set(ctx, deviceCodeKey(deviceCode), oidc.MustJSON(rec), remainingTTL)
 		return nil, oidc.NewProtocolError(oidc.ErrAuthorizationPending, "authorization pending", 400)
+	case deviceFlowStatusApproved:
+		// 继续签发令牌
+	default:
+		s.redisClient.Del(ctx, deviceCodeKey(deviceCode), userCodeKey(rec.UserCode))
+		return nil, oidc.NewProtocolError(oidc.ErrExpiredToken, "invalid device record status", 400)
 	}
 
 	// approved：签发令牌并消费记录
@@ -162,12 +169,18 @@ func (s *OidcService) ApproveDeviceCode(ctx context.Context, userCode string, us
 	if err := oidc.MustUnmarshalJSON([]byte(raw), &rec); err != nil {
 		return err
 	}
+	if rec.Status != deviceFlowStatusPending {
+		return fmt.Errorf("device code already processed")
+	}
+	remainingTTL := time.Until(rec.CreatedAt.Add(deviceFlowTTL))
+	if remainingTTL <= 0 {
+		return fmt.Errorf("device code expired")
+	}
 	rec.Status = deviceFlowStatusApproved
 	rec.UserID = userID
 	rec.TenantID = tenantID
 	rec.RoleCodes = roleCodes
-	s.redisClient.Set(ctx, deviceCodeKey(dc), oidc.MustJSON(rec),
-		time.Until(rec.CreatedAt.Add(deviceFlowTTL)))
+	s.redisClient.Set(ctx, deviceCodeKey(dc), oidc.MustJSON(rec), remainingTTL)
 	return nil
 }
 
@@ -185,9 +198,15 @@ func (s *OidcService) DenyDeviceCode(ctx context.Context, userCode string) error
 	if err := oidc.MustUnmarshalJSON([]byte(raw), &rec); err != nil {
 		return err
 	}
+	if rec.Status != deviceFlowStatusPending {
+		return fmt.Errorf("device code already processed")
+	}
+	remainingTTL := time.Until(rec.CreatedAt.Add(deviceFlowTTL))
+	if remainingTTL <= 0 {
+		return fmt.Errorf("device code expired")
+	}
 	rec.Status = deviceFlowStatusDenied
-	s.redisClient.Set(ctx, deviceCodeKey(dc), oidc.MustJSON(rec),
-		time.Until(rec.CreatedAt.Add(deviceFlowTTL)))
+	s.redisClient.Set(ctx, deviceCodeKey(dc), oidc.MustJSON(rec), remainingTTL)
 	return nil
 }
 

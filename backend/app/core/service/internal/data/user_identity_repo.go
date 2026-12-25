@@ -31,6 +31,7 @@ func NewUserIdentityRepo(ctx *bootstrap.Context, entClient *entCrud.EntClient[*e
 // UserIdentity 账号链接视图。
 type UserIdentity struct {
 	ID          int64
+	TenantID    int64
 	UserID      int64
 	ProviderID  int64
 	ExternalID  string
@@ -49,6 +50,7 @@ func (r *UserIdentityRepo) toView(row *ent.UserIdentity) *UserIdentity {
 	}
 	return &UserIdentity{
 		ID:          row.ID,
+		TenantID:    derefInt64(row.TenantID),
 		UserID:      row.UserID,
 		ProviderID:  row.ProviderID,
 		ExternalID:  row.ExternalID,
@@ -138,7 +140,7 @@ func (r *UserIdentityRepo) Link(ctx context.Context, in *UserIdentity) (*UserIde
 	now := time.Now()
 	row, err := r.entClient.Client().UserIdentity.
 		Create().
-		SetTenantID(0).
+		SetTenantID(in.TenantID).
 		SetUserID(in.UserID).
 		SetProviderID(in.ProviderID).
 		SetExternalID(in.ExternalID).

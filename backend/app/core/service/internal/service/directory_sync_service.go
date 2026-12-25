@@ -101,7 +101,7 @@ func (s *DirectorySyncService) SyncDirectory(ctx context.Context, req *identityV
 	}
 
 	provider, err := s.identityProviderRepo.Get(ctx, providerID)
-	if err != nil || provider == nil {
+	if err != nil || provider == nil || provider.TenantID != tenantID {
 		return nil, identityV1.ErrorNotFound("identity provider not found")
 	}
 
@@ -229,6 +229,7 @@ func (s *DirectorySyncService) SyncDirectory(ctx context.Context, req *identityV
 		// 建立账号链接
 		if link == nil && userID > 0 {
 			if _, lerr := s.userIdentityRepo.Link(ctx, &data.UserIdentity{
+				TenantID:    tenantID,
 				UserID:      userID,
 				ProviderID:  providerID,
 				ExternalID:  ru.ExternalID,

@@ -319,6 +319,7 @@ func (s *FederationService) Callback(ctx context.Context, req *identityV1.Callba
 		}
 		// 3. 建立账号链接
 		_, err = s.identityRepo.Link(ctx, &data.UserIdentity{
+			TenantID:    st.TenantID,
 			UserID:      user.GetId(),
 			ProviderID:  provider.ID,
 			ExternalID:  ext.ExternalID,

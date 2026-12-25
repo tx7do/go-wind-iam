@@ -5,10 +5,21 @@ import (
 	"testing"
 	"time"
 
+	"entgo.io/ent/dialect"
+	entsql "entgo.io/ent/dialect/sql"
+	"github.com/go-kratos/kratos/v2/log"
+	_ "github.com/mattn/go-sqlite3"
 	"github.com/stretchr/testify/require"
+	"github.com/tx7do/go-crud/entgo"
+	conf "github.com/tx7do/kratos-bootstrap/api/gen/go/conf/v1"
+	"github.com/tx7do/kratos-bootstrap/bootstrap"
 
 	identityV1 "go-wind-iam/api/gen/go/identity/service/v1"
+	"go-wind-iam/app/core/service/internal/data"
+	"go-wind-iam/app/core/service/internal/data/ent"
+	"go-wind-iam/app/core/service/internal/data/ent/enttest"
 	"go-wind-iam/pkg/directory"
+	appViewer "go-wind-iam/pkg/entgo/viewer"
 )
 
 // TestResolveDirectoryConnector_LDAP 未指定 connector 名时按 LDAP 配置构造内置连接器。
@@ -51,4 +62,35 @@ func (f *fakeConnector) Name() string { return f.name }
 
 func (f *fakeConnector) Pull(_ context.Context, _ time.Time) (directory.Snapshot, error) {
 	return directory.Snapshot{}, nil
+}
+
+// TestSyncDirectory_CrossTenantProviderRejected 回归：
+// 租户 A 不得触发租户 B 身份源的目录同步。
+func TestSyncDirectory_CrossTenantProviderRejected(t *testing.T) {
+	client := enttest.Open(t, dialect.SQLite, "file:dir_sync_iso_test?mode=memory&cache=shared&_fk=1")
+	t.Cleanup(func() { _ = client.Close() })
+
+	drv := entsql.OpenDB(dialect.SQLite, nil)
+	entClient := entgo.NewEntClient[*ent.Client](client, drv)
+	bctx := bootstrap.NewContextWithParam(context.Background(), nil, &conf.Bootstrap{}, log.DefaultLogger)
+
+	idpRepo := data.NewIdentityProviderRepo(bctx, entClient)
+	svc := NewDirectorySyncService(idpRepo, nil, nil, nil, nil, log.DefaultLogger)
+
+	ctx := appViewer.NewSystemViewerContext(context.Background())
+	p, err := idpRepo.Create(ctx, &data.IdentityProvider{
+		TenantID: 2,
+		Name:     "tenant2-ldap",
+		Type:     "oidc",
+		Config:   `{"url":"ldap://127.0.0.1:1389","base_dn":"dc=t2,dc=example"}`,
+		Enabled:  true,
+	})
+	require.NoError(t, err)
+
+	_, err = svc.SyncDirectory(ctx, &identityV1.SyncDirectoryRequest{
+		TenantId:   1,
+		ProviderId: p.ID,
+	})
+	require.Error(t, err)
+	require.True(t, identityV1.IsNotFound(err), "跨租户同步应返回 NotFound")
 }

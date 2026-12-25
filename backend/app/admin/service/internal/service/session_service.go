@@ -326,7 +326,7 @@ func toAdminTrustedDevices(items []*authenticationV1.TrustedDeviceItem) []*admin
 // 缺失时返回空,即不标记"当前设备"——宁可少标也不错标。
 func currentSessionID(ctx context.Context) string {
 	tr, ok := kratosTransport.FromServerContext(ctx)
-	if !ok {
+	if !ok || tr.RequestHeader() == nil {
 		return ""
 	}
 	return tr.RequestHeader().Get(currentSessionHeader)

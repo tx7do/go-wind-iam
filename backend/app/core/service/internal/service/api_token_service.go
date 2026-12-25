@@ -16,6 +16,7 @@ import (
 
 	authenticationV1 "go-wind-iam/api/gen/go/authentication/service/v1"
 	"go-wind-iam/app/core/service/internal/data"
+	appViewer "go-wind-iam/pkg/entgo/viewer"
 	"go-wind-iam/pkg/middleware/auth"
 )
 
@@ -48,14 +49,27 @@ func (s *ApiTokenService) operatorTenantID(ctx context.Context) int64 {
 	return 0
 }
 
+// resolveTenantID 解析目标租户并强制租户隔离：租户管理员不得越权操作其他租户令牌；
+// 平台管理员（operatorTenantID==0）可指定任意租户，未指定落 0。
+func (s *ApiTokenService) resolveTenantID(ctx context.Context, requested int64) (int64, error) {
+	opTenantID := s.operatorTenantID(ctx)
+	if opTenantID > 0 {
+		if requested > 0 && requested != opTenantID {
+			return 0, authenticationV1.ErrorForbidden("cannot access api tokens of another tenant")
+		}
+		return opTenantID, nil
+	}
+	return requested, nil
+}
+
 // Create 创建令牌：生成一次性明文（at_ + 32 字节 base64url），库内只存 SHA-256。
 func (s *ApiTokenService) Create(ctx context.Context, req *authenticationV1.CreateApiTokenRequest) (*authenticationV1.CreateApiTokenResponse, error) {
 	if req == nil || strings.TrimSpace(req.GetName()) == "" {
 		return nil, authenticationV1.ErrorBadRequest("name is required")
 	}
-	tenantID := req.GetTenantId()
-	if tenantID == 0 {
-		tenantID = s.operatorTenantID(ctx)
+	tenantID, err := s.resolveTenantID(ctx, req.GetTenantId())
+	if err != nil {
+		return nil, err
 	}
 
 	plaintext, prefix, tokenHash, err := generateApiToken()
@@ -97,9 +111,9 @@ func (s *ApiTokenService) Create(ctx context.Context, req *authenticationV1.Crea
 
 // List 列令牌（不含明文/摘要）。
 func (s *ApiTokenService) List(ctx context.Context, req *authenticationV1.ListApiTokensRequest) (*authenticationV1.ListApiTokensResponse, error) {
-	tenantID := req.GetTenantId()
-	if tenantID == 0 {
-		tenantID = s.operatorTenantID(ctx)
+	tenantID, err := s.resolveTenantID(ctx, req.GetTenantId())
+	if err != nil {
+		return nil, err
 	}
 	items, err := s.apiTokenRepo.List(ctx, tenantID)
 	if err != nil {
@@ -150,7 +164,7 @@ func (s *AuthenticationService) ValidateApiToken(ctx context.Context, req *authe
 		return &authenticationV1.ValidateApiTokenResponse{Valid: false}, nil
 	}
 	go func(id int64) {
-		bg, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		bg, cancel := context.WithTimeout(appViewer.NewSystemViewerContext(context.Background()), 5*time.Second)
 		defer cancel()
 		s.apiTokenRepo.UpdateLastUsed(bg, id, time.Now())
 	}(view.ID)

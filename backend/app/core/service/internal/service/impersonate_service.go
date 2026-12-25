@@ -58,6 +58,10 @@ func (s *AuthenticationService) ImpersonateUser(ctx context.Context, req *authen
 	if target.GetStatus() != identityV1.User_NORMAL {
 		return nil, identityV1.ErrorForbidden("target user is not active")
 	}
+	// 租户隔离兜底：非平台操作者禁止跨租户模拟用户
+	if operator.GetTenantId() > 0 && operator.GetTenantId() != target.GetTenantId() {
+		return nil, identityV1.ErrorForbidden("cannot impersonate user from another tenant")
+	}
 
 	// ── 会话（打模拟标记）──
 	sid, err := s.oidcService.CreateSession(ctx, target.GetId(), target.GetTenantId(), target.GetUsername(), SessionMeta{
